@@ -5,30 +5,28 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La mise à jour du socle du 29 nov. 2026** (J-2026-11-29-A), sur le
-prompt de Théo : D-0037, qui approuve ses 31 fichiers protégés, est
-validée (J-2026-11-29-B) ; **c'est Théo qui fusionne** la pull request
-329, après avoir lu le compte rendu. La pull request 328 est fusionnée en
-`merge` : les candidats `f95bfed` et `059c419` restent atteignables.
+**B-0013, l'embarquement de N10r10h512** (JA-0002) : le match de
+B-0012 l'a désigné, +9,62 ± 3,22 à `8+0,08` contre N10h512
+(J-2026-11-29-D). Son critère, écrit avant la séance d'architecture :
+la borne basse de son match direct contre N9w50s800, le réseau qui
+joue, au-dessus de zéro. Découpé en T-0013, T-0014 et T-0015
+(J-2026-11-29-F).
 
-**Le match de N10r10h512 contre N10h512** (B-0012, JA-0002), lancé le
-28 nov. 2026 à 12 h 12 : quatre jobs de 2 800 parties à `8+0,08`, runs
-46138800639, 46138802963, 46138805047 et 46138807549 (J-2026-11-28-H),
-**terminés** en succès entre 16 h 59 et 17 h 11, scores non lus.
-L'attendu, le critère, la puissance (J-2026-11-28-F) et l'ordre que
-prédit la perte tenue à l'écart, N10r10h512 devant (J-2026-11-28-G),
-sont écrits avant.
+**La passation** : le lot L-0005 clos, sa pull request à fusionner à CI
+verte par l'agent ; la session suivante part de `main` et mène T-0013,
+puis T-0014.
 
 ## Prochaines étapes
 
-1. Théo fusionne la pull request 329 de la mise à jour.
-2. T-0010 : les quatre jobs relevés par le skill `rendre-un-verdict`,
-   mis en commun, le verdict au journal, le gagnant nommé ; l'ordre
-   prédit confronté dans B-0071. C'est la première séance qui mène un
-   lot ordinaire : elle passe le lot en cours et le clôt avec
-   `--usage`, et fait le relevé d'après (T-0012, B-0086) avant sa
-   passation.
-3. Le tri de la réserve à la clôture de ce lot, les cinq plus anciens
-   que l'état nomme.
-4. B-0013, l'embarquement du gagnant.
-5. Rappeler à Théo B-0077, avant le 18 janv. 2027.
+1. Le lot suivant formé (T-0013, T-0014) et passé en cours par
+   `socle start --usage`.
+2. T-0013 : le candidat `059c419` confronté au code de `main` et, s'il
+   diffère hors de `engine/src/nnue.rs`, recommité puis révoqué ; la
+   sonde des marges ; les nœuds par seconde au rejeu ; le crible de
+   mutation sur le candidat, sa prédiction écrite avant.
+3. T-0014 : l'attendu, le critère et la puissance au journal, puis les
+   quatre jobs ; ~5 h, la séance passe la main à la fin de l'attente.
+4. À la clôture du lot : B-0053 à B-0057 placés, chacun dans un jalon ou
+   en réserve. `memory/canonical.md` est au bord de son budget : avant
+   T-0015, un fait vieilli s'archive, ou Théo relève le budget.
+5. B-0077 rappelé à Théo à chaque récap, avant le 18 janv. 2027.

@@ -26,6 +26,18 @@ déjà se recopie, les comptes du registre (parties, positions) servant à
 vérifier la copie. Le n° 20 et (e) ne servent que jusqu'à l'embarquement
 du réseau suivant (B-0013) : embarqué avant la copie, ils n'y vont pas.
 
+**Ce que la machine de Théo porte, dit par lui le 29 nov. 2026** : les
+dossiers `leela`, `n21` et `n22` (J-2026-11-29-C). Le n° 21 et le n° 22
+se recopient entiers, vérifiés contre leurs registres (87 artefacts,
+20 634 454 parties, 2 585 295 371 positions ; 335 artefacts,
+121 594 517 parties, 14 337 569 022 positions). `leela`, le binpack de
+Leela Chess Zero, ne s'y copie pas : aucun travail prévu ne l'emploie,
+le réseau qui joue n'en a rien appris, seule l'idée non décidée B-0053 le
+reprendrait, et il se retélécharge depuis le Drive que nomme le wiki de
+`official-stockfish/nnue-pytorch`. Le n° 20 et (e), absents de sa
+machine, ne se téléchargent que si B-0013 n'a rien embarqué au rappel du
+4 janv. 2027.
+
 ## Satisfait quand
 
 - [ ] chaque génération qui sert encore est sur le disque dur de Théo, ses comptes vérifiés contre son registre

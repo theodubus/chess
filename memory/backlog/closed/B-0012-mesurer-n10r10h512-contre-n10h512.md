@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0012 — Mesurer N10r10h512 contre N10h512
 
-> statut : ouvert · origine : J-2026-11-12-B · après : B-0011, B-0044 · lu : backlog@4625b88c
+> statut : fait · origine : J-2026-11-12-B · après : B-0011, B-0044 · lu : backlog@4625b88c · ref : J-2026-11-29-D
 
 Les dix seaux de roi paient-ils encore à 512 unités ? Écrit le 10 nov.
 2026, au verdict des largeurs, avant le match (J-2026-11-18-CS) :
@@ -34,6 +34,6 @@ Les dix seaux de roi paient-ils encore à 512 unités ? Écrit le 10 nov.
 
 ## Satisfait quand
 
-- [ ] les quatre travaux sont relevés, leurs avertissements lus
-- [ ] le verdict est écrit au journal, avec son intervalle et son homogénéité
-- [ ] le gagnant des deux réseaux est nommé
+- [x] les quatre travaux sont relevés, leurs avertissements lus
+- [x] le verdict est écrit au journal, avec son intervalle et son homogénéité
+- [x] le gagnant des deux réseaux est nommé

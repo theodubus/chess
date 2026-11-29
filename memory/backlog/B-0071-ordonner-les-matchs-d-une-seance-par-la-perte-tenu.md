@@ -24,6 +24,12 @@ reprend pas après coup : l'agent l'a mis dans B-0012 le 18 nov. 2026, sans
 attendre B-0065. Un seul couple de réseaux vaut un point, à une chance
 sur deux au hasard ; la décision de la règle en demande davantage.
 
+**Le premier point, relevé le 29 nov. 2026** (J-2026-11-29-D) :
+l'ordre prédit avant le match (J-2026-11-28-G), N10r10h512 devant
+N10h512, à une architecture près — dix seaux de roi contre quatre, à
+données fixées —, a tenu : +9,62 ± 3,22 à `8+0,08`. Un point, une
+chance sur deux au hasard ; la décision de la règle reste à prendre.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

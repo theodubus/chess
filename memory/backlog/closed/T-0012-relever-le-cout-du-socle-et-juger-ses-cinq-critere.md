@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0012 — Relever le coût du socle et juger ses cinq critères sur la première séance qui mène un lot ordinaire, avant sa passation
 
-> statut : ouvert · origine : J-2026-11-29-A · besoin : B-0086 · lu : backlog@abcd81a0
+> statut : fait · origine : J-2026-11-29-A · besoin : B-0086 · lu : backlog@abcd81a0 · ref : J-2026-11-29-E
 
 **Elle accompagne un lot ordinaire, elle n'en est pas un** : la séance
 mène d'abord son lot, puis fait le relevé avant sa passation. Le texte
@@ -49,7 +49,7 @@ de Théo, mot pour mot, de son prompt du 29 nov. 2026 :
 
 ## Fait quand
 
-- [ ] les mesures sont prises comme le texte le dit, la séance du 28 nov. comprise ou son absence dite
-- [ ] les appels du socle sont listés un par un, et les cinq critères jugés
-- [ ] les constats, rattachés chacun à son critère, se rendent en prompt (C-0007@fdb8fcc5), le reste « Hors critères »
-- [ ] le relevé est rendu dans le récap, dans l'ordre demandé, et gardé au journal ; T-0012 et B-0086 clos avec la passation
+- [x] les mesures sont prises comme le texte le dit, la séance du 28 nov. comprise ou son absence dite
+- [x] les appels du socle sont listés un par un, et les cinq critères jugés
+- [x] les constats, rattachés chacun à son critère, se rendent en prompt (C-0007@fdb8fcc5), le reste « Hors critères »
+- [x] le relevé est rendu dans le récap, dans l'ordre demandé, et gardé au journal ; T-0012 et B-0086 clos avec la passation
