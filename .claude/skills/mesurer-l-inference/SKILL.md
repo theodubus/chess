@@ -49,8 +49,10 @@ est décrit dans `tools/README.md`, « Vérifier, et mesurer un temps ».
   `tools/attic/vitesse-avx2-sonde.patch` ; un changement du code, au
   rejeu, sur de vraies parties.
 - **Le corpus** : une vingtaine de parties du moteur qui joue contre
-  lui-même à `8+0,08`, en notation UCI. Perdu avec un conteneur, il se
-  refait, et se garde alors dans le dépôt.
+  lui-même à `8+0,08`, en notation UCI. Celui du 29 nov. 2026 est dans
+  le dépôt, `tools/references/corpus-rejeu-n9w50s800-2026-11-29.pgn` :
+  vingt parties de N9w50s800 tirées de sa sonde des marges. Un réseau
+  embarqué depuis en demande un neuf, tiré de ses propres parties.
 - **La puissance, écrite avant**, par la dispersion du rejeu (F-0021) :
   le nombre de tours se choisit pour que l'intervalle attendu sépare
   l'effet visé de zéro.
