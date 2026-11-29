@@ -49,7 +49,7 @@ marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 10 nov. 2026 · date : 2026-11-18
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 10 nov. 2026 · date : 2026-11-29
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -68,7 +68,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | volume | 3,71 G vues au réseau qui joue | doubler +7,38 ± 3,40 ; à étiquette égale +8,94 ± 3,32 | ~+7 au doublement | chaque séance ; B-0024 |
 | étiqueteur | N9w50s800, 2 500 nœuds | 2 500 contre 5 000 +5,77 ± 3,34 ; 10 000 −7,38 à temps égal ; le meilleur réseau, ~+40 sur le précédent, +10,15 ± 3,33 à volume égal (tour de boucle) | jusqu'à ~+9 au doublement | 1 250 nœuds (B-0023) |
 | largeur | 256 ; 512 au candidat | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | +3 à +8 au pas suivant | B-0012, puis B-0022 |
-| seaux de roi | 4 ; 10 au candidat | 10 contre 4 +14,77 ± 3,27 à 11,35 G | +5 à +10 vers 16 | B-0020 |
+| seaux de roi | 4 ; 10 au candidat | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 | +5 à +10 vers 16 | B-0020 |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 seulement | inconnue | B-0066 |
 | couches cachées | aucune | jamais | inconnue | B-0021 |
 | ouvertures du générateur | 8 à 11 demi-coups au hasard | jamais | inconnue | B-0059 |
