@@ -6,9 +6,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 ## En cours
 
 **La mise à jour du socle du 29 nov. 2026** (J-2026-11-29-A), sur le
-prompt de Théo : sa pull request attend la réponse de Théo à D-0037, qui
-approuve ses 31 fichiers protégés, et **c'est Théo qui la fusionne**,
-après avoir lu le compte rendu. La pull request 328 est fusionnée en
+prompt de Théo : D-0037, qui approuve ses 31 fichiers protégés, est
+validée (J-2026-11-29-B) ; **c'est Théo qui fusionne** la pull request
+329, après avoir lu le compte rendu. La pull request 328 est fusionnée en
 `merge` : les candidats `f95bfed` et `059c419` restent atteignables.
 
 **Le match de N10r10h512 contre N10h512** (B-0012, JA-0002), lancé le
@@ -21,7 +21,7 @@ sont écrits avant.
 
 ## Prochaines étapes
 
-1. Théo répond à D-0037 et fusionne la pull request de la mise à jour.
+1. Théo fusionne la pull request 329 de la mise à jour.
 2. T-0010 : les quatre jobs relevés par le skill `rendre-un-verdict`,
    mis en commun, le verdict au journal, le gagnant nommé ; l'ordre
    prédit confronté dans B-0071. C'est la première séance qui mène un
