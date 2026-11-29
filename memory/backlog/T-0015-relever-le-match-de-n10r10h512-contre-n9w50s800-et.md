@@ -9,7 +9,10 @@ suites selon le skill `embarquer-un-reseau` : la révocation révoquée,
 `tools/verify.sh` en entier, la pull request fusionnée à CI verte ; F-0007
 et F-0008 ; les « Remerciements » du `README.md` selon ADR-0030 ; le
 balayage de mutation d'après la fusion, sa prédiction écrite avant.
-Sinon, N9w50s800 reste, et le verdict dit pourquoi.
+Sinon, N9w50s800 reste, et le verdict dit pourquoi. Dans les deux cas,
+B-0077 suit : clos à l'embarquement, le n° 20 et (e) ne servant plus ;
+sinon, Théo télécharge le n° 20 et (e) avant le 18 janv. 2027
+(J-2026-11-29-G).
 
 ## Fait quand
 
