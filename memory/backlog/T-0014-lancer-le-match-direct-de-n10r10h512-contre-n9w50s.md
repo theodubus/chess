@@ -15,5 +15,5 @@ fin de l'attente.
 
 ## Fait quand
 
-- [ ] l'attendu, le critère et la puissance sont au journal avant le premier job
-- [ ] les quatre jobs sont lancés, leurs runs au journal
+- [x] l'attendu, le critère et la puissance sont au journal avant le premier job (J-2026-11-29-H, `346ab96`)
+- [x] les quatre jobs sont lancés, leurs runs au journal (J-2026-11-29-H)

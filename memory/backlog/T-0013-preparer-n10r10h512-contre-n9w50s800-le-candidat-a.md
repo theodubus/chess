@@ -18,7 +18,7 @@ prédiction écrite avant.
 
 ## Fait quand
 
-- [ ] le candidat est au code de `main` au bit près hors de `engine/src/nnue.rs` (et du facteur, s'il porte le sien), révoqué aussitôt, ses tests `nnue` en release passés
-- [ ] son facteur des marges est mesuré par la sonde et écrit au journal
-- [ ] ses nœuds par seconde au rejeu contre N9w50s800 sont au journal
+- [x] le candidat est au code de `main` au bit près hors de `engine/src/nnue.rs` (et du facteur, s'il porte le sien), révoqué aussitôt, ses tests `nnue` en release passés (J-2026-11-29-G)
+- [x] son facteur des marges est mesuré par la sonde et écrit au journal (J-2026-11-29-G : le facteur de `main`, 2,85)
+- [x] ses nœuds par seconde au rejeu contre N9w50s800 sont au journal (J-2026-11-29-G : × 0,806)
 - [ ] le crible de mutation sur le candidat est relevé contre sa prédiction écrite avant
