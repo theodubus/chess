@@ -15,6 +15,203 @@ titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
 
+## 2026-11-29-f — La feuille de route se juge sous sa ligne de titre : sa sortie entière, pas un résumé
+
+La fin de tour refusait une feuille de route recopiée sous une autre forme
+que sa sortie, mais ne jugeait plus rien dès que le message en portait la
+ligne de titre (« La suite de <projet> — <jour> ») : le titre suivi d'un
+résumé passait. Elle exige désormais, à la suite de cette ligne, la sortie
+entière de `socle roadmap`, telle que la commande la calcule au même
+moment, avec ou sans `--all` ; ce qui la suit, un résumé compris, ne se
+juge pas. Un résumé, une sortie coupée, ou celle d'une mémoire changée
+depuis, se refuse une fois (`Stop:feuille-resumee` dans le journal des
+hooks), comme une feuille recopiée ; le message qui colle la sortie n'a
+pas à redire le récap. Le skill `socle-batch` fait coller, au récap de la
+clôture d'un lot, la sortie entière de
+`python3 .socle/socle roadmap --format markdown`, lancée au moment de la
+donner.
+
+À faire : rien ; la mise à jour recopie le moteur, et le skill
+`socle-batch` est une copie protégée, dans la demande de l'installeur.
+
+## 2026-11-29-e — La question d'intention se comprend sans le code, et un choix de voie réversible revient à l'agent
+
+Le skill `socle-request`, section « Une conception à trancher », demandait
+à la question d'intention le besoin tel que l'agent le comprend, le choix
+qui reste et sa recommandation, sans dire qu'elle doit se comprendre seule :
+l'humain recevait des questions qui supposaient le code ou le raisonnement
+de l'agent, et des choix de voie que l'agent pouvait prendre seul. Le skill
+dit désormais qu'elle ne demande que l'intention, ce que l'humain veut
+obtenir, et dit ce qui se passe aujourd'hui, en mots qui se comprennent
+sans le code ni le raisonnement de l'agent ; un choix de voie réversible
+et mesurable ne s'y pose pas, il revient à l'agent, qui l'écrit en ADR.
+
+À faire : rien ; le skill `socle-request` est une copie protégée, dans la
+demande de l'installeur.
+
+## 2026-11-29-d — Sous Python 3.11, un projet Python sans test avertit, comme sous 3.12
+
+Sous Python 3.11, `unittest` réussit sur un dossier de tests vide (« Ran 0
+tests », code 0), là où 3.12 et les suivants échouent sur « NO TESTS RAN » :
+`verify` y disait `verify.tests ok` au lieu d'avertir qu'aucun test n'existe
+encore. L'adaptateur `python` reconnaît désormais aussi « Ran 0 tests », et
+`verify` lit le motif d'un projet sans test (`no_tests`) que la commande
+échoue ou réussisse.
+
+À faire : rien ; la mise à jour recopie le moteur, et l'adaptateur `python` d'un projet qui ne l'a pas adapté.
+
+## 2026-11-29-c — Un commit d'agent de git revert, cherry-pick ou merge se juge au commit, et une fusion contre sa base d'après
+
+`git revert`, `git cherry-pick` et `git merge` ne lancent pas le hook
+avant commit, ni, sauf `git merge`, commit-msg : un défaut qu'ils apportaient ne se voyait
+qu'au push, et le commit d'un revert prenait le passage du filtre de
+l'agent que le commit suivant attendait. Le hook avant commit note
+désormais ce qu'il a jugé d'un commit d'agent ; prepare-commit-msg juge
+celui qu'il n'a pas vu passer, comme lui (la règle d'un commit par
+commande, les contrôles rapides), puis son message comme commit-msg,
+sauf pour `git merge`. Refusé, le commit laisse ses changements dans
+l'index : `git commit`, dans une commande à part, le reprend, puis,
+dans une suite de commits, `git cherry-pick --continue` ou `git revert
+--continue` reprend les suivants. Pendant une fusion,
+l'index se juge contre la base qu'aura le commit de fusion, et non celle
+d'avant la fusion, qui refusait à tort la fusion de la branche par
+défaut dans une branche partie plus tôt. Les commits que rejoue `git
+rebase`, que prepare-commit-msg ne juge pas, et ceux de `git am` restent
+jugés au push. Les commits de l'humain ne changent pas.
+
+À faire : rien ; les hooks git appellent le moteur, que la mise à jour recopie.
+
+## 2026-11-29-b — La section du socle d'AGENTS.md dit comment écrire un texte qui cite un chemin protégé
+
+Le hook de l'agent refuse un script en ligne dont le texte cite un chemin
+protégé, faute de savoir où il écrit, et son refus dit la voie : l'outil
+d'écriture. Mais rien ne la disait avant le refus, et l'agent qui
+écrivait ainsi une entrée de la mémoire payait un refus et un appel de
+plus. La section du socle d'AGENTS.md le dit désormais, dans « Ne
+jamais », avec l'écriture d'un fichier protégé : un texte qui cite un
+chemin protégé ne s'écrit pas par un script en ligne, mais par l'outil
+d'écriture ou d'édition de l'agent. Le hook ne change pas. Pour lui faire
+place, la section se resserre sans perdre de règle : le widget de
+questions n'est plus interdit qu'une fois, dans « Ne jamais », et la
+livraison dit en une phrase qu'avant son code, un besoin écrit sa
+spécification s'il n'est pas tranché, son modèle de menace s'il pose ou
+change un garde-fou.
+
+À faire : rien ; l'installeur récrit la section.
+
+## 2026-11-29-a — Le champ d'un refus du journal des hooks, recopié dans la mémoire, n'est plus lu comme une référence
+
+Le journal local des hooks classe chaque refus par un champ
+`étage:contrôle`. Recopié dans une entrée de la mémoire, celui de l'étage
+git-pre-commit (`git-pre-commit:hooks.filtre`) se lisait comme une
+référence de commit, refusée par `memoire.references` (« n'est pas un
+SHA ») ; entre accents graves, celui d'un contrôle à point
+(`git-pre-push:docs.copie`) se lisait comme le chemin d'un autre dépôt,
+averti comme non déclaré. Désormais, un type de référence (`commit:`,
+`fichier:`, `file:`, `cmd:`, `url:`) ne s'ouvre qu'en début de mot : ni
+après une lettre, un chiffre, un tiret bas ou un tiret ; et un étage du
+journal (`PreToolUse`, `Stop`, `git-pre-commit`, `git-commit-msg`,
+`git-pre-push`) n'est pas un dépôt. Une référence après une espace, une
+parenthèse ou un accent grave reste lue et vérifiée.
+
+À faire : rien ; un relevé des refus peut citer leur champ tel quel.
+
+## 2026-11-28-d — La passation programmée calcule son heure de départ sur l'utilisation des deux fenêtres et le coût mesuré des derniers lots
+
+Le skill `socle-handoff` disait qu'une session programmée ne part que si
+le coût estimé de son lot tient dans ce qui reste de la fenêtre de cinq
+heures et de la semaine, mais rien ne le vérifiait, et aucun coût de lot
+n'était mesuré : une session pouvait partir à 68 % de la fenêtre et finir
+son lot au seuil du rangement. Désormais, `socle handoff write
+--scheduled` exige `--usage <cinq heures>@<remise à zéro>,<semaine>@<remise
+à zéro>`, l'utilisation de chaque fenêtre en % (la fraction
+`utilization` que donne la plateforme, fois 100 ; une fraction est
+refusée), et calcule lui-même l'heure de départ : la minute qui suit si
+l'utilisation plus le coût du lot tient sous 90 % des cinq heures et sous
+75 % de la semaine, sinon la remise à zéro de la fenêtre qui bloque, plus
+cinq minutes ; un lot qui ne tient dans aucune fenêtre entière est
+refusé. Le coût est le plus grand des trois derniers lots clos mesurés,
+ou celui de `--cost <cinq heures>,<semaine>` ; sans l'un ni l'autre, la
+passation programmée est refusée. La passation écrit son départ et ses
+chiffres sur une seconde ligne `>`, et `socle handoff check` donne
+l'heure à programmer (`run_once_at`), jamais dans le passé. Le coût se
+mesure par une commande nouvelle, `socle start <ID>`, qui passe une entrée
+du backlog en cours, et par `socle close` : avec `--usage <cinq
+heures>,<semaine>` (ou `--usage unknown`), qu'ils exigent d'un lot, ils
+inscrivent `utilisation-début` et `utilisation-fin` sur sa ligne de
+métadonnées, et la clôture d'un lot imprime son coût.
+
+À faire : à l'annonce d'un lot, le passer en cours par `python3
+.socle/socle start L-NNNN --usage <cinq heures>,<semaine>` ; à sa
+clôture, `python3 .socle/socle close L-NNNN --usage <cinq
+heures>,<semaine>`, et noter au journal le coût qu'il imprime. Un lot
+déjà en cours à la mise à jour se clôt de même, son coût inconnu. Une
+passation programmée passe `--usage` ; tant qu'aucun lot clos n'est
+mesuré, elle passe aussi `--cost`, le coût estimé du lot en points de
+chaque fenêtre. Le `run_once_at` de la tâche programmée est l'heure de
+départ que `socle handoff check` imprime.
+
+## 2026-11-28-c — La fin de tour refuse une feuille de route recopiée sous une autre forme, et l'exige après la clôture d'un lot
+
+La section du socle d'AGENTS.md et le skill `socle-batch` disent de
+coller la sortie de `socle roadmap` ; un agent la résumait pourtant à sa
+façon, ses étapes réduites à leurs comptes et à leurs identifiants,
+plusieurs sur une ligne : l'humain ne pouvait ni la lire ni la piloter,
+et devait réclamer la vraie. Désormais, la fin de tour refuse un dernier
+message, que l'agent ait agi ou non, qui donne les étapes de la feuille
+de route sans sa ligne de titre (« La suite de <projet> — <jour> ») :
+une de ses lignes porte un compte d'avancement (`[1/4]`, `[ 0/2 ]`) avec
+un identifiant du backlog, ou il nomme trois des étapes numérotées sous
+« Ensuite ». Une sortie collée passe toujours, et un récap qui ne nomme
+que le prochain jalon aussi. Après `socle close` d'un lot, une marque
+locale (`.socle/trace/lot-clos`) fait exiger, à la fin de tour suivante,
+la ligne de titre dans le dernier message, une fois, comme le récap. Le
+refus dit la voie, en un appel : coller telle quelle la sortie de
+`python3 .socle/socle roadmap --format markdown` ; refusé pour cela
+seul, le message qui la colle n'a pas à redire le récap.
+
+À faire : à la clôture d'un lot par `socle close`, et quand l'humain
+demande la suite, colle telle quelle la sortie de
+`python3 .socle/socle roadmap --format markdown`, sans la résumer.
+
+## 2026-11-28-b — L'état ne demande de trier, à la clôture d'un lot, que les cinq besoins à placer les plus anciens
+
+Quand la réserve comptait beaucoup de besoins à placer, l'état demandait de
+les trier tous à la clôture du lot suivant, un geste plus gros que le lot
+lui-même ; triés ensemble, ils recevaient le même `trié` et revenaient en
+bloc quinze lots plus tard. Désormais, au-delà de cinq, la ligne « besoins
+à placer » de `socle state` garde la liste, mais ne demande à la clôture du
+lot que les cinq plus anciens (sans raison d'abord, puis par `trié`, puis
+par identifiant), et dit combien attendent les lots suivants. Triés cinq
+par cinq, leurs `trié` s'échelonnent, et ils reviennent cinq par cinq. La
+feuille de route compte toujours tout ce qui est à placer, et la clôture
+d'un jalon exige toujours la réserve entière retriée.
+
+À faire : rien ; à la clôture d'un lot, trier les besoins que l'état nomme.
+
+## 2026-11-28-a — Un besoin qui n'a jamais eu de tâche se clôt « fait » sur ses cases cochées, et l'état ne dit « à fermer » que ce que `socle close` accepte
+
+Le socle fait naître deux sortes de besoins sans tâche : l'attente,
+rangée en besoin `bloqué` qui se lève en se fermant (note
+`2026-11-27-i`), et le besoin `pour : humain`, fermé sur la parole de
+l'humain sans tâche (note `2026-11-26-j`). `memoire.formes` refusait
+pourtant tout besoin « fait » sans tâche faite, et `socle close` avec
+lui : clore une attente levée coûtait une tâche écrite après coup.
+Désormais, un besoin qui n'a jamais eu de tâche se clôt « fait » par
+`socle close`, sur sa section « Satisfait quand », qui a au moins une
+case et les a toutes cochées. Un besoin qui a eu des tâches garde la
+règle d'avant : closes, l'une au moins faite ; toutes abandonnées, il
+s'abandonne. Un besoin sans tâche ni case reste refusé. `socle state`
+ne dit plus « à fermer » qu'un besoin que `socle close` accepterait : un
+besoin aux tâches closes dont une case reste vide en sort, et redevient
+« à découper », ou attend s'il est bloqué.
+
+À faire : un besoin sans tâche que tu gardais ouvert faute de pouvoir le
+clore, une attente levée ou un besoin pour l'humain, ses cases cochées,
+se clôt par `python3 .socle/socle close B-NNNN`, en un geste. Une
+attente que rien ne lève encore reste au statut `bloqué`, qui la sort
+des besoins à découper.
+
 ## 2026-11-27-l — Les skills que pose l'installeur repassent sous 8 000 octets, le plafond que garde un projet installé avant le 27 novembre
 
 Une mise à jour garde les garde-fous du projet, donc le plafond de ses

@@ -206,6 +206,11 @@ En réserve : 12 besoins, dont 2 prioritaires
 Avec `--format markdown`, le même texte vient dans un bloc de code :
 c'est ainsi que la conversation et le résumé de chaque exécution de la CI
 le donnent, alignés, sur un téléphone comme ailleurs.
+L'agent vous la donne telle quelle, sans que vous ayez à la réclamer :
+la fin de tour refuse un message qui en recopie les étapes sous une
+autre forme, sans sa ligne de titre (un compte `[1/4]` à côté d'un
+identifiant, ou trois étapes nommées), et, après la clôture d'un lot par
+`socle close`, une fois, celui qui ne la donne pas.
 
 **Spécifications et cas d'essai.** Le projet déclare où vivent ses
 spécifications (`[specs] paths` des garde-fous) : l'état vous signale
@@ -303,7 +308,12 @@ crée lui-même la session suivante, qui paraît aussitôt dans votre liste
 de sessions avec son titre et son heure de départ, et programme son
 prompt ; jamais si le coût de son lot ne tient pas dans ce qui reste de
 la fenêtre de cinq heures, ni sur une semaine à 75 % : elle attend alors
-la remise à zéro. La chaîne s'arrête sans
+la remise à zéro. Cette heure, la commande qui écrit la passation la
+calcule elle-même, sur l'utilisation des deux fenêtres que l'agent lit
+dans Claude Code et le coût mesuré des derniers lots : l'agent inscrit
+l'utilisation de chaque fenêtre au départ et à la clôture d'un lot
+(`socle start`, `socle close`), et note au journal ce qu'il a coûté ; la
+passation dit sur quels chiffres elle part. La chaîne s'arrête sans
 vous, et le récap vous dit de demander la reprise, quand le lot suivant
 n'a aucune tâche prête (une décision vous revient, par exemple), après
 deux lots menés sans message de votre part, ou si Claude Code refuse de
@@ -527,6 +537,18 @@ depuis le dernier commit qu'il y a poussé.
 publique ajoutée est nommée par un test, ou dispensée dans le message du
 commit (`Dispense-test: f — <raison>`) ; un correctif apporte un test qui
 échoue sur le commit précédent.
+
+**Ce que jugent les hooks git.** Le hook avant commit juge chaque `git
+commit` ; commit-msg, son message. `git revert`, `git cherry-pick` et
+`git merge` ne lancent pas le hook avant commit :
+pour un commit d'agent, prepare-commit-msg rend le même jugement, puis,
+sauf pour `git merge`, que git fait suivre de commit-msg, celui de son
+message ; refusé, le commit laisse ses changements dans l'index, et `git
+commit` le reprend. Un commit de fusion se juge contre la base qu'il aura
+une fois fait. Pendant un `git rebase`, prepare-commit-msg ne juge rien,
+et `git am` ne lance aucun de ces hooks : leurs commits se jugent au push, par le hook avant envoi, qui
+juge la plage qui part, puis en CI. Les commits de l'humain ne passent
+que par les hooks que git lance.
 
 **Mesurer ce qu'une session a coûté.** Quand une session de Claude Code
 a vidé ses limites d'usage plus vite que prévu, ou avant de changer la

@@ -13,7 +13,8 @@ d'une exécution de la CI, dans un bloc de code (`markdown`), où il garde
 son alignement : rendu en Markdown, il n'était pas lisible sur un
 téléphone (D-0228). Sa spécification :
 `docs/fabrication/feuille-de-route-specification.md` dans l'atelier du
-socle."""
+socle. Un message qui la recopie sous une autre forme, sans sa ligne de
+titre (`recopie`), la fin de tour le refuse (B-0392)."""
 
 from __future__ import annotations
 
@@ -440,3 +441,91 @@ def rendre(projet: config.Projet, format_: str = "text", tout: bool = False,
     s = calculer(memoire.Memoire.charger(projet.racine))
     rendu = markdown if format_ == "markdown" else texte
     return rendu(s, tout, projet.racine.name, jour)
+
+
+# --- La feuille recopiée ----------------------------------------------------
+
+# Les lignes de titre de la sortie, celles d'`entete` ; elles se
+# reconnaissent dans la langue courante.
+TITRES = (a_traduire("La suite de {nom} — {date}"), a_traduire("La suite d'{nom} — {date}"),
+          a_traduire("La suite — {date}"))
+# Un compte d'avancement, `[1/4]` ou `[ 0/2 ]`, comme ceux des étapes.
+COMPTE = re.compile(r"\[\s*\d+\s*/\s*\d+\s*\]")
+# Les étapes numérotées sous « Ensuite » qu'un message nomme, au moins, pour
+# les recopier.
+NOMMEES = 3
+
+
+@dataclass
+class Recopie:
+    """Ce qui montre, dans un message, la feuille de route recopiée sous une
+    autre forme que sa sortie : la ligne d'un compte d'avancement, ou les
+    étapes nommées."""
+    ligne: str = ""
+    etapes: list[str] = field(default_factory=list)
+
+
+def _titres(message: str) -> list[re.Match]:
+    """Les lignes de titre de la sortie que porte le message, en début
+    d'une ligne, dans la langue courante, dans l'ordre du message."""
+    trouves = []
+    for modele in TITRES:
+        motif = re.escape(trad(modele, nom="\x01", date="\x02"))
+        motif = motif.replace("\x01", r"\S[^\n]*?").replace("\x02", r"\d")
+        trouves += re.finditer(r"(?m)^[\W_]*" + motif + r"[^\n]*", message)
+    return sorted(trouves, key=lambda m: m.start())
+
+
+def porte_le_titre(message: str) -> bool:
+    """Le message porte-t-il, en début d'une ligne, dans un bloc de code ou
+    non, la ligne de titre de la sortie, « La suite de <projet> — <jour> »
+    dans la langue courante ? Le nom du projet n'est pas jugé : la sortie
+    lancée d'un worktree porte celui de son dossier."""
+    return bool(_titres(message))
+
+
+def porte_la_sortie(message: str, charger) -> bool:
+    """Le message porte-t-il, à la suite d'une ligne de titre de la sortie,
+    la sortie entière, telle que `socle roadmap` la calcule maintenant, avec
+    ou sans `--all` (B-0397) ? Le titre suivi d'un résumé, d'une sortie
+    coupée, ou d'une sortie que la mémoire a changée depuis, ne la porte
+    pas. Les lignes se comparent sans leurs espaces de fin ; ce qui suit la
+    sortie, un résumé compris, ne se juge pas. `charger` rend la mémoire,
+    lue seulement quand le message porte un titre."""
+    titres = _titres(message)
+    if not titres:
+        return False
+    s = calculer(charger())
+    attendus = []
+    for tout in (False, True):
+        corps = [l.rstrip() for l in texte(s, tout).splitlines()[1:]]
+        if corps not in attendus:
+            attendus.append(corps)
+    for m in titres:
+        suite_ = [l.rstrip() for l in message[m.end():].splitlines()[1:]]
+        if any(suite_[:len(corps)] == corps for corps in attendus):
+            return True
+    return False
+
+
+def recopie(message: str, charger) -> Recopie | None:
+    """La feuille de route que le message donne sous une autre forme que sa
+    sortie (B-0392), faute d'en porter la ligne de titre : une de ses lignes
+    porte un compte d'avancement avec un identifiant du backlog, ou il nomme
+    par leur identifiant au moins `NOMMEES` des étapes que la sortie numérote
+    sous « Ensuite ». `charger` rend la mémoire, lue seulement quand le
+    message cite assez d'identifiants du backlog. `None` sinon."""
+    if porte_le_titre(message):
+        return None
+
+    def du_backlog(texte_: str) -> list[str]:
+        return [m.group(0) for m in memoire.ID_RE.finditer(texte_) if m.group("type") in memoire.BACKLOG]
+
+    for ligne in message.splitlines():
+        if COMPTE.search(ligne) and du_backlog(ligne):
+            return Recopie(ligne=" ".join(ligne.split()))
+    cites = set(du_backlog(message))
+    if len(cites) < NOMMEES:
+        return None
+    nommees = [e.jalon.entree.id for e in forme(calculer(charger())).etapes if e.jalon.entree.id in cites]
+    return Recopie(etapes=nommees) if len(nommees) >= NOMMEES else None

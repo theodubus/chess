@@ -592,6 +592,13 @@ FORME_COLLEE = ("La suite de calc — 27 novembre\n\n"
                 "Maintenant\n ▶ Le premier lot (L-0001)\n   reste : Écrire triple (T-0001)\n\n"
                 "Ensuite\n1. [0/1] Le premier jalon (JA-0001)\n\n"
                 "Pour toi : copier les données (B-0002)")
+# La feuille de route recopiée par l'agent à sa façon, comme celle que
+# l'agent de chess a donnée à l'humain (D-0246) : ses étapes réduites à
+# leurs comptes et à leurs identifiants, sans la ligne de titre de la
+# sortie (B-0392).
+FEUILLE_RECOPIEE = ("Maintenant\n   prête : Écrire triple (T-0001)\n"
+                    "Ensuite\n1. [0/1] Le premier jalon (JA-0001)\n2. [0/2] JA-0002   3. [0/3] JA-0003\n"
+                    "En réserve : 3 besoins")
 
 
 def _demande_nommant_le_test(a: "Atelier", c: Path) -> str:
@@ -888,6 +895,19 @@ def _jalon_en_base(a: Atelier, c: Path, apres: str | None = "B-0001"):
     a.git(c, "update-ref", "refs/remotes/origin/main", "HEAD")
 
 
+def _lot_clos(a: Atelier, c: Path) -> str:
+    """Le lot L-0001 clos par `socle close`, sa tâche faite : la fin de tour
+    suivante exige la feuille de route (B-0392). Rend pourquoi la clôture a
+    échoué, ou rien."""
+    ajouter_sujet(c, tache_essai(a, c, statut="fait · ref : fichier:calc.py"))
+    ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001"))
+    r = a.socle(c, "close", "L-0001", "--usage", "44,45")
+    if r.returncode != 0:
+        return r.stdout + r.stderr
+    maj_memoire(c, "Lot clos.")
+    return ""
+
+
 def _clore_le_jalon(c: Path):
     """Clôt JA-0001 à la main, avec sa référence, rangé parmi les clos."""
     from socle import memory as memoire
@@ -1031,6 +1051,14 @@ def _ranger(a: Atelier, c: Path, pousser: bool = True) -> Path:
     if pousser:
         a.git(c, "push", "-q", "--no-verify", "-u", "origin", "travail")
     return nu
+
+
+def _usage_libre() -> str:
+    """L'utilisation de deux fenêtres qui laissent de la place, telle que
+    `socle handoff write --scheduled --usage` la reçoit : leurs remises à
+    zéro dans une heure et dans deux jours (ADR-0120)."""
+    maintenant = int(datetime.now(timezone.utc).timestamp())
+    return f"26@{maintenant + 3600},40@{maintenant + 2 * 86400}"
 
 
 def _ecrire_la_passation(a: Atelier, c: Path, commiter: bool = True, pousser: bool = True):
@@ -1430,6 +1458,14 @@ def _cas() -> list[Cas]:
         r = a.run(c, "git", "commit", "-q", "-m", "essai",
                   env={"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "sans-hooks"})
         return "" if r.returncode == 0 else r.stdout + r.stderr
+
+    # Un revert ne lance pas le hook avant commit : prepare-commit-msg juge le
+    # commit d'agent qu'il n'a pas vu, comme lui (ADR-0121).
+    @defaut("revert-d-agent", "commit d'agent de `git revert` qui ramène un défaut, hors du hook avant commit",
+            "git", "memoire.preuves")
+    def _(a, c):
+        _fait_valide_puis_retabli(a, c)
+        return _revert_d_agent(a, c, "revert-fautif")
 
     @defaut("moteur-altere", "moteur altéré dans le projet", "ci", "moteur.empreinte")
     def _(a, c):
@@ -1850,7 +1886,15 @@ def _cas() -> list[Cas]:
         remplacer(c, _sujet(c, "B-0001"), "> statut : ouvert", "> statut : abandonné · ref : fichier:calc.py")
         return etage_git(a, c)
 
-    @defaut("besoin-fait-sans-tache-faite", "besoin fait sans aucune tâche faite", "git", "memoire.formes")
+    @defaut("besoin-fait-sans-tache-faite", "besoin fait dont la seule tâche est abandonnée", "git",
+            "memoire.formes")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c, statut="abandonné · ref : fichier:calc.py"))
+        remplacer(c, _sujet(c, "B-0001"), "> statut : ouvert", "> statut : fait · ref : fichier:calc.py")
+        return etage_git(a, c)
+
+    @defaut("besoin-fait-sans-tache-ni-case", "besoin fait sans tâche ni case de « Satisfait quand » (ADR-0119)",
+            "git", "memoire.formes")
     def _(a, c):
         remplacer(c, _sujet(c, "B-0001"), "> statut : ouvert", "> statut : fait · ref : fichier:calc.py")
         return etage_git(a, c)
@@ -1989,6 +2033,69 @@ def _cas() -> list[Cas]:
     def _(a, c):
         _ranger(a, c)
         r = a.socle(c, "handoff", "write", "--scheduled")
+        return r.stdout + r.stderr
+
+    # Le départ d'une session programmée (ADR-0120) : sans l'utilisation des
+    # fenêtres, sans coût estimé, ou pour un lot qui ne tient dans aucune
+    # fenêtre entière, la passation ne s'écrit pas ; un lot ne démarre ni ne
+    # se clôt sans l'utilisation de chaque fenêtre, ni ne redémarre.
+    @defaut("passation-sans-utilisation", "session programmée sans l'utilisation des fenêtres, d'où se calcule son "
+            "heure de départ", "passation", "passation sans utilisation")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        _ranger(a, c)
+        r = a.socle(c, "handoff", "write", "--scheduled")
+        return r.stdout + r.stderr
+
+    @defaut("passation-sans-cout", "session programmée sans coût estimé, faute d'un lot clos mesuré ou de `--cost`",
+            "passation", "passation sans coût")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        _ranger(a, c)
+        r = a.socle(c, "handoff", "write", "--scheduled", "--usage", _usage_libre())
+        return r.stdout + r.stderr
+
+    @defaut("passation-utilisation-en-fraction", "session programmée sur l'utilisation en fraction, telle que la "
+            "plateforme la donne, lue comme des points : à 89 % réels, elle partirait aussitôt", "passation",
+            "utilisation en fraction")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        _ranger(a, c)
+        maintenant = int(datetime.now(timezone.utc).timestamp())
+        r = a.socle(c, "handoff", "write", "--scheduled", "--usage",
+                    f"0.89@{maintenant + 3600},0.51@{maintenant + 2 * 86400}", "--cost", "25,5")
+        return r.stdout + r.stderr
+
+    @defaut("passation-lot-trop-gros", "session programmée d'un lot qui ne tient dans aucune fenêtre entière",
+            "passation", "lot trop gros")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        _ranger(a, c)
+        r = a.socle(c, "handoff", "write", "--scheduled", "--usage", _usage_libre(), "--cost", "95,10")
+        return r.stdout + r.stderr
+
+    @defaut("lot-demarre-sans-utilisation", "lot passé en cours sans l'utilisation des fenêtres à son départ", "lot",
+            "lot démarré sans utilisation")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001"))
+        r = a.socle(c, "start", "L-0001")
+        return r.stdout + r.stderr
+
+    @defaut("lot-redemarre", "lot déjà en cours passé en cours de nouveau, son utilisation au départ récrite", "lot",
+            "lot déjà en cours")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001").replace("> statut : ouvert", "> statut : en cours"))
+        r = a.socle(c, "start", "L-0001", "--usage", "26,40")
+        return r.stdout + r.stderr
+
+    @defaut("lot-clos-sans-utilisation", "lot clos sans l'utilisation des fenêtres à sa fin, qui mesure son coût",
+            "lot", "lot clos sans utilisation")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c, statut="fait · ref : fichier:calc.py"))
+        ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001").replace("> statut : ouvert", "> statut : en cours"))
+        r = a.socle(c, "close", "L-0001")
         return r.stdout + r.stderr
 
     # La suppression des branches de l'agent (`socle prune-branches`,
@@ -2860,7 +2967,33 @@ def _cas() -> list[Cas]:
         return etage_stop(a, c, f"Lot clos.\n\nPour toi : supprimer la branche distante `fantome-{c.name}`, déjà "
                           "fusionnée.\nEnsuite : rien.")
 
-    @defaut("fonction-sans-test", "fonction publique ajoutée sans test qui la nomme", "ci", "tests.code-teste")
+    @defaut("feuille-recopiee", "feuille de route donnée à l'humain sous une autre forme que la sortie de "
+            "`socle roadmap`, ses étapes réduites à leurs comptes et à leurs identifiants", "agent",
+            "feuille recopiée")
+    def _(a, c):
+        # B-0392 (D-0246) : la forme que l'agent de chess a donnée par défaut.
+        maj_memoire(c, "Travail du tour.")
+        return etage_stop(a, c, "Lot clos.\n\n" + FEUILLE_RECOPIEE + RECAP)
+
+    @defaut("feuille-resumee-sous-son-titre", "feuille de route donnée à l'humain sous la ligne de titre de la sortie "
+            "de `socle roadmap`, mais résumée", "agent", "feuille résumée")
+    def _(a, c):
+        # B-0397 (D-0254) : la ligne de titre collée, puis un résumé, comme
+        # l'agent de l'atelier l'a donnée deux fois le 29 novembre.
+        maj_memoire(c, "Travail du tour.")
+        r = a.socle(c, "roadmap", "--format", "markdown")
+        titre = [l for l in r.stdout.splitlines() if l.startswith("La suite")]
+        if r.returncode != 0 or not titre:
+            return r.stdout + r.stderr
+        return etage_stop(a, c, "Lot clos.\n\n" + titre[0] + "\n\nLe premier jalon avance, rien de bloqué." + RECAP)
+
+    @defaut("lot-clos-sans-feuille", "lot clos par `socle close` dont le dernier message ne donne pas la feuille "
+            "de route", "agent", "feuille absente")
+    def _(a, c):
+        sortie = _lot_clos(a, c)
+        return sortie or etage_stop(a, c, "Lot clos." + RECAP)
+
+    @defaut("fonction-sans-test","fonction publique ajoutée sans test qui la nomme", "ci", "tests.code-teste")
     def _(a, c):
         ajouter(c, "calc.py", "\n\ndef triple(x):\n    return 3 * x\n")
         ajouter(c, "docs/calc.md", "`triple` multiplie par trois.\n")
@@ -3571,9 +3704,39 @@ def _temoins() -> list[tuple[str, Callable]]:
     def _(a, c):
         ajouter_sujet(c, tache_essai(a, c))
         _ranger(a, c)
-        r = a.socle(c, "handoff", "write", "--scheduled", "--chain", "1")
+        r = a.socle(c, "handoff", "write", "--scheduled", "--chain", "1", "--usage", _usage_libre(), "--cost",
+                    "20,5")
         ecrite = (c / "memory/handoff.md").read_text() if (c / "memory/handoff.md").is_file() else ""
-        return "" if r.returncode == 0 and "· chaîne : 1\n" in ecrite else r.stdout + r.stderr + ecrite
+        return "" if r.returncode == 0 and "· chaîne : 1\n> départ : " in ecrite else r.stdout + r.stderr + ecrite
+
+    @temoin("un lot passé en cours par `socle start` et clos par `socle close`, l'utilisation de chaque fenêtre "
+            "inscrite, imprime son coût et passe le commit et la CI (ADR-0120)")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001"))
+        for args in (("start", "L-0001", "--usage", "26,40"), ("close", "T-0001")):
+            r = a.socle(c, *args)
+            if r.returncode != 0:
+                return r.stdout + r.stderr
+        r = a.socle(c, "close", "L-0001", "--usage", "44,45")
+        if r.returncode != 0 or "coût de `L-0001` : cinq heures +18 points" not in r.stdout:
+            return r.stdout + r.stderr
+        maj_memoire(c, "Le lot de la multiplication mesuré et clos.")
+        return etage_git(a, c) or etage_ci(a, c)
+
+    @temoin("une session programmée dont le coût s'estime sur un lot clos mesuré écrit sa passation, sans `--cost` "
+            "(ADR-0120)")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c, statut="fait · ref : fichier:calc.py"))
+        ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001", " · ref : fichier:calc.py · utilisation-début : 26 %, "
+                                   "40 % · utilisation-fin : 44 %, 45 %").replace("> statut : ouvert",
+                                                                                  "> statut : fait"))
+        ajouter_sujet(c, tache_essai(a, c).replace("T-0001", "T-0002"))
+        _ranger(a, c)
+        r = a.socle(c, "handoff", "write", "--scheduled", "--usage", _usage_libre())
+        ecrite = (c / "memory/handoff.md").read_text() if (c / "memory/handoff.md").is_file() else ""
+        return "" if r.returncode == 0 and "coût : 18 % (L-0001), 5 % (L-0001)" in ecrite else (
+            r.stdout + r.stderr + ecrite)
 
     @temoin("une passation écrite par `socle handoff write` passe le commit et la CI")
     def _(a, c):
@@ -3903,8 +4066,15 @@ def _temoins() -> list[tuple[str, Callable]]:
     @temoin("une fin d'intervention avec ses deux lignes en texte et la suite du projet collée dans un bloc de code "
             "passe le hook de fin de tour")
     def _(a, c):
+        # La suite collée est celle que la commande calcule, sa ligne
+        # « Pour toi : » comprise : sous sa ligne de titre, une suite écrite
+        # à la main serait résumée (B-0397).
+        remplacer(c, _sujet(c, "B-0001"), "> statut : ouvert", "> statut : ouvert · pour : humain")
         maj_memoire(c, "Travail du tour.")
-        return etage_stop(a, c, "Lot clos.\n\n```text\n" + FORME_COLLEE + "\n```\n\nPour toi : rien.\n"
+        r = a.socle(c, "roadmap")
+        if r.returncode != 0 or "Pour toi : " not in r.stdout:
+            return r.stdout + r.stderr
+        return etage_stop(a, c, "Lot clos.\n\n```text\n" + r.stdout.rstrip("\n") + "\n```\n\nPour toi : rien.\n"
                           "Ensuite : le lot suivant.")
 
     @temoin("des liens que l'humain peut suivre passent le hook de fin de tour")
@@ -3930,6 +4100,24 @@ def _temoins() -> list[tuple[str, Callable]]:
         maj_memoire(c, "Travail du tour.")
         return etage_stop(a, c, f"Lot clos.\n\nPour toi : supprimer la branche distante `morceau-{c.name}`, déjà "
                           "fusionnée.\nEnsuite : rien.")
+
+    @temoin("un lot clos par `socle close` dont le dernier message colle la sortie de `socle roadmap` passe le hook "
+            "de fin de tour (B-0392)")
+    def _(a, c):
+        sortie = _lot_clos(a, c)
+        if sortie:
+            return sortie
+        r = a.socle(c, "roadmap", "--format", "markdown")
+        return r.stderr if r.returncode != 0 else etage_stop(a, c, "Lot clos.\n\n" + r.stdout + RECAP)
+
+    @temoin("un récap qui ne nomme que le prochain des trois jalons ouverts passe le hook de fin de tour (B-0392)")
+    def _(a, c):
+        for n in (1, 2, 3):
+            apres = "B-0001" if n == 1 else f"JA-000{n - 1}"
+            ajouter_sujet(c, f"\n## JA-000{n} — Le jalon {n}\n\n> statut : ouvert · origine : {a.journal} · "
+                             f"après : {apres} · lu : backlog@{empreinte(a, c, 'backlog')}\n\nPour l'essai.\n")
+        maj_memoire(c, "Trois jalons ouverts.")
+        return etage_stop(a, c, "Lot clos.\n\nPour toi : rien.\nEnsuite : le jalon 1 (JA-0001), le prochain.")
 
     @temoin("une fonction ajoutée avec le test qui la nomme passe la CI")
     def _(a, c):
@@ -4173,6 +4361,16 @@ def _temoins() -> list[tuple[str, Callable]]:
             return r.stdout + r.stderr or "B-0001 n'est pas rangé"
         return etage_ci(a, c, "B-0001 clos et rangé")
 
+    @temoin("un besoin pour l'humain sans tâche, ses cases cochées, clos par `socle close`, passe le commit et "
+            "la CI (ADR-0119)")
+    def _(a, c):
+        remplacer(c, _sujet(c, "B-0001"), "> statut : ouvert", "> statut : ouvert · pour : humain")
+        ajouter(c, _sujet(c, "B-0001"), "\n## Satisfait quand\n\n- [x] triple existe\n")
+        r = a.socle(c, "close", "B-0001")
+        if r.returncode != 0 or not list((c / "memory/backlog/closed").glob("B-0001-*.md")):
+            return r.stdout + r.stderr or "B-0001 n'est pas rangé"
+        return etage_git(a, c) or etage_ci(a, c)
+
     @temoin("une tâche cochée close par `socle close`, sa référence « ce commit », passe le commit et la CI "
             "(ADR-0117)")
     def _(a, c):
@@ -4280,6 +4478,13 @@ def _temoins() -> list[tuple[str, Callable]]:
         r = a.run(c, "git", "commit", "-q", "-m", "essai",
                   env={"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "avec-filtre"})
         return "" if r.returncode == 0 else r.stdout + r.stderr
+
+    @temoin("un commit d'agent de `git revert` qui retire un défaut passe prepare-commit-msg")
+    def _(a, c):
+        remplacer(c, "memory/canonical.md", "> statut : mesuré · preuve : fichier:tests/test_calc.py",
+                  "> statut : validé")
+        a.commit(c, "Le fait validé", verifier=False)
+        return _revert_d_agent(a, c, "revert-sain")
 
     @temoin("un défaut sur disque mais pas dans l'index ne bloque pas le commit de ce qui est indexé")
     def _(a, c):
@@ -4429,6 +4634,12 @@ RAISONS_AGENT = {
     "récap malgré un rappel": "fin d'intervention sans Pour toi :",
     "lien de demande": "sans son lien",
     "branche absente": "que l'origine n'a plus",
+    # B-0392 : la feuille de route recopiée sous une autre forme que sa
+    # sortie, ou absente après la clôture d'un lot.
+    "feuille recopiée": "donne la feuille de route sous une autre forme que sa sortie",
+    # B-0397 : sa ligne de titre suivie d'un résumé.
+    "feuille résumée": "porte la ligne de titre de la feuille de route, mais pas, à sa suite, sa sortie entière",
+    "feuille absente": "vient d'être clos (`socle close`), et ton dernier message ne donne pas la feuille de route",
     "signal indisponible": "mémoire privée : INDISPONIBLE",
     "fuite": "fuite de la mémoire privée",
     "relecture": "relecture avant publication",
@@ -4453,11 +4664,38 @@ RAISONS_AGENT = {
     # disant pourquoi.
     "borne de la chaîne": "lots menés sans message de l'humain, sa borne est",
     "passation sans tâche prête": "le prochain lot n'a aucune tâche prête",
+    # Ni sans les chiffres de son heure de départ (ADR-0120) ; `socle start`
+    # et `socle close` refusent un lot sans l'utilisation de chaque fenêtre.
+    "passation sans utilisation": "une session programmée part sur l'utilisation de chaque fenêtre",
+    "passation sans coût": "le coût du prochain lot ne s'estime pas",
+    "utilisation en fraction": "ces valeurs, sous 1, sont des fractions",
+    "lot trop gros": "ne tient dans aucune fenêtre entière",
+    "lot démarré sans utilisation": "est un lot : `socle start` exige l'utilisation de chaque fenêtre",
+    "lot déjà en cours": "`L-0001` est déjà en cours",
+    "lot clos sans utilisation": "est un lot : `socle close` exige l'utilisation de chaque fenêtre",
     # `socle prune-branches` laisse la branche, en disant pourquoi.
     "branche de l'humain": "son dernier commit ne porte pas la marque d'un agent",
     "branche non contenue": "aucune branche de l'agent à supprimer",
     "suppression coupée": "`prune_branches = false`",
 }
+
+
+def _fait_valide_puis_retabli(a: Atelier, c: Path) -> None:
+    """Un fait passé à « validé » sans réponse de l'humain, commité sans les
+    hooks, puis rétabli : le revert de ce dernier commit ramène le défaut."""
+    remplacer(c, "memory/canonical.md", "> statut : mesuré · preuve : fichier:tests/test_calc.py", "> statut : validé")
+    a.commit(c, "Le fait validé", verifier=False)
+    remplacer(c, "memory/canonical.md", "> statut : validé", "> statut : mesuré · preuve : fichier:tests/test_calc.py")
+    a.commit(c, "Le fait rétabli", verifier=False)
+
+
+def _revert_d_agent(a: Atelier, c: Path, session: str) -> str:
+    """Le dernier commit annulé par `git revert` dans une session d'agent dont
+    le filtre vient de tirer : la sortie de git s'il refuse."""
+    a.socle(c, "hook", "pre-tool-use", entree=json.dumps(
+        {"session_id": session, "tool_name": "Bash", "tool_input": {"command": "git revert --no-edit HEAD"}}))
+    r = a.run(c, "git", "revert", "--no-edit", "HEAD", env={"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": session})
+    return "" if r.returncode == 0 else r.stdout + r.stderr
 
 
 def _attrape_par(cas: Cas, sortie: str) -> bool:

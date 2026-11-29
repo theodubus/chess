@@ -14,6 +14,198 @@ asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
 
+## 2026-11-29-f — The roadmap is judged under its title line: its whole output, not a summary
+
+The end of turn refused a roadmap copied in another form than its output,
+but judged nothing more as soon as the message carried its title line
+(“The roadmap of <project> — <day>”): the title followed by a summary
+passed. It now requires, after that line, the whole output of
+`socle roadmap`, as the command computes it at the same moment, with or
+without `--all`; what follows it, a summary included, is not judged. A
+summary, a cut output, or that of a memory changed since, is refused once
+(`Stop:feuille-resumee` in the hooks log), like a copied roadmap; the
+message that pastes the output need not repeat the recap. The
+`socle-batch` skill has the closing recap of a batch paste the whole
+output of `python3 .socle/socle roadmap --format markdown`, run when giving
+it.
+
+To do: nothing; the update copies the engine, and the `socle-batch` skill
+is a protected copy, in the installer's request.
+
+## 2026-11-29-e — The question of intent is understood without the code, and a reversible choice of approach falls to the agent
+
+The `socle-request` skill, section “A design to settle”, asked the question
+of intent for the need as the agent understands it, the choice that remains
+and its recommendation, without saying that it must stand on its own: the
+human received questions that assumed the code or the agent's reasoning,
+and choices of approach the agent could make alone. The skill now says that
+it asks only for the intent, what the human wants to obtain, and says what
+happens today, in words understood without the code or the agent's
+reasoning; a reversible and measurable choice of approach is not asked
+there, it falls to the agent, which writes it as an ADR.
+
+To do: nothing; the `socle-request` skill is a protected copy, in the
+installer's request.
+
+## 2026-11-29-d — Under Python 3.11, a Python project with no test warns, as under 3.12
+
+Under Python 3.11, `unittest` succeeds on an empty test folder (“Ran 0
+tests”, exit code 0), where 3.12 and later fail on “NO TESTS RAN”: `verify`
+said `verify.tests ok` there instead of warning that no test exists yet.
+The `python` adapter now also recognizes “Ran 0 tests”, and `verify` reads
+the pattern of a project with no test (`no_tests`) whether the command fails
+or succeeds.
+
+To do: nothing; the update copies the engine, and the `python` adapter of a project that has not adapted it.
+
+## 2026-11-29-c — An agent commit from git revert, cherry-pick or merge is judged at commit, and a merge against its base after the merge
+
+`git revert`, `git cherry-pick` and `git merge` do not run the
+pre-commit hook, nor, except `git merge`, commit-msg: a defect they brought was seen
+only at push, and a revert's commit took the pass of the agent's filter
+that the next commit expected. The pre-commit hook now records what it
+judged of an agent commit; prepare-commit-msg judges the one it did not
+see go by, the same way (the one-commit-per-command rule, the quick
+checks), then its message as commit-msg does, except for `git merge`.
+Refused, the commit leaves its changes in the index: `git commit`, in a
+separate command, resumes it, then, in a series of commits, `git
+cherry-pick --continue` or `git revert --continue` resumes the next ones.
+During a merge, the index is judged against the base
+the merge commit will have, not the one before the merge, which wrongly
+refused merging the default branch into a branch started earlier. The
+commits `git rebase` replays, which prepare-commit-msg does not judge,
+and those of `git am` are still judged at push. The
+human's commits do not change.
+
+To do: nothing; the git hooks call the engine, which the update copies.
+
+## 2026-11-29-b — The socle's section of AGENTS.md says how to write a text that cites a protected path
+
+The agent hook refuses an inline script whose text cites a protected
+path, since it cannot tell where it writes, and its refusal gives the way:
+the write tool. But nothing said it before the refusal, and the agent
+that wrote a memory entry that way paid one refusal and one extra call.
+The socle's section of AGENTS.md now says it, in “Never”, with writing
+to a protected file: a text that cites a protected path is not written by
+an inline script, but with the agent's write or edit tool. The hook does
+not change. To make room for it, the section tightens without losing a
+rule: the question widget is forbidden only once, in “Never”, and the
+delivery says in one sentence that before its code, a need writes its
+specification if it is not settled, its threat model if it adds or
+changes a guardrail.
+
+To do: nothing; the installer rewrites the section.
+
+## 2026-11-29-a — The field of a refusal in the hooks log, copied into the memory, is no longer read as a reference
+
+The local hooks log classifies each refusal by a `stage:check` field.
+Copied into a memory entry, the git-pre-commit stage's
+(`git-pre-commit:hooks.filtre`) was read as a commit reference, refused by
+`memoire.references` (“is not a SHA”); between backticks, the field of a
+check with a dot (`git-pre-push:docs.copie`) was read as a path in another
+repository, warned as undeclared. From now on, a reference type
+(`commit:`, `fichier:`, `file:`, `cmd:`, `url:`) opens only at the start of
+a word: not after a letter, a digit, an underscore or a hyphen; and a
+stage of the log (`PreToolUse`, `Stop`, `git-pre-commit`,
+`git-commit-msg`, `git-pre-push`) is not a repository. A reference after a
+space, a parenthesis or a backtick is still read and checked.
+
+To do: nothing; a record of the refusals can quote their field as is.
+
+## 2026-11-28-d — The scheduled handoff computes its departure time on the usage of the two windows and the measured cost of the last batches
+
+The `socle-handoff` skill said that a scheduled session starts only if
+its batch's estimated cost fits in what remains of the five-hour window
+and of the week, but nothing checked it, and no batch cost was measured:
+a session could start at 68% of the window and finish its batch at the
+tidying-up threshold. From now on, `socle handoff write --scheduled`
+requires `--usage <five hours>@<reset>,<week>@<reset>`, the usage of each
+window in % (the `utilization` fraction the platform gives, times 100;
+a fraction is refused), and computes the departure time
+itself: the next minute if the usage plus the batch's cost fits under
+90% of the five hours and under 75% of the week, otherwise the reset of
+the window that blocks, plus five minutes; a batch that fits in no whole
+window is refused. The cost is the largest of the last three measured
+closed batches, or that of `--cost <five hours>,<week>`; without either,
+the scheduled handoff is refused. The handoff writes its departure and
+its figures on a second `>` line, and `socle handoff check` gives the
+time to schedule (`run_once_at`), never in the past. The cost is
+measured by a new command, `socle start <ID>`, which sets a backlog
+entry in progress, and by `socle close`: with `--usage <five
+hours>,<week>` (or `--usage unknown`), which they require of a batch,
+they record `usage-start` and `usage-end` on its metadata line, and a
+batch's closure prints its cost.
+
+To do: at a batch's announcement, set it in progress with `python3
+.socle/socle start L-NNNN --usage <five hours>,<week>`; at its closure,
+`python3 .socle/socle close L-NNNN --usage <five hours>,<week>`, and note
+in the journal the cost it prints. A batch already in progress at the
+update closes the same way, its cost unknown. A scheduled handoff passes
+`--usage`; as long as no closed batch is measured, it also passes
+`--cost`, the batch's estimated cost in points of each window. The
+scheduled task's `run_once_at` is the departure time that `socle handoff
+check` prints.
+
+## 2026-11-28-c — The end of turn refuses a roadmap copied in another form, and requires it after a batch is closed
+
+The socle section of AGENTS.md and the `socle-batch` skill say to paste
+the output of `socle roadmap`; an agent nevertheless summed it up its own
+way, its steps reduced to their counts and identifiers, several on one
+line: the human could neither read it nor steer by it, and had to ask
+for the real one. From now on, the end of turn refuses a last message,
+whether the agent acted or not, that gives the steps of the roadmap
+without its title line (“The roadmap of <project> — <day>”): one of its
+lines carries a progress count (`[1/4]`, `[ 0/2 ]`) with a backlog
+identifier, or it names three of the steps numbered under “Next”. A
+pasted output always passes, and so does a recap that names only the
+next milestone. After `socle close` of a batch, a local mark
+(`.socle/trace/lot-clos`) makes the next end of turn require the title
+line in the last message, once, like the recap. The refusal says the way,
+in one call: paste as is the output of
+`python3 .socle/socle roadmap --format markdown`; refused for that alone,
+the message that pastes it need not repeat the recap.
+
+To do: when a batch is closed by `socle close`, and when the human asks
+for the roadmap, paste as is the output of
+`python3 .socle/socle roadmap --format markdown`, without summing it up.
+
+## 2026-11-28-b — At the closing of a batch, the state asks to sort only the five oldest needs to place
+
+When the reserve held many needs to place, the state asked to sort them all
+at the closing of the next batch, a gesture bigger than the batch itself;
+sorted together, they got the same `sorted` and came back as one block
+fifteen batches later. Now, beyond five, the "needs to place" line of
+`socle state` keeps the list, but asks at the closing of the batch only for
+the five oldest (without a reason first, then by `sorted`, then by
+identifier), and says how many wait for the next batches. Sorted five by
+five, their `sorted` values are staggered, and they come back five by five.
+The roadmap still counts everything to place, and closing a milestone still
+requires the whole reserve sorted again.
+
+To do: nothing; at the closing of a batch, sort the needs the state names.
+
+## 2026-11-28-a — A need that never had a task closes “done” on its checked boxes, and the state calls “to close” only what `socle close` accepts
+
+The socle gives rise to two kinds of needs without tasks: the wait, filed
+as a `blocked` need that is lifted by closing it (note `2026-11-27-i`),
+and the `for : human` need, closed on the human's word without a task
+(note `2026-11-26-j`). `memoire.formes` nevertheless refused any “done”
+need without a done task, and `socle close` with it: closing a lifted
+wait cost a task written after the fact. From now on, a need that never
+had a task closes “done” through `socle close`, on its “Satisfied when”
+section, which has at least one box and all of them checked. A need that
+had tasks keeps the earlier rule: closed, at least one of them done; all
+abandoned, it is abandoned. A need without a task or a box is still
+refused. `socle state` calls “to close” only a need that `socle close`
+would accept: a need whose tasks are closed but with an empty box leaves
+that list, and is again “to split”, or waits if it is blocked.
+
+To do: a need without a task that you kept open for lack of a way to
+close it, a lifted wait or a need for the human, its boxes checked,
+closes with `python3 .socle/socle close B-NNNN`, in one step. A wait that
+nothing lifts yet stays `blocked`, which takes it out of the needs to
+split.
+
 ## 2026-11-27-l — The skills the installer lays down are back under 8,000 bytes, the cap that a project installed before 27 November keeps
 
 An update keeps the project's guardrails, hence the cap of its skills,
