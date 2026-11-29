@@ -38,6 +38,16 @@ reprendrait, et il se retélécharge depuis le Drive que nomme le wiki de
 machine, ne se téléchargent que si B-0013 n'a rien embarqué au rappel du
 4 janv. 2027.
 
+**Le n° 21 et le n° 22 sont copiés, dit par Théo le 29 nov. 2026**
+(J-2026-11-29-G) : « Il manquait exactement ceux que tu avait dit, je
+les ai téléchargés, maintenant c'est bon et aussi sur mon disque dur »,
+en réponse à la commande qui recompte leurs jobs contre leurs
+registres. Reste le n° 20 et (e), qui servent tant que B-0013 n'a rien
+embarqué : ce besoin se clôt à l'embarquement de N10r10h512 (T-0015) ;
+si son match échoue, Théo les télécharge avant le 18 janv. 2027. Le
+message programmé au 4 janv. n'existe pas (aucune tâche programmée ne
+le porte le 29 nov.) : le rappel se fait à chaque récap.
+
 ## Satisfait quand
 
 - [ ] chaque génération qui sert encore est sur le disque dur de Théo, ses comptes vérifiés contre son registre

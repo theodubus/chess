@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0038-la-session-programmee-du-3-dec-s-annule-theo-repre.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-11-29"
+canal = "conversation"
+citation = "Oui annule la creation de session, je vais reprendre manuellement avec \"reprends\" sur un autre compte demain matin \n\nLa passation est prête pour ça ?"
+empreinte = "sha256:18574aa6bac4c01ad61da92a3992f6e12e23a8f7b3aa3f1b40e38a4885903292"
