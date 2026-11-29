@@ -25,7 +25,10 @@ the same files, the same guardrail or the same tests.
    batch's cost: if it does not fit in what remains of the window, split
    it, start with a smaller batch or wait for the reset. Announce the
    batch to the human (the tasks, their size, the milestone served, the
-   estimated cost), and set it `in progress`.
+   estimated cost), and set it `in progress`: `python3 .socle/socle start
+   <ID> --usage <five hours>,<week>`, the usage of each window in % (its
+   `utilization`, a fraction, times 100; skill `socle-resume`), or
+   `unknown`.
 3. In a cloud session, arm the wake-ups (skill `socle-resume`).
 4. Start from a clean, pushed work branch.
 
@@ -85,12 +88,15 @@ agent. A batch leaves only once its blocking findings are fixed.
    starts on the default branch; the recap says whether they succeeded.
 5. The active work and the journal are written before the merge, in the
    last commit of the pull request, with the batch's closure: its tasks
-   closed, then it, each by `python3 .socle/socle close <ID>`, then
+   closed, then it, each by `python3 .socle/socle close <ID>`, it with
+   `--usage`, whose output gives the batch's cost, which the journal notes, then
    `python3 .socle/socle archive` files the lifted directives; the reserve
    is sorted when the state says so; a task its review opens joins the
    next batch whose rule applies, otherwise a new batch in its need's
-   milestone; the closing recap pastes the output of
-   `python3 .socle/socle roadmap` in a code block. After the merge,
+   milestone; the closing recap pastes, in its code block, the whole
+   output of `python3 .socle/socle roadmap --format markdown`, run when
+   giving it, without summing up or rewriting a line of it. After the
+   merge,
    `python3 .socle/socle prune-branches` deletes the agent's contained
    branches; the local branch restarts from the default branch and is
    pushed only with the first commit of the next batch.

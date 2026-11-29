@@ -24,7 +24,10 @@ les mêmes fichiers, garde-fous ou tests.
    coût du lot : s'il ne tient pas dans ce qui reste de la fenêtre, le
    découper, commencer par un lot plus petit ou attendre la remise à zéro.
    Annoncer le lot à l'humain (les tâches, leur taille, le jalon servi, le
-   coût estimé), et le passer `en cours`.
+   coût estimé), et le passer `en cours` : `python3 .socle/socle start
+   <ID> --usage <cinq heures>,<semaine>`, l'utilisation de chaque fenêtre
+   en % (son `utilization`, une fraction, fois 100 ; skill
+   `socle-resume`), ou `unknown`.
 3. En session cloud, armer les réveils (skill `socle-resume`).
 4. Partir d'une branche de travail propre et poussée.
 
@@ -83,12 +86,15 @@ part qu'après la correction de ses bloquants.
    fusion lance sur la branche par défaut ; le récap dit s'ils ont réussi.
 5. Le chantier actif et le journal s'écrivent avant la fusion, dans le
    dernier commit de la pull request, avec la clôture du lot : ses tâches
-   closes puis lui, chacun par `python3 .socle/socle close <ID>`, puis
+   closes puis lui, chacun par `python3 .socle/socle close <ID>`, lui avec
+   `--usage`, dont la sortie donne le coût du lot, que le journal note, puis
    `python3 .socle/socle archive` range les consignes levées ; la réserve
    se trie quand l'état le dit ; une tâche que sa revue ouvre rejoint le
    prochain lot dont la règle s'applique, sinon un lot neuf dans le jalon
-   de son besoin ; le récap de la clôture colle la sortie de
-   `python3 .socle/socle roadmap` dans un bloc de code. Après la fusion,
+   de son besoin ; le récap de la clôture colle, dans son bloc de code,
+   la sortie entière de `python3 .socle/socle roadmap --format markdown`,
+   lancée au moment de la donner, sans en résumer ni en récrire une ligne.
+   Après la fusion,
    `python3 .socle/socle prune-branches` supprime les branches de l'agent
    contenues ; la branche locale repart de la branche par défaut et ne se
    pousse qu'avec le premier commit du lot suivant.

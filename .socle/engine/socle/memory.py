@@ -271,12 +271,20 @@ def heure_utc(texte: str) -> datetime:
 class Passation:
     """Une passation : son estampille, l'heure `écrite` et la `branche`, qui
     l'identifie, quel que soit le commit qui la porte ; la chaîne des lots
-    menés sans message de l'humain ; ce qui attend, tel qu'écrit."""
+    menés sans message de l'humain ; ce qui attend, tel qu'écrit. Une
+    passation programmée porte aussi son heure de `départ` et ses chiffres,
+    l'utilisation des fenêtres et le coût estimé, tels qu'écrits
+    (ADR-0120) ; `motifs`, le jugement de chaque fenêtre que `socle handoff
+    write` imprime, ne s'écrit pas."""
 
     ecrite: datetime
     branche: str
     chaine: int
     attente: str = ""
+    depart: datetime | None = None
+    utilisation: str = ""
+    cout: str = ""
+    motifs: tuple[str, ...] = field(default=(), compare=False, repr=False)
 
     @property
     def estampille(self) -> tuple[datetime, str]:
@@ -309,19 +317,33 @@ def lire_passation(texte: str) -> tuple[Passation | None, list[str], int]:
     chaine = nettoyer(meta.get("chaine", ""))
     if not (chaine.isascii() and chaine.isdigit()):
         fautes.append(trad("la passation n'a pas de `chaîne` lisible : un entier, 0 ou plus"))
+    depart = None
+    if "depart" in meta:
+        try:
+            depart = heure_utc(nettoyer(meta["depart"]))
+        except ValueError:
+            fautes.append(trad("la passation n'a pas d'heure de `départ` lisible : une heure ISO 8601 en UTC "
+                               "(2026-11-25T03:10:00Z)"))
     ligne = debut + 1 if debut < len(lignes) else 1
     if fautes or ecrite is None:
         return None, fautes, ligne
-    return Passation(ecrite, branche, int(chaine), "\n".join(lignes[fin:]).strip()), [], ligne
+    return Passation(ecrite, branche, int(chaine), "\n".join(lignes[fin:]).strip(), depart,
+                     meta.get("utilisation", "").strip(), meta.get("cout", "").strip()), [], ligne
 
 
 def texte_passation(p: Passation, lg: str) -> str:
     """Le fichier `handoff.md` d'une passation, dans la langue de la mémoire ;
-    `p.attente` est le texte qui suit l'estampille."""
-    champs = " · ".join(f"{langue.mot(langue.CHAMPS, k, lg)} : {v}"
-                        for k, v in (("ecrite", p.heure), ("branche", p.branche), ("chaine", p.chaine)))
+    `p.attente` est le texte qui suit l'estampille. Le départ d'une passation
+    programmée et ses chiffres vont sur une seconde ligne `>` (ADR-0120)."""
+    def ligne(paires) -> str:
+        return "> " + " · ".join(f"{langue.mot(langue.CHAMPS, k, lg)} : {v}" for k, v in paires)
+
+    champs = ligne((("ecrite", p.heure), ("branche", p.branche), ("chaine", p.chaine)))
+    if p.depart is not None:
+        champs += "\n" + ligne((("depart", p.depart.strftime(FORMAT_HEURE)), ("utilisation", p.utilisation),
+                                ("cout", p.cout)))
     return (f"{langue.entete_fichier('passation', 'publique', lg)}\n"
-            f"# {langue.mot(langue.TEXTES, 'titre-passation', lg)}\n\n> {champs}\n\n{p.attente.strip()}\n")
+            f"# {langue.mot(langue.TEXTES, 'titre-passation', lg)}\n\n{champs}\n\n{p.attente.strip()}\n")
 
 
 # Une référence dans une valeur de métadonnée : `commit:abc1234`,
@@ -330,8 +352,11 @@ def texte_passation(p: Passation, lg: str) -> str:
 # se reconnaissent seuls.
 # Une forme entre accents graves commence sans espace : sinon « `commit:` et
 # la suite » se lirait comme une référence qui court jusqu'au prochain accent.
+# Le type commence un mot : ni lettre, ni chiffre, ni tiret avant lui. Sinon
+# le champ d'un refus du journal des hooks, `git-pre-commit:hooks.filtre`,
+# recopié dans une entrée, se lirait comme un commit `hooks.filtre` (B-0388).
 REF_RE = re.compile(
-    r"(?P<type>commit|fichier|file|cmd|url):(?:`(?P<entre>[^`\s][^`]*)`|(?P<nu>[^\s,;`]+))"
+    r"(?<![\w-])(?P<type>commit|fichier|file|cmd|url):(?:`(?P<entre>[^`\s][^`]*)`|(?P<nu>[^\s,;`]+))"
 )
 
 
@@ -820,6 +845,17 @@ def criteres(e: Entree, section: re.Pattern | None = None) -> list[tuple[bool, s
     return res
 
 
+def se_ferme(besoin: Entree, taches: list[Entree]) -> bool:
+    """Vrai quand le besoin, ses tâches toutes closes, se ferme « fait »
+    (ADR-0119) : sa section cochée, et l'une de ses tâches faite, ou, s'il
+    n'en a jamais eu, une case au moins. Ce qu'il attend encore se juge à
+    part."""
+    cases = criteres(besoin)
+    if not all(coche for coche, _ in cases):
+        return False
+    return any(t.statut == "fait" for t in taches) if taches else bool(cases)
+
+
 # --------------------------------------------------------------------------
 # Les revues d'un lot (ADR-0084, ADR-0100) : sa section « Revues », une
 # passe par dossier de `socle review`, chacune ses bloquants.
@@ -952,7 +988,7 @@ class Ordre:
     attendent_une_entree: int = 0
     attendent_une_demande: int = 0
     # Les besoins sans tâche ouverte ni rien d'ouvert qu'ils attendent, et
-    # ceux dont les tâches sont closes, l'une au moins faite (ADR-0083).
+    # ceux que `socle close` accepterait (ADR-0083, ADR-0119).
     a_decouper: list[Entree] = field(default_factory=list)
     a_fermer: list[Entree] = field(default_factory=list)
 
@@ -1075,10 +1111,10 @@ def ordre_de(g: Graphe) -> Ordre:
     prets = sorted((i for i in a_prendre if not g.attend(i)), key=cle)
     basses = [i for i in prets if priorite_effective(entrees[i], entrees) == "basse"]
     prets = [i for i in prets if i not in basses]
-    # Les besoins : ceux qui n'ont plus de tâche ouverte sont à fermer, si
-    # l'une est faite, ou à découper, s'ils n'attendent plus rien. Un besoin
-    # pour l'humain ne se découpe pas : l'humain le mène, l'agent le ferme
-    # sur sa parole (B-0363).
+    # Les besoins : ceux qui n'ont plus de tâche ouverte sont à fermer quand
+    # `socle close` les accepterait (ADR-0119), ou à découper, s'ils
+    # n'attendent plus rien. Un besoin pour l'humain ne se découpe pas :
+    # l'humain le mène, l'agent le ferme sur sa parole (B-0363).
     taches: dict[str, list[Entree]] = {}
     for e in entrees.values():
         if est_tache(e) and besoin_de(e):
@@ -1090,7 +1126,7 @@ def ordre_de(g: Graphe) -> Ordre:
         siennes = taches.get(i, [])
         if any(t.statut not in BACKLOG_CLOS for t in siennes):
             continue
-        if any(t.statut == "fait" for t in siennes):
+        if se_ferme(entrees[i], siennes) and not g.attend(i):
             a_fermer.append(i)
         elif g.attend(i):
             attendent.append(i)
@@ -1118,6 +1154,10 @@ def ordre_de(g: Graphe) -> Ordre:
 # Les lots clos depuis son dernier tri à partir desquels un besoin de la
 # réserve est à placer (D-0213).
 LOTS_SANS_TRI = 15
+# Les besoins à placer que l'état demande de trier à la clôture d'un lot,
+# au plus (B-0390) : les autres attendent les lots suivants, et leurs
+# `trié` s'échelonnent, d'où ils reviennent par petits groupes.
+TRIES_PAR_LOT = 5
 
 
 def jalons_ouverts(g: Graphe) -> list[str]:
@@ -1192,6 +1232,15 @@ def a_placer(g: Graphe) -> list[Entree]:
             for p in (False, True)}
     return [e for e in reserve(g) if not pour_l_humain(e)
             and (not raison_de_reserve(e) or sum(n > (tri_de(e) or 0) for n in clos[e.prive]) >= LOTS_SANS_TRI)]
+
+
+def a_trier_au_lot(places: list[Entree]) -> list[Entree]:
+    """Parmi des besoins à placer d'une même zone, ceux que la clôture
+    d'un lot trie : les `TRIES_PAR_LOT` plus anciens, sans raison d'abord,
+    puis par `trié` croissant (sans lui, le plus ancien), puis par
+    identifiant (B-0390). Le tri entier qu'exige la clôture d'un jalon ne
+    change pas (D-0213)."""
+    return sorted(places, key=lambda e: (bool(raison_de_reserve(e)), tri_de(e) or 0, e.id))[:TRIES_PAR_LOT]
 
 
 def comment_ranger(g: Graphe, prive: bool = False) -> str:
