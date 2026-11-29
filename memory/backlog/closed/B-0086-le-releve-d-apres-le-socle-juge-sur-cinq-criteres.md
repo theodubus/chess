@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0086 — Le relevé d'après : le socle jugé sur cinq critères, sur la première séance ordinaire qui suit la mise à jour du 29 nov. 2026
 
-> statut : ouvert · origine : J-2026-11-29-A · lu : backlog@abcd81a0 · priorité : haute · réserve : mesure du socle, hors des jalons du moteur : elle se fait dans la première séance qui mène un lot ordinaire · trié : L-0004
+> statut : fait · origine : J-2026-11-29-A · lu : backlog@abcd81a0 · priorité : haute · réserve : mesure du socle, hors des jalons du moteur : elle se fait dans la première séance qui mène un lot ordinaire · trié : L-0004 · ref : J-2026-11-29-E
 
 La mise à jour du socle du 29 nov. 2026 porte les corrections tirées du
 relevé du 28 nov. (J-2026-11-28-I) : 120 appels d'outil sur une séance
@@ -22,4 +22,4 @@ paragraphe dans deux entrées, comme pour B-0085.
 
 ## Satisfait quand
 
-- [ ] le relevé de la première séance qui mène un lot ordinaire après la fusion de la mise à jour du 29 nov. 2026 (la séance mesurée, les cinq critères jugés, les appels du socle un par un, les constats) est rendu à Théo dans le récap de cette séance, et gardé au journal
+- [x] le relevé de la première séance qui mène un lot ordinaire après la fusion de la mise à jour du 29 nov. 2026 (la séance mesurée, les cinq critères jugés, les appels du socle un par un, les constats) est rendu à Théo dans le récap de cette séance, et gardé au journal
