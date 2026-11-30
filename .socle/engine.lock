@@ -3,8 +3,8 @@
 version = "0.2.0"
 mode = "projet"
 engine_dir = ".socle/engine"
-fingerprint = "sha256:bf0e2dbc7eae658e3cd514ef99ef89ac7fb1283a72c6678ffef6883d0fad4ca1"
-copied = "sha256:bf0e2dbc7eae658e3cd514ef99ef89ac7fb1283a72c6678ffef6883d0fad4ca1"
+fingerprint = "sha256:26a89eff7c5c5524a894487ddc46e79a07db98e1e91cb6ea8d7057b5608e0ebc"
+copied = "sha256:26a89eff7c5c5524a894487ddc46e79a07db98e1e91cb6ea8d7057b5608e0ebc"
 files = 106
 format = 4
 
