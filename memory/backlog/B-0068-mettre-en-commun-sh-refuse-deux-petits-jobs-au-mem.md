@@ -19,6 +19,28 @@ vérifier les graines quand le journal les porte. Un correctif livre son
 test dans `tools/mettre-en-commun-test.sh`, qui échoue sur le script
 d'aujourd'hui.
 
+## Modèle de menace
+
+*Ce que le refus protège* : un intervalle mis en commun qui compterait deux
+fois le même match, donc trop étroit de √2 au pire (deux matchs, l'un
+doublé). *D'où vient le doublon* : d'une erreur de copie, de l'agent ou de
+Théo — le même journal, ou le même vecteur, passé deux fois —, pas d'un
+adversaire. **Une graine répétée ne le produit pas à la pendule** :
+remesuré le 1er oct. 2026, une même ouverture rejouée ne rejoue pas sa
+partie (J-2026-11-17-T) ; la prémisse du refus, « un vecteur répété *est*
+une graine répétée », était fausse depuis, et le commentaire du script
+comme `tools/README.md` le disaient encore.
+
+*L'assouplissement* : deux vecteurs égaux passent quand le hasard
+l'explique, sous la loi commune, à 1 % sur l'ensemble des paires de
+matchs. *Ce qu'il laisse passer* : un vrai doublon de petits jobs, dont
+l'effet est petit — un job de dix paires en trop sur dix, quelques pour
+cent d'intervalle —, et seulement à la taille où l'égalité ne prouve rien.
+*Ce qui le compense* : le même journal passé deux fois est refusé
+toujours, par son contenu, et c'est le doublon le plus probable quand les
+arguments sont des journaux. *Ce qui reste refusé* : deux grands matchs
+égaux, où la coïncidence tombe à 2,6e-7 (C21).
+
 ## Satisfait quand
 
 - [ ] deux jobs de dix paires au même vecteur, graines distinctes, se mettent en commun

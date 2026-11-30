@@ -748,20 +748,32 @@ avertissement qui crie au loup cesse d'être lu. Calcul confronté à une
 intégrale et un tirage indépendants du script
 (`tools/mettre-en-commun-test.sh`).
 
-**Et les graines doivent différer — ce n'est plus une règle à retenir.**
-Mêmes binaires plus même graine donnent les mêmes parties coup pour coup :
-deux jobs de même graine, c'est un effectif qui double sur le papier sans que
-l'information bouge. Deux dispositifs, aux deux bouts :
+**Et un même match ne se compte pas deux fois.** Le doublon à craindre est
+une erreur de copie : le même journal, ou le même vecteur, passé deux fois,
+un effectif qui double sur le papier sans que l'information bouge. Une
+graine répétée ne le produit pas à la pendule : remesuré le 1er oct. 2026,
+une même ouverture rejouée, mêmes binaires, ne rejoue pas sa partie
+(J-2026-11-17-T, « Un livre d'ouvertures… ») ; **des graines distinctes
+restent la règle, pour le livre**, qu'une graine permute sans l'agrandir.
+Deux dispositifs, aux deux bouts :
 
 - **au lancement**, `match.yml` accepte `graine: auto`, qui en tire une propre
-  au run. Elle est imprimée dans le résumé, donc le match reste rejouable à
-  l'identique en la repassant telle quelle. Le défaut `20260913` ne bouge pas :
+  au run. Elle est imprimée dans le résumé, donc l'ordre des ouvertures se
+  retrouve en la repassant telle quelle. Le défaut `20260913` ne bouge pas :
   il rend les matchs **appariés**, ce qui est l'autre besoin — c'est lui qui a
   permis de comparer une même technique à deux cadences ;
-- **à la mise en commun**, `mettre-en-commun.sh` **refuse** deux vecteurs
-  pentanomiaux identiques, avec un code 3. Le moteur étant déterministe, deux
-  matchs indépendants de plusieurs milliers de parties ne peuvent pas rendre
-  cinq comptes égaux : un vecteur répété *est* une graine répétée.
+- **à la mise en commun**, `mettre-en-commun.sh` **refuse**, avec un code 3,
+  le même journal passé deux fois, comparé au contenu, quelle que soit sa
+  taille ; et deux vecteurs pentanomiaux égaux **quand le hasard ne
+  l'explique pas**. Deux matchs indépendants de plusieurs milliers de
+  parties ne rendent jamais cinq comptes égaux ; deux jobs de dix paires,
+  ceux de `classes.yml`, une fois sur cinquante à cent par paire de jobs
+  selon la loi des issues (B-0068). Le script calcule exactement la
+  probabilité que deux matchs indépendants de cette taille coïncident, sous
+  la loi commune de tous les matchs, et ne refuse que si, multipliée par le
+  nombre de paires de matchs, elle passe sous 1 % ; sinon, il dit la
+  coïncidence et met en commun. Le calcul est confronté à un cas fait à la main
+  (`tools/mettre-en-commun-test.sh`).
 
 *C'est le seul endroit où cette règle peut être imposée par un code de sortie
 plutôt que rappelée : au lancement on ne tient qu'une intention, à la mise en
