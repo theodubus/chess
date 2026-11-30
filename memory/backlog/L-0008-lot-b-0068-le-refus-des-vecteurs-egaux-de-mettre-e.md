@@ -9,3 +9,9 @@ journal passé deux fois est refusé toujours. Il touche le script, son test
 `tools/mettre-en-commun-test.sh` et `tools/README.md`. Il sert JA-0002 :
 B-0014, situer le moteur, attend B-0068 pour mettre en commun les petits
 jobs de `classes.yml`.
+
+## Revues
+
+### Passe 1 — 2026-11-30
+
+Commits : 5cb5ff6..a4b1d36
