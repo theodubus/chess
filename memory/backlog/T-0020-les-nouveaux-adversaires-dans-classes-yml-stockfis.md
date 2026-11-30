@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0020 — Les nouveaux adversaires dans classes.yml, Stockfish 19, l'étalonnage et seize parties par job ; leurs essais de construction
 
-> statut : ouvert · origine : J-2026-11-30-R · besoin : B-0088 · lu : backlog@aa9ba43b
+> statut : en cours · origine : J-2026-11-30-R · besoin : B-0088 · lu : backlog@aa9ba43b · utilisation-début : 1 %, 11 %
 
 Dans `.github/workflows/classes.yml` : deux ou trois adversaires notés
 de ~3 440 à ~3 490 sur la liste 40/15 (candidats vérifiés le 30 nov.
