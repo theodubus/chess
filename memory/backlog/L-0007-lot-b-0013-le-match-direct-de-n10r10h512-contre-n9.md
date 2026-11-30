@@ -13,3 +13,13 @@ d'après la fusion, sa prédiction écrite avant (J-2026-11-30-A : 161) ;
 sinon, N9w50s800 reste et le verdict dit pourquoi. B-0077 suit dans les
 deux cas. Il touche `engine/src/nnue.rs` (par le commit du candidat,
 déjà écrit), la mémoire et le `README.md`.
+
+## Revues
+
+### Passe 1 — 2026-11-30
+
+Commits : e2fbdbb..60985f9
+
+Relue par l'agent lui-même, sur le dossier court (125 lignes de code et de tests, aucun garde-fou).
+
+- Ouvre : rien

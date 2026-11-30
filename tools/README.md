@@ -501,9 +501,13 @@ devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé, et la table
 `CONFRONTATION` du test recopiée de la section « 3. Le moteur contre
 l'entraîneur » de sa sortie ; l'outil refuse si cette section n'a pas ses
 18 lignes ou si son critère n'est pas tenu. Il ne sait passer que de
-l'architecture de N9w50s800 à une autre : `largeur=N` remplace la ligne
-`HIDDEN = 256`, et refuse si elle a déjà changé ; `seaux=10` passe de
-quatre à dix seaux de roi. **Toute autre option, ou une autre valeur de
+l'architecture de N9w50s800 (256 unités, quatre seaux de roi) à une
+autre : `largeur=N` remplace la ligne `HIDDEN = 256`, et refuse si elle
+a déjà changé ; `seaux=10` passe de quatre à dix seaux de roi, et refuse
+de même. Depuis l'embarquement de N10r10h512 (512 unités, dix seaux), le
+30 nov. 2026, `main` n'a plus cette architecture : les deux options y
+refusent, et seul un candidat de l'architecture de `main` passe, sans
+option. **Toute autre option, ou une autre valeur de
 `seaux`, est ignorée sans le dire** (B-0072) : seuls les tests `nnue` en
 release, qui chargent le réseau embarqué, le rattrapent. La suite, de ces
 tests au match puis à l'embarquement : le skill `embarquer-un-reseau`.
