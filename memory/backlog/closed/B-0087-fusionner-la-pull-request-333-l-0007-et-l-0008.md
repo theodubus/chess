@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0087 — Fusionner la pull request 333, L-0007 et L-0008
 
-> statut : ouvert · origine : J-2026-11-30-I · pour : humain · lu : backlog@b6ba76e3
+> statut : fait · origine : J-2026-11-30-I · pour : humain · lu : backlog@b6ba76e3 · ref : J-2026-11-30-J
 
 La pull request 333 porte la clôture de L-0007 (le balayage d'après la
 fusion de N10r10h512 à son plafond) et L-0008 (B-0068 : le refus des
@@ -17,4 +17,4 @@ session suivante (« reprends ») trouve alors la passation sur `main`.
 
 ## Satisfait quand
 
-- [ ] la pull request 333 est fusionnée dans `main`
+- [x] la pull request 333 est fusionnée dans `main` (`db60b1d`, J-2026-11-30-J)

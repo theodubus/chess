@@ -24,3 +24,11 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-11-28-M · date : 2026-11-28
 
 > Question courte : oui sous forme de prompt
+
+## C-0008 — Tant que le socle n'est pas corrigé pour les outils GitHub que Claude ne fournit plus, Théo fusionne les PR
+
+> statut : en vigueur · source : J-2026-11-30-J · date : 2026-11-30
+
+> Pour la PR non fusionnable :
+>
+> Oui, c'est un changement du fonctionnement côté claude qui ne fournis plus les tools, je suis en train de travailler côté socle pour patcher ça, en attendant, je fusionne les PR
