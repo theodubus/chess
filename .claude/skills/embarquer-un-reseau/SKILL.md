@@ -76,6 +76,8 @@ réseau, et le dire au journal.
   `workflow_dispatch`), sa prédiction écrite avant : chaque fichier à son
   plafond quand seul le réseau a changé, les tests de recherche et le banc
   évaluant à la main ; sinon, ce qu'a rendu le crible.
-- **La force absolue** (skill `situer-le-moteur`) : une série, puis F-0011.
+- **La force absolue** (skill `situer-le-moteur`) : une série contre les
+  moteurs classés de sa force (`classes.yml`), puis F-0011 ; plus contre
+  Stockfish bridé, sorti de la routine (D-0043).
 - **Les données** : le réseau qui joue devient l'étiqueteur des
   générations suivantes (B-0024).

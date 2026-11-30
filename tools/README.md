@@ -149,7 +149,10 @@ procédure d'une série — l'attendu, le lancement, la relève, l'inscription
 — est le skill `situer-le-moteur` ; la force relevée, F-0011 ; ce que
 l'échelle fait d'un écart, F-0012. Le protocole d'origine et chaque
 série, de l'évaluation faite main à la phase 4, sont au journal (C13,
-J-2026-11-18-AE).
+J-2026-11-18-AE). **Depuis le 30 nov. 2026 (D-0043), la série de routine
+après chaque réseau se joue par `classes.yml` seul** : la série à 3 190
+contre Stockfish bridé (T-0017) a été la dernière, et `force.yml` reste
+comme outil, hors de la routine.
 
 **`.github/workflows/force.yml`** joue le moteur d'un commit contre
 Stockfish 16 bridé (`UCI_LimitStrength`, `UCI_Elo`) :
@@ -182,15 +185,38 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   rendre 3 939 338 nœuds, la signature de la version ; le temps de
   référence du i7-4770k, 2 054 ms, vient d'une source secondaire, deux fils
   de TalkChess écrits par des testeurs de la CCRL (confiance moyenne) ;
-- **quatre adversaires**, Demolito, Simbelmyne, Cadie et Mr Bob, chacun
-  construit au tag que la CCRL a noté, le SHA du tag vérifié. Simbelmyne
-  se construit au Rust 1.80.0 de sa sortie et Mr Bob avec `<cstring>`
-  pré-inclus, sans toucher à leur recette. Les autres moteurs de la même
-  plage n'ont pas de tag (Svart), pas de dépôt public (DanaSah, Dark Toga),
-  ou ne se construisent que sous Visual Studio (Publius) ou par Nim
-  (Nalwald) ;
+- **huit adversaires**, chacun construit au tag que la CCRL a noté, le
+  SHA du tag vérifié, leurs notes lues sur la liste du 27 nov. 2026
+  (`memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt`) :
+  - **de la force du moteur** (B-0088) : Willow 4.0 (3 443), akimbo 1.0.0
+    (3 473) et Texel 1.12 (3 480), chacun avec son réseau dans son dépôt ;
+    akimbo reçoit le sien par `EVALFILE`, que son Makefile ne pose pas,
+    et Texel les options de sa construction native, sans `USE_NUMA` ;
+  - **Stockfish 19, non bridé** (3 628), l'ancre du haut, construit par
+    PGO comme il le recommande ; il se joue avec moins de parties que les
+    autres pour commencer (D-0043) ;
+  - **ceux de la première série**, Demolito, Simbelmyne, Cadie et Mr Bob,
+    trop faibles désormais pour situer le moteur, gardés pour
+    l'étalonnage. Simbelmyne se construit au Rust 1.80.0 de sa sortie et
+    Mr Bob avec `<cstring>` pré-inclus, sans toucher à leur recette.
+
+  Écartés le 30 nov. 2026 : Black Marlin, dont le réseau passe par Git
+  LFS, sur le quota de bande passante de son auteur ; Carp, dont la
+  version publiée se construit par PGO avec les tables de finales ;
+  Altair, à la note d'akimbo sur moins de parties. Plus tôt, dans la plage
+  de la première série : Svart (pas de tag), DanaSah et Dark Toga (pas de
+  dépôt public), Publius (Visual Studio seul) et Nalwald (Nim) ;
+- **l'étalonnage du banc** : l'entrée `etalonnage` fait jouer un second
+  moteur classé contre l'adversaire, à la place du moteur mesuré, dans les
+  mêmes conditions. Le résumé rend l'écart du banc, celui de la liste et
+  leur différence, le biais du banc, avec une marge qui compose celle du
+  match et celles des deux notes. Un biais commun à tous les adversaires
+  ne se voit que là : leur accord entre eux ne le révèle pas. D'abord Mr Bob
+  contre Demolito (B-0088) ;
 - **les conditions de la liste** : ponder coupé, un fil, table de 256 Mo,
-  une partie par cœur physique, le livre du dépôt ;
+  une partie par cœur physique, le livre du dépôt ; **seize parties par
+  job** par défaut, le plus long job de la première série ayant pris
+  4 h 08 pour quatorze ;
 - **l'estimation** : la note de l'adversaire plus l'écart du match, la
   marge composant les deux. Une autre cadence que `ccrl-40/15` éprouve la
   chaîne en quelques minutes, sans chiffre lisible sur la liste.

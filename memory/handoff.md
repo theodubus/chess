@@ -1,6 +1,6 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-11-30T20:39:25Z · branche : ccr-fb200bab-vx0adg · chaîne : 0
+> écrite : 2026-11-30T21:35:26Z · branche : ccr-5d731a11-s5330g · chaîne : 0
 
-Ce qui attend : T-0020 seule, dans une session ouverte par Théo sur un autre compte (D-0042, D-0043, J-2026-11-30-R, J-2026-11-30-S) : les nouveaux adversaires dans .github/workflows/classes.yml (deux ou trois de ~3 440 à ~3 490 parmi ceux que T-0020 nomme, avec leur tag vérifié ; Stockfish 19 non bridé, 3 628), le mode d'étalonnage (deux adversaires notés l'un contre l'autre), seize parties par défaut ; Stockfish bridé sorti de la routine dans les skills situer-le-moteur et embarquer-un-reseau et dans tools/README.md ; puis un essai de construction pour chacun, à cadence courte. AUCUNE mesure ce soir ; les essais finis avant 1 h heure de Paris (balayage de mutation) ou à cinq jobs à la fois avec lui. Puis la pull request, fusionnée par gh api à CI verte (D-0041). NE PAS faire T-0017 (la relève de la série à 3190, run 46491850378) : elle attend la mise à jour du socle que Théo fait ensuite. T-0021 attend demain.
+Ce qui attend : La fusion de la pull request 341 par gh api à CI verte (D-0041), que fait la session d'avant juste après ce commit ; la vérifier. Puis T-0017 : relever la série à 3190 contre Stockfish bridé (run 46491850378) une fois la mise à jour du socle faite par Théo ; F-0011, B-0014 et L-0009 clos. T-0021 demain, sans empiéter sur le balayage de mutation (D-0042) : l'étalonnage Mr Bob contre Demolito, les séries contre Willow, akimbo et Texel, Stockfish 19 avec moins de parties ; surveiller la durée des jobs à seize parties sur EPYC 7763 (J-2026-11-30-U).

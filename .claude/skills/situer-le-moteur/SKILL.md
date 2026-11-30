@@ -1,6 +1,6 @@
 ---
 name: situer-le-moteur
-description: Lancer, relever et inscrire une série de force absolue du moteur, contre Stockfish bridé (force.yml) ou contre des moteurs classés par la CCRL (classes.yml). À utiliser après chaque réseau embarqué, ou quand Théo demande où en est la force, avant d'en dire le moindre chiffre. Jamais pour juger un changement, qui se mesure contre notre jumeau (rendre-un-verdict).
+description: Lancer, relever et inscrire une série de force absolue du moteur contre des moteurs classés par la CCRL (classes.yml), ou l'étalonnage de ce banc ; contre Stockfish bridé (force.yml), hors de la routine depuis D-0043. À utiliser après chaque réseau embarqué, ou quand Théo demande où en est la force, avant d'en dire le moindre chiffre. Jamais pour juger un changement, qui se mesure contre notre jumeau (rendre-un-verdict).
 ---
 
 # Situer le moteur sur une échelle extérieure
@@ -10,6 +10,13 @@ Stockfish bridé fait d'un écart est F-0012 ; la force relevée et le niveau
 en cours, F-0011 ; ce que font les deux workflows, `tools/README.md`,
 « Situer le moteur ». Ce skill est la procédure des séries de septembre à
 novembre 2026, dont le journal garde le protocole et les relèves (C13).
+
+**La routine, depuis le 30 nov. 2026 (D-0043)** : après chaque réseau
+embarqué, une série contre les moteurs classés de sa force, par
+`classes.yml`. Stockfish bridé (`force.yml`) n'y entre plus : la série à
+3 190 (T-0017) a été la dernière, et le workflow reste comme outil, qui
+ne se lance que sur une demande de Théo ou pour rejouer une mesure
+ancienne.
 
 ## 1. Avant de lancer : l'attendu, écrit
 
@@ -30,7 +37,7 @@ novembre 2026, dont le journal garde le protocole et les relèves (C13).
 
 ## 2. Lancer
 
-- **`force.yml`** : 300 parties par série, à 60+0,6, la cadence où
+- **`force.yml`**, hors de la routine (D-0043) : 300 parties par série, à 60+0,6, la cadence où
   Stockfish a étalonné `UCI_Elo` ; **la taille ne change pas**, décision
   de Théo du 21 oct. 2026 (J-2026-11-18-AE). Le niveau s'écrit dans
   l'entrée `elo`, jamais par son défaut. Les niveaux se comparent entre
@@ -42,10 +49,17 @@ novembre 2026, dont le journal garde le protocole et les relèves (C13).
   vise ; une note se lit sur la liste 40/15, à 1 CPU. Une autre cadence
   n'éprouve que la chaîne. La première série éclaire large, plusieurs
   adversaires de notes étagées ; les suivantes se resserrent sur ceux qui
-  tombent à moins de ~150 de notre estimation. Un job ne tient qu'une
-  vingtaine de parties : chaque adversaire demande plusieurs jobs, graines
-  distinctes, ~200 parties pour une marge de ± 50 environ ; le dire en
-  heures de runner avant de lancer.
+  tombent à moins de ~150 de notre estimation : depuis le 30 nov. 2026,
+  Willow, akimbo et Texel (3 443 à 3 480), et Stockfish 19 non bridé
+  (3 628) en ancre du haut, avec moins de parties pour commencer (D-0043).
+  Un job tient seize parties, le défaut : chaque adversaire demande
+  plusieurs jobs, graines distinctes, ~200 parties pour une marge de ± 50
+  environ ; le dire en heures de runner avant de lancer.
+- **L'étalonnage du banc** (`classes.yml`, entrée `etalonnage`) : deux
+  moteurs classés l'un contre l'autre, dans les conditions d'une série ;
+  le premier fut Mr Bob contre Demolito (B-0088). L'attendu est l'écart
+  de la liste ; la puissance, la marge du match à l'effectif prévu,
+  composée avec celles des deux notes, écrite avant.
 - Le moteur mesuré est un commit de `main`, nommé dans l'attendu.
 
 ## 3. Relever
@@ -84,7 +98,11 @@ novembre 2026, dont le journal garde le protocole et les relèves (C13).
     composant celle du match et celle de la note ;
   - plusieurs adversaires se combinent à l'inverse de leur variance, après
     avoir vérifié qu'ils s'accordent : un désaccord dit une mise à
-    l'échelle propre à un adversaire, et se rapporte séparément.
+    l'échelle propre à un adversaire, et se rapporte séparément ;
+  - **un étalonnage**, ses jobs réunis de même, se lit par le biais du
+    banc que rend le résumé, avec sa marge : dans elle, le banc retrouve
+    la liste ; hors d'elle, le biais se nomme dans F-0011, avec chaque
+    estimation qu'il touche, et ne se retranche jamais en silence.
 
 ## 4. Inscrire
 

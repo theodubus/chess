@@ -35,7 +35,21 @@
 # Chacun est construit depuis son dépôt, AU TAG que la CCRL a noté, et le SHA
 # de ce tag est vérifié : un tag déplacé rendrait un autre moteur sous le même
 # nom, et une note qui n'est pas la sienne. La note et son intervalle sont
-# ceux de la liste 40/15 du 7 nov. 2026, à 1 CPU.
+# ceux de la liste 40/15 du 27 nov. 2026, à 1 CPU, copiée dans
+# `memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt` ; la première
+# série (J-2026-11-30-P) avait été lue sur celle du 7 nov. Willow, akimbo et Texel
+# sont de la force du moteur (3 443 à 3 480, un peu au-dessus de son
+# estimation de 3 414), Stockfish 19 non bridé
+# est l'ancre du haut (3 628) ; Demolito, Simbelmyne, Cadie et Mr Bob, ceux
+# de la première série, restent pour l'étalonnage.
+#
+# # L'étalonnage du banc
+#
+# L'entrée `etalonnage` fait jouer un second moteur classé à la place du
+# moteur mesuré, dans les mêmes conditions. Le banc est juste s'il retrouve,
+# dans sa marge, l'écart que la CCRL publie entre les deux : un biais commun
+# à tous les adversaires (cadence, livre, conditions) ne se voit pas dans
+# leur accord, seulement ainsi (B-0088).
 name: Moteurs classés
 
 on:
@@ -46,22 +60,40 @@ on:
         type: string
         default: "main"
       adversaire:
-        description: "Moteur classé — sa note CCRL 40/15 à 1 CPU (7 nov. 2026)"
+        description: "Moteur classé — sa note CCRL 40/15 à 1 CPU (27 nov. 2026)"
         type: choice
         options:
           - demolito
           - simbelmyne
           - cadie
           - mrbob
-        default: simbelmyne
+          - willow
+          - akimbo
+          - texel
+          - stockfish19
+        default: akimbo
+      etalonnage:
+        description: "Étalonnage du banc : ce second moteur classé joue contre l'adversaire, à la place du moteur mesuré (non : le moteur mesuré joue)"
+        type: choice
+        options:
+          - non
+          - demolito
+          - simbelmyne
+          - cadie
+          - mrbob
+          - willow
+          - akimbo
+          - texel
+          - stockfish19
+        default: non
       cadence:
         description: "ccrl-40/15 : l'équivalent 40/15 du runner, fixé au banc de Stockfish 10. Toute autre valeur est passée telle quelle à fastchess (essai de la chaîne)"
         type: string
         default: "ccrl-40/15"
       parties:
-        description: "Nombre de parties (pair). À l'équivalent 40/15, ~20 tiennent dans un job"
+        description: "Nombre de parties (pair). À l'équivalent 40/15, 16 tiennent dans un job (le plus long de la première série : 4 h 08 pour 14)"
         type: string
-        default: "20"
+        default: "16"
       graine:
         description: "Graine des ouvertures (auto : le numéro du run)"
         type: string
@@ -107,15 +139,24 @@ jobs:
           fi
           graine="${{ inputs.graine }}"
           [ "$graine" = "auto" ] && graine="${{ github.run_id }}"
-          # Dépôt, tag, SHA du tag, nom et note CCRL 40/15 à 1 CPU (liste du
-          # 7 nov. 2026), et nombre de parties de cette note.
-          case "${{ inputs.adversaire }}" in
-            demolito)   ligne="lucasart/demolito|20211004|5b0da457adc5053d4c968198cb6e36a6af131933|Demolito 2021-10-04|3153|11|1781" ;;
-            simbelmyne) ligne="sroelants/simbelmyne|v1.10.0|025efdbac0181f803725a84b5a6b37ca20590240|Simbelmyne 1.10.0|3192|8|3751" ;;
-            cadie)      ligne="mwyngaarden/cadie|v2.1|2817354b6c70700de266bd7d1ae16e5333eb6e4f|Cadie 2.1|3259|10|2076" ;;
-            mrbob)      ligne="bobsquared/mr_bob_chess|v1.3.0|8921255fb75ecbafaa8f5fec4ae3365490b78ac9|Mr Bob 1.3.0|3313|10|2152" ;;
-            *) echo "::error::adversaire inconnu" >&2; exit 1 ;;
-          esac
+          # Dépôt, tag, SHA du tag, nom et note CCRL 40/15 à 1 CPU avec sa marge
+          # (liste du 27 nov. 2026), et nombre de parties de cette note.
+          fiche() {
+            case "$1" in
+              demolito)    echo "lucasart/demolito|20211004|5b0da457adc5053d4c968198cb6e36a6af131933|Demolito 2021-10-04|3153|11|1781" ;;
+              simbelmyne)  echo "sroelants/simbelmyne|v1.10.0|025efdbac0181f803725a84b5a6b37ca20590240|Simbelmyne 1.10.0|3192|8|3791" ;;
+              cadie)       echo "mwyngaarden/cadie|v2.1|2817354b6c70700de266bd7d1ae16e5333eb6e4f|Cadie 2.1|3258|10|2203" ;;
+              mrbob)       echo "bobsquared/mr_bob_chess|v1.3.0|8921255fb75ecbafaa8f5fec4ae3365490b78ac9|Mr Bob 1.3.0|3312|10|2152" ;;
+              willow)      echo "Adam-Kulju/Willow|4.0|3862b0a377e840012a4d65cdcf70bc312d4f4bc2|Willow 4.0|3443|11|1794" ;;
+              akimbo)      echo "jw1912/akimbo|v1.0.0|3bfea08c8c56c462a28cb1f3b76a442938e8085f|akimbo 1.0.0|3473|9|2509" ;;
+              texel)       echo "peterosterlund2/texel|1.12|bd5698c67f3c1841db623296cfd49d4a37abd5a3|Texel 1.12|3480|10|2042" ;;
+              stockfish19) echo "official-stockfish/Stockfish|sf_19|edb0d9db6731067ec50ce619ff372b463bc4dd5d|Stockfish 19|3628|11|1639" ;;
+              *) return 1 ;;
+            esac
+          }
+          adversaire="${{ inputs.adversaire }}"
+          ligne=$(fiche "$adversaire") \
+            || { echo "::error::adversaire inconnu : « $adversaire »" >&2; exit 1; }
           IFS='|' read -r depot tag tagsha nom note marge effectif <<<"$ligne"
           {
             echo "moteur=$sha"
@@ -129,8 +170,30 @@ jobs:
             echo "marge=$marge"
             echo "effectif=$effectif"
           } >> "$GITHUB_OUTPUT"
+          # L'étalonnage : un second moteur classé à la place du moteur mesuré.
+          etalon="${{ inputs.etalonnage }}"
+          echo "etalonnage=$etalon" >> "$GITHUB_OUTPUT"
+          if [ "$etalon" != "non" ]; then
+            if [ "$etalon" = "$adversaire" ]; then
+              echo "::error::l'étalonnage oppose deux moteurs distincts, pas « $etalon » à lui-même" >&2
+              exit 1
+            fi
+            ligne=$(fiche "$etalon") \
+              || { echo "::error::moteur d'étalonnage inconnu : « $etalon »" >&2; exit 1; }
+            IFS='|' read -r depot tag tagsha nom note marge effectif <<<"$ligne"
+            {
+              echo "etal_depot=$depot"
+              echo "etal_tag=$tag"
+              echo "etal_tagsha=$tagsha"
+              echo "etal_nom=$nom"
+              echo "etal_note=$note"
+              echo "etal_marge=$marge"
+              echo "etal_effectif=$effectif"
+            } >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Construire le moteur
+        if: inputs.etalonnage == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -139,40 +202,74 @@ jobs:
           cp /tmp/wt-moteur/target/release/shallowred /tmp/moteur
 
       # Au tag noté, son SHA vérifié ; la recette de construction de l'auteur,
-      # au jeu d'instructions du runner.
-      - name: Construire l'adversaire
+      # au jeu d'instructions du runner. En étalonnage, le second moteur classé
+      # se construit de même.
+      - name: Construire les moteurs classés
         shell: bash
         run: |
           set -euo pipefail
-          git clone -q --depth 1 --branch "${{ steps.entrees.outputs.tag }}" \
-            "https://github.com/${{ steps.entrees.outputs.depot }}" /tmp/adv
-          vu=$(git -C /tmp/adv rev-parse HEAD)
-          if [ "$vu" != "${{ steps.entrees.outputs.tagsha }}" ]; then
-            echo "::error::le tag ${{ steps.entrees.outputs.tag }} pointe sur $vu, pas sur ${{ steps.entrees.outputs.tagsha }}" >&2
-            exit 1
+          # construire <moteur> <dépôt> <tag> <SHA du tag> <binaire rendu>
+          construire() {
+            local cle=$1 depot=$2 tag=$3 tagsha=$4 sortie=$5
+            local src="/tmp/src-$cle" vu uci
+            git clone -q --depth 1 --branch "$tag" "https://github.com/$depot" "$src"
+            vu=$(git -C "$src" rev-parse HEAD)
+            if [ "$vu" != "$tagsha" ]; then
+              echo "::error::le tag $tag de $depot pointe sur $vu, pas sur $tagsha" >&2
+              exit 1
+            fi
+            case "$cle" in
+              demolito)    ( cd "$src/src" && make CC=gcc EXE=demolito ) && cp "$src/src/demolito" "$sortie" ;;
+              # Simbelmyne 1.10.0 (août 2024) passe `-Cinline-threshold`, que les
+              # rustc récents refusent : le Rust stable de sa sortie, 1.80.0, où
+              # l'option était encore acceptée — sans toucher à sa recette.
+              simbelmyne)  rustup toolchain install 1.80.0 --profile minimal >/dev/null \
+                             && ( cd "$src" && RUSTUP_TOOLCHAIN=1.80.0 make openbench EXE=simbelmyne-bin ) \
+                             && cp "$src/simbelmyne-bin" "$sortie" ;;
+              cadie)       ( cd "$src/src" && make release CXX=g++ ) && cp "$src/src/bin/release/cadie" "$sortie" ;;
+              # Mr Bob 1.3.0 tient `strcmp` et `memset` d'inclusions transitives
+              # que g++ 13 ne fait plus : <cstring> pré-inclus, sans effet sur le
+              # code engendré.
+              mrbob)       ( cd "$src/src" && sed -i 's/^OBCXXFLAGS := /OBCXXFLAGS := -include cstring /' Makefile && make ) \
+                             && cp "$src/bob" "$sortie" ;;
+              willow)      ( cd "$src" && make ) && cp "$src/willow" "$sortie" ;;
+              # Le Makefile d'akimbo ne nomme pas son réseau : `EVALFILE`, que
+              # le source lit à la compilation, désigne celui du dépôt au tag.
+              akimbo)      ( cd "$src" && make EVALFILE=resources/net.bin ) && cp "$src/akimbo" "$sortie" ;;
+              # Les options de la construction native de son `build.sh`, sauf
+              # `USE_NUMA`, qui exige libnuma et ne sert qu'à placer plusieurs
+              # fils ; le seul exécutable `texel`, sans les outils du dépôt, que
+              # son CMakeLists.txt pose à la racine du dossier de build.
+              texel)       ( cd "$src" \
+                               && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_AVX2=on -DUSE_BMI2=on \
+                                    -DUSE_CTZ=on -DUSE_LARGE_PAGES=on -DUSE_POPCNT=on -DUSE_PREFETCH=on >/dev/null \
+                               && cmake --build build --target texel -j"$(nproc)" ) \
+                             && cp "$src/build/texel" "$sortie" ;;
+              # La construction que recommande Stockfish (PGO), qui télécharge
+              # le réseau nommé dans le source et en vérifie l'empreinte.
+              stockfish19) ( cd "$src/src" && make -j"$(nproc)" profile-build ARCH=x86-64-bmi2 COMP=gcc >/dev/null ) \
+                             && cp "$src/src/stockfish" "$sortie" ;;
+              *) echo "::error::pas de recette pour « $cle »" >&2; exit 1 ;;
+            esac
+            # Un échec dans une liste `&&` n'arrête pas `set -e` : le dire ici.
+            if [ ! -x "$sortie" ]; then
+              echo "::error::la construction de « $cle » n'a rendu aucun exécutable" >&2
+              exit 1
+            fi
+            # Un moteur qui ne déclare pas `Hash` l'ignorerait en silence.
+            uci=$( { printf 'uci\n'; sleep 3; printf 'quit\n'; } | timeout 20 "$sortie" || true)
+            echo "$uci" | head -3
+            echo "$uci" | grep -q '^uciok' \
+              || { echo "::error::« $cle » ne répond pas uciok" >&2; exit 1; }
+            echo "$uci" | grep -qi '^option name Hash ' \
+              || { echo "::error::« $cle » ne déclare pas Hash" >&2; exit 1; }
+          }
+          construire "${{ inputs.adversaire }}" "${{ steps.entrees.outputs.depot }}" \
+            "${{ steps.entrees.outputs.tag }}" "${{ steps.entrees.outputs.tagsha }}" /tmp/adversaire
+          if [ "${{ steps.entrees.outputs.etalonnage }}" != "non" ]; then
+            construire "${{ steps.entrees.outputs.etalonnage }}" "${{ steps.entrees.outputs.etal_depot }}" \
+              "${{ steps.entrees.outputs.etal_tag }}" "${{ steps.entrees.outputs.etal_tagsha }}" /tmp/etalon
           fi
-          case "${{ inputs.adversaire }}" in
-            demolito)   ( cd /tmp/adv/src && make CC=gcc EXE=demolito ) && cp /tmp/adv/src/demolito /tmp/adversaire ;;
-            # Simbelmyne 1.10.0 (août 2024) passe `-Cinline-threshold`, que les
-            # rustc récents refusent : le Rust stable de sa sortie, 1.80.0, où
-            # l'option était encore acceptée — sans toucher à sa recette.
-            simbelmyne) rustup toolchain install 1.80.0 --profile minimal >/dev/null \
-                          && ( cd /tmp/adv && RUSTUP_TOOLCHAIN=1.80.0 make openbench EXE=simbelmyne-bin ) \
-                          && cp /tmp/adv/simbelmyne-bin /tmp/adversaire ;;
-            cadie)      ( cd /tmp/adv/src && make release CXX=g++ ) && cp /tmp/adv/src/bin/release/cadie /tmp/adversaire ;;
-            # Mr Bob 1.3.0 tient `strcmp` et `memset` d'inclusions transitives
-            # que g++ 13 ne fait plus : <cstring> pré-inclus, sans effet sur le
-            # code engendré.
-            mrbob)      ( cd /tmp/adv/src && sed -i 's/^OBCXXFLAGS := /OBCXXFLAGS := -include cstring /' Makefile && make ) \
-                          && cp /tmp/adv/bob /tmp/adversaire ;;
-          esac
-          # Un moteur qui ne déclare pas `Hash` l'ignorerait en silence.
-          uci=$( { printf 'uci\n'; sleep 3; printf 'quit\n'; } | timeout 20 /tmp/adversaire || true)
-          echo "$uci" | head -3
-          echo "$uci" | grep -q '^uciok' \
-            || { echo "::error::l'adversaire ne répond pas uciok" >&2; exit 1; }
-          echo "$uci" | grep -qi '^option name Hash ' \
-            || { echo "::error::l'adversaire ne déclare pas Hash" >&2; exit 1; }
 
       - name: Arbitre
         run: tools/setup-arbiters.sh
@@ -211,8 +308,11 @@ jobs:
           else
             tc="${{ inputs.cadence }}"
           fi
-          sortie=$(/tmp/moteur bench 10)
-          nps=$(echo "$sortie" | awk '/Nodes\/second/ {print $NF}')
+          nps="— (étalonnage : le moteur mesuré ne joue pas)"
+          if [ -x /tmp/moteur ]; then
+            sortie=$(/tmp/moteur bench 10)
+            nps=$(echo "$sortie" | awk '/Nodes\/second/ {print $NF}')
+          fi
           {
             echo "concurrence=$concurrence"
             echo "banc=$temps"
@@ -227,8 +327,14 @@ jobs:
         run: |
           set -euo pipefail
           rondes=$(( ${{ steps.entrees.outputs.parties }} / 2 ))
+          premier=/tmp/moteur
+          nom=shallowred
+          if [ "${{ steps.entrees.outputs.etalonnage }}" != "non" ]; then
+            premier=/tmp/etalon
+            nom="${{ steps.entrees.outputs.etalonnage }}"
+          fi
           tools/arbiters/fastchess \
-            -engine cmd=/tmp/moteur name=shallowred \
+            -engine cmd="$premier" name="$nom" \
             -engine cmd=/tmp/adversaire name="${{ inputs.adversaire }}" \
             -each proto=uci tc="${{ steps.etalon.outputs.tc }}" option.Hash=256 option.Threads=1 \
             -openings file=tools/book.epd format=epd order=random \
@@ -244,12 +350,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          etalonnage="${{ steps.entrees.outputs.etalonnage }}"
+          [ -n "$etalonnage" ] || etalonnage=non
           {
-            echo "## Contre ${{ steps.entrees.outputs.nom }} — CCRL 40/15, 1 CPU : ${{ steps.entrees.outputs.note }} ± ${{ steps.entrees.outputs.marge }} (${{ steps.entrees.outputs.effectif }} parties)"
+            if [ "$etalonnage" = "non" ]; then
+              echo "## Contre ${{ steps.entrees.outputs.nom }} — CCRL 40/15, 1 CPU : ${{ steps.entrees.outputs.note }} ± ${{ steps.entrees.outputs.marge }} (${{ steps.entrees.outputs.effectif }} parties)"
+            else
+              echo "## Étalonnage du banc : ${{ steps.entrees.outputs.etal_nom }} contre ${{ steps.entrees.outputs.nom }} — CCRL 40/15, 1 CPU :" \
+                   "${{ steps.entrees.outputs.etal_note }} ± ${{ steps.entrees.outputs.etal_marge }} (${{ steps.entrees.outputs.etal_effectif }} parties)" \
+                   "contre ${{ steps.entrees.outputs.note }} ± ${{ steps.entrees.outputs.marge }} (${{ steps.entrees.outputs.effectif }} parties)"
+            fi
             echo
             echo "| | |"
             echo "|---|---|"
-            echo "| moteur | \`${{ inputs.moteur }}\` → \`${{ steps.entrees.outputs.moteur }}\`, \`${{ inputs.cpu }}\` |"
+            if [ "$etalonnage" = "non" ]; then
+              echo "| moteur | \`${{ inputs.moteur }}\` → \`${{ steps.entrees.outputs.moteur }}\`, \`${{ inputs.cpu }}\` |"
+            else
+              echo "| premier moteur, à la place du moteur mesuré | \`${{ steps.entrees.outputs.etal_depot }}\` au tag \`${{ steps.entrees.outputs.etal_tag }}\` (\`${{ steps.entrees.outputs.etal_tagsha }}\`) |"
+            fi
             echo "| adversaire | \`${{ steps.entrees.outputs.depot }}\` au tag \`${{ steps.entrees.outputs.tag }}\` (\`${{ steps.entrees.outputs.tagsha }}\`) |"
             echo "| cadence | \`${{ steps.etalon.outputs.tc }}\` — demandée \`${{ inputs.cadence }}\` |"
             echo "| banc de Stockfish 10, chargé | ${{ steps.etalon.outputs.banc }} ms (référence du i7-4770k : 2054) |"
@@ -265,7 +383,17 @@ jobs:
               || echo "aucun résultat lisible — voir le journal"
             echo '```'
             ligne=$(grep -E '^Elo: ' /tmp/match.log | tail -1 || true)
-            if [ -n "$ligne" ] && [ "${{ inputs.cadence }}" = "ccrl-40/15" ]; then
+            if [ -n "$ligne" ] && [ "${{ inputs.cadence }}" = "ccrl-40/15" ] && [ "$etalonnage" != "non" ]; then
+              ecart=$(echo "$ligne" | awk '{print $2}')
+              marge=$(echo "$ligne" | awk '{print $4}' | tr -d ',')
+              attendu=$(( ${{ steps.entrees.outputs.etal_note }} - ${{ steps.entrees.outputs.note }} ))
+              echo
+              echo "**Écart du banc** : $ecart ± $marge ; **écart de la liste** : $attendu" \
+                   "± $(awk -v a="${{ steps.entrees.outputs.etal_marge }}" -v b="${{ steps.entrees.outputs.marge }}" 'BEGIN { printf "%.0f", sqrt(a*a + b*b) }') ;" \
+                   "**biais du banc** : $(awk -v e="$ecart" -v d="$attendu" 'BEGIN { printf "%.0f", e - d }')" \
+                   "± $(awk -v m="$marge" -v a="${{ steps.entrees.outputs.etal_marge }}" -v b="${{ steps.entrees.outputs.marge }}" 'BEGIN { printf "%.0f", sqrt(m*m + a*a + b*b) }')" \
+                   "— un banc juste le tient à zéro dans sa marge, qui compose celle du match et celles des deux notes, prises indépendantes."
+            elif [ -n "$ligne" ] && [ "${{ inputs.cadence }}" = "ccrl-40/15" ]; then
               ecart=$(echo "$ligne" | awk '{print $2}')
               marge=$(echo "$ligne" | awk '{print $4}' | tr -d ',')
               echo
