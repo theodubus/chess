@@ -1,0 +1,16 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0017 — La série de N10r10h512 contre Stockfish bridé à 3190, à 60+0,6
+
+> statut : ouvert · origine : J-2026-11-30-K · besoin : B-0014 · lu : backlog@b6ba76e3
+
+La série de `force.yml` au niveau 3190, dernière utile de cette échelle :
+le moteur de `main` qui porte N10r10h512 (`db60b1d`), 300 parties à
+60+0,6, par le skill `situer-le-moteur`. L'attendu, le seuil de
+séparation et les entrées sont écrits avant de lancer (J-2026-11-30-K) ;
+la relève inscrit la série dans F-0011, et au journal.
+
+## Fait quand
+
+- [ ] le run de `force.yml` est lancé avec les entrées de J-2026-11-30-K, et son numéro inscrit au journal
+- [ ] la série est relevée (anomalies, avertissements, runner, score, estimation) et confrontée à l'attendu écrit avant
+- [ ] F-0011 porte la nouvelle estimation, sa série, son runner et sa date ; le `README.md` n'en porte pas le chiffre
