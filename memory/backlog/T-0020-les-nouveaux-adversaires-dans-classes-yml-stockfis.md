@@ -23,3 +23,4 @@ avant 1 h, heure de Paris, où part le balayage de mutation, ou restent
 - [ ] chaque nouvel adversaire est construit à son tag, son SHA vérifié, et joue sans anomalie dans un essai de la chaîne
 - [ ] le mode d'étalonnage joue deux adversaires notés l'un contre l'autre dans un essai de la chaîne
 - [ ] `tools/README.md` (« Situer le moteur ») et le skill `situer-le-moteur` nomment les nouveaux adversaires et le mode d'étalonnage
+- [ ] Stockfish bridé est sorti de la routine « situer après chaque réseau » (D-0043) : le skill `situer-le-moteur`, le skill `embarquer-un-reseau` et `tools/README.md` le disent ; `.github/workflows/force.yml` reste, comme outil
