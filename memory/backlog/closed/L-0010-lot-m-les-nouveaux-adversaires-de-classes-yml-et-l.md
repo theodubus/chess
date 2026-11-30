@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0010 — Lot M : les nouveaux adversaires de classes.yml et l'étalonnage du banc (B-0088)
 
-> statut : en cours · origine : J-2026-11-30-T · après : T-0020 · lu : backlog@2d36067e · utilisation-début : 1 %, 11 %
+> statut : fait · origine : J-2026-11-30-T · après : T-0020 · lu : backlog@2d36067e · utilisation-début : 1 %, 11 % · ref : J-2026-11-30-U · utilisation-fin : 30 %, 15 %
 
 Une seule tâche de B-0088 (JA-0002), T-0020 : les nouveaux adversaires de
 `.github/workflows/classes.yml`, Stockfish 19 non bridé, le mode

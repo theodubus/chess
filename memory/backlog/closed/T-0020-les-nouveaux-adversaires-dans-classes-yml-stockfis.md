@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0020 — Les nouveaux adversaires dans classes.yml, Stockfish 19, l'étalonnage et seize parties par job ; leurs essais de construction
 
-> statut : en cours · origine : J-2026-11-30-R · besoin : B-0088 · lu : backlog@aa9ba43b · utilisation-début : 1 %, 11 %
+> statut : fait · origine : J-2026-11-30-R · besoin : B-0088 · lu : backlog@aa9ba43b · utilisation-début : 1 %, 11 % · ref : J-2026-11-30-U
 
 Dans `.github/workflows/classes.yml` : deux ou trois adversaires notés
 de ~3 440 à ~3 490 sur la liste 40/15 (candidats vérifiés le 30 nov.
@@ -20,7 +20,7 @@ avant 1 h, heure de Paris, où part le balayage de mutation, ou restent
 
 ## Fait quand
 
-- [ ] chaque nouvel adversaire est construit à son tag, son SHA vérifié, et joue sans anomalie dans un essai de la chaîne
-- [ ] le mode d'étalonnage joue deux adversaires notés l'un contre l'autre dans un essai de la chaîne
-- [ ] `tools/README.md` (« Situer le moteur ») et le skill `situer-le-moteur` nomment les nouveaux adversaires et le mode d'étalonnage
-- [ ] Stockfish bridé est sorti de la routine « situer après chaque réseau » (D-0043) : le skill `situer-le-moteur`, le skill `embarquer-un-reseau` et `tools/README.md` le disent ; `.github/workflows/force.yml` reste, comme outil
+- [x] chaque nouvel adversaire est construit à son tag, son SHA vérifié, et joue sans anomalie dans un essai de la chaîne
+- [x] le mode d'étalonnage joue deux adversaires notés l'un contre l'autre dans un essai de la chaîne
+- [x] `tools/README.md` (« Situer le moteur ») et le skill `situer-le-moteur` nomment les nouveaux adversaires et le mode d'étalonnage
+- [x] Stockfish bridé est sorti de la routine « situer après chaque réseau » (D-0043) : le skill `situer-le-moteur`, le skill `embarquer-un-reseau` et `tools/README.md` le disent ; `.github/workflows/force.yml` reste, comme outil
