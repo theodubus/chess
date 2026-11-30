@@ -20,14 +20,15 @@ générations n° 18 à n° 22 (J-2026-11-17-AG).
 
 ## F-0007 — L'évaluation qui joue est le réseau embarqué N10r10h512, depuis le 30 nov. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-11-30-C · source : son match direct contre N9w50s800, `match.yml`, quatre jobs · date : 2026-11-30
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-11-30-C, J-2026-11-30-P · source : son match direct contre N9w50s800, `match.yml`, quatre jobs · date : 2026-11-30
 
 Le binaire embarque `reseaux/n10r10h512-768x10hm-512-s8-800.bin`
 (constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 10 → 512) × 2 →
 1`, dix seaux de roi en miroir, huit seaux de sortie, appris sur 16,81 G
 positions des n° 21 et 22. Il a battu N9w50s800 de +48,90 ± 3,32 Elo sur
 11 200 parties à `8+0,08`, à × 0,806 de nœuds par seconde
-(J-2026-11-30-C, J-2026-11-29-G). L'évaluation faite main reste
+(J-2026-11-30-C, J-2026-11-29-G), et de +42,59 ± 8,28 sur 1 320 à
+60+0,6 (J-2026-11-30-P). L'évaluation faite main reste
 (`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
 recherche, pas celle qui joue. Ses prédécesseurs : J-2026-11-18-CL,
 J-2026-11-17-N.
@@ -98,23 +99,20 @@ preuves de ce fait.
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |
 
-## F-0011 — La force absolue estimée du moteur : ~3 190 ± 24 au 9 nov. 2026, le sommet de l'échelle de Stockfish bridé
+## F-0011 — La force absolue estimée du moteur : ~3 414 ± 38 sur la liste CCRL 40/15 au 30 nov. 2026
 
-> statut : mesuré · preuve : J-2026-11-18-D, J-2026-11-18-AE · source : `force.yml`, run 42536770738, 300 parties à 60+0,6 contre Stockfish 16 bridé à 3100, relevées le 9 nov. 2026 (C13, « La phase 4 », au journal) · date : 2026-11-09
+> statut : mesuré · preuve : J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, onze jobs de 14 parties à l'équivalent 40/15 du runner, relevés le 30 nov. 2026 ; `force.yml`, run 42536770738, le 9 nov. · date : 2026-11-30
 
-~3 190 ± 24 sur l'échelle `UCI_Elo` de Stockfish 16, ancrée à l'Elo CCRL
-et ajustée à 60+0,6 : 62,7 % contre le niveau 3100, avec N9w50s800 et la
-recherche du n° 23, binaire AVX2, sur un runner à deux cœurs physiques,
-trois parties à la fois. Une estimation, pas un classement : l'adversaire
-se trompe exprès, et cette échelle écrase les écarts (un changement se
-mesure contre notre jumeau, jamais contre elle). 3 190 est son sommet :
-reste une série au niveau 3190 (`force.yml`), puis la mesure se fait
-contre des moteurs classés par la CCRL (`classes.yml`), au prochain
-réseau embarqué (B-0014), par le skill `situer-le-moteur`. Chaque série
-relevée met ce fait à jour, et le `README.md` n'en porte plus le chiffre.
-Ce que cette échelle fait d'un écart : F-0012. Les séries d'avant, depuis l'évaluation faite
-main (~2 630 ± 40), sont au journal, avec le `README.md` d'alors
-(J-2026-11-18-D) et le protocole C13 qui les relevait (J-2026-11-18-AE).
+~3 414 ± 38 sur la liste 40/15 de la CCRL, à 1 CPU, avec N10r10h512
+(`db60b1d`), binaire AVX2 : quatre adversaires qui s'accordent, de
+3 379 ± 79 (Demolito) à 3 457 ± 84 (Mr Bob), 154 parties ; 3 412 ± 45
+sans Cadie, dont les jobs ne sont pas homogènes. Une première lumière,
+au-dessus de l'attendu : les options de Cadie et le temps de référence
+de la cadence ne sont pas vérifiés. Contre Stockfish 16 bridé, ~3 190 ±
+24 au 9 nov., avec N9w50s800 : le sommet de cette échelle, qui écrase
+les écarts (F-0012) ; la série de N10r10h512 au niveau 3190 le met à
+jour. Le `README.md` n'en porte pas le chiffre. L'ancien texte et les
+séries d'avant : J-2026-11-30-P, J-2026-11-18-D.
 
 ## F-0012 — L'échelle de Stockfish bridé écrase les écarts : elle situe le moteur, elle ne mesure aucun changement
 
