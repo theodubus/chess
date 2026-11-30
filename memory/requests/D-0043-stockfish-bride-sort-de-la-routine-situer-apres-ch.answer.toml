@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0043-stockfish-bride-sort-de-la-routine-situer-apres-ch.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-11-30"
+canal = "conversation"
+citation = "1) oui, on fait comme on a dit, stockfish bridé sort de la routine et comme tu disais stockfish non bridé, avec moins de parties dans un premier temps\n2) on va le commencer avant 23h05 mais pas sur ce compte, prépare une passation manuelle pour que je puisse lancer maintenant sur un autre compte"
+empreinte = "sha256:d8a75a290a6a860147b38526528a338c5a1c534b162db841cdf31cc916f2107a"

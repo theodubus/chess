@@ -5,7 +5,8 @@
 
 Les mesures de B-0088, lancées quand elles n'empiètent sur rien
 (D-0042) : l'étalonnage (~200 parties de Mr Bob contre Demolito), puis
-les nouveaux adversaires, seize parties par job, l'attendu, la puissance
+les nouveaux adversaires, seize parties par job, Stockfish 19 non bridé
+avec moins de parties que les autres pour commencer (D-0043), l'attendu, la puissance
 et les heures de runner écrits avant (skill `situer-le-moteur`).
 
 ## Fait quand
