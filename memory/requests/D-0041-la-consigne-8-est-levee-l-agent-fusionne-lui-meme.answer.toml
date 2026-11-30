@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0041-la-consigne-8-est-levee-l-agent-fusionne-lui-meme.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-11-30"
+canal = "conversation"
+citation = "Je lève ma consigne 8 : désormais, tu fusionnes toi-même tes pull requests, par gh api, aux conditions du guide."
+empreinte = "sha256:79b0d0dd9328ef02ccf8150f908114b7d786e751f1652ba877466de11d685568"

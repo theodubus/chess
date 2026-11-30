@@ -3,14 +3,14 @@
 version = "0.2.0"
 mode = "projet"
 engine_dir = ".socle/engine"
-fingerprint = "sha256:f175409d1fdc9935da8b884088a3863459e2119a72b3ed8cb13caa6899103ae3"
-copied = "sha256:f175409d1fdc9935da8b884088a3863459e2119a72b3ed8cb13caa6899103ae3"
+fingerprint = "sha256:bf0e2dbc7eae658e3cd514ef99ef89ac7fb1283a72c6678ffef6883d0fad4ca1"
+copied = "sha256:bf0e2dbc7eae658e3cd514ef99ef89ac7fb1283a72c6678ffef6883d0fad4ca1"
 files = 106
 format = 4
 
 # Les fichiers protégés que l'installeur a posés hors du moteur, et l'empreinte de chacun : tant qu'ils l'ont, la fin de tour les compte à la mise à jour.
 [installed]
-".claude/skills/socle-batch/SKILL.md" = "sha256:488183fa88e0f3eb55ed841d4906975514c62fdaabda08e5cfaf78fd37995e08"
+".claude/skills/socle-batch/SKILL.md" = "sha256:e355c751c10505648c5756d5ac4a3ef8689967c0ead9e3a1e9253c8d05e7de3b"
 ".claude/skills/socle-handoff/SKILL.md" = "sha256:5c97db355b65c5481a0b53bf65b7ca64550bb6a651ece19497e368ee1f405c85"
 ".claude/skills/socle-request/SKILL.md" = "sha256:224ecb95f2f82be7f882256318b7c912293d98cca4f4b569b9a92097cae81ad0"
 ".claude/skills/socle-resume/SKILL.md" = "sha256:c5527316d58252cf48d4ff244d349db098abd763898c8a5704e3f44ef14d3304"
