@@ -129,9 +129,46 @@ cas_contient "un journal rend sa DERNIÈRE ligne Ptnml, pas la première" "1620 
   "$OUTIL" "$ATELIER/journal.log" "$AUTRE"
 
 # ── 6. Les refus ────────────────────────────────────────────────────────────
-# Le garde-fou de la graine, imposé par un code de sortie plutôt que rappelé.
+# Le garde-fou du doublon, imposé par un code de sortie plutôt que rappelé.
+# Deux grands matchs égaux : le hasard ne l'explique pas.
 cas_code     "deux matchs identiques : code 3" 3 "$OUTIL" "$C21" "$C21"
 cas_contient "deux matchs identiques : le dit" "sont IDENTIQUES" "$OUTIL" "$C21" "$C21"
+
+# Le même journal deux fois, même minuscule : un doublon certain.
+cat > "$ATELIER/petit.log" <<'LOG'
+Ptnml(0-2): [0, 2, 5, 2, 1]
+LOG
+cp "$ATELIER/petit.log" "$ATELIER/copie.log"
+cas_code     "le même journal deux fois : code 3" 3 "$OUTIL" "$ATELIER/petit.log" "$ATELIER/copie.log"
+cas_contient "le même journal deux fois : le dit" "MÊME journal" "$OUTIL" "$ATELIER/petit.log" "$ATELIER/copie.log"
+
+# Dix jobs de dix paires, deux au même vecteur (le 1er et le 4e) : à cette
+# taille, le hasard l'explique une fois sur quelques dizaines par paire de
+# matchs (B-0068), et le script d'avant les refusait.
+PETITS="0,2,5,2,1 1,1,6,2,0 0,3,4,2,1 0,2,5,2,1 0,1,6,3,0 1,2,4,2,1 0,2,6,1,1 0,3,5,2,0 1,1,5,3,0 0,2,5,3,0"
+# shellcheck disable=SC2086 # les dix vecteurs sont dix arguments
+{
+  cas_code     "dix petits jobs, deux au même vecteur : mis en commun" 0 "$OUTIL" $PETITS
+  cas_contient "dix petits jobs : la coïncidence se dit" "le hasard l'explique" "$OUTIL" $PETITS
+  # La chaîne des cinq binomiales, contre une énumération brute des 1 001
+  # vecteurs de dix paires (J-2026-11-30-G) : 0,013505.
+  cas_contient "dix petits jobs : la coïncidence vaut l'énumération" "p = 0.01351" "$OUTIL" $PETITS
+}
+# Le nombre de paires de matchs compte : p = 0,007286 seul passerait sous
+# 1 %, mais sur quarante-cinq paires de matchs le hasard l'explique.
+PETITS2="2,2,2,2,2 1,1,6,2,0 0,3,4,2,1 2,2,2,2,2 0,1,6,3,0 1,2,4,2,1 0,2,6,1,1 0,3,5,2,0 1,1,5,3,0 0,2,5,3,0"
+# shellcheck disable=SC2086 # les dix vecteurs sont dix arguments
+cas_code "dix petits jobs : p se multiplie par les paires de matchs" 0 "$OUTIL" $PETITS2
+# Le seuil de 1 %, encadré par deux jobs seuls de dix paires : p = 0,005126
+# est refusé, p = 0,01614 mis en commun.
+cas_code "deux jobs, p = 0,0051 : refusé"     3 "$OUTIL" "1,2,4,2,1" "1,2,4,2,1"
+cas_code "deux jobs, p = 0,0161 : mis en commun" 0 "$OUTIL" "0,2,5,2,1" "0,2,5,2,1"
+
+# La probabilité de coïncidence, contre un calcul à la main. Comptes communs
+# (2, 0, 0, 0, 1), matchs d'une paire : deux matchs coïncident avec la
+# probabilité (2/3)² + (1/3)² = 5/9.
+cas_contient "la coïncidence vaut 5/9 sur un cas calculé à la main" "p = 0.5556" \
+  "$OUTIL" "1,0,0,0,0" "0,0,0,0,1" "1,0,0,0,0"
 
 cas_code "un seul match est refusé"        1 "$OUTIL" "$C21"
 cas_code "un vecteur malformé est refusé"  1 "$OUTIL" "1,2,3" "$C21"

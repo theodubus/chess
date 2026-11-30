@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0067 — Dépenser le temps que le ponder rembourse
 
-> statut : ouvert · origine : J-2026-11-18-R · après : B-0044 · lu : backlog@6a468181
+> statut : ouvert · origine : J-2026-11-18-R · après : B-0044 · lu : backlog@6a468181 · réserve : la gestion du temps sous ponder, que Théo a gardée (ADR-0016, ADR-0017) et qu'aucun jalon ouvert ne porte ; sa marge ne vaut que là où le ponder est permis · trié : L-0008
 
 Un chantier que Théo a gardé au backlog : « on oublie pas le reste »
 (24 sept. 2026, ADR-0016), puis le remboursement du ponder « garde sa

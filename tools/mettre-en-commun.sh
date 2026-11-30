@@ -70,32 +70,104 @@ for arg in "$@"; do
   fi
   VECTEURS+=("$v")
 done
+ARGS=("$@")
 
-# Deux matchs bit à bit identiques ne sont pas deux matchs.
+# Un même match compté deux fois n'est pas deux matchs.
 #
-# Le moteur est déterministe : mêmes binaires plus même graine donnent les
-# mêmes parties, coup pour coup, donc le même vecteur pentanomial. La
-# probabilité que deux matchs INDÉPENDANTS de plusieurs milliers de parties
-# rendent cinq comptes identiques est négligeable — un vecteur répété veut dire
-# une graine répétée, et les additionner double l'effectif sur le papier sans
-# que l'information bouge.
+# Le doublon à craindre est une erreur de copie : le même journal, ou le même
+# vecteur, passé deux fois. L'effectif double sur le papier sans que
+# l'information bouge. Une graine répétée ne recopiait pas un match à la
+# cadence où on l'a remesuré, le 1er oct. 2026 sur les journaux de B8 : une
+# même ouverture rejouée, mêmes binaires, même machine, n'y rejouait pas sa
+# partie (J-2026-11-17-T, « Un livre d'ouvertures… »). Rien ne dit que la
+# pendule brouille autant à une autre cadence : des graines distinctes
+# restent la règle.
 #
-# C'est le seul endroit où la règle « les graines doivent différer » peut être
-# imposée par un code de sortie plutôt que rappelée : ici on tient les données,
-# alors qu'au lancement on ne tient qu'une intention.
-for ((i = 0; i < ${#VECTEURS[@]}; i++)); do
-  for ((j = i + 1; j < ${#VECTEURS[@]}; j++)); do
-    if [[ "${VECTEURS[i]}" == "${VECTEURS[j]}" && "${VECTEURS[i]}" != "0,0,0,0,0" ]]; then
-      echo "les matchs $((i+1)) et $((j+1)) sont IDENTIQUES : ${VECTEURS[i]}" >&2
-      echo >&2
-      echo "Le moteur est déterministe — mêmes binaires et même graine donnent les" >&2
-      echo "mêmes parties coup pour coup. Deux matchs indépendants de cette taille" >&2
-      echo "ne peuvent pas rendre cinq comptes égaux." >&2
-      echo >&2
+# C'est le seul endroit où ce doublon peut être refusé par un code de sortie
+# plutôt que rappelé : ici on tient les données. Deux refus, code 3 :
+#
+# - le même JOURNAL passé deux fois, comparé au contenu : un doublon certain,
+#   quelle que soit sa taille ;
+# - deux VECTEURS égaux, quand le hasard ne l'explique pas. Deux matchs
+#   indépendants de plusieurs milliers de parties ne rendent jamais cinq
+#   comptes égaux ; deux jobs de dix paires, si (B-0068). La probabilité que
+#   deux matchs indépendants de n paires coïncident, sous la loi commune
+#   estimée sur tous les matchs, se calcule (`coincidence`) ; le refus tombe
+#   quand, multipliée par le nombre de paires de matchs, elle passe sous
+#   SEUIL_COINCIDENCE : le hasard ferait alors refuser moins d'une mise en
+#   commun sur cent.
+SEUIL_COINCIDENCE=0.01
+
+# Probabilité que deux matchs indépendants de n paires, tirés de la loi
+# pentanomiale dont les comptes sont `tot`, rendent le même vecteur : la
+# somme, sur les vecteurs x, de P(x)². Exacte, par la chaîne des binomiales
+# qui engendre une multinomiale — X1 ~ B(n, p1), puis X2 ~ B(n - X1,
+# p2 / (p2 + … + p5)), etc. —, où h[m] est la probabilité que les catégories
+# qui restent coïncident sur m paires. Les termes au-delà de douze
+# écarts-types plus trente sont omis : leur masse est sous 1e-20 (borne de
+# Bernstein), loin de tout seuil. Elle ne tourne que sur deux vecteurs égaux.
+coincidence() {
+  awk -v n="$1" -v tot="$2" 'BEGIN {
+    split(tot, c, ",")
+    lf[0] = 0; for (m = 1; m <= n; m++) lf[m] = lf[m-1] + log(m)
+    for (m = 0; m <= n; m++) h[m] = 1      # la dernière catégorie est forcée
+    R = c[5]
+    for (j = 4; j >= 1; j--) {
+      R += c[j]
+      q = (R > 0) ? c[j] / R : 0
+      if (q == 0) continue                 # X_j vaut zéro : h ne change pas
+      bas = (j == 1) ? n : 0               # la première catégorie part de n
+      for (m = n; m >= bas; m--) {         # décroissant : h[m - t] est encore l ancien
+        if (q == 1) { h[m] = h[0]; continue }
+        sd = sqrt(m * q * (1 - q)); mu = m * q
+        t0 = int(mu - 12 * sd - 30); if (t0 < 0) t0 = 0
+        t1 = int(mu + 12 * sd + 31); if (t1 > m) t1 = m
+        s = 0
+        for (t = t0; t <= t1; t++) {
+          e = 2 * (lf[m] - lf[t] - lf[m-t] + t * log(q) + (m - t) * log(1 - q))
+          if (e > -700) s += exp(e) * h[m-t]
+        }
+        h[m] = s
+      }
+    }
+    printf "%.4g\n", h[n]
+  }'
+}
+
+# Le même journal deux fois : refusé, quelle que soit sa taille.
+for ((i = 0; i < ${#ARGS[@]}; i++)); do
+  for ((j = i + 1; j < ${#ARGS[@]}; j++)); do
+    if [ -f "${ARGS[i]}" ] && [ -f "${ARGS[j]}" ] && cmp -s "${ARGS[i]}" "${ARGS[j]}"; then
+      echo "les matchs $((i+1)) et $((j+1)) sont le MÊME journal : ${ARGS[i]} et ${ARGS[j]}" >&2
       echo "Les additionner doublerait l'effectif sans ajouter d'information." >&2
-      echo "Relancer avec des graines DIFFÉRENTES (entrée « graine » de match.yml)." >&2
       exit 3
     fi
+  done
+done
+
+# Deux vecteurs égaux : refusés si le hasard ne l'explique pas.
+TOTAUX=$(printf '%s\n' "${VECTEURS[@]}" | awk -F, '
+  { for (i = 1; i <= 5; i++) t[i] += $i }
+  END { printf "%d,%d,%d,%d,%d\n", t[1], t[2], t[3], t[4], t[5] }')
+PAIRES_DE_MATCHS=$(( ${#VECTEURS[@]} * (${#VECTEURS[@]} - 1) / 2 ))
+for ((i = 0; i < ${#VECTEURS[@]}; i++)); do
+  for ((j = i + 1; j < ${#VECTEURS[@]}; j++)); do
+    [[ "${VECTEURS[i]}" == "${VECTEURS[j]}" ]] || continue
+    n=$(echo "${VECTEURS[i]}" | awk -F, '{ print $1 + $2 + $3 + $4 + $5 }')
+    p=$(coincidence "$n" "$TOTAUX")
+    if awk -v p="$p" -v k="$PAIRES_DE_MATCHS" -v s="$SEUIL_COINCIDENCE" 'BEGIN { exit !(p * k < s) }'; then
+      echo "les matchs $((i+1)) et $((j+1)) sont IDENTIQUES : ${VECTEURS[i]}" >&2
+      echo >&2
+      echo "Deux matchs indépendants de $n paires rendent le même vecteur avec une" >&2
+      echo "probabilité p = $p ; sur $PAIRES_DE_MATCHS paire(s) de matchs, le hasard en ferait" >&2
+      echo "refuser moins d'une mise en commun sur $(awk -v s="$SEUIL_COINCIDENCE" 'BEGIN { printf "%d", 1 / s }')." >&2
+      echo "Le même match a-t-il été passé deux fois ?" >&2
+      echo >&2
+      echo "Les additionner doublerait l'effectif sans ajouter d'information." >&2
+      exit 3
+    fi
+    echo "les matchs $((i+1)) et $((j+1)) rendent le même vecteur, ${VECTEURS[i]} ;" \
+      "sur $n paires, p = $p par paire de matchs : le hasard l'explique, mis en commun." >&2
   done
 done
 
