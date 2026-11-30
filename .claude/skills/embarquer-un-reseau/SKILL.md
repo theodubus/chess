@@ -56,6 +56,14 @@ banc fait main ne bouge pas ; l'empreinte du réseau que vérifie
 `tools/binaires.sh` change, et la CI exige la même sur les quatre
 systèmes. La version web se republie seule (`pages.yml`).
 
+La table `CONFRONTATION` du test du réseau embarqué se recopie de la
+sortie de l'entraîneur sans redemander à Théo, et les réseaux de test de
+`nnue-validation` suivent la largeur du binaire : D-0039 le valide, pour
+chaque réseau embarqué. Tout autre changement de ces tests (la
+tolérance, les positions, une suppression) lui revient. Recopier, c'est
+retrouver chaque ligne telle quelle dans le fichier `.sortie.txt` du
+réseau, et le dire au journal.
+
 ## 4. Après l'embarquement
 
 - **Les faits** : F-0007 (le réseau qui joue, ses données, son verdict),

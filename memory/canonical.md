@@ -18,38 +18,37 @@ la seule copie. Ce qui sert encore a été dit le 23 nov. (B-0026) ; sa
 copie sur un disque de Théo, avant le 18 janv. 2027, est B-0077 (D-0025). Le relevé du 6 nov. ne comptait que les
 générations n° 18 à n° 22 (J-2026-11-17-AG).
 
-## F-0007 — L'évaluation qui joue est le réseau embarqué N9w50s800, depuis le 22 oct. 2026
+## F-0007 — L'évaluation qui joue est le réseau embarqué N10r10h512, depuis le 30 nov. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-11-18-CL · source : `CLAUDE.md`, « Décisions structurantes », jusqu'au 17 nov. 2026 · date : 2026-10-22
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-11-30-C · source : son match direct contre N9w50s800, `match.yml`, quatre jobs · date : 2026-11-30
 
-Le binaire embarque `reseaux/n9w50s800-768x4hm-256-s8-800.bin` (constante
-`EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 4 → 256) × 2 → 1`, quatre
-seaux de roi en miroir, huit seaux de sortie, appris sur 3,71 G positions
-étiquetées par N6r4. Il a battu N8tw50s800 de +5,18 ± 3,29 Elo sur
-11 200 parties à `8+0,08` (J-2026-11-18-CL).
-L'évaluation faite main reste (`EvalFile <none>`) : c'est elle
-qu'évaluent le banc et les tests de recherche, pas celle qui joue. Les
-réseaux qui l'ont précédé sont au journal, avec les quatre premières
-sections de `CLAUDE.md` d'avant le 17 nov. (J-2026-11-17-N).
+Le binaire embarque `reseaux/n10r10h512-768x10hm-512-s8-800.bin`
+(constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 10 → 512) × 2 →
+1`, dix seaux de roi en miroir, huit seaux de sortie, appris sur 16,81 G
+positions des n° 21 et 22. Il a battu N9w50s800 de +48,90 ± 3,32 Elo sur
+11 200 parties à `8+0,08`, à × 0,806 de nœuds par seconde
+(J-2026-11-30-C, J-2026-11-29-G). L'évaluation faite main reste
+(`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
+recherche, pas celle qui joue. Ses prédécesseurs : J-2026-11-18-CL,
+J-2026-11-17-N.
 
 ## F-0008 — Le facteur des marges du réseau qui joue vaut 2,85
 
-> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-10-14
+> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-11-29
 
 L'aspiration et l'élagage delta passent par `scaled_margin`, multipliés
 par `NETWORK_MARGIN_PERCENT` / 100 quand un réseau joue : 285, soit 2,85,
 depuis N5l (14 oct. 2026). La futilité et la marge singulière, mesurées au
 réseau, passent par `network_margin` ; la futilité inverse ne passe par
-aucune des deux. Le facteur
-appartient au réseau : N6r4, N7p4 et N8tw50s800 l'ont sondé dans la
-plage. La sonde de N9w50s800 n'a pu être lue que contre N8tw50s800, les
-journaux de la faite main de référence étant perdus : il ne s'y montre
-pas plus fautif à aucune marge (J-2026-11-18-CL). La faite main garde ses
-marges au bit près.
+aucune des deux. Le facteur appartient au réseau : N6r4, N7p4,
+N8tw50s800 et N9w50s800 l'ont sondé dans la plage (J-2026-11-18-CL) ;
+N10r10h512, sondé contre N9w50s800, se trompe moins à chaque marge, et
+son aspiration égalise la faite main à × 2,20 contre × 2,40
+(J-2026-11-29-G). La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 10 nov. 2026 · date : 2026-11-29
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 10 nov. 2026 · date : 2026-11-30
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -67,8 +66,8 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 3,71 G vues au réseau qui joue | doubler +7,38 ± 3,40 ; à étiquette égale +8,94 ± 3,32 | ~+7 au doublement | chaque séance ; B-0024 |
 | étiqueteur | N9w50s800, 2 500 nœuds | 2 500 contre 5 000 +5,77 ± 3,34 ; 10 000 −7,38 à temps égal ; le meilleur réseau, ~+40 sur le précédent, +10,15 ± 3,33 à volume égal (tour de boucle) | jusqu'à ~+9 au doublement | 1 250 nœuds (B-0023) |
-| largeur | 256 ; 512 au candidat | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | +3 à +8 au pas suivant | B-0012, puis B-0022 |
-| seaux de roi | 4 ; 10 au candidat | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 | +5 à +10 vers 16 | B-0020 |
+| largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | +3 à +8 au pas suivant | B-0012, puis B-0022 |
+| seaux de roi | 10, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 | +5 à +10 vers 16 | B-0020 |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 seulement | inconnue | B-0066 |
 | couches cachées | aucune | jamais | inconnue | B-0021 |
 | ouvertures du générateur | 8 à 11 demi-coups au hasard | jamais | inconnue | B-0059 |
