@@ -7,8 +7,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 Rien. **N10r10h512 joue** et son balayage tient sa prédiction
 (J-2026-11-30-F) ; `tools/mettre-en-commun.sh` met en commun les petits
-jobs de `classes.yml` (B-0068, J-2026-11-30-H). La pull request 333 porte
-L-0007 et L-0008.
+jobs de `classes.yml` (B-0068, J-2026-11-30-H). L-0007 et L-0008 sont
+sur `main` (pull request 333). **Théo fusionne les pull requests** tant
+que le socle n'est pas corrigé pour les outils GitHub absents (C-0008).
 
 ## Prochaines étapes
 
