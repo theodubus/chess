@@ -751,11 +751,13 @@ intégrale et un tirage indépendants du script
 **Et un même match ne se compte pas deux fois.** Le doublon à craindre est
 une erreur de copie : le même journal, ou le même vecteur, passé deux fois,
 un effectif qui double sur le papier sans que l'information bouge. Une
-graine répétée ne le produit pas à la pendule : remesuré le 1er oct. 2026,
-une même ouverture rejouée, mêmes binaires, ne rejoue pas sa partie
-(J-2026-11-17-T, « Un livre d'ouvertures… ») ; **des graines distinctes
-restent la règle, pour le livre**, qu'une graine permute sans l'agrandir.
-Deux dispositifs, aux deux bouts :
+graine répétée ne recopiait pas un match à la cadence où on l'a remesuré :
+le 1er oct. 2026, sur les journaux de B8, une même ouverture rejouée,
+mêmes binaires, n'y rejouait pas sa partie (J-2026-11-17-T, « Un livre
+d'ouvertures… »). Rien ne dit que la pendule brouille autant à une autre
+cadence : **des graines distinctes restent la règle**, et une graine
+permute le livre sans l'agrandir. Deux dispositifs, aux deux bouts : les
+graines distinctes au lancement, le doublon refusé à la mise en commun.
 
 - **au lancement**, `match.yml` accepte `graine: auto`, qui en tire une propre
   au run. Elle est imprimée dans le résumé, donc l'ordre des ouvertures se

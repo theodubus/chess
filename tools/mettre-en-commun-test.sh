@@ -150,7 +150,19 @@ PETITS="0,2,5,2,1 1,1,6,2,0 0,3,4,2,1 0,2,5,2,1 0,1,6,3,0 1,2,4,2,1 0,2,6,1,1 0,
 {
   cas_code     "dix petits jobs, deux au même vecteur : mis en commun" 0 "$OUTIL" $PETITS
   cas_contient "dix petits jobs : la coïncidence se dit" "le hasard l'explique" "$OUTIL" $PETITS
+  # La chaîne des cinq binomiales, contre une énumération brute des 1 001
+  # vecteurs de dix paires (J-2026-11-30-G) : 0,013505.
+  cas_contient "dix petits jobs : la coïncidence vaut l'énumération" "p = 0.01351" "$OUTIL" $PETITS
 }
+# Le nombre de paires de matchs compte : p = 0,007286 seul passerait sous
+# 1 %, mais sur quarante-cinq paires de matchs le hasard l'explique.
+PETITS2="2,2,2,2,2 1,1,6,2,0 0,3,4,2,1 2,2,2,2,2 0,1,6,3,0 1,2,4,2,1 0,2,6,1,1 0,3,5,2,0 1,1,5,3,0 0,2,5,3,0"
+# shellcheck disable=SC2086 # les dix vecteurs sont dix arguments
+cas_code "dix petits jobs : p se multiplie par les paires de matchs" 0 "$OUTIL" $PETITS2
+# Le seuil de 1 %, encadré par deux jobs seuls de dix paires : p = 0,005126
+# est refusé, p = 0,01614 mis en commun.
+cas_code "deux jobs, p = 0,0051 : refusé"     3 "$OUTIL" "1,2,4,2,1" "1,2,4,2,1"
+cas_code "deux jobs, p = 0,0161 : mis en commun" 0 "$OUTIL" "0,2,5,2,1" "0,2,5,2,1"
 
 # La probabilité de coïncidence, contre un calcul à la main. Comptes communs
 # (2, 0, 0, 0, 1), matchs d'une paire : deux matchs coïncident avec la

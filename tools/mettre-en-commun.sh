@@ -76,11 +76,12 @@ ARGS=("$@")
 #
 # Le doublon à craindre est une erreur de copie : le même journal, ou le même
 # vecteur, passé deux fois. L'effectif double sur le papier sans que
-# l'information bouge. Une graine répétée, elle, ne recopie pas un match à la
-# pendule : remesuré le 1er oct. 2026 sur les journaux de B8, une même
-# ouverture rejouée, mêmes binaires, même machine, ne rejoue pas sa partie
-# (J-2026-11-17-T, « Un livre d'ouvertures… ») ; des graines distinctes
-# restent la règle, pour le livre.
+# l'information bouge. Une graine répétée ne recopiait pas un match à la
+# cadence où on l'a remesuré, le 1er oct. 2026 sur les journaux de B8 : une
+# même ouverture rejouée, mêmes binaires, même machine, n'y rejouait pas sa
+# partie (J-2026-11-17-T, « Un livre d'ouvertures… »). Rien ne dit que la
+# pendule brouille autant à une autre cadence : des graines distinctes
+# restent la règle.
 #
 # C'est le seul endroit où ce doublon peut être refusé par un code de sortie
 # plutôt que rappelé : ici on tient les données. Deux refus, code 3 :

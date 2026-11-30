@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0068 — mettre-en-commun.sh refuse deux petits jobs au même vecteur
 
-> statut : ouvert · origine : J-2026-11-18-BB · après : B-0044 · lu : backlog@e3439ba3
+> statut : fait · origine : J-2026-11-18-BB · après : B-0044 · lu : backlog@e3439ba3 · ref : J-2026-11-30-H
 
 `tools/mettre-en-commun.sh` refuse deux matchs aux vecteurs pentanomiaux
 égaux (code 3) : à plusieurs milliers de parties, deux matchs
@@ -25,11 +25,13 @@ d'aujourd'hui.
 fois le même match, donc trop étroit de √2 au pire (deux matchs, l'un
 doublé). *D'où vient le doublon* : d'une erreur de copie, de l'agent ou de
 Théo — le même journal, ou le même vecteur, passé deux fois —, pas d'un
-adversaire. **Une graine répétée ne le produit pas à la pendule** :
-remesuré le 1er oct. 2026, une même ouverture rejouée ne rejoue pas sa
-partie (J-2026-11-17-T) ; la prémisse du refus, « un vecteur répété *est*
-une graine répétée », était fausse depuis, et le commentaire du script
-comme `tools/README.md` le disaient encore.
+adversaire. **Une graine répétée ne recopiait pas un match** à la cadence
+où on l'a remesuré, le 1er oct. 2026 sur les journaux de B8 : une même
+ouverture rejouée n'y rejouait pas sa partie (J-2026-11-17-T) ; la
+prémisse du refus, « un vecteur répété *est* une graine répétée », était
+fausse là, et rien ne la rétablissait ailleurs ; le commentaire du script
+comme `tools/README.md` la disaient encore. Des graines distinctes restent
+la règle.
 
 *L'assouplissement* : deux vecteurs égaux passent quand le hasard
 l'explique, sous la loi commune, à 1 % sur l'ensemble des paires de
@@ -43,5 +45,5 @@ arguments sont des journaux. *Ce qui reste refusé* : deux grands matchs
 
 ## Satisfait quand
 
-- [ ] deux jobs de dix paires au même vecteur, graines distinctes, se mettent en commun
-- [ ] deux grands matchs identiques restent refusés, et le test le garde
+- [x] deux jobs de dix paires au même vecteur, graines distinctes, se mettent en commun — parmi dix jobs ; deux jobs seuls, au vecteur étalé, restent refusés, une mise en commun sur cent au plus, à dessein (J-2026-11-30-H)
+- [x] deux grands matchs identiques restent refusés, et le test le garde (C21 contre lui-même, `tools/mettre-en-commun-test.sh`)

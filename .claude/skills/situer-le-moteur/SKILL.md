@@ -73,10 +73,13 @@ novembre 2026, dont le journal garde le protocole et les relèves (C13).
     La cadence suivant le runner, sa vitesse ne biaise pas l'estimation
     comme contre Stockfish bridé ;
   - les jobs d'un même adversaire se réunissent avant toute lecture.
-    `tools/mettre-en-commun.sh` refuse deux vecteurs égaux, ce qui arrive
-    par hasard à une dizaine de paires (B-0068) : tant que ce refus tient,
-    vérifier sur les résumés que les graines diffèrent, sommer les
-    vecteurs, et ne pas lire un refus comme une graine répétée ;
+    `tools/mettre-en-commun.sh` ne refuse deux vecteurs égaux que si le
+    hasard ne l'explique pas (B-0068) : parmi dix jobs de dix paires, il
+    les met en commun et le dit. Un refus se lit d'abord comme le même
+    match passé deux fois ; les graines vérifiées distinctes sur les
+    résumés, c'est le hasard, une mise en commun sur cent au plus, et le
+    job se relance plutôt que de sommer à la main, ce qui sauterait le
+    contrôle d'homogénéité ;
   - par adversaire, l'estimation est sa note plus l'écart, la marge
     composant celle du match et celle de la note ;
   - plusieurs adversaires se combinent à l'inverse de leur variance, après

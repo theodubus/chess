@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0063 — Prolonger la réflexion sur un effondrement du score
 
-> statut : ouvert · origine : J-2026-11-17-AI · après : B-0065 · priorité : basse · lu : backlog@c40befb4
+> statut : ouvert · origine : J-2026-11-17-AI · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; la gestion du temps, qu'aucun jalon ouvert ne porte · trié : L-0008
 
 Idée non décidée de la longue traîne : sa première étape est la décision
 de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
