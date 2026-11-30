@@ -27,7 +27,7 @@ l'humain, une demande qu'il a validée, lève une consigne.
 
 ## C-0008 — Tant que le socle n'est pas corrigé pour les outils GitHub que Claude ne fournit plus, Théo fusionne les PR
 
-> statut : en vigueur · source : J-2026-11-30-J · date : 2026-11-30
+> statut : levée · source : J-2026-11-30-J · date : 2026-11-30 · levée-par : D-0041
 
 > Pour la PR non fusionnable :
 >

@@ -10,9 +10,9 @@ Seize jobs lancés le 30 nov. vers 14 h 15, heure de Paris : la série à
 3190 contre Stockfish bridé (T-0017), le match à 60+0,6 contre N9w50s800
 (T-0018), onze jobs contre les quatre moteurs classés (T-0019). Attendus,
 critères, puissances et numéros des runs : J-2026-11-30-K. Fin au plus
-tard vers 20 h 05 ; une session programmée les relève (J-2026-11-30-L).
-**Théo fusionne les pull requests** tant que le socle n'est pas corrigé
-pour les outils GitHub absents (C-0008).
+tard vers 20 h 05 ; une session programmée les relève (J-2026-11-30-L,
+J-2026-11-30-O). **L'agent fusionne lui-même ses pull requests** par
+`gh api`, aux conditions du guide (D-0041).
 
 ## Prochaines étapes
 
