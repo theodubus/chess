@@ -23,3 +23,7 @@ demain (T-0021, D-0042). L'agent fusionne ses pull requests par
    contre Demolito, les séries contre Willow, akimbo et Texel, et
    Stockfish 19 avec moins de parties ; surveiller la durée des premiers
    jobs à seize parties sur EPYC 7763 (J-2026-11-30-U).
+3. **D'ici la version du socle qui corrige `socle archive`**, à chaque
+   clôture de lot : défaire le rangement de C-0008@f5cf7dd7 (l'entrée du journal
+   retirée, `memory/directives.md` remis à son dernier commit) au lieu de
+   le commiter ; elle reste levée dans les consignes (J-2026-11-30-W).
