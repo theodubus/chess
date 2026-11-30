@@ -12,3 +12,9 @@ par adversaire et pour l'étalonnage, à cadence courte, **sans aucune
 mesure** (D-0042). Son `après` ne nomme pas L-0009 : T-0017, sa dernière
 tâche, attend la mise à jour du socle que Théo fait ensuite, et D-0042
 fait passer ce lot avant elle.
+
+## Revues
+
+### Passe 1 — 2026-11-30
+
+Commits : 05610c4..94b3ed1
