@@ -443,15 +443,41 @@ mod tests {
     #![expect(clippy::unwrap_used, reason = "un test doit échouer bruyamment")]
 
     use super::*;
+    use shallowred::nnue::HIDDEN;
     use viriformat::chess::board::{Board as VfBoard, GameOutcome, WinType};
 
+    // Les réseaux des tests ont la largeur du binaire, la seule que l'outil
+    // charge (`nnue::HIDDEN`, que fixe le réseau embarqué) : quatre seaux de
+    // roi pour l'un, dix pour l'autre, huit seaux de sortie chacun. Aucun
+    // test n'asserte rien qui leur soit propre ; embarquer un réseau d'une
+    // autre largeur demande d'en prendre deux de la sienne dans `reseaux/`.
+    const WIDE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../reseaux/n10h512-768x4hm-512-s8-800.bin"
+    );
+    const WIDE_R10: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../reseaux/n10r10h512-768x10hm-512-s8-800.bin"
+    );
+
+    // Un réseau de 256 unités : la largeur du binaire jusqu'au 30 nov. 2026,
+    // une autre depuis.
     const N5L: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../reseaux/n5l-768x256-s8-40.bin"
     );
 
-    fn n5l() -> Candidate {
-        parse_candidate(&format!("{N5L}:aucun:8")).unwrap()
+    fn candidate(spec: &str) -> Candidate {
+        parse_candidate(spec).unwrap_or_else(|error| {
+            panic!(
+                "{error} — les réseaux des tests doivent avoir la largeur du binaire, \
+                 {HIDDEN} : en prendre deux de cette largeur dans `reseaux/`"
+            )
+        })
+    }
+
+    fn reference() -> Candidate {
+        candidate(&format!("{WIDE}:4:8"))
     }
 
     /// Une partie de coups légaux tirés par un générateur fixe, chaque coup
@@ -612,7 +638,7 @@ mod tests {
         let cut = dir.join("tronque.vf");
         std::fs::write(&cut, &bytes[..bytes.len() - 3]).unwrap();
 
-        let candidates = [n5l()];
+        let candidates = [reference()];
         let sums = measure_file(&whole, &candidates).unwrap();
         assert_eq!(sums.games, 3);
         assert!(
@@ -640,17 +666,13 @@ mod tests {
         let path = dir.join("parties.vf");
         std::fs::write(&path, &bytes).unwrap();
 
-        let same = [n5l(), n5l()];
+        let same = [reference(), reference()];
         let sums = measure_file(&path, &same).unwrap();
         assert_eq!(sums.estimate(&sums.per_gap[1]), (0.0, 0.0));
         let (mean, half) = sums.estimate(&sums.per_network[0]);
         assert!(mean > 0.0 && half > 0.0);
 
-        let r4 = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../reseaux/n5r4-768x4hm-256-s8-40.bin"
-        );
-        let other = [n5l(), parse_candidate(&format!("{r4}:4:8")).unwrap()];
+        let other = [reference(), candidate(&format!("{WIDE_R10}:10:8"))];
         let sums = measure_file(&path, &other).unwrap();
         assert_ne!(sums.estimate(&sums.per_gap[1]).0, 0.0);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -693,5 +715,16 @@ mod tests {
         assert!(parse_candidate(&format!("{N5L}:aucun:1")).is_err());
         assert!(parse_candidate(&format!("{N5L}:7:8")).is_err());
         assert!(parse_candidate(N5L).is_err());
+        // N5l n'a plus la largeur du binaire : refusé même à ses propres seaux.
+        assert!(parse_candidate(&format!("{N5L}:aucun:8")).is_err());
+        // La bonne largeur, d'autres seaux que les siens.
+        assert!(parse_candidate(&format!("{WIDE}:4:1")).is_err());
+        assert!(parse_candidate(&format!("{WIDE}:10:8")).is_err());
+        assert!(parse_candidate(&format!("{WIDE}:aucun:8")).is_err());
+        // Une disposition inconnue, une spécification incomplète.
+        assert!(parse_candidate(&format!("{WIDE}:7:8")).is_err());
+        assert!(parse_candidate(WIDE).is_err());
+        // Et ses propres seaux : chargé.
+        assert!(parse_candidate(&format!("{WIDE}:4:8")).is_ok());
     }
 }

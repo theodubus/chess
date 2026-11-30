@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0077 — Copier sur un disque dur les données d'entraînement qui servent encore, avant le 18 janv. 2027
 
-> statut : ouvert · origine : D-0025 · priorité : haute · pour : humain · lu : backlog@328e7364
+> statut : fait · origine : D-0025 · priorité : haute · pour : humain · lu : backlog@328e7364 · ref : J-2026-11-30-C
 
 Théo, le 23 nov. 2026 : « Pour les donnees d'entraînement qui servent
 encore (et uniquement celles ci, on garde pas les donnees par plaisir de
@@ -50,4 +50,4 @@ le porte le 29 nov.) : le rappel se fait à chaque récap.
 
 ## Satisfait quand
 
-- [ ] chaque génération qui sert encore est sur le disque dur de Théo, ses comptes vérifiés contre son registre
+- [x] chaque génération qui sert encore est sur le disque dur de Théo, ses comptes vérifiés contre son registre (le n° 21 et le n° 22, J-2026-11-29-G ; le n° 20 et (e) ne servent plus depuis l'embarquement de N10r10h512, J-2026-11-30-C)

@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0039-la-confrontation-de-chaque-reseau-embarque-se-reco.md, dont l'empreinte suit.
+reponse = "valider-et-regle"
+texte = ""
+par = "Théo"
+date = "2026-11-30"
+canal = "conversation"
+citation = "Ok valider la règle \nMais on change la table uniquement a chaque nouveau réseau embarqué ducoup"
+empreinte = "sha256:6cb55866e9ac9aa2113a8be24c382403d957514d646cb101f66ded4a3b9e2c00"

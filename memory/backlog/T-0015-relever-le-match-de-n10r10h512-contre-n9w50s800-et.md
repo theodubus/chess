@@ -16,6 +16,6 @@ sinon, Théo télécharge le n° 20 et (e) avant le 18 janv. 2027
 
 ## Fait quand
 
-- [ ] les quatre jobs sont relevés et le verdict est au journal, avec son intervalle et son homogénéité
+- [x] les quatre jobs sont relevés et le verdict est au journal, avec son intervalle et son homogénéité (J-2026-11-30-C : +48,90 ± 3,32, p = 0,352)
 - [ ] si le gain est démontré : le réseau est sur `main`, sa confrontation à l'entraîneur dans le test, F-0007 et F-0008 écrits, le `README.md` à jour
 - [ ] si le gain est démontré : le balayage de mutation d'après la fusion est relevé contre sa prédiction

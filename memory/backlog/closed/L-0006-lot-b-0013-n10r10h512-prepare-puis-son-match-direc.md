@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0006 — Lot — B-0013 : N10r10h512 préparé puis son match direct contre N9w50s800 lancé
 
-> statut : en cours · origine : J-2026-11-29-G · après : L-0005, T-0013, T-0014 · lu : backlog@6586ab80 · utilisation-début : 30 %, 75 %
+> statut : fait · origine : J-2026-11-29-G · après : L-0005, T-0013, T-0014 · lu : backlog@6586ab80 · utilisation-début : 30 %, 75 % · ref : J-2026-11-30-A · utilisation-fin : inconnue
 
 La première moitié de B-0013 (JA-0002) : le candidat N10r10h512
 préparé selon le skill `embarquer-un-reseau` — au code de `main`, la
