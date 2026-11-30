@@ -11,6 +11,6 @@ la relève inscrit la série dans F-0011, et au journal.
 
 ## Fait quand
 
-- [ ] le run de `force.yml` est lancé avec les entrées de J-2026-11-30-K, et son numéro inscrit au journal
+- [x] le run de `force.yml` est lancé avec les entrées de J-2026-11-30-K, et son numéro inscrit au journal (46426355514, échoué à l'installation de Stockfish ; relancé, 46491850378, J-2026-11-30-O)
 - [ ] la série est relevée (anomalies, avertissements, runner, score, estimation) et confrontée à l'attendu écrit avant
 - [ ] F-0011 porte la nouvelle estimation, sa série, son runner et sa date ; le `README.md` n'en porte pas le chiffre
