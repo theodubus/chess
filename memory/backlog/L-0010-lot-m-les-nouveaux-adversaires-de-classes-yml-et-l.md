@@ -18,3 +18,5 @@ fait passer ce lot avant elle.
 ### Passe 1 — 2026-11-30
 
 Commits : 05610c4..94b3ed1
+- Bloquant : le binaire de Texel cherché sous build/app/texel au lieu de build/ (EXECUTABLE_OUTPUT_PATH), essai 46514947170 en échec
+- Ouvre : rien

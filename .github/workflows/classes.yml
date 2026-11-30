@@ -38,7 +38,8 @@
 # ceux de la liste 40/15 du 27 nov. 2026, à 1 CPU, copiée dans
 # `memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt` ; la première
 # série (J-2026-11-30-P) avait été lue sur celle du 7 nov. Willow, akimbo et Texel
-# encadrent l'estimation du moteur (3 443 à 3 480), Stockfish 19 non bridé
+# sont de la force du moteur (3 443 à 3 480, un peu au-dessus de son
+# estimation de 3 414), Stockfish 19 non bridé
 # est l'ancre du haut (3 628) ; Demolito, Simbelmyne, Cadie et Mr Bob, ceux
 # de la première série, restent pour l'étalonnage.
 #
@@ -237,12 +238,13 @@ jobs:
               akimbo)      ( cd "$src" && make EVALFILE=resources/net.bin ) && cp "$src/akimbo" "$sortie" ;;
               # Les options de la construction native de son `build.sh`, sauf
               # `USE_NUMA`, qui exige libnuma et ne sert qu'à placer plusieurs
-              # fils ; le seul exécutable `texel`, sans les outils du dépôt.
+              # fils ; le seul exécutable `texel`, sans les outils du dépôt, que
+              # son CMakeLists.txt pose à la racine du dossier de build.
               texel)       ( cd "$src" \
                                && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_AVX2=on -DUSE_BMI2=on \
                                     -DUSE_CTZ=on -DUSE_LARGE_PAGES=on -DUSE_POPCNT=on -DUSE_PREFETCH=on >/dev/null \
                                && cmake --build build --target texel -j"$(nproc)" ) \
-                             && cp "$src/build/app/texel/texel" "$sortie" ;;
+                             && cp "$src/build/texel" "$sortie" ;;
               # La construction que recommande Stockfish (PGO), qui télécharge
               # le réseau nommé dans le source et en vérifie l'empreinte.
               stockfish19) ( cd "$src/src" && make -j"$(nproc)" profile-build ARCH=x86-64-bmi2 COMP=gcc >/dev/null ) \
