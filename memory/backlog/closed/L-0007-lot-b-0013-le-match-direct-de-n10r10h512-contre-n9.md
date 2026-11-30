@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0007 — Lot — B-0013 : le match direct de N10r10h512 contre N9w50s800 relevé et, s'il gagne, l'embarquement
 
-> statut : en cours · origine : J-2026-11-30-B · après : L-0006, T-0015 · lu : backlog@dd8816a5 · utilisation-début : 6 %, 1 %
+> statut : fait · origine : J-2026-11-30-B · après : L-0006, T-0015 · lu : backlog@dd8816a5 · utilisation-début : 6 %, 1 % · ref : J-2026-11-30-F · utilisation-fin : 42 %, 6 %
 
 La seconde moitié de B-0013 (JA-0002) : les quatre jobs du match direct
 de N10r10h512 contre N9w50s800 (J-2026-11-29-H) relevés par le skill
