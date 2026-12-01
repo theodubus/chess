@@ -1,5 +1,5 @@
 <!-- socle: couche=backlog zone=publique -->
-# L-0011 — Lot N : mesurer le moteur contre les nouveaux adversaires et étalonner le banc (B-0088)
+# L-0011 — Mesurer le moteur contre les nouveaux adversaires et étalonner le banc (B-0088)
 
 > statut : en cours · origine : J-2026-11-30-Y · après : L-0010, T-0021 · lu : backlog@17d86c91 · utilisation-début : 57 %, 19 %
 

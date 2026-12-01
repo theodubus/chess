@@ -187,11 +187,16 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   de TalkChess écrits par des testeurs de la CCRL (confiance moyenne) ;
 - **huit adversaires**, chacun construit au tag que la CCRL a noté, le
   SHA du tag vérifié, leurs notes lues sur la liste du 27 nov. 2026
-  (`memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt`) :
+  (`memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt`). Chacun
+  doit répondre `uciok`, déclarer `Hash` et rendre une promotion en
+  notation UCI, pièce en minuscule, sans quoi le job échoue avant de jouer :
   - **de la force du moteur** (B-0088) : Willow 4.0 (3 443), akimbo 1.0.0
     (3 473) et Texel 1.12 (3 480), chacun avec son réseau dans son dépôt ;
     akimbo reçoit le sien par `EVALFILE`, que son Makefile ne pose pas,
     et Texel les options de sa construction native, sans `USE_NUMA` ;
+    Willow joue derrière un filtre qui écrit sa promotion en minuscule
+    (`b7b8Q` devient `b7b8q`) : fastchess la comptait pour un coup
+    illégal, partie perdue (B-0089). Simbelmyne reçoit le même ;
   - **Stockfish 19, non bridé** (3 628), l'ancre du haut, construit par
     PGO comme il le recommande ; il se joue avec moins de parties que les
     autres pour commencer (D-0043) ;

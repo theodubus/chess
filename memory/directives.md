@@ -21,7 +21,7 @@ l'humain, une demande qu'il a validée, lève une consigne.
 
 ## C-0007 — Les constats sur le socle se rendent à Théo en prompt à lui transmettre, plutôt qu'en liste dans le récap
 
-> statut : en vigueur · source : J-2026-11-28-M · date : 2026-11-28
+> statut : levée · source : J-2026-11-28-M · date : 2026-11-28 · levée-par : D-0047
 
 > Question courte : oui sous forme de prompt
 
@@ -32,3 +32,19 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Pour la PR non fusionnable :
 >
 > Oui, c'est un changement du fonctionnement côté claude qui ne fournis plus les tools, je suis en train de travailler côté socle pour patcher ça, en attendant, je fusionne les PR
+
+## C-0009 — Les lots se nomment par leur identifiant L-NNNN, jamais par une lettre
+
+> statut : en vigueur · source : J-2026-12-01-B · date : 2026-12-01
+
+> Question courte : veux-tu que j'en fasse une consigne durable, « les lots se nomment par leur identifiant L-NNNN, jamais par une lettre » ?
+>
+> oui, depuis le départ il n'y avait aucune raison d'utiliser des lettres
+
+## C-0010 — Les constats sur le socle vont dans un fichier, demandé à la mise à jour ; un retour bloquant se transmet aussitôt
+
+> statut : en vigueur · source : J-2026-12-01-F · date : 2026-12-01
+
+> Pour ton prompt a transmettre au socle : tu peux mettre ça dans un fichier que tu mettras à jour quand tu auras des nouvelles choses à dire et dont je te demanderai le contenu lorsque je ferais une mise à jour 
+>
+> C'est un peu fastidieux de transmettre tout le temps les retours sinon, je préfère le faire quand on retour est bloquant ou fortement gênant et nécessite une mise à jour urgente
