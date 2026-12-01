@@ -99,22 +99,21 @@ preuves de ce fait.
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |
 
-## F-0011 — La force absolue estimée du moteur : ~3 414 ± 38 sur la liste CCRL 40/15 au 30 nov. 2026
+## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : de 3 416 à 3 485 selon l'adversaire de sa force, en désaccord, au 1er déc. 2026
 
-> statut : mesuré · preuve : J-2026-12-01-A, J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, onze jobs de 14 parties à l'équivalent 40/15 du runner, relevés le 30 nov. 2026 ; `force.yml`, run 46491850378, relevé le 1er déc. · date : 2026-12-01
+> statut : mesuré · preuve : J-2026-12-01-U, J-2026-12-01-R, J-2026-12-01-H, J-2026-12-01-A, J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, seize jobs de 16 parties à l'équivalent 40/15 du runner, relevés le 1er déc. 2026 ; `force.yml`, run 46491850378 · date : 2026-12-01
 
-~3 414 ± 38 sur la liste 40/15 de la CCRL, à 1 CPU, avec N10r10h512
-(`db60b1d`), binaire AVX2 : quatre adversaires qui s'accordent, de
-3 379 ± 79 (Demolito) à 3 457 ± 84 (Mr Bob), 154 parties ; 3 412 ± 45
-sans Cadie, dont les jobs ne sont pas homogènes. Une première lumière,
-au-dessus de l'attendu : les options de Cadie et le temps de référence
-de la cadence ne sont pas vérifiés. Contre Stockfish 16 bridé à 3190,
-~3 250 ± 18 sur son échelle, 58,5 % en 300 parties à 60+0,6, sur Xeon
-6975P-C, relevé le 1er déc. : +60 ± 30 sur la série du 9 nov.
-(N9w50s800, ~3 190 ± 24) ; une échelle qui écrase les écarts (F-0012) et
-ne se convertit pas en note de la liste 40/15. Le `README.md` n'en
-porte pas le chiffre. L'ancien texte et les séries d'avant : J-2026-12-01-A,
-J-2026-11-30-P, J-2026-11-18-D.
+Sur la liste 40/15 de la CCRL, à 1 CPU, avec N10r10h512 (`db60b1d`),
+binaire AVX2, quatre adversaires de sa force, **séparés faute
+d'accord** (p = 0,031 ; akimbo contre Texel, −69, p = 0,004) : Willow
+**3 452 ± 34** (78 parties), akimbo **3 416 ± 37** (80), Texel
+**3 485 ± 30** (64), Stockfish 19 **3 478 ± 55** (32). L'étalonnage
+Texel contre akimbo met le banc à −15 ± 33 de la liste pour la paire
+sans les tables de finales, −29 ± 36 avec, dans sa marge : le désaccord
+tient surtout à notre moteur face à l'un des deux, ou au hasard. Contre
+Stockfish 16 bridé à 3190 : ~3 250 ± 18 sur son échelle, qui écrase les
+écarts (F-0012). Le détail, l'estimation réunie et l'ancien texte :
+J-2026-12-01-U, J-2026-12-01-R.
 
 ## F-0012 — L'échelle de Stockfish bridé écrase les écarts : elle situe le moteur, elle ne mesure aucun changement
 

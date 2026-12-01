@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0050-les-tables-de-finales-dans-le-moteur-et-dans-le-ba.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-01"
+canal = "conversation"
+citation = "1 ok on remonte ça priorité, a faire quand c'est pertinent\n2 ok alors validé \n3 ok rien a faire alors (sauf si l'étalonnage montre que pour la mesure on en a besoin ducoup)\n4 ok on attend l'etalonnage pour voir si ça vaut le coup de creuser le côté cadence \n5 non ok nos règles sont prudentes et cohérentes, le les accepte"
+empreinte = "sha256:b75300586e500cae0d735abbdbdebad7ca2d864097c4972907a8e9fbd298504a"

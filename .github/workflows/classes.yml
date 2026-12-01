@@ -27,8 +27,23 @@
 # # Les conditions de la CCRL, lues sur sa page « about » le 9 nov. 2026
 #
 # Ponder coupé, livres de 12 coups au plus (le livre du dépôt en est un),
-# table de hachage de 256 Mo pour tous, un fil. Les tables de finales ne
-# sont pas reproduites : aucun des deux moteurs n'en reçoit.
+# table de hachage de 256 Mo pour tous, un fil, les tables de finales à 3, 4
+# et 5 pièces (« 3-4-5 piece EGTB », l'en-tête de la liste).
+#
+# # Les tables de finales (B-0092)
+#
+# Les tables Syzygy à 3, 4 et 5 pièces, données à chaque moteur qui déclare
+# `SyzygyPath`, le nôtre compris le jour où il les lira (B-0058). Un moteur
+# qui les sonde à la CCRL et pas ici jouerait plus faible que sa note, et
+# l'estimation contre lui monterait. Elles sont téléchargées une fois, puis
+# gardées dans le cache de GitHub ; à CHAQUE job, cache ou non, `tbcheck`,
+# l'outil de leur auteur, recalcule la somme que chaque fichier porte en
+# queue et la confronte à la liste publiée par l'auteur (`syzygy1/tb`,
+# `checksums/`, au commit épinglé par `TB_SHA`). `tbcheck` rend zéro même
+# sur un échec : le job compte ses `OK!`. Chaque moteur qui les reçoit doit
+# ensuite les sonder (`tbhits` non nul) sur une position à six pièces dont
+# une prise mène à cinq, sans quoi le job échoue avant de jouer. L'entrée
+# `tables` (`aucune`) fait jouer sans.
 #
 # # Les adversaires
 #
@@ -105,6 +120,13 @@ on:
           - x86-64-v3
           - x86-64
         default: x86-64-v3
+      tables:
+        description: "Tables de finales données à chaque moteur qui déclare SyzygyPath : syzygy-345, les 3, 4 et 5 pièces, comme à la CCRL ; aucune, pour jouer sans"
+        type: choice
+        options:
+          - syzygy-345
+          - aucune
+        default: syzygy-345
 
 permissions:
   contents: read
@@ -114,6 +136,10 @@ jobs:
     name: Contre un moteur classé
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    env:
+      # Le commit de `syzygy1/tb` dont viennent `tbcheck` et la liste des
+      # empreintes des tables ; il nomme aussi leur cache.
+      TB_SHA: 0bb8aeee525f364bb750f96df312a1a7c9b54398
 
     steps:
       - uses: actions/checkout@v4
@@ -301,6 +327,124 @@ jobs:
       - name: Arbitre
         run: tools/setup-arbiters.sh
 
+      # L'outil de l'auteur des tables et sa liste d'empreintes, au commit
+      # épinglé. `tbcheck` se compile hors de son Makefile, qui exige zstd
+      # pour les seuls générateurs : ses six fichiers, sans `USE_ZSTD`.
+      - name: Tables de finales — l'outil et les empreintes
+        if: inputs.tables == 'syzygy-345'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/syzygy1/tb /tmp/tb
+          git -C /tmp/tb checkout -q "$TB_SHA"
+          ( cd /tmp/tb/src && gcc -O2 -march=native -D_GNU_SOURCE -std=c11 -pthread \
+              -DREGULAR -DTBPIECES=7 -DUSE_POPCNT -DBMI2 \
+              -o /tmp/tbcheck tbcheck.c threads.c checksum.c city-c.c lz4.c util.c )
+          wc -l /tmp/tb/checksums/wdl345.txt /tmp/tb/checksums/dtz345.txt
+
+      - name: Tables de finales — le cache
+        if: inputs.tables == 'syzygy-345'
+        id: cache-tables
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/syzygy
+          key: syzygy-345-${{ env.TB_SHA }}
+
+      # Vérifiées à chaque job, cache ou non : la vérification ne dort pas
+      # dans une branche qui ne servirait qu'au premier téléchargement.
+      - name: Tables de finales — téléchargées et vérifiées
+        if: inputs.tables == 'syzygy-345'
+        shell: bash
+        run: |
+          set -euo pipefail
+          listes="/tmp/tb/checksums/wdl345.txt /tmp/tb/checksums/dtz345.txt"
+          attendus=$(cat $listes | wc -l)
+          mkdir -p /tmp/syzygy
+          if [ "${{ steps.cache-tables.outputs.cache-hit }}" != "true" ]; then
+            # Le miroir de lichess range les WDL et les DTZ dans deux dossiers,
+            # lu au générateur de `download.txt` de syzygy-tables.info
+            # (`syzygy_tables_info/server.py`, commit 8149c1a) ; une adresse
+            # de mémoire a rendu 404 sur les 290 fichiers (J-2026-12-01-N).
+            miroir=https://tablebase.lichess.ovh/tables/standard
+            cut -d: -f1 /tmp/tb/checksums/wdl345.txt \
+              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} "$miroir/3-4-5-wdl/{}"
+            cut -d: -f1 /tmp/tb/checksums/dtz345.txt \
+              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} "$miroir/3-4-5-dtz/{}"
+          fi
+          du -sh /tmp/syzygy
+          cd /tmp/syzygy
+          # La somme recalculée sur le contenu, contre celle que le fichier
+          # porte en queue…
+          justes=$( /tmp/tbcheck -t "$(nproc)" $(cut -d: -f1 $listes) 2>&1 \
+                      | tee /tmp/tbcheck.log | grep -c ': OK!$' || true)
+          # … et celle que le fichier porte, contre la liste de l'auteur.
+          conformes=$( for l in $listes; do /tmp/tbcheck --compare "$l" 2>&1 || true; done \
+                         | tee -a /tmp/tbcheck.log | grep -c ': OK!$' || true)
+          if [ "$justes" != "$attendus" ] || [ "$conformes" != "$attendus" ]; then
+            grep -v ': OK!$' /tmp/tbcheck.log | head -20 || true
+            echo "::error::tables de finales : $justes sommes justes et $conformes conformes à la liste de l'auteur, sur $attendus fichiers" >&2
+            exit 1
+          fi
+          echo "tables de finales : $attendus fichiers, chaque somme juste et conforme à la liste de l'auteur"
+
+      - name: Tables de finales — mises en cache
+        if: inputs.tables == 'syzygy-345' && steps.cache-tables.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/syzygy
+          key: syzygy-345-${{ env.TB_SHA }}
+
+      # Qui déclare `SyzygyPath` ; tables données, chacun d'eux doit les sonder.
+      - name: Tables de finales — qui les reçoit
+        id: tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Six pièces : la recherche y sonde dès qu'une prise en laisse cinq,
+          # comme Dxd5+. Exécutée par le moteur avant d'entrer ici
+          # (J-2026-12-01-M).
+          fen="8/8/4k3/3r4/8/3QK2P/8/7n w - - 0 1"
+          recoivent=""
+          sans=""
+          for role in moteur etalon adversaire; do
+            bin="/tmp/$role"
+            [ -x "$bin" ] || continue
+            case "$role" in
+              moteur)     nom=shallowred ;;
+              etalon)     nom="${{ inputs.etalonnage }}" ;;
+              adversaire) nom="${{ inputs.adversaire }}" ;;
+            esac
+            uci=$( { printf 'uci\n'; sleep 3; printf 'quit\n'; } | timeout 20 "$bin" || true)
+            if ! echo "$uci" | grep -qi '^option name SyzygyPath '; then
+              echo "$role=0" >> "$GITHUB_OUTPUT"
+              sans="${sans:+$sans, }$nom"
+              continue
+            fi
+            if [ "${{ inputs.tables }}" != "syzygy-345" ]; then
+              echo "$role=0" >> "$GITHUB_OUTPUT"
+              sans="${sans:+$sans, }$nom (sait les sonder)"
+              continue
+            fi
+            sonde=$( { printf 'uci\nsetoption name SyzygyPath value /tmp/syzygy\nisready\nposition fen %s\ngo depth 12\n' "$fen"; \
+                       sleep 5; printf 'quit\n'; } | timeout 30 "$bin" || true)
+            echo "$sonde" | grep -E '^info .* pv ' | tail -1 || true
+            tbhits=$(echo "$sonde" | grep -oE ' tbhits [0-9]+' | awk '$2 > m { m = $2 } END { print m + 0 }')
+            if [ "$tbhits" -le 0 ]; then
+              echo "::error::« $nom » déclare SyzygyPath mais n'a pas sondé les tables à l'essai (tbhits nul)" >&2
+              exit 1
+            fi
+            echo "$role=1" >> "$GITHUB_OUTPUT"
+            recoivent="${recoivent:+$recoivent, }$nom ($tbhits tbhits à l'essai)"
+          done
+          if [ "${{ inputs.tables }}" = "syzygy-345" ]; then
+            texte="Syzygy à 3, 4 et 5 pièces, chaque fichier vérifié (syzygy1/tb ${TB_SHA:0:7})"
+          else
+            texte="aucune, l'entrée tables le demande"
+          fi
+          texte="$texte — les reçoivent : ${recoivent:-personne} ; ne les reçoivent pas : ${sans:-personne}"
+          echo "$texte"
+          echo "resume=$texte" >> "$GITHUB_OUTPUT"
+
       # La machine chargée comme pendant le match : autant de bancs à la fois
       # que de parties, une partie par cœur PHYSIQUE.
       - name: Étalonner la cadence
@@ -356,13 +500,24 @@ jobs:
           rondes=$(( ${{ steps.entrees.outputs.parties }} / 2 ))
           premier=/tmp/moteur
           nom=shallowred
+          tables_premier="${{ steps.tables.outputs.moteur }}"
           if [ "${{ steps.entrees.outputs.etalonnage }}" != "non" ]; then
             premier=/tmp/etalon
             nom="${{ steps.entrees.outputs.etalonnage }}"
+            tables_premier="${{ steps.tables.outputs.etalon }}"
+          fi
+          # Les tables, au seul moteur qui les a sondées à l'essai.
+          opt_premier=()
+          opt_adversaire=()
+          if [ "$tables_premier" = 1 ]; then
+            opt_premier=(option.SyzygyPath=/tmp/syzygy)
+          fi
+          if [ "${{ steps.tables.outputs.adversaire }}" = 1 ]; then
+            opt_adversaire=(option.SyzygyPath=/tmp/syzygy)
           fi
           tools/arbiters/fastchess \
-            -engine cmd="$premier" name="$nom" \
-            -engine cmd=/tmp/adversaire name="${{ inputs.adversaire }}" \
+            -engine cmd="$premier" name="$nom" "${opt_premier[@]}" \
+            -engine cmd=/tmp/adversaire name="${{ inputs.adversaire }}" "${opt_adversaire[@]}" \
             -each proto=uci tc="${{ steps.etalon.outputs.tc }}" option.Hash=256 option.Threads=1 \
             -openings file=tools/book.epd format=epd order=random \
             -srand "${{ steps.entrees.outputs.graine }}" \
@@ -375,6 +530,10 @@ jobs:
       - name: Résumé
         if: always()
         shell: bash
+        env:
+          # Par l'environnement, jamais recopié dans le script : un texte
+          # porté tel quel dans des guillemets y serait exécuté.
+          TABLES: ${{ steps.tables.outputs.resume }}
         run: |
           set -euo pipefail
           etalonnage="${{ steps.entrees.outputs.etalonnage }}"
@@ -402,6 +561,7 @@ jobs:
             echo "| topologie du runner | ${{ steps.etalon.outputs.topologie }} |"
             echo "| nœuds/s au bench du moteur | ${{ steps.etalon.outputs.nps }} |"
             echo "| graine des ouvertures | \`${{ steps.entrees.outputs.graine }}\` |"
+            echo "| tables de finales | ${TABLES:-— (étape non jouée) — demandées : ${{ inputs.tables }}} |"
             echo
             echo '### Score'
             echo

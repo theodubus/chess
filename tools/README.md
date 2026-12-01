@@ -222,6 +222,19 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   une partie par cœur physique, le livre du dépôt ; **seize parties par
   job** par défaut, le plus long job de la première série ayant pris
   4 h 08 pour quatorze ;
+- **les tables de finales à 3, 4 et 5 pièces**, comme à la CCRL (B-0092),
+  depuis le 1er déc. 2026 : les tables Syzygy, données à chaque moteur
+  qui déclare `SyzygyPath` — Texel et Stockfish 19 ; aucun des autres, ni
+  le nôtre (B-0058). Téléchargées une fois, puis gardées dans le cache de
+  GitHub ; **à chaque job**, cache ou non, `tbcheck`, l'outil de leur
+  auteur, recalcule la somme que chaque fichier porte en queue et la
+  confronte à la liste publiée par l'auteur (`syzygy1/tb`,
+  `checksums/`, au commit `TB_SHA` du workflow). `tbcheck` rend zéro même
+  sur un échec : le job compte ses `OK!`, 290 attendus. Chaque moteur qui
+  les reçoit doit les sonder (`tbhits` non nul) sur une position à six
+  pièces, ou le job échoue avant de jouer ; le résumé dit qui les a
+  reçues. L'entrée `tables` (`aucune`) fait jouer sans : la première
+  vague du 1er déc. (J-2026-12-01-H) a joué sans ;
 - **l'estimation** : la note de l'adversaire plus l'écart du match, la
   marge composant les deux. Une autre cadence que `ccrl-40/15` éprouve la
   chaîne en quelques minutes, sans chiffre lisible sur la liste.

@@ -1,10 +1,12 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0058 — Sonder les tables de finale Syzygy
 
-> statut : ouvert · origine : J-2026-11-17-AI · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; une technique de recherche qu'aucun jalon ouvert ne porte, chiffrée de l'extérieur à quelques Elo au réseau · trié : L-0007
+> statut : ouvert · origine : J-2026-11-17-AI · après : B-0092 · lu : backlog@c40befb4 · réserve : décidée par Théo (D-0050), à faire quand c'est pertinent : quand le banc donne les tables comme la CCRL (B-0092), ce que notre moteur y perd se mesure · trié : L-0012
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+Décidée par Théo le 1er déc. 2026 (D-0050) : priorité remontée, « à
+faire quand c'est pertinent ». Elle l'est quand le banc de
+`.github/workflows/classes.yml` donne les tables comme la CCRL (B-0092) :
+ce que notre moteur y perd, sans elles, se mesure alors.
 
 Sonder des tables de finale exactes (Syzygy) quand il reste peu de
 pièces. Chiffré de l'extérieur le 13 oct. 2026, sur une question de
@@ -15,5 +17,5 @@ simples. Reporté.
 
 ## Satisfait quand
 
-- [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)
+- [x] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021) — tranché par Théo, à tester (D-0050)
 - [ ] si testée : le sondage mesuré, tables et coût d'accès compris

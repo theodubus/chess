@@ -12,4 +12,4 @@ et les heures de runner écrits avant (skill `situer-le-moteur`).
 ## Fait quand
 
 - [ ] l'étalonnage est relevé : l'écart de la CCRL retrouvé dans sa marge, ou l'écart nommé
-- [ ] la série contre les nouveaux adversaires est relevée, et F-0011 la porte
+- [x] la série contre les nouveaux adversaires est relevée, et F-0011 la porte — rapportés séparément, akimbo et Texel en désaccord (J-2026-12-01-H, J-2026-12-01-R)
