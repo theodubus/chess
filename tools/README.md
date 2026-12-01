@@ -196,7 +196,7 @@ bridage. Son en-tête dit le détail ; l'essentiel :
     et Texel les options de sa construction native, sans `USE_NUMA` ;
     Willow joue derrière un filtre qui écrit sa promotion en minuscule
     (`b7b8Q` devient `b7b8q`) : fastchess la comptait pour un coup
-    illégal, partie perdue (B-0089) ;
+    illégal, partie perdue (B-0089). Simbelmyne reçoit le même ;
   - **Stockfish 19, non bridé** (3 628), l'ancre du haut, construit par
     PGO comme il le recommande ; il se joue avec moins de parties que les
     autres pour commencer (D-0043) ;
