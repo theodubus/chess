@@ -101,19 +101,19 @@ preuves de ce fait.
 
 ## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : de 3 416 à 3 485 selon l'adversaire de sa force, en désaccord, au 1er déc. 2026
 
-> statut : mesuré · preuve : J-2026-12-01-R, J-2026-12-01-H, J-2026-12-01-A, J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, seize jobs de 16 parties à l'équivalent 40/15 du runner, relevés le 1er déc. 2026 ; `force.yml`, run 46491850378 · date : 2026-12-01
+> statut : mesuré · preuve : J-2026-12-01-U, J-2026-12-01-R, J-2026-12-01-H, J-2026-12-01-A, J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, seize jobs de 16 parties à l'équivalent 40/15 du runner, relevés le 1er déc. 2026 ; `force.yml`, run 46491850378 · date : 2026-12-01
 
 Sur la liste 40/15 de la CCRL, à 1 CPU, avec N10r10h512 (`db60b1d`),
 binaire AVX2, quatre adversaires de sa force, **séparés faute
 d'accord** (p = 0,031 ; akimbo contre Texel, −69, p = 0,004) : Willow
 **3 452 ± 34** (78 parties), akimbo **3 416 ± 37** (80), Texel
-**3 485 ± 30** (64), Stockfish 19 **3 478 ± 55** (32). Aucune
-estimation combinée tant que l'étalonnage Texel contre akimbo (L-0013)
-n'a pas dit d'où vient le désaccord (réunis : 3 459 ± 18 ; la première
-série, contre des plus faibles : ~3 414 ± 38). Contre Stockfish 16 bridé
-à 3190 : ~3 250 ± 18 sur son échelle, qui écrase les écarts (F-0012).
-Le `README.md` n'en porte pas le chiffre. L'ancien texte et les séries
-d'avant : J-2026-12-01-R, J-2026-12-01-A, J-2026-11-30-P.
+**3 485 ± 30** (64), Stockfish 19 **3 478 ± 55** (32). L'étalonnage
+Texel contre akimbo met le banc à −15 ± 33 de la liste pour la paire
+sans les tables de finales, −29 ± 36 avec, dans sa marge : le désaccord
+tient surtout à notre moteur face à l'un des deux, ou au hasard. Contre
+Stockfish 16 bridé à 3190 : ~3 250 ± 18 sur son échelle, qui écrase les
+écarts (F-0012). Le détail, l'estimation réunie et l'ancien texte :
+J-2026-12-01-U, J-2026-12-01-R.
 
 ## F-0012 — L'échelle de Stockfish bridé écrase les écarts : elle situe le moteur, elle ne mesure aucun changement
 

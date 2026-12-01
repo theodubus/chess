@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0092 — Le banc de classes.yml donne les tables de finales à 3, 4 et 5 pièces, comme la CCRL
 
-> statut : ouvert · origine : J-2026-12-01-H · lu : backlog@4cd63cae
+> statut : fait · origine : J-2026-12-01-H · lu : backlog@4cd63cae · ref : J-2026-12-01-U
 
 La liste 40/15 de la CCRL est jouée avec les tables de finales à 3, 4 et
 5 pièces à la disposition des moteurs (l'en-tête de
@@ -26,5 +26,5 @@ contre 3 473), dit avant et après si elles comptent.
 
 ## Satisfait quand
 
-- [ ] chaque adversaire qui sait sonder les tables les reçoit dans `.github/workflows/classes.yml`, et son résumé le dit
-- [ ] un étalonnage entre un moteur qui les sonde et un qui ne les sonde pas retrouve, avec elles, l'écart de la liste dans sa marge, ou l'écart qu'il ne retrouve pas est nommé
+- [x] chaque adversaire qui sait sonder les tables les reçoit dans `.github/workflows/classes.yml`, et son résumé le dit — `891153e`, essais 46614469348 et 46615337024 (J-2026-12-01-P)
+- [x] un étalonnage entre un moteur qui les sonde et un qui ne les sonde pas retrouve, avec elles, l'écart de la liste dans sa marge, ou l'écart qu'il ne retrouve pas est nommé — Texel contre akimbo avec les tables, biais −29 ± 36 dans sa marge réalisée, nommé dans F-0011 (J-2026-12-01-U)

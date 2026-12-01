@@ -5,25 +5,21 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0011 (T-0021)** : la série contre Willow, akimbo, Texel et
-Stockfish 19 relevée (J-2026-12-01-H, J-2026-12-01-R) ; F-0011 porte les
-quatre estimations séparées, akimbo et Texel en désaccord. Reste
-l'étalonnage Mr Bob contre Demolito, qui attend des places.
-**L-0013 (T-0023, B-0092)** : les tables Syzygy dans `.github/workflows/classes.yml`
-(`891153e`), éprouvées (J-2026-12-01-P) ; l'étalonnage Texel contre
-akimbo complet, huit jobs par volet, lancés de 10 h 23 à 13 h 11
-(J-2026-12-01-P, J-2026-12-01-R), l'attendu écrit avant
-(J-2026-12-01-O). L'agent fusionne ses pull requests par `gh api`
-(D-0041) ; aucune n'est ouverte.
+**L-0013 (T-0023, B-0092)** : l'étalonnage Texel contre akimbo relevé
+(J-2026-12-01-U) : le banc retrouve la liste pour la paire, sans les
+tables (−15 ± 33) et avec (−29 ± 36) ; T-0023 et B-0092 clos. Reste la
+revue du lot, sa clôture et la pull request de la branche, que l'agent
+fusionne par `gh api` à CI verte (D-0041).
+**L-0011 (T-0021)** : l'étalonnage Mr Bob contre Demolito, treize jobs
+lancés à 19 h 20, heure de Paris (J-2026-12-01-U), contre son attendu
+(J-2026-11-30-Y) ; fin au plus tard vers 1 h 15 le 2 déc.
 
 ## Prochaines étapes
 
-1. Relever l'étalonnage vers 15 h à 19 h, contre son attendu
-   (J-2026-12-01-O), les volets A et B séparés ; un job coupé se relit
-   partie par partie (J-2026-12-01-R). Puis F-0011 : le biais nommé, ou
-   les adversaires réunis.
-2. Clore T-0023 et L-0013, ouvrir la pull request de la branche.
-3. Sitôt des places : Mr Bob contre Demolito (J-2026-11-30-Y), pour
-   T-0021.
-4. À chaque clôture de lot, ne pas commiter le rangement de C-0008@f5cf7dd7
+1. Relever Mr Bob contre Demolito (skill `situer-le-moteur`) : les
+   jobs coupés se relisent partie par partie (J-2026-12-01-U) ; puis
+   T-0021, B-0088 et L-0011.
+2. F-0011 reste séparé par adversaire : le désaccord akimbo–Texel tient
+   à notre moteur ou au hasard, pas au banc de la paire.
+3. À chaque clôture de lot, ne pas commiter le rangement de C-0008@f5cf7dd7
    (J-2026-11-30-W).
