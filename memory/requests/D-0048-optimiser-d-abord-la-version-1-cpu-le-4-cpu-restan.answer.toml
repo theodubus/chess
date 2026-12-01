@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0048-optimiser-d-abord-la-version-1-cpu-le-4-cpu-restan.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-01"
+canal = "conversation"
+citation = "Je valide la version 1 CPU d'abord\n\nD'après ce que tu me dis, autant tout optimiser au maximum le 1 CPU, et quand on veut une version 4 CPU c'est une mesure et optimisation ponctuelle, mais en dehors des sujets propres au 4 CPU, autant optimiser les autres sujet sur le 1 CPU c'est bien ça ?"
+empreinte = "sha256:d4ae63d5f32a8d330e630397424ec844cb5402a6cd70eb9bf327d5e5ba54dc34"
