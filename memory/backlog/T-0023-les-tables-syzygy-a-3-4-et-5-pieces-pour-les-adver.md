@@ -13,5 +13,5 @@ mutation laisse la place.
 
 ## Fait quand
 
-- [ ] un essai de la chaîne montre Texel et Stockfish 19 qui sondent les tables (`tbhits` non nul), et le résumé dit qui les a reçues
+- [x] un essai de la chaîne montre Texel et Stockfish 19 qui sondent les tables (`tbhits` non nul), et le résumé dit qui les a reçues — runs 46614469348 et 46615337024 (J-2026-12-01-P)
 - [ ] l'étalonnage Texel contre akimbo est relevé sans les tables et avec, et l'écart à la liste de chacun est nommé
