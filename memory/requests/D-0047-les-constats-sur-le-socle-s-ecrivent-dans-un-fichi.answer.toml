@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0047-les-constats-sur-le-socle-s-ecrivent-dans-un-fichi.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-01"
+canal = "conversation"
+citation = "Pour ton prompt a transmettre au socle : tu peux mettre ça dans un fichier que tu mettras à jour quand tu auras des nouvelles choses à dire et dont je te demanderai le contenu lorsque je ferais une mise à jour \n\nC'est un peu fastidieux de transmettre tout le temps les retours sinon, je préfère le faire quand on retour est bloquant ou fortement gênant et nécessite une mise à jour urgente"
+empreinte = "sha256:d2ff4e229bc0468cc1d10e4442472cb028b8aa96e6ed9985e3462c9b3a02a420"
