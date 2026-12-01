@@ -13,3 +13,9 @@ sans les tables et avec, l'attendu écrit avant (D-0049, D-0050). Formé
 le 1er déc. pendant que la série Willow de L-0011 joue, par la session
 programmée. Son `après` nomme L-0012, le dernier lot clos, et non
 L-0011, encore en cours, dont il ne dépend pas.
+
+## Revues
+
+### Passe 1 — 2026-12-01
+
+Commits : 43b209cf..62baa3b7
