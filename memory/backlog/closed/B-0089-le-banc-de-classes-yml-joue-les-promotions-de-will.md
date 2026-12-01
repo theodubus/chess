@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0089 — Le banc de classes.yml joue les promotions de Willow telles qu'il les veut
 
-> statut : ouvert · origine : J-2026-12-01-C · lu : backlog@98b26b0b
+> statut : fait · origine : J-2026-12-01-C · lu : backlog@98b26b0b · ref : ce commit
 
 Willow 4.0 écrit la pièce de promotion en majuscule (`bestmove b7b8Q`) ;
 UCI la veut en minuscule, et fastchess compte ce coup pour illégal : la
@@ -18,5 +18,5 @@ où elle est le coup à jouer, sans quoi le job échoue avant de jouer.
 
 ## Satisfait quand
 
-- [ ] une série contre Willow n'a plus de partie perdue sur une promotion en majuscule
-- [ ] un adversaire qui écrirait sa promotion autrement qu'UCI fait échouer son job avant la première partie
+- [x] une série contre Willow n'a plus de partie perdue sur une promotion en majuscule — cinq jobs, 79 parties finies, aucune perdue sur un coup illégal (J-2026-12-01-R)
+- [x] un adversaire qui écrirait sa promotion autrement qu'UCI fait échouer son job avant la première partie — le contrôle de promotion de T-0022, qui refuse le témoin sans filtre, passé par les huit adversaires (J-2026-12-01-E)

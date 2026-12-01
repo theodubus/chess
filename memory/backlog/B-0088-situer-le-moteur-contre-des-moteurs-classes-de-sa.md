@@ -30,4 +30,4 @@ pas dans leur accord.
 ## Satisfait quand
 
 - [ ] le banc retrouve, dans sa marge, l'écart de la CCRL entre deux adversaires notés, ou l'écart qu'il ne retrouve pas est nommé
-- [ ] une série contre des adversaires notés de ~3 350 à ~3 500 est relevée, et F-0011 la porte
+- [x] une série contre des adversaires notés de ~3 350 à ~3 500 est relevée, et F-0011 la porte — Willow, akimbo, Texel et Stockfish 19, rapportés séparément (J-2026-12-01-H, J-2026-12-01-R)
