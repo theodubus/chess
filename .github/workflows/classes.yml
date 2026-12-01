@@ -361,9 +361,15 @@ jobs:
           attendus=$(cat $listes | wc -l)
           mkdir -p /tmp/syzygy
           if [ "${{ steps.cache-tables.outputs.cache-hit }}" != "true" ]; then
-            cut -d: -f1 $listes \
-              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} \
-                  "https://tablebase.lichess.ovh/tables/standard/3-4-5/{}"
+            # Le miroir de lichess range les WDL et les DTZ dans deux dossiers,
+            # lu au générateur de `download.txt` de syzygy-tables.info
+            # (`syzygy_tables_info/server.py`, commit 8149c1a) ; une adresse
+            # de mémoire a rendu 404 sur les 290 fichiers (J-2026-12-01-N).
+            miroir=https://tablebase.lichess.ovh/tables/standard
+            cut -d: -f1 /tmp/tb/checksums/wdl345.txt \
+              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} "$miroir/3-4-5-wdl/{}"
+            cut -d: -f1 /tmp/tb/checksums/dtz345.txt \
+              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} "$miroir/3-4-5-dtz/{}"
           fi
           du -sh /tmp/syzygy
           cd /tmp/syzygy
