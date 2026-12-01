@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0021 — Les mesures contre les nouveaux adversaires et l'étalonnage du banc, lancées sans empiéter sur le balayage
 
-> statut : ouvert · origine : J-2026-11-30-R · après : T-0020 · besoin : B-0088 · lu : backlog@aa9ba43b
+> statut : en cours · origine : J-2026-11-30-R · après : T-0020 · besoin : B-0088 · lu : backlog@aa9ba43b
 
 Les mesures de B-0088, lancées quand elles n'empiètent sur rien
 (D-0042) : l'étalonnage (~200 parties de Mr Bob contre Demolito), puis

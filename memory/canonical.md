@@ -101,29 +101,32 @@ preuves de ce fait.
 
 ## F-0011 — La force absolue estimée du moteur : ~3 414 ± 38 sur la liste CCRL 40/15 au 30 nov. 2026
 
-> statut : mesuré · preuve : J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, onze jobs de 14 parties à l'équivalent 40/15 du runner, relevés le 30 nov. 2026 ; `force.yml`, run 42536770738, le 9 nov. · date : 2026-11-30
+> statut : mesuré · preuve : J-2026-12-01-A, J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, onze jobs de 14 parties à l'équivalent 40/15 du runner, relevés le 30 nov. 2026 ; `force.yml`, run 46491850378, relevé le 1er déc. · date : 2026-12-01
 
 ~3 414 ± 38 sur la liste 40/15 de la CCRL, à 1 CPU, avec N10r10h512
 (`db60b1d`), binaire AVX2 : quatre adversaires qui s'accordent, de
 3 379 ± 79 (Demolito) à 3 457 ± 84 (Mr Bob), 154 parties ; 3 412 ± 45
 sans Cadie, dont les jobs ne sont pas homogènes. Une première lumière,
 au-dessus de l'attendu : les options de Cadie et le temps de référence
-de la cadence ne sont pas vérifiés. Contre Stockfish 16 bridé, ~3 190 ±
-24 au 9 nov., avec N9w50s800 : le sommet de cette échelle, qui écrase
-les écarts (F-0012) ; la série de N10r10h512 au niveau 3190 le met à
-jour. Le `README.md` n'en porte pas le chiffre. L'ancien texte et les
-séries d'avant : J-2026-11-30-P, J-2026-11-18-D.
+de la cadence ne sont pas vérifiés. Contre Stockfish 16 bridé à 3190,
+~3 250 ± 18 sur son échelle, 58,5 % en 300 parties à 60+0,6, sur Xeon
+6975P-C, relevé le 1er déc. : +60 ± 30 sur la série du 9 nov.
+(N9w50s800, ~3 190 ± 24) ; une échelle qui écrase les écarts (F-0012) et
+ne se convertit pas en note de la liste 40/15. Le `README.md` n'en
+porte pas le chiffre. L'ancien texte et les séries d'avant : J-2026-12-01-A,
+J-2026-11-30-P, J-2026-11-18-D.
 
 ## F-0012 — L'échelle de Stockfish bridé écrase les écarts : elle situe le moteur, elle ne mesure aucun changement
 
-> statut : mesuré · preuve : J-2026-11-18-AE · source : les séries de `force.yml` du 29 sept. au 9 nov. 2026 (C13), et `src/search.cpp` de Stockfish 16 au tag `sf_16` · date : 2026-11-09
+> statut : mesuré · preuve : J-2026-12-01-A, J-2026-11-18-AE · source : les séries de `force.yml` du 29 sept. 2026 au 1er déc. 2026 (C13), et `src/search.cpp` de Stockfish 16 au tag `sf_16` · date : 2026-12-01
 
 Stockfish bridé (`UCI_LimitStrength`) choisit son coup à profondeur fixe,
 `1 + level` (8 à `UCI_Elo` 2600, 12 à 2850, 17 à 3100), puis joue par
 moments un coup sous-optimal tiré au hasard : sa force ne dépend ni de la
 cadence ni de la machine, la nôtre si, et un runner lent nous
 sous-estime. Ce qu'il rend d'un écart mesuré contre notre jumeau, au
-point : de 0,44 à 1,6 pour quatre réseaux, et deux autres sous le bruit
+point : de 0,44 à 1,6 pour cinq réseaux (N10r10h512, 1,23, de 0,60 à
+1,85, J-2026-12-01-A), et deux autres sous le bruit
 d'une série (−0,6 et ~5) ; 0,52 et 0,70 ± 0,66 pour deux gains de
 recherche ou de vitesse ; de 0,13 à 1,2 pour trois mélanges ; et
 +40 ± 42 pour six fois plus de temps, là où l'auto-jeu en promet ~250.

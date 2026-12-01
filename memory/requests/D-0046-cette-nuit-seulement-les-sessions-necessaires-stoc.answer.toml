@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0046-cette-nuit-seulement-les-sessions-necessaires-stoc.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-11-30"
+canal = "conversation"
+citation = "S'il faut lancer de nouvelles sessions pendant la nuit (stockfish, mutation, nouveaux adversaires) fais le en mode automatique, au moins jusqu'à avoir terminé la mesure sur les nouveaux adversaires \n\nNormalement tu devrais être en attente de runner la majorité du temps donc pas de probleme de consommation\n\n(Ca vaut pour cette nuit uniquement hein)"
+empreinte = "sha256:0f76fa9629229985af1c76189895c7770a556097db1bed7733c69b56acad7ce9"

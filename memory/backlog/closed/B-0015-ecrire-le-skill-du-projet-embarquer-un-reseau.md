@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0015 — Écrire le skill du projet « embarquer un réseau »
 
-> statut : ouvert · origine : J-2026-11-12-B · priorité : basse · après : B-0044, B-0014 · lu : backlog@08823cae
+> statut : fait · origine : J-2026-11-12-B · priorité : basse · après : B-0044, B-0014 · lu : backlog@08823cae · ref : J-2026-12-01-A
 
 Embarquer un réseau s'est fait une dizaine de fois, par les mêmes étapes
 dites à trois endroits de `AGENTS.md` et de `tools/README.md` : la sonde
@@ -27,4 +27,4 @@ temps ».
 ## Satisfait quand
 
 - [x] le skill existe et passe le contrôle des skills (`.claude/skills/embarquer-un-reseau/SKILL.md`, J-2026-11-24-D)
-- [ ] un embarquement l'a suivi de bout en bout, et le journal le dit
+- [x] un embarquement l'a suivi de bout en bout, et le journal le dit (N10r10h512, J-2026-12-01-A)

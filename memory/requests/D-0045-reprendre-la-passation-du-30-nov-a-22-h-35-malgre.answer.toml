@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0045-reprendre-la-passation-du-30-nov-a-22-h-35-malgre.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-11-30"
+canal = "conversation"
+citation = "Oui, aucune autre session ne travaille sur chess. Les trois commits viennent de la session qui a écrit la passation : elle a fait la mise à jour du socle sur mon prompt sans réécrire sa passation ensuite. Reprends : place-toi sur main, retire la passation, note l'écart au journal, puis relève T-0017."
+empreinte = "sha256:f6d8da4c250d7a7ea9c2d230b4e9e03b64ac6e5c7c7c30bb637a4b76eb048353"
