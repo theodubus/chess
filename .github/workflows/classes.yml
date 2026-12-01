@@ -208,6 +208,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # minuscules <binaire rendu> : le moteur, déjà copié en `<binaire
+          # rendu>.bin`, derrière un filtre qui écrit la pièce de promotion en
+          # minuscule, comme UCI la veut. Willow 4.0 l'écrit en majuscule
+          # (`b7b8Q`), que fastchess compte pour un coup illégal, partie
+          # perdue (J-2026-12-01-C) ; la CCRL, qui l'a noté, l'accepte. Le
+          # filtre ne change que l'écriture des coups. `exec` laisse au moteur
+          # le pid que l'arbitre arrête ; `sed -u` rend chaque ligne sitôt lue.
+          minuscules() {
+            cat > "$1" <<'FILTRE'
+          #!/bin/bash
+          exec > >(sed -u -E 's/\b([a-h][1-8][a-h][1-8])([QRBN])\b/\1\L\2/g')
+          exec "$0.bin" "$@"
+          FILTRE
+            chmod +x "$1"
+          }
           # construire <moteur> <dépôt> <tag> <SHA du tag> <binaire rendu>
           construire() {
             local cle=$1 depot=$2 tag=$3 tagsha=$4 sortie=$5
@@ -232,7 +247,7 @@ jobs:
               # code engendré.
               mrbob)       ( cd "$src/src" && sed -i 's/^OBCXXFLAGS := /OBCXXFLAGS := -include cstring /' Makefile && make ) \
                              && cp "$src/bob" "$sortie" ;;
-              willow)      ( cd "$src" && make ) && cp "$src/willow" "$sortie" ;;
+              willow)      ( cd "$src" && make ) && cp "$src/willow" "$sortie.bin" && minuscules "$sortie" ;;
               # Le Makefile d'akimbo ne nomme pas son réseau : `EVALFILE`, que
               # le source lit à la compilation, désigne celui du dépôt au tag.
               akimbo)      ( cd "$src" && make EVALFILE=resources/net.bin ) && cp "$src/akimbo" "$sortie" ;;
@@ -263,6 +278,15 @@ jobs:
               || { echo "::error::« $cle » ne répond pas uciok" >&2; exit 1; }
             echo "$uci" | grep -qi '^option name Hash ' \
               || { echo "::error::« $cle » ne déclare pas Hash" >&2; exit 1; }
+            # Une promotion en notation UCI, pièce en minuscule : fastchess
+            # compte toute autre écriture pour un coup illégal. La position ne
+            # laisse de bon coup que la promotion : un moteur qui ne la joue
+            # pas échoue aussi, et le contrôle s'exerce toujours.
+            promo=$( { printf 'uci\nisready\nposition fen 8/1P6/8/8/8/8/k7/4K3 w - - 0 1\ngo depth 6\n'; sleep 3; printf 'quit\n'; } \
+                       | timeout 20 "$sortie" | grep '^bestmove' || true)
+            echo "$promo"
+            echo "$promo" | grep -qE '^bestmove b7b8[qrbn]( |$)' \
+              || { echo "::error::« $cle » ne rend pas sa promotion en notation UCI : « $promo »" >&2; exit 1; }
           }
           construire "${{ inputs.adversaire }}" "${{ steps.entrees.outputs.depot }}" \
             "${{ steps.entrees.outputs.tag }}" "${{ steps.entrees.outputs.tagsha }}" /tmp/adversaire
