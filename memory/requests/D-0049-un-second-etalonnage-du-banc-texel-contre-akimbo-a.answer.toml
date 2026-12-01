@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0049-un-second-etalonnage-du-banc-texel-contre-akimbo-a.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-01"
+canal = "conversation"
+citation = "Pour tes points 1 et 2 \n1 : j'attends ta reponse avant\n2 : oui ok si c'est pertinent pour les mesures"
+empreinte = "sha256:e2924fd4820ed151b6df333490edde4a9e6df229717493cf8282bbced2f0d03a"
