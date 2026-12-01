@@ -24,6 +24,40 @@ il le ferait là-bas. Un étalonnage entre un moteur qui les sonde et un
 qui ne les sonde pas, de notes voisines (Texel contre akimbo, 3 480
 contre 3 473), dit avant et après si elles comptent.
 
+## Modèle de menace
+
+**Écrit après le code**, le 1er déc. au soir, sur le constat bloquant de
+la revue de L-0013 (J-2026-12-01-V) : le lot pose deux refus, et aucun
+n'avait le sien. Ce que chacun arrête et laisse passer, lu dans
+`.github/workflows/classes.yml`, dans le source de `tbcheck`
+(`syzygy1/tb`, `0bb8aee`) et dans celui de fastchess (`60d7a7a`).
+
+*Le contrôle des tables*, à chaque job, cache ou non : le job échoue si
+`tbcheck` ne rend pas autant de `OK!` que la liste de l'auteur compte de
+fichiers (290), en vérifiant la somme recalculée contre celle que chaque
+fichier porte en queue, puis cette somme contre la liste. *Il arrête* un
+fichier tronqué, corrompu ou altéré, venu du miroir ou du cache ; un
+fichier absent ; un fichier sans somme en queue. *Il laisse passer* des
+fichiers en trop dans `/tmp/syzygy`, que les moteurs recevraient sans
+vérification : ils ne pourraient venir que du cache, sous une clé que
+seul ce workflow écrit, après ce contrôle. *Sa confiance* repose sur
+`syzygy1/tb` au SHA épinglé par `TB_SHA`, servi par GitHub : les listes
+et l'outil qui vérifie viennent de là.
+
+*La sonde* : un moteur qui déclare `SyzygyPath` doit rendre un `tbhits`
+non nul sur une position à six pièces dont une prise mène à cinq, sinon
+le job échoue avant de jouer. *Elle arrête* un moteur qui déclare
+l'option sans savoir lire les tables données, ou un chemin qui ne les
+porte pas. *Elle laisse passer* un moteur qui sonde à l'essai mais pas en
+partie : rien ne le voit (fastchess n'avertit, `Warning; X doesn't have
+option Y`, `app/src/engine/uci_engine.cpp`, que d'une option non
+déclarée) ; et un moteur qui sait les sonder sous une autre option
+(`GaviotaTbPath`), qui ne les reçoit pas, et que le résumé range parmi
+ceux qui ne les reçoivent pas. *Son diagnostic* : un moteur qui n'écrit
+aucun `tbhits` fait sortir la commande qui les compte avant le message
+d'erreur, sous `set -euo pipefail` ; le refus tient, son message manque
+(écarté à la revue, J-2026-12-01-V).
+
 ## Satisfait quand
 
 - [x] chaque adversaire qui sait sonder les tables les reçoit dans `.github/workflows/classes.yml`, et son résumé le dit — `891153e`, essais 46614469348 et 46615337024 (J-2026-12-01-P)
