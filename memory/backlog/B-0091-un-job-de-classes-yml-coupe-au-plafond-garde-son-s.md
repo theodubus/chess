@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0091 — Un job de classes.yml coupé au plafond garde son score
 
-> statut : ouvert · origine : J-2026-12-01-H · lu : backlog@dd23e5ce
+> statut : ouvert · origine : J-2026-12-01-H · lu : backlog@4cd63cae
 
 Seize parties à l'équivalent 40/15 frôlent le plafond de 350 minutes sur
 les runners lents : 5 h 33 et 5 h 37 pour deux jobs de la première vague
