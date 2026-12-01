@@ -32,3 +32,11 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Pour la PR non fusionnable :
 >
 > Oui, c'est un changement du fonctionnement côté claude qui ne fournis plus les tools, je suis en train de travailler côté socle pour patcher ça, en attendant, je fusionne les PR
+
+## C-0009 — Les lots se nomment par leur identifiant L-NNNN, jamais par une lettre
+
+> statut : en vigueur · source : J-2026-12-01-B · date : 2026-12-01
+
+> Question courte : veux-tu que j'en fasse une consigne durable, « les lots se nomment par leur identifiant L-NNNN, jamais par une lettre » ?
+>
+> oui, depuis le départ il n'y avait aucune raison d'utiliser des lettres
