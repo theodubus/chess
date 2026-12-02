@@ -223,8 +223,9 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   job** par défaut, le plus long job de la première série ayant pris
   4 h 08 pour quatorze ;
 - **un job coupé au plafond** de 350 minutes, à qui fastchess, qui
-  n'imprime son score qu'à la fin (« Finished match »), n'en laisse
-  aucun : le résumé rebâtit le vecteur de ses paires finies par
+  n'imprime son score final qu'avec « Finished match » et un bloc
+  intermédiaire que toutes les dix paires, n'en laisse aucun aux seize
+  parties par défaut : le résumé rebâtit le vecteur de ses paires finies par
   `tools/paires.sh`, au format de fastchess, et compte les parties finies
   et celles écartées sans leur jumelle (B-0091). Pas d'estimation pour ce
   job seul : son vecteur se met en commun avec ceux des autres ;

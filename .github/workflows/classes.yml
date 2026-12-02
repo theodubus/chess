@@ -566,10 +566,11 @@ jobs:
             echo '### Score'
             echo
             echo '```'
-            # fastchess n'imprime son score qu'à la fin, suivi de « Finished
-            # match » : un job coupé au plafond (`timeout-minutes`) n'en a
-            # aucun, et un bloc intermédiaire, s'il y en avait, ne dirait que
-            # le début. Sans la ligne finale, les paires finies se rebâtissent
+            # fastchess imprime son score final suivi de « Finished match »,
+            # et un bloc intermédiaire toutes les dix paires seulement, que
+            # les seize parties par défaut n'atteignent pas : un job coupé au
+            # plafond (`timeout-minutes`) n'a donc aucun score, et un bloc
+            # intermédiaire, au-delà, ne dirait que le début. Sans la ligne finale, les paires finies se rebâtissent
             # depuis les lignes `Finished game` par `tools/paires.sh`, qui
             # écarte une partie sans sa jumelle au lieu de la compter à moitié
             # (B-0091).
