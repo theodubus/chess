@@ -26,9 +26,23 @@
 #
 # # Les conditions de la CCRL, lues sur sa page « about » le 9 nov. 2026
 #
-# Ponder coupé, livres de 12 coups au plus (le livre du dépôt en est un),
-# table de hachage de 256 Mo pour tous, un fil, les tables de finales à 3, 4
-# et 5 pièces (« 3-4-5 piece EGTB », l'en-tête de la liste).
+# Ponder coupé, livres de 12 coups au plus, table de hachage de 256 Mo pour
+# tous, un fil, les tables de finales à 3, 4 et 5 pièces (« 3-4-5 piece
+# EGTB », l'en-tête de la liste).
+#
+# # Le livre (B-0093, D-0053)
+#
+# Un livre public équilibré, depuis le 2 déc. 2026 : `8moves_v3.pgn`, du
+# dépôt de livres de Stockfish (`official-stockfish/books`, CC0), au commit
+# épinglé par `LIVRE_SHA` — 34 700 ouvertures de huit coups, dont les
+# premiers sont ceux de la pratique. Son empreinte est celle que l'auteur
+# publie dans `books.json`, épinglée par `LIVRE_SRI`, et un fichier qui ne la
+# porte pas fait échouer le job avant toute construction. Le livre du dépôt,
+# `tools/book.epd`, donnait 68,7 % aux blancs sur ce banc, contre 54,7 % à la
+# CCRL (J-2026-12-02-F) : chaque moteur gagnait avec les blancs, et les écarts
+# se tassaient. Il reste sélectionnable par l'entrée `livre`, pour rejouer une
+# série passée dans ses conditions : les séries d'avant ce livre ne se
+# comparent pas à celles d'après sans le dire.
 #
 # # Les tables de finales (B-0092)
 #
@@ -127,6 +141,13 @@ on:
           - syzygy-345
           - aucune
         default: syzygy-345
+      livre:
+        description: "Livre d'ouvertures : 8moves_v3, le livre public équilibré, épinglé par son empreinte ; book.epd, le livre du dépôt, celui des séries d'avant le 2 déc. 2026"
+        type: choice
+        options:
+          - 8moves_v3
+          - book.epd
+        default: 8moves_v3
 
 permissions:
   contents: read
@@ -140,6 +161,11 @@ jobs:
       # Le commit de `syzygy1/tb` dont viennent `tbcheck` et la liste des
       # empreintes des tables ; il nomme aussi leur cache.
       TB_SHA: 0bb8aeee525f364bb750f96df312a1a7c9b54398
+      # Le commit d'`official-stockfish/books` dont vient le livre, et
+      # l'empreinte que son `books.json` publie pour `8moves_v3.pgn` à ce
+      # commit (J-2026-12-02-U).
+      LIVRE_SHA: 37751b08db745aa02babfa74056dd1168b9da803
+      LIVRE_SRI: hnlrIvi1xbnTt8z3AM2LW87YUCNsrcTTjqlAUBRf80SUCx9Zaq2hlntlimtoEBIn
 
     steps:
       - uses: actions/checkout@v4
@@ -217,6 +243,64 @@ jobs:
               echo "etal_effectif=$effectif"
             } >> "$GITHUB_OUTPUT"
           fi
+
+      # Avant toute construction : un livre refusé arrête le job en une minute.
+      # Le fichier joué est celui qu'on a vérifié, ses fins de ligne ramenées à
+      # `\n` comme l'auteur le fait avant de calculer l'empreinte
+      # (`update_json.py`) ; un écart de normalisation serait refusé, jamais
+      # accepté. La fonction qui vérifie s'éprouve d'abord sur un témoin
+      # altéré d'un octet : si elle l'accepte, elle ne garde rien, et le job
+      # échoue au lieu de jouer un livre que rien n'a vérifié.
+      - name: Livre d'ouvertures
+        id: livre
+        shell: bash
+        run: |
+          set -euo pipefail
+          verifier() {
+            local obtenue
+            obtenue=$(openssl dgst -sha384 -binary "$1" | base64 -w0)
+            if [ "$obtenue" != "$LIVRE_SRI" ]; then
+              echo "empreinte de $1 : $obtenue — épinglée : $LIVRE_SRI" >&2
+              return 1
+            fi
+          }
+          case "${{ inputs.livre }}" in
+            8moves_v3)
+              curl -fsSL --retry 3 -o /tmp/livre.zip \
+                "https://raw.githubusercontent.com/official-stockfish/books/${LIVRE_SHA}/8moves_v3.pgn.zip"
+              unzip -p /tmp/livre.zip 8moves_v3.pgn | tr -d '\r' > /tmp/livre.pgn
+              cp /tmp/livre.pgn /tmp/temoin.pgn
+              printf ' ' >> /tmp/temoin.pgn
+              if verifier /tmp/temoin.pgn 2>/dev/null; then
+                echo "::error::la vérification du livre accepte un témoin altéré : elle ne garde rien" >&2
+                exit 1
+              fi
+              echo "témoin altéré d'un octet : refusé, comme il le doit"
+              if ! verifier /tmp/livre.pgn; then
+                echo "::error::livre refusé : son empreinte n'est pas celle épinglée" >&2
+                exit 1
+              fi
+              n=$(grep -c '^\[Event ' /tmp/livre.pgn)
+              echo "livre vérifié : $n ouvertures"
+              {
+                echo "fichier=/tmp/livre.pgn"
+                echo "format=pgn"
+                echo "resume=\`8moves_v3.pgn\` d'\`official-stockfish/books\` au commit \`${LIVRE_SHA:0:7}\`, $n ouvertures, empreinte vérifiée (\`${LIVRE_SRI:0:12}…\`)"
+              } >> "$GITHUB_OUTPUT"
+              ;;
+            book.epd)
+              n=$(wc -l < tools/book.epd)
+              {
+                echo "fichier=tools/book.epd"
+                echo "format=epd"
+                echo "resume=\`tools/book.epd\`, le livre du dépôt, $n positions — celui des séries d'avant le 2 déc. 2026"
+              } >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::livre inconnu : « ${{ inputs.livre }} »" >&2
+              exit 1
+              ;;
+          esac
 
       - name: Construire le moteur
         if: inputs.etalonnage == 'non'
@@ -519,7 +603,7 @@ jobs:
             -engine cmd="$premier" name="$nom" "${opt_premier[@]}" \
             -engine cmd=/tmp/adversaire name="${{ inputs.adversaire }}" "${opt_adversaire[@]}" \
             -each proto=uci tc="${{ steps.etalon.outputs.tc }}" option.Hash=256 option.Threads=1 \
-            -openings file=tools/book.epd format=epd order=random \
+            -openings file="${{ steps.livre.outputs.fichier }}" format="${{ steps.livre.outputs.format }}" order=random \
             -srand "${{ steps.entrees.outputs.graine }}" \
             -games 2 -repeat -rounds "$rondes" \
             -concurrency "${{ steps.etalon.outputs.concurrence }}" \
@@ -534,6 +618,7 @@ jobs:
           # Par l'environnement, jamais recopié dans le script : un texte
           # porté tel quel dans des guillemets y serait exécuté.
           TABLES: ${{ steps.tables.outputs.resume }}
+          LIVRE: ${{ steps.livre.outputs.resume }}
         run: |
           set -euo pipefail
           etalonnage="${{ steps.entrees.outputs.etalonnage }}"
@@ -560,6 +645,7 @@ jobs:
             echo "| parties à la fois | ${{ steps.etalon.outputs.concurrence }} |"
             echo "| topologie du runner | ${{ steps.etalon.outputs.topologie }} |"
             echo "| nœuds/s au bench du moteur | ${{ steps.etalon.outputs.nps }} |"
+            echo "| livre d'ouvertures | ${LIVRE:-— (étape non jouée) — demandé : ${{ inputs.livre }}} |"
             echo "| graine des ouvertures | \`${{ steps.entrees.outputs.graine }}\` |"
             echo "| tables de finales | ${TABLES:-— (étape non jouée) — demandées : ${{ inputs.tables }}} |"
             echo
@@ -626,6 +712,22 @@ jobs:
             elif [ -n "$ligne" ]; then
               echo
               echo "> Cadence d'essai : le chiffre ne se lit pas sur l'échelle de la liste."
+            fi
+            # La part des blancs, ce que le livre décide (B-0093) : chaque
+            # partie finie, par son résultat, quel que soit le moteur qui
+            # avait les blancs.
+            if [ -r /tmp/match.log ]; then
+              blancs=$(grep -cE '^Finished game [0-9]+ \(.*\): 1-0 ' /tmp/match.log || true)
+              noirs=$(grep -cE '^Finished game [0-9]+ \(.*\): 0-1 ' /tmp/match.log || true)
+              nulles=$(grep -cE '^Finished game [0-9]+ \(.*\): 1/2-1/2 ' /tmp/match.log || true)
+              total=$(( ${blancs:-0} + ${noirs:-0} + ${nulles:-0} ))
+              if [ "$total" -gt 0 ]; then
+                echo
+                echo "**Part des blancs** : ${blancs:-0} gains des blancs, ${noirs:-0} des noirs, ${nulles:-0} nulles" \
+                     "sur $total parties finies — score des blancs" \
+                     "$(awk -v b="${blancs:-0}" -v n="${nulles:-0}" -v t="$total" 'BEGIN { printf "%.1f", 100 * (b + n / 2) / t }') %" \
+                     "(54,7 % sur toute la CCRL, J-2026-12-02-F)."
+              fi
             fi
             anomalies=$(grep -cE 'loses on time|makes an illegal move|disconnects|connection stalls' \
               /tmp/match.log 2>/dev/null || true)
