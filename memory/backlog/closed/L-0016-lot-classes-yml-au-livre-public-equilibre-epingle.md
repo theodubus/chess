@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0016 — Lot — classes.yml au livre public équilibré, épinglé par son empreinte
 
-> statut : en cours · origine : J-2026-12-02-U · après : L-0015, T-0030 · lu : backlog@cbd7f229 · utilisation-début : 31 %, 56 %
+> statut : fait · origine : J-2026-12-02-U · après : L-0015, T-0030 · lu : backlog@cbd7f229 · utilisation-début : 31 %, 56 % · ref : J-2026-12-02-W · utilisation-fin : 61 %, 60 %
 
 Le premier lot de B-0093 dans JA-0008, que D-0053 a ouvert : T-0030
 seule, qui touche `.github/workflows/classes.yml` et la section

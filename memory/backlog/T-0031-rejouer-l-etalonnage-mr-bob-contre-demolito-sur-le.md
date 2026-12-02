@@ -14,7 +14,9 @@ vient avec le livre** (revue de L-0016) : l'adjudication de nulle
 positions de `tools/book.epd`, sans compteurs, sortaient du livre au
 coup 1, celles de `8moves_v3` au coup 9, comme dans la partie. La nulle
 s'y juge donc 32 coups après le livre au lieu de 40 : l'attendu le
-nomme.
+nomme. **Les essais à 10+0,1** (J-2026-12-02-W) y entrent aussi : les
+deux livres y rendent un écart proche de la liste, et le livre seul
+n'expliquerait le −57 que si son effet croît avec la cadence.
 
 ## Fait quand
 
