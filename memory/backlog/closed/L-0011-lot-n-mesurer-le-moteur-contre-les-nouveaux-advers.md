@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0011 — Mesurer le moteur contre les nouveaux adversaires et étalonner le banc (B-0088)
 
-> statut : en cours · origine : J-2026-11-30-Y · après : L-0010, T-0021 · lu : backlog@17d86c91 · utilisation-début : 57 %, 19 %
+> statut : fait · origine : J-2026-11-30-Y · après : L-0010, T-0021 · lu : backlog@17d86c91 · utilisation-début : 57 %, 19 % · ref : ce commit · utilisation-fin : 13 %, 39 %
 
 Une seule tâche de B-0088 (JA-0002), T-0021 : les mesures que T-0020 a
 préparées dans `.github/workflows/classes.yml`, sans toucher au code. La
