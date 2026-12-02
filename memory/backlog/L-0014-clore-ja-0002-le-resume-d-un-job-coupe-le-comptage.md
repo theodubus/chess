@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0014 — Clore JA-0002 : le résumé d'un job coupé, le comptage des blancs et la règle des pertes au temps
 
-> statut : ouvert · origine : J-2026-12-02-C · après : L-0011, T-0024, T-0026, T-0025 · lu : backlog@29166991
+> statut : en cours · origine : J-2026-12-02-C · après : L-0011, T-0024, T-0026, T-0025 · lu : backlog@29166991 · utilisation-début : 16 %, 42 %
 
 Les trois dernières tâches de JA-0002, validées par Théo (D-0051,
 D-0052), toutes autour du banc de `classes.yml` et de sa lecture :
