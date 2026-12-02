@@ -11,3 +11,9 @@ ADR-0043), sa documentation dans `tools/README.md` et le skill
 `lancer-un-match`, B-0017 et le journal. Le verdict du match et la règle
 de reprise de B-0017 viennent au relevé, au lot suivant. T-0031, prête aussi, sert JA-0008 et ne touche aucun de ces
 fichiers : elle forme son propre lot, après celui-ci.
+
+## Revues
+
+### Passe 1 — 2026-12-02
+
+Commits : 273bdb4..1979534
