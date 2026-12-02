@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0026 — Compter la part des blancs et des paires « deux gains des blancs » dans les journaux déjà joués, puis mettre B-0093 en réserve avec la règle des adversaires proches dans F-0011
 
-> statut : ouvert · origine : J-2026-12-02-C · besoin : B-0093 · lu : backlog@29166991
+> statut : fait · origine : J-2026-12-02-C · besoin : B-0093 · lu : backlog@29166991 · ref : ce commit
 
 Un commit, sans job (D-0051) : la part des blancs (score des blancs,
 gains, nulles) et le nombre de paires à un point faites de deux gains des
@@ -16,5 +16,5 @@ adversaire à moins de ~100 de l'estimation.
 
 ## Fait quand
 
-- [ ] la part des blancs de chaque paire de moteurs déjà jouée est au journal, à côté de celle de Mr Bob contre Demolito et de la CCRL
-- [ ] B-0093 est en réserve avec sa raison, et F-0011 dit la règle des adversaires proches
+- [x] la part des blancs de chaque paire de moteurs déjà jouée est au journal, à côté de celle de Mr Bob contre Demolito et de la CCRL — J-2026-12-02-F, 86 runs
+- [x] B-0093 est en réserve avec sa raison, et F-0011 dit la règle des adversaires proches
