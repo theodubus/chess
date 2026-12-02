@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0015 — Préparer et lancer la première campagne SPSA, et remesurer le cache des recalculs pendant qu'elle tourne
 
-> statut : ouvert · origine : J-2026-12-02-H · après : L-0014, T-0027, T-0028, T-0029 · lu : backlog@1ea9543b
+> statut : en cours · origine : J-2026-12-02-H · après : L-0014, T-0027, T-0028, T-0029 · lu : backlog@1ea9543b · utilisation-début : 53 %, 47 %
 
 Le premier lot de JA-0003, validé par Théo (D-0052) : la campagne SPSA
 préparée, ses paramètres, plages, cadence et budget écrits avant

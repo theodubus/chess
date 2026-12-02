@@ -570,4 +570,98 @@ Games: 400, Wins: 130, Losses: 110, Draws: 160, Points: 210.0 (52.50 %)
             "distance à l'optimum {start:.2} → {end:.2}"
         );
     }
+
+    /// Les constantes `reglage!` d'un source, par nom : leur défaut, lu tel
+    /// qu'écrit (`6_000` compris).
+    fn reglages(source: &str) -> BTreeMap<String, i64> {
+        let mut found = BTreeMap::new();
+        let mut inside = false;
+        for line in source.lines().map(str::trim) {
+            if line == "reglage! {" {
+                inside = true;
+            } else if inside && line == "}" {
+                inside = false;
+            } else if inside && !line.starts_with("///") {
+                let (name, rest) = line.split_once(':').unwrap();
+                let (_, value) = rest.split_once('=').unwrap();
+                let value = value.trim().replace('_', "").parse().unwrap();
+                found.insert(name.trim().to_owned(), value);
+            }
+        }
+        found
+    }
+
+    /// Un état de départ contre le moteur : chaque paramètre nomme un
+    /// réglage, part de son défaut, et ce défaut est dans sa plage.
+    fn verifier_etat(etat: &str, source: &str) -> Result<(), String> {
+        let state = State::parse(etat)?;
+        let engine = reglages(source);
+        if state.played_pairs != 0 || state.round != 0 {
+            return Err("un état de départ n'a joué aucune paire".to_owned());
+        }
+        for p in &state.params {
+            let default = *engine
+                .get(&p.name)
+                .ok_or_else(|| format!("{} n'est pas un `reglage!` du moteur", p.name))?;
+            if p.value != default as f64 {
+                return Err(format!(
+                    "{} part de {}, le moteur vaut {default}",
+                    p.name, p.value
+                ));
+            }
+            if default < p.min || default > p.max {
+                return Err(format!("{} : {default} hors de sa plage", p.name));
+            }
+        }
+        Ok(())
+    }
+
+    /// Sans ce contrôle, un nom mal écrit dans un état serait ignoré par
+    /// `option_env!` : ses deux camps vaudraient le défaut, resteraient
+    /// différents par les autres paramètres, et la campagne réglerait un
+    /// fantôme sans qu'aucun garde-fou du workflow ne bronche.
+    #[test]
+    fn chaque_parametre_d_un_etat_est_un_reglage_du_moteur() {
+        let racine = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let source = read(&racine.join("../engine/src/search.rs")).unwrap();
+        let engine = reglages(&source);
+        // Le lecteur lit bien les réglages : un défaut écrit avec `_`, un
+        // type large, et les trois de la phase 4.
+        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&6_000));
+        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&100));
+        assert_eq!(engine.get("LMP_BASE"), Some(&6));
+        let mut etats: Vec<PathBuf> = std::fs::read_dir(racine.join("spsa"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|e| e == "txt"))
+            .collect();
+        etats.sort();
+        assert!(!etats.is_empty(), "aucun état dans tools/spsa");
+        for path in &etats {
+            let etat = read(path).unwrap();
+            if let Err(error) = verifier_etat(&etat, &source) {
+                panic!("{} : {error}", path.display());
+            }
+        }
+        // Les témoins : chaque faute que le contrôle doit voir, sur le vrai
+        // état de la campagne.
+        let n19 = read(&racine.join("spsa/n19.txt")).unwrap();
+        for (faute, avant, apres) in [
+            ("nom mal écrit", "param RFP_MARGIN ", "param RFP_MARGN "),
+            ("défaut faux", "param LMP_BASE 6 ", "param LMP_BASE 7 "),
+            (
+                "hors plage",
+                "param LMP_BASE 6 2 14",
+                "param LMP_BASE 6 8 14",
+            ),
+            ("déjà joué", "paires_faites 0", "paires_faites 2000"),
+        ] {
+            let faux = n19.replace(avant, apres);
+            assert_ne!(faux, n19, "le témoin « {faute} » ne change rien");
+            assert!(
+                verifier_etat(&faux, &source).is_err(),
+                "« {faute} » n'est pas vu"
+            );
+        }
+    }
 }

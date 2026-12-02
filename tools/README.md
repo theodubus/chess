@@ -630,6 +630,11 @@ qu'aucun des trois ne dit.
   valeur illisible ou hors du type arrête la compilation. Une option se
   lirait à chaque nœud et pourrait se régler de travers en silence ; le
   prix est un binaire par camp, une minute de compilation par job.
+  **Un nom mal écrit, lui, ne casserait rien** : `option_env!` ignorerait
+  sa variable, et les deux camps resteraient différents par les autres.
+  Le test `chaque_parametre_d_un_etat_est_un_reglage_du_moteur`, dans le
+  pilote, exige donc que chaque paramètre d'un état de `tools/spsa/`
+  nomme un `reglage!`, parte de son défaut et le contienne dans sa plage.
 - **Une manche** : chaque job tire une perturbation de l'état, construit
   les deux camps `θ + c·Δ` et `θ − c·Δ`, arrondis et bornés à leur plage,
   refuse s'ils sont le même binaire, et les fait jouer en paires
