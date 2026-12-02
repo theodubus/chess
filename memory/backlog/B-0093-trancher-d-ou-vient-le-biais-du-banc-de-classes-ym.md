@@ -49,6 +49,29 @@ séries), sans un job ; puis l'étalonnage Mr Bob contre Demolito rejoué
 sur un livre général équilibré, ~50 à 60 heures de runner pour 200
 parties, la marge écrite avant.
 
+## Modèle de menace
+
+Le refus que pose T-0030 : `classes.yml` ne joue `8moves_v3.pgn` que
+si le contenu téléchargé, fins de ligne ramenées à `\n`, porte
+l'empreinte épinglée (`LIVRE_SRI`), celle que l'auteur publie dans
+`books.json` au commit épinglé (`LIVRE_SHA`) ; écrit dans son principe
+avant le code, en J-2026-12-02-U, et ici avant sa revue.
+
+- **Il arrête** tout autre contenu que celui publié à ce commit : un
+  téléchargement tronqué ou altéré, une normalisation des fins de ligne
+  qui diverge, un `LIVRE_SHA` changé sans son `LIVRE_SRI` ou l'inverse
+  quand le fichier y diffère ; et une vérification cassée qui accepterait
+  tout, par le témoin allongé d'un octet qu'elle doit refuser à chaque
+  job.
+- **Il laisse passer** un changement délibéré des deux épingles dans un
+  même commit, qui se relit au diff ; l'équilibre du livre lui-même, que
+  l'empreinte ne juge pas et que le résumé compte (« Part des blancs ») ;
+  `tools/book.epd`, choisi par l'entrée `livre`, épinglé par git seul ;
+  et la lecture du fichier par fastchess, que le run ne constate pas
+  (aucune sortie PGN) : le relecteur de L-0016 l'a éprouvée, le lecteur
+  PGN de fastchess au commit épinglé rendant les 34 700 ouvertures à
+  16 demi-coups, sans erreur.
+
 ## Satisfait quand
 
 - [ ] une mesure dit si le banc comprime les écarts de la liste ou si l'effet tient à la paire, et F-0011 le dit

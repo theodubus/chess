@@ -1,7 +1,6 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-02T13:13:50Z · branche : ccr-3842fe8e-lsfice · chaîne : 1
-> départ : 2026-12-02T13:15:00Z · utilisation : 24 % @ 2026-12-02T17:40:00Z, 55 % @ 2026-12-07T14:00:00Z · coût : 33 % (L-0014), 8 % (L-0015)
+> écrite : 2026-12-02T16:01:35Z · branche : ccr-3842fe8e-lsfice · chaîne : 0
 
-Ce qui attend : La fusion de la PR 349 par la session d'avant, à CI verte sur ce commit (vérifier qu'elle est faite : sinon, la demander à Théo, ou la faire à CI verte). Puis le lot suivant : T-0030 (B-0093, JA-0008), classes.yml au livre public équilibré épinglé par son empreinte, tools/book.epd gardé sélectionnable ; classes.yml est un fichier de CI protégé : son changement passe par une demande que Théo approuve. La campagne SPSA (run 46865710405) finit vers 19 h 15, heure de Paris : sa relève et le match de son réglage (B-0017) au lot d'après.
+Ce qui attend : La fusion de la PR 350 par la session d'avant, à CI verte sur ce commit (vérifier qu'elle est faite : sinon, la demander à Théo, ou la faire à CI verte). La campagne SPSA : manche 5 en cours depuis 16 h 23, heure de Paris (run 46913907144), quatre manches restantes, fin vers 19 h 30 ; sa relève (θ final, paramètres contre leurs bornes, coût) et le match contre main, critère écrit avant (B-0017). Puis T-0031, l'étalonnage Mr Bob contre Demolito sur 8moves_v3 (~57 h de runner), son attendu écrit avant ; et B-0095 à découper.

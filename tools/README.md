@@ -219,9 +219,26 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   ne se voit que là : leur accord entre eux ne le révèle pas. D'abord Mr Bob
   contre Demolito (B-0088) ;
 - **les conditions de la liste** : ponder coupé, un fil, table de 256 Mo,
-  une partie par cœur physique, le livre du dépôt ; **seize parties par
-  job** par défaut, le plus long job de la première série ayant pris
-  4 h 08 pour quatorze ;
+  une partie par cœur physique ; **seize parties par job** par défaut, le
+  plus long job de la première série ayant pris 4 h 08 pour quatorze ;
+- **le livre, public et équilibré, depuis le 2 déc. 2026** (B-0093,
+  D-0053) : `8moves_v3.pgn` du dépôt de livres de Stockfish
+  (`official-stockfish/books`, licence CC0), 34 700 ouvertures de huit
+  coups, sous les douze de la CCRL, dont les premiers coups sont ceux de
+  la pratique (`e4` 37 %, `d4` 36 %, `c4` et `Nf3` 12 % chacun). Il se
+  télécharge à chaque job au commit épinglé par `LIVRE_SHA`, fins de
+  ligne ramenées à `\n`, et son empreinte doit être celle que l'auteur
+  publie dans `books.json` à ce commit (`LIVRE_SRI`, sha384 en base64,
+  calculée comme `update_json.py` la calcule) : sinon, le job échoue
+  avant toute construction. La fonction qui vérifie s'éprouve d'abord sur
+  un témoin allongé d'un octet, qu'elle doit refuser. Sa part des blancs
+  n'est pas publiée ; le résumé la compte à chaque job (« Part des
+  blancs »). Le choix, la source et les écartés : J-2026-12-02-U.
+  **`tools/book.epd` reste sélectionnable** par l'entrée `livre`
+  (`book.epd`), pour rejouer une série passée dans ses conditions : il
+  donnait 68,7 % aux blancs sur ce banc, contre 54,7 % à la CCRL
+  (J-2026-12-02-F), et **une série d'avant ce livre ne se compare pas à
+  une d'après sans le dire** ;
 - **un job coupé au plafond** de 350 minutes, à qui fastchess, qui
   n'imprime son score final qu'avec « Finished match » et un bloc
   intermédiaire que toutes les dix paires, n'en laisse aucun aux seize
@@ -399,6 +416,13 @@ sans livre toutes les parties d'un match seraient la même partie et
 l'échantillon serait de taille un. Le tirage est seedé — même graine, même
 livre — parce qu'un livre régénéré différemment invaliderait toute comparaison
 avec les mesures antérieures.
+
+**Il ne sert plus `classes.yml` par défaut** depuis le 2 déc. 2026 : la
+force absolue contre les moteurs classés se mesure sur un livre public
+équilibré, plus proche des conditions de la CCRL (« Situer le moteur »,
+plus haut) ; `force.yml`, hors de la routine, le joue encore. Entre jumeaux,
+`match.yml` le garde : un écart entre deux versions du moteur garde son
+signe sur un livre qui avantage les blancs.
 
 **Le livre déséquilibré**, `tools/book-desequilibre.epd` (n° 23, 3 nov.
 2026), ne dépend pas que d'une graine : un réservoir de 80 000 positions
