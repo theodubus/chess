@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0030 — Passer classes.yml à un livre public équilibré, épinglé par son empreinte, l'ancien gardé sélectionnable
 
-> statut : ouvert · origine : J-2026-12-02-L · besoin : B-0093 · lu : backlog@6500f181
+> statut : en cours · origine : J-2026-12-02-L · besoin : B-0093 · lu : backlog@6500f181 · utilisation-début : 31 %, 56 %
 
 Un commit : `.github/workflows/classes.yml` joue un livre public
 équilibré, proche des conditions de la CCRL (des ouvertures générales de
