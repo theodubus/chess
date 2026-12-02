@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0031 — Rejouer l'étalonnage Mr Bob contre Demolito sur le livre équilibré, l'attendu et le critère écrits avant
 
-> statut : ouvert · origine : J-2026-12-02-L · besoin : B-0093 · après : T-0030 · lu : backlog@6500f181
+> statut : en cours · origine : J-2026-12-02-L · besoin : B-0093 · après : T-0030 · lu : backlog@6500f181
 
 L'étalonnage de J-2026-12-02-A (Mr Bob 1.3.0 contre Demolito 2021-10-04,
 à l'équivalent 40/15 du runner) rejoué sur le livre de T-0030, **seul le
