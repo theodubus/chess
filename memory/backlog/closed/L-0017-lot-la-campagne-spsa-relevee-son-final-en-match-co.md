@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0017 — Lot — la campagne SPSA relevée, son θ final en match contre main
 
-> statut : en cours · origine : J-2026-12-02-Y · après : L-0016, T-0032 · lu : backlog@0d80dbe8 · utilisation-début : 1 %, 61 %
+> statut : fait · origine : J-2026-12-02-Y · après : L-0016, T-0032 · lu : backlog@0d80dbe8 · utilisation-début : 1 %, 61 % · ref : ce commit · utilisation-fin : 40 %, 66 %
 
 Le deuxième lot de JA-0003, qui sert B-0017 : T-0032 seule. La campagne
 finie, son `θ` se relève et devient un candidat. Prévu sur un commit
