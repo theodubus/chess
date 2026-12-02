@@ -14,6 +14,6 @@ match.
 
 ## Satisfait quand
 
-- [ ] la rustine s'applique et se construit sur le `main` qui porte le nouveau réseau
-- [ ] le temps à arbre identique est mesuré sur 120 tours, la puissance écrite avant
-- [ ] le verdict est écrit : fusionnée si le gain est démontré, sinon l'attic dit pourquoi elle y reste
+- [x] la rustine s'applique et se construit sur le `main` qui porte le nouveau réseau
+- [x] le temps à arbre identique est mesuré sur 120 tours, la puissance écrite avant
+- [x] le verdict est écrit : fusionnée si le gain est démontré, sinon l'attic dit pourquoi elle y reste

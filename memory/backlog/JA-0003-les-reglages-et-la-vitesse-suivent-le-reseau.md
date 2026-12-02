@@ -10,4 +10,4 @@ réseaux deux fois moins larges.
 ## Fait quand
 
 - [ ] une campagne SPSA est jouée et son réglage jugé en match
-- [ ] le cache des recalculs est jugé à la nouvelle architecture
+- [x] le cache des recalculs est jugé à la nouvelle architecture
