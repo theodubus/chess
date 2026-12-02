@@ -10,5 +10,5 @@ fait l'objet d'une tâche suivante, une fois la campagne jouée.
 
 ## Fait quand
 
-- [ ] un essai de chaîne a tourné sur l'état de la campagne, son run noté au journal
+- [x] un essai de chaîne a tourné sur l'état de la campagne, son run noté au journal
 - [ ] la campagne est lancée, ses runs, son heure de fin attendue et sa règle de fin notés au journal

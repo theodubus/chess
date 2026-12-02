@@ -1,7 +1,11 @@
-# réglage SPSA — n° 19, première passe : les marges (tools/README.md, « N° 19 »)
-# Le défaut de chaque paramètre est celui du moteur ; la plage et la
-# perturbation de fin, celles écrites avant le premier réglage.
-paires_prevues 12000
+# réglage SPSA — n° 19, première campagne, sur le réseau N10r10h512
+# (B-0017, T-0027 ; ses règles, sa cadence, son budget et son attendu
+# sont au journal, écrits avant le lancement : J-2026-12-02-I).
+# Le défaut de chaque paramètre est celui du moteur, ce qu'un test du
+# pilote vérifie (`tools/src/bin/spsa.rs`) ; la plage et la perturbation
+# de fin, celles écrites avant le premier réglage. Les dix premiers
+# viennent de l'essai du 14 oct. 2026, les trois derniers de la phase 4.
+paires_prevues 16000
 paires_faites 0
 manche 0
 alpha 0.602
@@ -9,13 +13,16 @@ gamma 0.101
 a_frac 0.1
 r_fin 0.002
 # param NOM valeur min max c_fin
-param RFP_MARGIN 100 40 220 10
-param FP_BASE 140 60 280 12
-param FP_PER_DEPTH 20 4 50 3
-param SEE_PRUNE_MARGIN 100 40 220 10
-param SINGULAR_MARGIN 10 3 30 2
-param ASPIRATION_DELTA 25 8 60 4
-param DELTA_MARGIN 200 80 400 20
-param LMR_BASE 75 0 200 12
-param LMR_DIVISEUR 225 120 400 15
-param LMP_BASE 6 2 14 1
+param RFP_MARGIN 100 40 220 10              # à la main en sept. ; jamais réglé au réseau
+param FP_BASE 140 60 280 12                 # mesuré au réseau de 256 unités (n° 9)
+param FP_PER_DEPTH 20 4 50 3                # la pente de la même droite
+param SEE_PRUNE_MARGIN 100 40 220 10        # conventionnel, jamais réglé
+param SINGULAR_MARGIN 10 3 30 2             # 5·d contre 10·d +2,69 ± 3,41 (C44)
+param ASPIRATION_DELTA 25 8 60 4            # conventionnel ; × 2,85 au réseau
+param DELTA_MARGIN 200 80 400 20            # conventionnel ; × 2,85 au réseau
+param LMR_BASE 75 0 200 12                  # centièmes de pli
+param LMR_DIVISEUR 225 120 400 15           # centièmes
+param LMP_BASE 6 2 14 1                     # la plage la plus étroite admise (B-0017)
+param LMR_HISTORY_DIVISOR 6000 3000 12000 500 # 4 000 −2,57, 9 000 −7,20 (± 3,0)
+param CORRECTION_WEIGHT 100 30 200 10       # × 1,5 −5,96 ; mi-poids ~−3
+param HISTORY_BONUS_PERCENT 100 40 250 10   # × 2 +2,48, × 0,5 −5,03 (C59, C60)

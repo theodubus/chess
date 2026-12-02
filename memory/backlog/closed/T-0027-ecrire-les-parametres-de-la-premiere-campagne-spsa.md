@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0027 — Écrire les paramètres de la première campagne SPSA, leurs plages, sa cadence et son budget, avant de lancer
 
-> statut : ouvert · origine : J-2026-12-02-H · besoin : B-0017 · lu : backlog@1ea9543b
+> statut : fait · origine : J-2026-12-02-H · besoin : B-0017 · lu : backlog@1ea9543b · ref : J-2026-12-02-I
 
 Un commit, sans job : la préparation que D-0052 met avant le lancement.
 Les paramètres de la campagne, chacun avec sa valeur sur `main`, sa
@@ -18,6 +18,6 @@ Python, se corrige dans ce commit.
 
 ## Fait quand
 
-- [ ] chaque paramètre de la campagne a sa valeur de départ, sa plage, son pas et sa raison, écrits avant le lancement, dans le fichier d'état que lit `spsa.yml`
-- [ ] la cadence, le budget en parties et en heures de runner, la règle de fin et l'attendu sont au journal avant le lancement
-- [ ] le commentaire de `reglage!` nomme `tools/src/bin/spsa.rs`
+- [x] chaque paramètre de la campagne a sa valeur de départ, sa plage, son pas et sa raison, écrits avant le lancement, dans le fichier d'état que lit `spsa.yml`
+- [x] la cadence, le budget en parties et en heures de runner, la règle de fin et l'attendu sont au journal avant le lancement
+- [x] le commentaire de `reglage!` nomme `tools/src/bin/spsa.rs`

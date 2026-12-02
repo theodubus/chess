@@ -49,13 +49,15 @@ diff --git a/engine/src/search.rs b/engine/src/search.rs
 index 15e3dee..b36a767 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -2969,7 +2969,7 @@ const CORRECTION_SIZE: usize = 1 << 15;
+@@ -3011,9 +3011,9 @@ const CORRECTION_SIZE: usize = 1 << 15;
  const CORRECTION_LIMIT: i32 = 1_024;
- 
- /// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
--const CORRECTION_WEIGHT: i64 = 100;
-+const CORRECTION_WEIGHT: i64 = 150;
- 
+
+ reglage! {
+     /// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
+-    CORRECTION_WEIGHT: i64 = 100
++    CORRECTION_WEIGHT: i64 = 150
+ }
+
  /// Les clés des tables de correction : la structure de pions ; les
  /// cavaliers et fous des deux camps ; les pièces hors pions de chaque camp,
 diff --git a/engine/tests/bench_reference.rs b/engine/tests/bench_reference.rs

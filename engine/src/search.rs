@@ -65,9 +65,12 @@ const fn reglage_lu(texte: &str) -> i64 {
 /// **À la compilation, jamais en option UCI** : une constante se plie dans le
 /// code machine, une option se lirait à chaque nœud, et l'arbre par défaut ne
 /// peut pas bouger — aucun chemin de lecture ne s'ajoute à la recherche. Un
-/// jeu de paramètres coûte un binaire ; le pilote (`tools/spsa.py`) en
-/// construit deux par perturbation. Une valeur qui ne tient pas dans le type
-/// arrête la compilation.
+/// jeu de paramètres coûte un binaire ; le pilote (`tools/src/bin/spsa.rs`)
+/// en construit deux par perturbation. Une valeur qui ne tient pas dans le
+/// type arrête la compilation. Chaque paramètre d'un état de
+/// `tools/spsa/` nomme une de ces constantes, à son défaut : un test du
+/// pilote le vérifie, sans quoi un nom mal écrit serait ignoré en silence et
+/// la campagne réglerait un paramètre fantôme.
 macro_rules! reglage {
     ($(#[$doc:meta])* $nom:ident: $type:ty = $defaut:expr) => {
         $(#[$doc])*
@@ -2985,10 +2988,15 @@ const BUTTERFLY_CAP: i32 = 7_183;
 /// entrée ne voit que les coupures de son contexte.
 const CONTINUATION_CAP: i32 = 29_952;
 
-/// Le diviseur de la note dans la LMR modulée : une note au plafond du
-/// papillon et des deux continuations, ~67 000, vaut onze plis. Choisi au
-/// rejeu, où il change un tiers des réductions à arbre égal (n° 23).
-const LMR_HISTORY_DIVISOR: i32 = 6_000;
+reglage! {
+    /// Le diviseur de la note dans la LMR modulée : une note au plafond du
+    /// papillon et des deux continuations, ~67 000, vaut onze plis. Choisi au
+    /// rejeu, où il change un tiers des réductions à arbre égal (n° 23).
+    LMR_HISTORY_DIVISOR: i32 = 6_000
+}
+
+// Un diviseur nul ou négatif ne se règle pas : il arrête la compilation.
+const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
 
 /// Plis de réduction en plus aux nœuds de coupure attendus (n° 23 ;
 /// Stockfish 16 en ajoute deux).
@@ -3003,8 +3011,10 @@ const CORRECTION_SIZE: usize = 1 << 15;
 /// La borne d'une entrée de correction (Stockfish 17.1).
 const CORRECTION_LIMIT: i32 = 1_024;
 
-/// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
-const CORRECTION_WEIGHT: i64 = 100;
+reglage! {
+    /// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
+    CORRECTION_WEIGHT: i64 = 100
+}
 
 /// Les clés des tables de correction : la structure de pions ; les
 /// cavaliers et fous des deux camps ; les pièces hors pions de chaque camp,
@@ -3103,9 +3113,32 @@ fn modulated_reduction(base: i32, note: i32, depth: i32) -> i32 {
     (base - note / LMR_HISTORY_DIVISOR).min(depth - 2).max(0)
 }
 
+reglage! {
+    /// La mémoire de l'historique : le bonus d'une coupure rapporté aux
+    /// plafonds, en pour cent de celui de Stockfish 16 — plus grand, le
+    /// récent efface plus vite l'ancien (n° 23, C59 et C60). Ses trois
+    /// termes suivent ensemble, en entiers : à 100, ce sont ceux d'avant
+    /// au bit près.
+    HISTORY_BONUS_PERCENT: i32 = 100
+}
+
+/// La pente du bonus d'historique — voir [`history_bonus`].
+const HISTORY_BONUS_SLOPE: i32 = 336 * HISTORY_BONUS_PERCENT / 100;
+/// Le décalage du bonus d'historique — voir [`history_bonus`].
+const HISTORY_BONUS_OFFSET: i32 = 547 * HISTORY_BONUS_PERCENT / 100;
+/// Le plafond du bonus d'historique — voir [`history_bonus`].
+const HISTORY_BONUS_MAX: i32 = 1_561 * HISTORY_BONUS_PERCENT / 100;
+
+// `clamp(1, max)` panique si `max < 1`, et un bonus plus grand que le
+// plafond du papillon cesserait d'être amorti par la gravité.
+const _: () = assert!(
+    1 <= HISTORY_BONUS_MAX && HISTORY_BONUS_MAX <= BUTTERFLY_CAP,
+    "HISTORY_BONUS_PERCENT hors de sa plage"
+);
+
 /// Le bonus — et le malus — d'une coupure à la profondeur `depth`.
 fn history_bonus(depth: i32) -> i32 {
-    (336 * depth - 547).clamp(1, 1_561)
+    (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX)
 }
 
 /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
