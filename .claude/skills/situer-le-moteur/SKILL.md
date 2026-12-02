@@ -86,6 +86,10 @@ ancienne.
   - le runner : le banc de Stockfish 10 chargé et la cadence qui en sort.
     La cadence suivant le runner, sa vitesse ne biaise pas l'estimation
     comme contre Stockfish bridé ;
+  - un job coupé au plafond garde ses paires finies : son résumé en rend
+    le vecteur, par `tools/paires.sh`, et les parties écartées sans leur
+    jumelle (B-0091). Il se met en commun comme les autres, sans
+    relecture à la main ;
   - les jobs d'un même adversaire se réunissent avant toute lecture.
     `tools/mettre-en-commun.sh` ne refuse deux vecteurs égaux que si le
     hasard ne l'explique pas (B-0068) : parmi dix jobs de dix paires, il

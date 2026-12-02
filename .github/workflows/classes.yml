@@ -566,10 +566,44 @@ jobs:
             echo '### Score'
             echo
             echo '```'
-            grep -E "^(Elo|LOS|Games|Ptnml|Results)" /tmp/match.log | tail -5 \
-              || echo "aucun résultat lisible — voir le journal"
+            # fastchess n'imprime son score qu'à la fin, suivi de « Finished
+            # match » : un job coupé au plafond (`timeout-minutes`) n'en a
+            # aucun, et un bloc intermédiaire, s'il y en avait, ne dirait que
+            # le début. Sans la ligne finale, les paires finies se rebâtissent
+            # depuis les lignes `Finished game` par `tools/paires.sh`, qui
+            # écarte une partie sans sa jumelle au lieu de la compter à moitié
+            # (B-0091).
+            fini=non
+            if grep -q '^Finished match' /tmp/match.log 2>/dev/null; then
+              fini=oui
+              grep -E "^(Elo|LOS|Games|Ptnml|Results)" /tmp/match.log | tail -5 \
+                || echo "aucun résultat lisible — voir le journal"
+            elif [ ! -r /tmp/match.log ]; then
+              echo "aucun journal de match : l'étape « Jouer » n'a pas tourné"
+            else
+              # Le premier moteur, celui dont fastchess donne le score.
+              candidat=shallowred
+              [ "$etalonnage" = "non" ] || candidat="$etalonnage"
+              finies=$(grep -cE '^Finished game [0-9]+ \(' /tmp/match.log || true)
+              echo "Match inachevé, job coupé : ${finies:-0} partie(s) finie(s) sur ${{ steps.entrees.outputs.parties }} demandées."
+              if vecteur=$(tools/paires.sh /tmp/match.log "$candidat" 2>/tmp/paires.err); then
+                echo "Ptnml(0-2): [${vecteur//,/, }] — les paires finies, du côté de $candidat, par tools/paires.sh"
+              else
+                echo "aucune paire finie"
+              fi
+              ecartees=$(grep -oE '[0-9]+ partie\(s\) sans sa jumelle' /tmp/paires.err \
+                | grep -oE '^[0-9]+' || true)
+              echo "Parties écartées sans leur jumelle : ${ecartees:-0}"
+              grep -vE 'sans sa jumelle|aucune paire complète' /tmp/paires.err || true
+            fi
             echo '```'
-            ligne=$(grep -E '^Elo: ' /tmp/match.log | tail -1 || true)
+            ligne=""
+            if [ "$fini" = oui ]; then
+              ligne=$(grep -E '^Elo: ' /tmp/match.log | tail -1 || true)
+            elif [ -r /tmp/match.log ]; then
+              echo
+              echo "> Pas d'estimation pour un job coupé : son vecteur se met en commun avec ceux des autres jobs (\`tools/mettre-en-commun.sh\`)."
+            fi
             if [ -n "$ligne" ] && [ "${{ inputs.cadence }}" = "ccrl-40/15" ] && [ "$etalonnage" != "non" ]; then
               ecart=$(echo "$ligne" | awk '{print $2}')
               marge=$(echo "$ligne" | awk '{print $4}' | tr -d ',')
