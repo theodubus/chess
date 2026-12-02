@@ -11,3 +11,11 @@ touchent l'état de `.github/workflows/spsa.yml` et le commentaire de
 `reglage!` ; T-0029 touche `engine/src/nnue.rs` par sa rustine. La
 relève de la campagne et le match de son réglage viendront dans un lot
 suivant, la campagne jouée.
+
+## Revues
+
+### Passe 1 — 2026-12-02
+
+Commits : 0fbd673..fa42760
+
+- Ouvre : rien
