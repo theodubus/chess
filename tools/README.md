@@ -673,9 +673,10 @@ qu'aucun des trois ne dit.
 - **Le verdict d'un `θ` se joue par `match.yml`, entrée
   `reglages_candidat`** (ADR-0043), pas par un commit révoqué : le même
   commit des deux côtés, le candidat compilé avec les variables
-  `SR_<NOM>=<entier>` du `θ` arrondi, séparées par des espaces, comme la
-  campagne compile ses camps. Écrit dans les défauts, le même `θ` rend le
-  même binaire, constaté à l'octet près (J-2026-12-02-Z) ; mais un commit
+  `SR_<NOM>=<entier>` du `θ` arrondi, séparées par des blancs, sauts de
+  ligne compris, comme la campagne compile ses camps. Écrit dans les
+  défauts, le même `θ` rend le même binaire, constaté à l'octet près
+  (J-2026-12-02-Z, et la revue de L-0017 sur le binaire entier) ; mais un commit
   qui l'écrit fait tomber les tests qui figent des valeurs relevées sur
   les défauts, et leur changement attend une demande validée, posée à
   l'adoption s'il gagne. Le workflow refuse une variable mal formée, un

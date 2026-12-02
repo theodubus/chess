@@ -17,3 +17,6 @@ fichiers : elle forme son propre lot, après celui-ci.
 ### Passe 1 — 2026-12-02
 
 Commits : 273bdb4..1979534
+
+- Bloquant : une entrée `reglages_candidat` sur plusieurs lignes, le format du pilote, tronquée en silence à sa première ligne par `read -a`
+- Ouvre : rien

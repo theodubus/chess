@@ -156,7 +156,7 @@ on:
           - "tools/book.epd"
           - "tools/book-desequilibre.epd"
       reglages_candidat:
-        description: "Réglages du SEUL candidat, posés à sa compilation (ADR-0043) : des SR_<NOM>=<entier> séparés par des espaces, chaque NOM une constante reglage! de engine/src/search.rs au commit du candidat — le θ d'une campagne SPSA. Vide : aucun. Non vide : le même commit des deux côtés est admis, deux binaires identiques non."
+        description: "Réglages du SEUL candidat, posés à sa compilation (ADR-0043) : des SR_<NOM>=<entier> séparés par des blancs (espaces ou sauts de ligne), chaque NOM une constante reglage! de engine/src/search.rs au commit du candidat — le θ d'une campagne SPSA. Vide : aucun. Non vide : le même commit des deux côtés est admis, deux binaires identiques non."
         required: false
         default: ""
 
@@ -274,12 +274,19 @@ jobs:
           # défauts ne mesurant rien. La forme se valide ici ; que chaque nom
           # soit un réglage du commit, après sa copie de travail.
           reglages=""
-          # `read -a` découpe sans développer les jokers, que `for r in
-          # $REGLAGES` développerait contre les fichiers du dépôt.
-          read -r -a mots <<< "$REGLAGES"
+          # Découpé sur TOUT blanc, sauts de ligne compris — le pilote écrit
+          # un θ une variable par ligne (`spsa.rs`, lu par `spsa.yml`), et
+          # `read -a` n'en lirait que la première, en silence (revue de
+          # L-0017) — et jokers coupés, que `$REGLAGES` développerait sinon
+          # contre les fichiers du dépôt. Un retour chariot reste collé au
+          # mot, et le fait refuser.
+          set -f
+          # shellcheck disable=SC2206
+          mots=($REGLAGES)
+          set +f
           for r in "${mots[@]}"; do
             if ! [[ "$r" =~ ^SR_[A-Z][A-Z0-9_]*=-?[0-9]+$ ]]; then
-              echo "::error::réglage illisible : « $r » — attendu SR_<NOM>=<entier>, séparés par des espaces." >&2
+              echo "::error::réglage illisible : « $r » — attendu SR_<NOM>=<entier>, séparés par des blancs." >&2
               exit 1
             fi
             if [[ " $reglages " == *" ${r%%=*}="* ]]; then
