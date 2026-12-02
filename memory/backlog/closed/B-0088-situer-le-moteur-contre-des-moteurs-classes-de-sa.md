@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0088 — Situer le moteur contre des moteurs classés de sa force, sur un banc d'essai étalonné
 
-> statut : ouvert · origine : J-2026-11-30-Q · lu : backlog@c3818913
+> statut : fait · origine : J-2026-11-30-Q · lu : backlog@c3818913 · ref : ce commit
 
 La première série contre des moteurs classés (J-2026-11-30-P) place le
 moteur à ~3 414 ± 38 sur la liste 40/15 de la CCRL, au-dessus de
@@ -29,5 +29,5 @@ pas dans leur accord.
 
 ## Satisfait quand
 
-- [ ] le banc retrouve, dans sa marge, l'écart de la CCRL entre deux adversaires notés, ou l'écart qu'il ne retrouve pas est nommé
+- [x] le banc retrouve, dans sa marge, l'écart de la CCRL entre deux adversaires notés, ou l'écart qu'il ne retrouve pas est nommé — Texel contre akimbo retrouvé (J-2026-12-01-U) ; Mr Bob contre Demolito non, −57 ± 33, nommé dans F-0011 (J-2026-12-02-A), sa cause à trancher dans B-0093
 - [x] une série contre des adversaires notés de ~3 350 à ~3 500 est relevée, et F-0011 la porte — Willow, akimbo, Texel et Stockfish 19, rapportés séparément (J-2026-12-01-H, J-2026-12-01-R)
