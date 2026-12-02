@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0018 — Remesurer le cache des recalculs à la nouvelle architecture
 
-> statut : ouvert · origine : J-2026-11-12-B · après : B-0013 · lu : backlog@a20df334
+> statut : fait · origine : J-2026-11-12-B · après : B-0013 · lu : backlog@a20df334 · ref : J-2026-12-02-R
 
 Le cache des accumulateurs, qui évite un recalcul complet quand le roi
 change de seau, a été écarté le 20 oct. 2026 : +0,46 % de temps, rien de
