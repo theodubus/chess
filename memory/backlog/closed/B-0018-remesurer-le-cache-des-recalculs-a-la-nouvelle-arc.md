@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0018 — Remesurer le cache des recalculs à la nouvelle architecture
 
-> statut : ouvert · origine : J-2026-11-12-B · après : B-0013 · lu : backlog@a20df334
+> statut : fait · origine : J-2026-11-12-B · après : B-0013 · lu : backlog@a20df334 · ref : J-2026-12-02-R
 
 Le cache des accumulateurs, qui évite un recalcul complet quand le roi
 change de seau, a été écarté le 20 oct. 2026 : +0,46 % de temps, rien de
@@ -14,6 +14,6 @@ match.
 
 ## Satisfait quand
 
-- [ ] la rustine s'applique et se construit sur le `main` qui porte le nouveau réseau
-- [ ] le temps à arbre identique est mesuré sur 120 tours, la puissance écrite avant
-- [ ] le verdict est écrit : fusionnée si le gain est démontré, sinon l'attic dit pourquoi elle y reste
+- [x] la rustine s'applique et se construit sur le `main` qui porte le nouveau réseau
+- [x] le temps à arbre identique est mesuré sur 120 tours, la puissance écrite avant
+- [x] le verdict est écrit : fusionnée si le gain est démontré, sinon l'attic dit pourquoi elle y reste

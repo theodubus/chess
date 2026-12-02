@@ -276,7 +276,11 @@ l'histoire de leur mise en place et ses mesures sont au journal
 - **Pile de clés Zobrist** pour la détection de répétition, dans `Position`.
 - **Pile d'accumulateurs NNUE par ply** : `Search::accumulators`, la racine
   recalculée, tout le reste DÉRIVÉ par le parent juste avant de descendre
-  — coups, captures de quiescence, coup nul. L'accumulateur pèse 1 à 4 Ko :
+  — coups, captures de quiescence, coup nul. Un roi qui change de bloc
+  reprend son camp du cache des recalculs (`RefreshCache`, un par fil,
+  recréé avec le réseau), qui rend le recalcul au bit près, l'arithmétique
+  étant modulaire : un cache qui servirait de travers changerait l'arbre
+  sans rien faire planter. L'accumulateur pèse 1 à 4 Ko :
   il ne se copie pas par nœud, il vit dans une pile indexée par ply qui
   appartient à `Search`, jamais dans le `Board`. La dérivation vit dans
   `engine/src/nnue.rs`, seule copie, et `nnue_probe.rs` l'emploie : elle

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0093 — Trancher d'où vient le biais du banc de classes.yml : −57 ± 33 sur Mr Bob contre Demolito, une compression des écarts ou un effet de la paire
 
-> statut : ouvert · origine : J-2026-12-02-A · lu : backlog@e2fc779f · réserve : D-0051 ne paie que le comptage gratuit, fait (J-2026-12-02-F) ; l'étalonnage sur un livre équilibré, ~50 à 60 h de runner, revient si une décision dépend de l'Elo absolu à mieux que la marge des adversaires proches, la règle de F-0011 tenant la lecture en attendant · trié : L-0014
+> statut : ouvert · origine : J-2026-12-02-A · lu : backlog@e2fc779f
 
 **Le comptage** (T-0026, J-2026-12-02-F) : chaque paire jouée sur le
 banc donne aux blancs de 59,5 à 74,7 %, 68,7 % sur 945 parties ; Mr Bob
@@ -39,8 +39,10 @@ mesures entre jumeaux de `match.yml` jouent le même livre, sans que ce
 besoin les mette en cause : un écart entre jumeaux garde son signe sous
 une compression.
 
-**La spécification n'est pas tranchée** : la question d'intention se
-pose d'abord à Théo, dans la conversation. Pistes, de la moins chère à
+**Tranché par Théo le 2 déc. 2026** (D-0053, « Ok pour (b) ») : un livre
+public équilibré dans `classes.yml`, puis l'étalonnage rejoué sur lui ;
+le besoin sort de la réserve et entre dans JA-0008. Avant, la question
+d'intention s'était posée à Théo, dans la conversation. Pistes, de la moins chère à
 la plus chère : la part des blancs et des paires « deux gains des
 blancs » dans les journaux déjà joués (Texel contre akimbo, les deux
 séries), sans un job ; puis l'étalonnage Mr Bob contre Demolito rejoué

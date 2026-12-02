@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 use cozy_chess::{Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
-use crate::nnue::{Accumulators, Network};
+use crate::nnue::{Accumulators, Network, RefreshCache};
 use crate::position::{Position, repetitions};
 use crate::see;
 use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
@@ -595,6 +595,10 @@ pub struct Search {
     /// descendre — comme `moved`, écrit par le parent avant d'être lu par
     /// l'enfant. Vide sans réseau.
     accumulators: Vec<Accumulators>,
+    /// Le cache des recalculs du réseau, propre à ce fil : quand un roi
+    /// change de bloc, son camp repart de ce que ce bloc gardait au lieu de
+    /// tout recalculer. Recréé avec le réseau, absent sans lui.
+    refresh_cache: Option<RefreshCache>,
     /// Permet à un test de désactiver la seule futilité inverse.
     ///
     /// Hors test, la constante `true` est connue du compilateur : la condition
@@ -681,6 +685,7 @@ impl Search {
             params: eval::Params::DEFAULT,
             network: None,
             accumulators: Vec::new(),
+            refresh_cache: None,
             #[cfg(test)]
             reverse_futility: true,
             #[cfg(test)]
@@ -746,6 +751,7 @@ impl Search {
         } else {
             Vec::new()
         };
+        self.refresh_cache = network.as_deref().map(Network::refresh_cache);
         for helper in &mut self.helpers {
             helper.set_network(network.clone());
         }
@@ -948,9 +954,10 @@ impl Search {
     /// `board` au ply `ply`. Sans réseau, rien.
     fn push_move(&mut self, board: &Board, mv: Move, ply: usize) {
         if let Some(network) = &self.network
+            && let Some(cache) = &mut self.refresh_cache
             && let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1)
         {
-            network.apply_move(before, after, board, mv);
+            network.apply_move(before, after, board, mv, cache);
         }
     }
 
@@ -7609,6 +7616,10 @@ mod nnue_tests {
         retire.set_network(None);
         assert!(!retire.uses_network());
         assert!(retire.accumulators.is_empty(), "la pile se libère");
+        assert!(
+            retire.refresh_cache.is_none(),
+            "le cache des recalculs aussi"
+        );
         assert_eq!(noeuds(&mut retire), faite_main, "pas un nœud de différence");
     }
 
@@ -7618,7 +7629,11 @@ mod nnue_tests {
         // réseau. Un fil qui évaluerait autrement que les autres remplirait
         // la table partagée de scores d'une autre échelle.
         let reseau = Arc::new(crate::nnue::testing::random_network(21));
-        let pile = |s: &Search| s.uses_network() && s.accumulators.len() == MAX_PLY + 1;
+        // Sans son cache, un fil garderait le réseau sans jamais dériver ses
+        // accumulateurs (`push_move`) : la pile et le cache vont ensemble.
+        let pile = |s: &Search| {
+            s.uses_network() && s.accumulators.len() == MAX_PLY + 1 && s.refresh_cache.is_some()
+        };
 
         let mut s = search();
         s.set_network(Some(Arc::clone(&reseau)));

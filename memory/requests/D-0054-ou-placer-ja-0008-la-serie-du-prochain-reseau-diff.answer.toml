@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0054-ou-placer-ja-0008-la-serie-du-prochain-reseau-diff.md, dont l'empreinte suit.
+reponse = "2"
+texte = ""
+par = "Théo"
+date = "2026-12-02"
+canal = "conversation"
+citation = "Ok (2)"
+empreinte = "sha256:915bfa9defb56bbcb4e552379c59aec520a5300a600335b6d1e3b624a9dd2b83"
