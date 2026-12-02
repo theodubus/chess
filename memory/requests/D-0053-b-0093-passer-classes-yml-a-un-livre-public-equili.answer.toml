@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0053-b-0093-passer-classes-yml-a-un-livre-public-equili.md, dont l'empreinte suit.
+reponse = "b"
+texte = ""
+par = "Théo"
+date = "2026-12-02"
+canal = "conversation"
+citation = "Ok pour (b)"
+empreinte = "sha256:ad38dd5125c2ed5417c4c2ea2cbb0d18cd7e2bd9ba204c37e3b66f0a115b1f7f"
