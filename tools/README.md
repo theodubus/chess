@@ -231,7 +231,7 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   publie dans `books.json` à ce commit (`LIVRE_SRI`, sha384 en base64,
   calculée comme `update_json.py` la calcule) : sinon, le job échoue
   avant toute construction. La fonction qui vérifie s'éprouve d'abord sur
-  un témoin altéré d'un octet, qu'elle doit refuser. Sa part des blancs
+  un témoin allongé d'un octet, qu'elle doit refuser. Sa part des blancs
   n'est pas publiée ; le résumé la compte à chaque job (« Part des
   blancs »). Le choix, la source et les écartés : J-2026-12-02-U.
   **`tools/book.epd` reste sélectionnable** par l'entrée `livre`
@@ -418,8 +418,9 @@ livre — parce qu'un livre régénéré différemment invaliderait toute compar
 avec les mesures antérieures.
 
 **Il ne sert plus `classes.yml` par défaut** depuis le 2 déc. 2026 : la
-force absolue se mesure sur un livre public équilibré, plus proche des
-conditions de la CCRL (« Situer le moteur », plus haut). Entre jumeaux,
+force absolue contre les moteurs classés se mesure sur un livre public
+équilibré, plus proche des conditions de la CCRL (« Situer le moteur »,
+plus haut) ; `force.yml`, hors de la routine, le joue encore. Entre jumeaux,
 `match.yml` le garde : un écart entre deux versions du moteur garde son
 signe sur un livre qui avantage les blancs.
 

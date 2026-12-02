@@ -59,14 +59,18 @@ avant le code, en J-2026-12-02-U, et ici avant sa revue.
 
 - **Il arrête** tout autre contenu que celui publié à ce commit : un
   téléchargement tronqué ou altéré, une normalisation des fins de ligne
-  qui diverge, un `LIVRE_SHA` changé sans son `LIVRE_SRI` ou l'inverse ;
-  et une vérification cassée qui accepterait tout, par le témoin altéré
-  d'un octet qu'elle doit refuser à chaque job.
+  qui diverge, un `LIVRE_SHA` changé sans son `LIVRE_SRI` ou l'inverse
+  quand le fichier y diffère ; et une vérification cassée qui accepterait
+  tout, par le témoin allongé d'un octet qu'elle doit refuser à chaque
+  job.
 - **Il laisse passer** un changement délibéré des deux épingles dans un
   même commit, qui se relit au diff ; l'équilibre du livre lui-même, que
   l'empreinte ne juge pas et que le résumé compte (« Part des blancs ») ;
   `tools/book.epd`, choisi par l'entrée `livre`, épinglé par git seul ;
-  et la lecture du fichier par fastchess, que le run constate.
+  et la lecture du fichier par fastchess, que le run ne constate pas
+  (aucune sortie PGN) : le relecteur de L-0016 l'a éprouvée, le lecteur
+  PGN de fastchess au commit épinglé rendant les 34 700 ouvertures à
+  16 demi-coups, sans erreur.
 
 ## Satisfait quand
 

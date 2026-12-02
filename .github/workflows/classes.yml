@@ -39,10 +39,15 @@
 # publie dans `books.json`, épinglée par `LIVRE_SRI`, et un fichier qui ne la
 # porte pas fait échouer le job avant toute construction. Le livre du dépôt,
 # `tools/book.epd`, donnait 68,7 % aux blancs sur ce banc, contre 54,7 % à la
-# CCRL (J-2026-12-02-F) : chaque moteur gagnait avec les blancs, et les écarts
-# se tassaient. Il reste sélectionnable par l'entrée `livre`, pour rejouer une
-# série passée dans ses conditions : les séries d'avant ce livre ne se
-# comparent pas à celles d'après sans le dire.
+# CCRL (J-2026-12-02-F) : la plupart des paires à un point étaient deux gains
+# des blancs, ce qui rend plausible un tassement des écarts, que l'étalonnage
+# rejoué sur ce livre doit trancher (T-0031). Il reste sélectionnable par
+# l'entrée `livre`, pour rejouer une série passée dans ses conditions : les
+# séries d'avant ce livre ne se comparent pas à celles d'après sans le dire.
+# Le livre décide aussi du numéro de coup où commence l'adjudication de nulle
+# (`-draw movenumber=40`) : `8moves_v3` sort du livre au coup 9, comme dans
+# la partie ; les positions de `tools/book.epd`, sans compteurs, y sortaient
+# au coup 1, et la nulle ne s'y jugeait que quarante coups après le livre.
 #
 # # Les tables de finales (B-0092)
 #
@@ -249,7 +254,7 @@ jobs:
       # `\n` comme l'auteur le fait avant de calculer l'empreinte
       # (`update_json.py`) ; un écart de normalisation serait refusé, jamais
       # accepté. La fonction qui vérifie s'éprouve d'abord sur un témoin
-      # altéré d'un octet : si elle l'accepte, elle ne garde rien, et le job
+      # allongé d'un octet : si elle l'accepte, elle ne garde rien, et le job
       # échoue au lieu de jouer un livre que rien n'a vérifié.
       - name: Livre d'ouvertures
         id: livre
@@ -275,7 +280,7 @@ jobs:
                 echo "::error::la vérification du livre accepte un témoin altéré : elle ne garde rien" >&2
                 exit 1
               fi
-              echo "témoin altéré d'un octet : refusé, comme il le doit"
+              echo "témoin allongé d'un octet : refusé, comme il le doit"
               if ! verifier /tmp/livre.pgn; then
                 echo "::error::livre refusé : son empreinte n'est pas celle épinglée" >&2
                 exit 1
@@ -725,7 +730,7 @@ jobs:
                 echo
                 echo "**Part des blancs** : ${blancs:-0} gains des blancs, ${noirs:-0} des noirs, ${nulles:-0} nulles" \
                      "sur $total parties finies — score des blancs" \
-                     "$(awk -v b="${blancs:-0}" -v n="${nulles:-0}" -v t="$total" 'BEGIN { printf "%.1f", 100 * (b + n / 2) / t }') %" \
+                     "$(awk -v b="${blancs:-0}" -v n="${nulles:-0}" -v t="$total" 'BEGIN { printf "%.1f", 100 * (b + n / 2) / t }' | tr . ,) %" \
                      "(54,7 % sur toute la CCRL, J-2026-12-02-F)."
               fi
             fi

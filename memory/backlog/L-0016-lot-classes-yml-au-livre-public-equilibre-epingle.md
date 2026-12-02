@@ -17,3 +17,5 @@ découpage, au lot suivant.
 ### Passe 1 — 2026-12-02
 
 Commits : 4a37f01..543b211
+
+- Ouvre : rien
