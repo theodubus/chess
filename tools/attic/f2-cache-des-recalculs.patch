@@ -1,5 +1,5 @@
 diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
-index 1a7388f..fa4071d 100644
+index 32552c3..aaeb70c 100644
 --- a/engine/src/nnue.rs
 +++ b/engine/src/nnue.rs
 @@ -75,7 +75,7 @@
@@ -11,7 +11,7 @@ index 1a7388f..fa4071d 100644
  
  use crate::eval::MATE_THRESHOLD;
  
-@@ -279,6 +279,14 @@ thread_local! {
+@@ -335,6 +335,14 @@ thread_local! {
      static REFRESHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
  }
  
@@ -26,7 +26,7 @@ index 1a7388f..fa4071d 100644
  /// Une ligne de poids nulle : ce que [`Network::apply_move`] ajoute ou retire
  /// à la place d'une pièce qu'un coup ne déplace pas, pour que tous les coups
  /// passent par le même calcul.
-@@ -305,6 +313,13 @@ impl Accumulator {
+@@ -361,6 +369,13 @@ impl Accumulator {
              *value = value.wrapping_add(weight);
          }
      }
@@ -40,7 +40,7 @@ index 1a7388f..fa4071d 100644
  }
  
  /// Les deux moitiés d'une position, indexées par camp : `[Blancs, Noirs]`.
-@@ -313,6 +328,35 @@ impl Accumulator {
+@@ -369,6 +384,35 @@ impl Accumulator {
  /// déplacer une pièce, et les laisse donc telles quelles.
  pub type Accumulators = [Accumulator; 2];
  
@@ -76,7 +76,7 @@ index 1a7388f..fa4071d 100644
  /// L'indice de l'entrée d'une pièce, vue par `perspective`.
  ///
  /// Voir l'en-tête du module pour la dérivation depuis `bulletformat`.
-@@ -585,6 +629,18 @@ impl Network {
+@@ -900,6 +944,18 @@ impl Network {
          &self.feature_weights[feature]
      }
  
@@ -95,7 +95,7 @@ index 1a7388f..fa4071d 100644
      /// Les deux accumulateurs d'une position, recalculés de zéro.
      #[must_use]
      pub fn refresh(&self, board: &Board) -> Accumulators {
-@@ -609,15 +665,57 @@ impl Network {
+@@ -924,15 +980,57 @@ impl Network {
          accumulator
      }
  
@@ -155,7 +155,7 @@ index 1a7388f..fa4071d 100644
      ) {
          let mut buffer = [BLANK; 4];
          let count = changes(board, mv, &mut buffer);
-@@ -643,11 +741,11 @@ impl Network {
+@@ -958,11 +1056,11 @@ impl Network {
              let key = keys[board.king(perspective) as usize];
              if perspective == us && keys[king_to as usize] != key {
                  // Le roi change de seau ou de côté : TOUTES les entrées de son
@@ -170,7 +170,24 @@ index 1a7388f..fa4071d 100644
                  #[cfg(test)]
                  REFRESHES.with(|count| count.set(count.get() + 1));
                  continue;
-@@ -1301,6 +1399,7 @@ mod tests {
+@@ -1512,6 +1610,7 @@ mod tests {
+         // coup reste celle de tous les réseaux, et l'évaluation qui la lit
+         // retombe sur le recalcul.
+         let network = Network::from_bytes_with(&random_dense_file(DENSE, 23, 300), DENSE).unwrap();
++        let mut cache = network.refresh_cache();
+         let mut checked = 0;
+         for (index, position) in positions().into_iter().enumerate() {
+             if index % 3 != 0 {
+@@ -1520,7 +1619,7 @@ mod tests {
+             let before = network.refresh(&position);
+             for mv in moves_of(&position) {
+                 let mut after = before;
+-                network.apply_move(&before, &mut after, &position, mv);
++                network.apply_move(&before, &mut after, &position, mv, &mut cache);
+                 let mut child = position.clone();
+                 child.play_unchecked(mv);
+                 assert_eq!(
+@@ -1962,6 +2061,7 @@ mod tests {
      #[test]
      fn l_increment_egale_le_recalcul() {
          let network = random_network(11);
@@ -178,7 +195,7 @@ index 1a7388f..fa4071d 100644
          let mut checked = 0;
          for (index, position) in positions().into_iter().enumerate() {
              // Une position sur trois : le recalcul complet est cher en debug,
-@@ -1311,7 +1410,7 @@ mod tests {
+@@ -1972,7 +2072,7 @@ mod tests {
              let before = network.refresh(&position);
              for mv in moves_of(&position) {
                  let mut after = before;
@@ -187,7 +204,7 @@ index 1a7388f..fa4071d 100644
                  let mut child = position.clone();
                  child.play_unchecked(mv);
                  assert_eq!(after, network.refresh(&child), "{mv} sur {position}");
-@@ -1421,9 +1520,12 @@ mod tests {
+@@ -2084,9 +2184,12 @@ mod tests {
          // Les seaux de roi de l'exemple de bullet : un coup de roi qui change
          // de seau ou de côté recalcule son camp, les autres se mettent à
          // jour. Chacun des deux chemins doit être pris, et compté des deux
@@ -201,7 +218,7 @@ index 1a7388f..fa4071d 100644
          let (mut checked, mut crossings, mut quiet_kings, mut castles) = (0, 0, 0, 0);
          REFRESHES.with(|count| count.set(0));
          for (index, position) in positions().into_iter().enumerate() {
-@@ -1434,7 +1536,7 @@ mod tests {
+@@ -2097,7 +2200,7 @@ mod tests {
              let before = network.refresh(&position);
              for mv in moves_of(&position) {
                  let mut after = before;
@@ -210,7 +227,7 @@ index 1a7388f..fa4071d 100644
                  let mut child = position.clone();
                  child.play_unchecked(mv);
                  assert_eq!(after, network.refresh(&child), "{mv} sur {position}");
-@@ -1478,12 +1580,13 @@ mod tests {
+@@ -2142,12 +2245,13 @@ mod tests {
          )
          .unwrap();
          REFRESHES.with(|count| count.set(0));
@@ -225,7 +242,7 @@ index 1a7388f..fa4071d 100644
                  checked += 1;
              }
          }
-@@ -1491,6 +1594,40 @@ mod tests {
+@@ -2155,6 +2259,40 @@ mod tests {
          assert_eq!(REFRESHES.with(std::cell::Cell::get), 0);
      }
  
@@ -267,7 +284,7 @@ index 1a7388f..fa4071d 100644
      /// [`Network`], les entrées de [`bullet_features`], tout en `i64`, et les
      /// étapes de l'inférence de bullet. Rend la sortie AVANT la borne.
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 442243b..2bd27cf 100644
+index 3f67ea6..5c0cc2d 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
@@ -279,7 +296,7 @@ index 442243b..2bd27cf 100644
  use crate::position::{Position, repetitions};
  use crate::see;
  use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
-@@ -577,6 +577,10 @@ pub struct Search {
+@@ -595,6 +595,10 @@ pub struct Search {
      /// descendre — comme `moved`, écrit par le parent avant d'être lu par
      /// l'enfant. Vide sans réseau.
      accumulators: Vec<Accumulators>,
@@ -290,7 +307,7 @@ index 442243b..2bd27cf 100644
      /// Permet à un test de désactiver la seule futilité inverse.
      ///
      /// Hors test, la constante `true` est connue du compilateur : la condition
-@@ -656,6 +660,7 @@ impl Search {
+@@ -681,6 +685,7 @@ impl Search {
              params: eval::Params::DEFAULT,
              network: None,
              accumulators: Vec::new(),
@@ -298,7 +315,7 @@ index 442243b..2bd27cf 100644
              #[cfg(test)]
              reverse_futility: true,
              #[cfg(test)]
-@@ -719,6 +724,7 @@ impl Search {
+@@ -746,6 +751,7 @@ impl Search {
          } else {
              Vec::new()
          };
@@ -306,7 +323,7 @@ index 442243b..2bd27cf 100644
          for helper in &mut self.helpers {
              helper.set_network(network.clone());
          }
-@@ -833,9 +839,10 @@ impl Search {
+@@ -948,9 +954,10 @@ impl Search {
      /// `board` au ply `ply`. Sans réseau, rien.
      fn push_move(&mut self, board: &Board, mv: Move, ply: usize) {
          if let Some(network) = &self.network

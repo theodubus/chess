@@ -12,6 +12,6 @@ avant. Une optimisation pure : pas de match.
 
 ## Fait quand
 
-- [ ] la rustine s'applique et se construit sur `main`, et le banc rend le même nombre de nœuds avec et sans elle
-- [ ] son temps au rejeu est au journal, sur cent vingt tours, à côté de la puissance écrite avant
+- [x] la rustine s'applique et se construit sur `main`, et le banc rend le même nombre de nœuds avec et sans elle
+- [x] son temps au rejeu est au journal, sur cent vingt tours, à côté de la puissance écrite avant
 - [ ] le verdict est écrit : fusionnée si le gain est démontré, sinon l'attic dit pourquoi elle y reste
