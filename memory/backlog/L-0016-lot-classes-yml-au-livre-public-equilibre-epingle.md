@@ -11,3 +11,9 @@ d'essai, un par livre, constatent le branchement et dégrossissent la
 part des blancs avant les ~57 h de T-0031, qui vient au lot d'après.
 B-0095 touche le même workflow, mais une autre question : il attend son
 découpage, au lot suivant.
+
+## Revues
+
+### Passe 1 — 2026-12-02
+
+Commits : 4a37f01..543b211
