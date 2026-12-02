@@ -11,3 +11,9 @@ T-0026 (B-0093) ne touche que la mémoire, F-0011 et le journal, sans
 job ; T-0025 (B-0094) touche le skill `situer-le-moteur`. Mené par la
 session programmée qui suit J-2026-12-02-D ; JA-0003 vient ensuite
 (D-0052).
+
+## Revues
+
+### Passe 1 — 2026-12-02
+
+Commits : df141315..eb5f994b
