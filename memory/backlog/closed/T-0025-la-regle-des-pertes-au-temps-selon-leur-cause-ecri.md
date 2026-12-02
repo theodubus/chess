@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0025 — La règle des pertes au temps selon leur cause, écrite dans le skill situer-le-moteur
 
-> statut : ouvert · origine : J-2026-12-02-C · besoin : B-0094 · lu : backlog@29166991
+> statut : fait · origine : J-2026-12-02-C · besoin : B-0094 · lu : backlog@29166991 · ref : ce commit
 
 Un commit : la section « Relever » du skill
 `.claude/skills/situer-le-moteur/SKILL.md` remplace « La série ne vaut
@@ -13,4 +13,4 @@ paires touchées, rapportée à côté. Une entrée au journal le dit.
 
 ## Fait quand
 
-- [ ] le skill nomme les trois cas et, pour chacun, ce qu'on en fait et ce qui établit la cause
+- [x] le skill nomme les trois cas et, pour chacun, ce qu'on en fait et ce qui établit la cause

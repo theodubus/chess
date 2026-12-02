@@ -64,12 +64,32 @@ ancienne.
 
 ## 3. Relever
 
-- **Les anomalies** : pertes au temps, coups illégaux, moteur perdu. La
-  série ne vaut rien tant qu'il y en a une.
+- **Les anomalies** : coups illégaux, moteur perdu, pertes au temps. Un
+  coup illégal ou un moteur perdu : la série ne vaut rien tant qu'il y en
+  a un.
+- **Une perte au temps se juge à sa cause** (B-0094, D-0052) :
+  - **notre moteur** : jamais ignorée, un défaut à corriger, et la série
+    attend le correctif ;
+  - **l'adversaire, par sa propre gestion du temps** : la partie compte,
+    sans rejeu, la liste l'ayant comptée de même sous le même contrôle
+    répété ;
+  - **le banc** (runner figé, arbitre, deux moteurs qui dépassent sur la
+    même machine) : la partie se rejoue, ses paires écartées.
+
+  **Ce qui établit la cause**, dans le journal du job
+  (`actions/jobs/…/logs`) : le moteur qui dépasse, par la ligne de la
+  partie (`Finished game N (blancs vs noirs): … {Black loses on time
+  (710ms overrun)}`) ; l'ampleur du dépassement, rapportée au temps qui
+  restait ; pour l'adversaire, son source à son tag, qui doit en donner le
+  mécanisme (une borne dure au-delà du temps restant, un arrêt doux
+  sauté), et les dépassements tomber là où il les place ; les horodatages
+  du journal, où un trou commun aux deux parties en cours dit le banc. Une
+  cause qui ne s'établit pas se dit telle. Dans tous les cas, **la lecture
+  sans les paires touchées se rapporte à côté** de la lecture entière.
 - **Les avertissements, par moteur et par nature**, tels que le résumé les
-  compte : la ligne elle-même ne s'ouvre pas depuis une session (le
-  journal entier est servi par un hôte que le proxy refuse), et le
-  classement repose alors sur la nature, ce qui se dit. Contre Stockfish,
+  compte, la ligne elle-même lue dans le journal du job quand la nature
+  ne suffit pas ; l'artefact, lui, est servi par un hôte que le proxy
+  refuse. Contre Stockfish,
   « Bestmove does not match beginning of last PV » est son bridage.
   Côté ShallowRed, « PV continues after fifty-move rule » ou « … after
   threefold repetition » est la signature connue de F-0013, à son taux ;
