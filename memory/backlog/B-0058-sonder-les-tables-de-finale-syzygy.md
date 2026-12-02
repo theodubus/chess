@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0058 — Sonder les tables de finale Syzygy
 
-> statut : ouvert · origine : J-2026-11-17-AI · après : B-0092 · lu : backlog@c40befb4 · réserve : décidée par Théo (D-0050), à faire quand c'est pertinent : quand le banc donne les tables comme la CCRL (B-0092), ce que notre moteur y perd se mesure · trié : L-0012
+> statut : ouvert · origine : J-2026-11-17-AI · après : B-0092 · lu : backlog@c40befb4 · réserve : décidée par Théo (D-0050), à faire quand c'est pertinent ; sa condition est remplie depuis le 1er déc., le banc donnant les tables comme la CCRL (B-0092 clos) : elle se découpe en tâches à la clôture de JA-0003, que D-0052 fait passer d'abord, aucun jalon ouvert ne portant une fonction de finale · trié : L-0014
 
 Décidée par Théo le 1er déc. 2026 (D-0050) : priorité remontée, « à
 faire quand c'est pertinent ». Elle l'est quand le banc de

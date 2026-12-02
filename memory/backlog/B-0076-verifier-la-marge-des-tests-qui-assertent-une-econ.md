@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0076 — Vérifier la marge des tests qui assertent une économie de nœuds
 
-> statut : ouvert · origine : J-2026-11-23-J · après : B-0044 · priorité : basse · lu : backlog@faad11c5 · réserve : un test d'invariant de priorité basse, à reprendre si un changement de recherche fait tomber l'un de ces tests ; aucun jalon ouvert ne porte l'outillage des tests · trié : L-0012
+> statut : ouvert · origine : J-2026-11-23-J · après : B-0044 · priorité : basse · lu : backlog@faad11c5 · réserve : un test d'invariant de priorité basse, à reprendre si un changement de recherche fait tomber l'un de ces tests ; aucun jalon ouvert ne porte l'outillage des tests · trié : L-0014
 
 Des tests assertent qu'un élagage « retire des nœuds » : la somme sur les
 six positions du banc pour la futilité aux nœuds frontières,
