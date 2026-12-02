@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0069 — Mesurer deux formes non essayées de techniques fermées
 
-> statut : ouvert · origine : J-2026-11-18-BH · après : B-0065 · priorité : basse · lu : backlog@57d38fe9 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; deux techniques de recherche qu'aucun jalon ouvert ne porte · trié : L-0011
+> statut : ouvert · origine : J-2026-11-18-BH · après : B-0065 · priorité : basse · lu : backlog@57d38fe9 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; deux techniques de recherche qu'aucun jalon ouvert ne porte · trié : L-0014
 
 Idée non décidée de la longue traîne : sa première étape est la décision
 de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.

@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0051-b-0093-seulement-le-comptage-gratuit-de-la-part-de.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-02"
+canal = "conversation"
+citation = "Biais ok pour seulement comptage gratuit"
+empreinte = "sha256:1e468419377a77c90a6a60bbb0c3725d4bf394ff954da0285fe227d4484a1265"

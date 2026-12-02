@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0074 — Compter les refus d'homogénéité des matchs mis en commun
 
-> statut : ouvert · origine : J-2026-11-23-J · après : B-0044 · priorité : basse · lu : backlog@a46128c7 · réserve : outillage de priorité basse, vu en revue et jamais en usage ; aucun jalon ouvert ne porte la tenue des mesures mises en commun · trié : L-0012
+> statut : ouvert · origine : J-2026-11-23-J · après : B-0044 · priorité : basse · lu : backlog@a46128c7 · réserve : outillage de priorité basse, vu en revue et jamais en usage ; aucun jalon ouvert ne porte la tenue des mesures mises en commun · trié : L-0014
 
 `tools/mettre-en-commun.sh` refuse de réunir des jobs dont le plus grand
 écart serait trop rare sous un seul effet, à 4,55 % : sous un seul effet,

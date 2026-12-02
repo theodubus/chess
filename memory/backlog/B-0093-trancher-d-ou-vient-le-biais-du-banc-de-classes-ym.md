@@ -1,7 +1,13 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0093 — Trancher d'où vient le biais du banc de classes.yml : −57 ± 33 sur Mr Bob contre Demolito, une compression des écarts ou un effet de la paire
 
-> statut : ouvert · origine : J-2026-12-02-A · lu : backlog@e2fc779f
+> statut : ouvert · origine : J-2026-12-02-A · lu : backlog@e2fc779f · réserve : D-0051 ne paie que le comptage gratuit, fait (J-2026-12-02-F) ; l'étalonnage sur un livre équilibré, ~50 à 60 h de runner, revient si une décision dépend de l'Elo absolu à mieux que la marge des adversaires proches, la règle de F-0011 tenant la lecture en attendant · trié : L-0014
+
+**Le comptage** (T-0026, J-2026-12-02-F) : chaque paire jouée sur le
+banc donne aux blancs de 59,5 à 74,7 %, 68,7 % sur 945 parties ; Mr Bob
+contre Demolito, à 65,1 %, n'y est pas singulier. La compression reste
+plausible pour tout le banc, non mesurée ; F-0011 ne lit plus de chiffre
+absolu qu'à moins de ~100 de l'estimation.
 
 **Le constat** (J-2026-12-02-A) : l'étalonnage Mr Bob 1.3.0 contre
 Demolito 2021-10-04, 102 paires à l'équivalent 40/15 du runner, rend

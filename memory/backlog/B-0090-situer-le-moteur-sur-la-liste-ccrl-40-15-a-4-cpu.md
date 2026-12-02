@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0090 — Situer le moteur sur la liste CCRL 40/15 à 4 CPU
 
-> statut : ouvert · origine : J-2026-12-01-G · après : B-0057 · lu : backlog@dd23e5ce · réserve : objectif lointain de Théo (1er déc. 2026), après la version 1 CPU (D-0048) ; demande une machine à plus de deux cœurs physiques et la mesure de Lazy SMP au-delà de deux fils (B-0057) · trié : L-0012
+> statut : ouvert · origine : J-2026-12-01-G · après : B-0057 · lu : backlog@dd23e5ce · réserve : objectif lointain de Théo (1er déc. 2026), après la version 1 CPU (D-0048) ; demande une machine à plus de deux cœurs physiques et la mesure de Lazy SMP au-delà de deux fils (B-0057) · trié : L-0014
 
 La liste 40/15 de la CCRL note à part les versions qui jouent sur quatre
 fils (4 CPU) ; leur note ne vaut que pour cette version, et le haut de la

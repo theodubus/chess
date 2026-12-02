@@ -222,6 +222,13 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   une partie par cœur physique, le livre du dépôt ; **seize parties par
   job** par défaut, le plus long job de la première série ayant pris
   4 h 08 pour quatorze ;
+- **un job coupé au plafond** de 350 minutes, à qui fastchess, qui
+  n'imprime son score final qu'avec « Finished match » et un bloc
+  intermédiaire que toutes les dix paires, n'en laisse aucun aux seize
+  parties par défaut : le résumé rebâtit le vecteur de ses paires finies par
+  `tools/paires.sh`, au format de fastchess, et compte les parties finies
+  et celles écartées sans leur jumelle (B-0091). Pas d'estimation pour ce
+  job seul : son vecteur se met en commun avec ceux des autres ;
 - **les tables de finales à 3, 4 et 5 pièces**, comme à la CCRL (B-0092),
   depuis le 1er déc. 2026 : les tables Syzygy, données à chaque moteur
   qui déclare `SyzygyPath` — Texel et Stockfish 19 ; aucun des autres, ni

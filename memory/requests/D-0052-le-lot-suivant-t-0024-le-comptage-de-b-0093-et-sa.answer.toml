@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0052-le-lot-suivant-t-0024-le-comptage-de-b-0093-et-sa.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-02"
+canal = "conversation"
+citation = "Ok feu vert lot suivant feu vert ja003 ensuite"
+empreinte = "sha256:b71d6e93a0c69e841d736b900917d46867a62c5c8fe35eac41a69eeef62c6d06"

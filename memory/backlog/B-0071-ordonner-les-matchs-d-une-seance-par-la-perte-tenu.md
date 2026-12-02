@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0071 — Ordonner les matchs d'une séance par la perte tenue à l'écart
 
-> statut : ouvert · origine : J-2026-11-18-CN · après : B-0065 · priorité : basse · lu : backlog@6e7fa681 · réserve : idée non décidée, de priorité basse : B-0065 la tranche avant tout rang ; une méthode de séance que JA-0004 porterait une fois retenue · trié : L-0011
+> statut : ouvert · origine : J-2026-11-18-CN · après : B-0065 · priorité : basse · lu : backlog@6e7fa681 · réserve : idée non décidée, de priorité basse : B-0065 la tranche avant tout rang ; une méthode de séance que JA-0004 porterait une fois retenue · trié : L-0014
 
 Idée non décidée de la longue traîne : sa première étape est la décision
 de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
