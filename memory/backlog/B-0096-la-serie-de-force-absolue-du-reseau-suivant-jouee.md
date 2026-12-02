@@ -6,7 +6,9 @@
 La prochaine série de `classes.yml` (skill `situer-le-moteur`), celle du
 réseau embarqué après N10r10h512, se joue sur le banc que B-0095 et
 B-0093 auront vérifié : adversaires à la vitesse de leurs binaires
-officiels, livre équilibré, étalonnage rejoué. Elle clôt JA-0008. Ses
+officiels, livre équilibré, étalonnage rejoué. C'est la série que le
+skill `embarquer-un-reseau` joue après la fusion du prochain réseau ;
+le banc se vérifie avant cet embarquement (D-0054). Elle clôt JA-0008. Ses
 chiffres ne se comparent aux séries d'avant, jouées sur `tools/book.epd`
 et ses 68,7 % aux blancs, qu'en le disant (D-0053).
 
