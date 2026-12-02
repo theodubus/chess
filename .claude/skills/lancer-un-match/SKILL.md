@@ -30,6 +30,9 @@ concurrence d'un match »). Ce skill en est la procédure.
   `passer-a-l-ecran`.
 - La référence : le commit dont le candidat ne diffère que par le
   changement mesuré, jamais une branche qui bouge.
+- **Le `θ` d'une campagne SPSA** n'a pas de commit candidat (ADR-0043) :
+  candidat et référence sont le même SHA, et l'entrée `reglages_candidat`
+  pose ses variables `SR_*` à la seule compilation du candidat.
 
 ## 2. Écrire avant de lancer
 
@@ -74,7 +77,8 @@ Au journal, une entrée datée, avant le premier job :
   ouvertures des deux côtés (une technique à deux cadences, un témoin).
 - Le reste seulement quand la mesure le demande : `cadence_candidat`
   (handicap de temps), `sonde` (plis en partie), `ponder`, `fils_*`,
-  `cpu_*` (le binaire AVX2 par défaut, ADR-0031), `livre`. `match.yml`
+  `cpu_*` (le binaire AVX2 par défaut, ADR-0031), `livre`,
+  `reglages_candidat` (le `θ` d'une campagne SPSA, ADR-0043). `match.yml`
   déduit la concurrence et refuse ce qui fausserait le verdict.
 
 ## 5. Après le lancement

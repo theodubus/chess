@@ -670,6 +670,19 @@ qu'aucun des trois ne dit.
 - **La campagne** — le choix des paramètres et de leurs plages, la
   cadence, le budget, le verdict — se règle dans sa spécification,
   B-0017 ; elle deviendra un skill à la deuxième.
+- **Le verdict d'un `θ` se joue par `match.yml`, entrée
+  `reglages_candidat`** (ADR-0043), pas par un commit révoqué : le même
+  commit des deux côtés, le candidat compilé avec les variables
+  `SR_<NOM>=<entier>` du `θ` arrondi, séparées par des blancs, sauts de
+  ligne compris, comme la campagne compile ses camps. Écrit dans les
+  défauts, le même `θ` rend le même binaire, constaté à l'octet près
+  (J-2026-12-02-Z, et la revue de L-0017 sur le binaire entier) ; mais un commit
+  qui l'écrit fait tomber les tests qui figent des valeurs relevées sur
+  les défauts, et leur changement attend une demande validée, posée à
+  l'adoption s'il gagne. Le workflow refuse une variable mal formée, un
+  nom qui n'est pas un `reglage!` du commit — `option_env!` l'ignorerait
+  en silence — et deux binaires identiques ; les réglages entrent au nom
+  du run et à son résumé.
 
 ## Tests de mutation
 

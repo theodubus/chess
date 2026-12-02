@@ -61,7 +61,7 @@ run-name: >-
   ${{ inputs.cadence }}${{ inputs.cadence_candidat && format(' (candidat {0})', inputs.cadence_candidat) || '' }},
   ${{ inputs.parties }} parties, graine ${{ inputs.graine }}, sonde ${{ inputs.sonde }},
   ponder ${{ inputs.ponder }}, fils ${{ inputs.fils_candidat }}/${{ inputs.fils_reference }},
-  ${{ inputs.cpu_candidat }}/${{ inputs.cpu_reference }}${{ inputs.livre != 'tools/book.epd' && format(', livre {0}', inputs.livre) || '' }}
+  ${{ inputs.cpu_candidat }}/${{ inputs.cpu_reference }}${{ inputs.livre != 'tools/book.epd' && format(', livre {0}', inputs.livre) || '' }}${{ inputs.reglages_candidat && format(', réglages du candidat {0}', inputs.reglages_candidat) || '' }}
 
 on:
   workflow_dispatch:
@@ -155,6 +155,10 @@ on:
         options:
           - "tools/book.epd"
           - "tools/book-desequilibre.epd"
+      reglages_candidat:
+        description: "Réglages du SEUL candidat, posés à sa compilation (ADR-0043) : des SR_<NOM>=<entier> séparés par des blancs (espaces ou sauts de ligne), chaque NOM une constante reglage! de engine/src/search.rs au commit du candidat — le θ d'une campagne SPSA. Vide : aucun. Non vide : le même commit des deux côtés est admis, deux binaires identiques non."
+        required: false
+        default: ""
 
 jobs:
   match:
@@ -187,6 +191,10 @@ jobs:
       - name: Résoudre les références
         id: refs
         shell: bash
+        # Les réglages passent par l'environnement, jamais par `${{ }}` dans
+        # le script : un texte libre interpolé dans du shell s'y exécuterait.
+        env:
+          REGLAGES: ${{ inputs.reglages_candidat }}
         run: |
           set -euo pipefail
           resoudre() {
@@ -256,10 +264,42 @@ jobs:
              || [ "$cpu_cand" != "$cpu_ref" ]; then
             meme_binaire_admis=oui
           fi
-          if [ "$cand" = "$base" ] && [ "$meme_binaire_admis" = "non" ]; then
+
+          # LES RÉGLAGES DU SEUL CANDIDAT (ADR-0043) : le θ d'une campagne
+          # SPSA, posé par les variables `SR_<NOM>` que lisent les `reglage!`
+          # de `engine/src/search.rs` à la compilation — la voie même par
+          # laquelle la campagne a construit ses camps. Ils admettent le même
+          # commit des deux côtés, PAS le même binaire : la garde de l'étape
+          # suivante refuse encore deux binaires identiques, un θ égal aux
+          # défauts ne mesurant rien. La forme se valide ici ; que chaque nom
+          # soit un réglage du commit, après sa copie de travail.
+          reglages=""
+          # Découpé sur TOUT blanc, sauts de ligne compris — le pilote écrit
+          # un θ une variable par ligne (`spsa.rs`, lu par `spsa.yml`), et
+          # `read -a` n'en lirait que la première, en silence (revue de
+          # L-0017) — et jokers coupés, que `$REGLAGES` développerait sinon
+          # contre les fichiers du dépôt. Un retour chariot reste collé au
+          # mot, et le fait refuser.
+          set -f
+          # shellcheck disable=SC2206
+          mots=($REGLAGES)
+          set +f
+          for r in "${mots[@]}"; do
+            if ! [[ "$r" =~ ^SR_[A-Z][A-Z0-9_]*=-?[0-9]+$ ]]; then
+              echo "::error::réglage illisible : « $r » — attendu SR_<NOM>=<entier>, séparés par des blancs." >&2
+              exit 1
+            fi
+            if [[ " $reglages " == *" ${r%%=*}="* ]]; then
+              echo "::error::réglage donné deux fois : ${r%%=*}" >&2
+              exit 1
+            fi
+            reglages="${reglages:+$reglages }$r"
+          done
+          if [ "$cand" = "$base" ] && [ "$meme_binaire_admis" = "non" ] && [ -z "$reglages" ]; then
             echo "::error::les deux références pointent le même commit ($cand) : il n'y a rien à mesurer" >&2
             exit 1
           fi
+          echo "reglages=$reglages" >> "$GITHUB_OUTPUT"
           echo "candidat=$cand"  >> "$GITHUB_OUTPUT"
           echo "reference=$base" >> "$GITHUB_OUTPUT"
           echo "tc_cand=$tc_cand" >> "$GITHUB_OUTPUT"
@@ -320,15 +360,34 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          #
+          # Les réglages du candidat (ADR-0043) entrent par `env`, au seul
+          # candidat. Un nom qui n'est pas un `reglage!` du commit serait
+          # ignoré en silence par `option_env!` : les deux binaires
+          # différeraient par les autres, et le match mesurerait un θ qui
+          # n'est pas celui qu'on croit. D'où le contrôle, sur le source du
+          # commit, de la forme `    NOM: type = défaut` qu'écrit le corps
+          # d'un `reglage!` — une constante ordinaire porte `const` devant.
           construire() {
-            local sha="$1" sortie="$2" cpu="$3"
+            local sha="$1" sortie="$2" cpu="$3" reglages="$4" r nom
             git worktree add --detach "/tmp/wt-$sortie" "$sha"
-            ( cd "/tmp/wt-$sortie" && RUSTFLAGS="-C target-cpu=$cpu" cargo build --release --bin shallowred )
+            for r in $reglages; do
+              nom="${r%%=*}"
+              nom="${nom#SR_}"
+              if ! grep -qE "^[[:space:]]+${nom}: [a-z0-9]+ = " "/tmp/wt-$sortie/engine/src/search.rs"; then
+                echo "::error::$nom n'est pas un reglage! de engine/src/search.rs à $sha : le moteur ignorerait SR_$nom en silence." >&2
+                exit 1
+              fi
+            done
+            # `$reglages` se découpe exprès : chaque mot, validé par l'étape
+            # « Résoudre les références », est une affectation pour `env`.
+            # shellcheck disable=SC2086
+            ( cd "/tmp/wt-$sortie" && env $reglages RUSTFLAGS="-C target-cpu=$cpu" cargo build --release --bin shallowred )
             cp "/tmp/wt-$sortie/target/release/shallowred" "/tmp/$sortie"
-            echo "$sortie : $sha, $cpu"
+            echo "$sortie : $sha, $cpu${reglages:+, réglages $reglages}"
           }
-          construire "${{ steps.refs.outputs.candidat }}"  candidat  "${{ steps.refs.outputs.cpu_cand }}"
-          construire "${{ steps.refs.outputs.reference }}" reference "${{ steps.refs.outputs.cpu_ref }}"
+          construire "${{ steps.refs.outputs.candidat }}"  candidat  "${{ steps.refs.outputs.cpu_cand }}" "${{ steps.refs.outputs.reglages }}"
+          construire "${{ steps.refs.outputs.reference }}" reference "${{ steps.refs.outputs.cpu_ref }}" ""
 
           # Deux commits différents peuvent produire le même binaire — une
           # PR qui ne touche que la documentation, par exemple. La garde de
@@ -339,7 +398,11 @@ jobs:
           echo "candidat  $a"
           echo "reference $b"
           if [ "$a" = "$b" ] && [ "${{ steps.refs.outputs.meme_binaire_admis }}" != "oui" ]; then
-            echo "::error::les deux binaires sont identiques bien que les commits diffèrent : il n'y a rien à mesurer"
+            if [ -n "${{ steps.refs.outputs.reglages }}" ]; then
+              echo "::error::les deux binaires sont identiques : les réglages du candidat valent ceux de la référence, il n'y a rien à mesurer"
+            else
+              echo "::error::les deux binaires sont identiques bien que les commits diffèrent : il n'y a rien à mesurer"
+            fi
             exit 1
           fi
 
@@ -652,6 +715,7 @@ jobs:
             echo "| sonde | \`${{ inputs.sonde }}\` |"
             echo "| fils de recherche | candidat ${{ steps.refs.outputs.fils_cand }}, référence ${{ steps.refs.outputs.fils_ref }} |"
             echo "| jeu d'instructions | candidat \`${{ steps.refs.outputs.cpu_cand }}\`, référence \`${{ steps.refs.outputs.cpu_ref }}\` |"
+            echo "| réglages du candidat | ${{ steps.refs.outputs.reglages && format('\`{0}\`', steps.refs.outputs.reglages) || 'aucun' }} |"
             echo "| arbitre | $arbitre |"
             echo "| parties à la fois | ${{ steps.jouer.outputs.concurrence }} |"
             echo "| cœurs du runner | ${{ steps.etalon.outputs.coeurs }} |"

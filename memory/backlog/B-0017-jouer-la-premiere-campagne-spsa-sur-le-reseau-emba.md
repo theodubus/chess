@@ -40,10 +40,11 @@ avec la campagne.
   paramètres, à cadence courte (de mémoire) ; ce qu'un job tient à `8+0,08`
   est dans F-0016.
 - **Le verdict reste un match** : le `θ` final est un candidat comme un
-  autre, sur un commit révoqué aussitôt, mesuré par `match.yml` contre
-  `main`, son critère écrit avant (skills `lancer-un-match` et
-  `rendre-un-verdict`). SPSA prédit bien sur son propre bruit, et rien
-  d'autre.
+  autre, mesuré par `match.yml` contre `main`, son critère écrit avant
+  (skills `lancer-un-match` et `rendre-un-verdict`) ; ses réglages passent
+  par l'entrée `reglages_candidat`, sur le commit de `main` lui-même, et
+  non par un commit révoqué (ADR-0043, depuis le 2 déc. 2026). SPSA
+  prédit bien sur son propre bruit, et rien d'autre.
 
 ## Satisfait quand
 
