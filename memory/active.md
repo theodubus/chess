@@ -15,12 +15,13 @@ le 2 déc. à 20 h 40 (J-2026-12-02-AE), neuf le 3 déc. à 1 h 55
 **+10,15 ± 1,75 à `8+0,08`, gain démontré** (J-2026-12-03-B) ; la règle
 de reprise écrite dans B-0017 ; le skill `rendre-un-verdict` dit ce qui
 tient lieu de révocation et de rustine pour un `θ`. **Le `θ` attend
-la demande sur les huit tests**, à poser, qui figent les défauts ;
-l'adoption est prête dans une copie jetable, verte en release.
+D-0057**, la demande sur les huit tests qui figent les défauts ;
+l'adoption, éprouvée dans une copie jetable, y passe `tools/verify.sh`
+(J-2026-12-03-C).
 
 ## Prochaines étapes
 
-1. La demande sur les tests répondue : `valider`, le `θ` entre en un commit (les treize
+1. D-0057 répondue : `valider`, le `θ` entre en un commit (les treize
    défauts, les huit tests, la référence du banc 85 436, la table de
    l'attic, `tools/spsa/n19.txt`), F-0010 récrit, `tools/verify.sh`,
    puis le balayage de mutation ; `refuser`, F-0010 porte la borne.
