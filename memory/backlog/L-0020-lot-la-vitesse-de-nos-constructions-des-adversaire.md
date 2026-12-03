@@ -1,0 +1,13 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0020 — Lot — la vitesse de nos constructions des adversaires mesurée contre leurs binaires officiels
+
+> statut : en cours · origine : J-2026-12-03-P · après : L-0019, T-0034 · lu : backlog@5e71dd8b · utilisation-début : 1 %, 22 %
+
+Le premier lot de B-0095 dans JA-0008 : T-0034 seule, la mesure de la
+vitesse de notre construction d'un adversaire contre les binaires Linux
+que son auteur publie au tag que la CCRL a noté, sans jouer
+(J-2026-12-03-J). Il touche `.github/workflows/classes.yml`, un binaire
+de mesure dans `tools/src/bin/`, `tools/Cargo.toml`, `tools/README.md`
+et la mémoire ; ses preuves sont des runs de `classes.yml`. T-0035, le
+relevé des huit adversaires, le suit dans un lot à lui, sur les mêmes
+fichiers. Son `après` nomme L-0019, le dernier lot clos.

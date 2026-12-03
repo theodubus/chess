@@ -73,6 +73,13 @@ path = "src/bin/spsa.rs"
 name = "nnue-probe"
 path = "src/bin/nnue_probe.rs"
 
+# La vitesse de notre construction d'un adversaire contre le binaire que son
+# auteur publie (B-0095) : lancé sur runner par `.github/workflows/classes.yml`,
+# entrée `vitesse`.
+[[bin]]
+name = "vitesse"
+path = "src/bin/vitesse.rs"
+
 [dependencies]
 shallowred = { path = "../engine" }
 cozy-chess = "0.3.4"
