@@ -32,8 +32,8 @@ perft.rs 1
 bench.rs 2
 see.rs 2
 nnue.rs 2
-search.rs 46
-eval.rs 102
+search.rs 47
+eval.rs 98
 
 # ---------------------------------------------------------------------------
 # Pourquoi ces plafonds ne sont pas zéro
@@ -44,6 +44,47 @@ eval.rs 102
 # porte sur LA FORCE DE JEU. Le SPRT juge la seconde catégorie, et aucun test
 # unitaire ne peut trancher à sa place — pire, un test qui fige une valeur
 # d'évaluation empêche le SPRT de la déplacer.
+#
+# search.rs — 47 et eval.rs — 98, le 3 déc. 2026 : le balayage de `main`
+#   à `75b7379` (run 47072192667), après le θ de la première campagne
+#   SPSA (D-0057), a cassé le cliquet, search.rs à 49 contre 46 (865
+#   attrapés, 48 expirés ; issue #353) ; eval.rs à 98 contre 102, une
+#   baisse. LA PRÉDICTION ÉCRITE AVANT (J-2026-12-03-F) disait les deux
+#   fichiers à leur plafond « à quelques mutants près, dans un sens ou
+#   l'autre », `loses_beyond_see_margin` sans survivant et les autres
+#   fichiers à leur plafond : elle tient, et elle était large.
+#
+#   search.rs — les 46 d'avant un pour un, et trois neufs. Tous trois
+#   faisaient tomber le test des extensions singulières à la profondeur 9,
+#   que D-0057 a passé à la 11 : rejoués à la main sur `77f33dc`, le commit
+#   d'avant le θ, ils le font tomber ; sur `75b7379`, rien ne tombe. Un test
+#   de signe les attrapait par hasard, et sa marge a bougé.
+#     · `Some(mv) == tt_move` en `!=`, à la garde des extensions
+#       singulières : un autre coup se vérifiait contre une borne tirée du
+#       score du coup de la table. CORRIGÉ PAR UNE ASSERTION DE TEST : seul
+#       le coup de la table se vérifie, et il sort le premier du sélecteur
+#       (`index == 0`) ; le mutant fait tomber onze tests.
+#     · `negative_extensions_on() && …` en `||` : le commutateur coupé,
+#       l'extension négative tombait encore là où la table promet la
+#       coupure, et les témoins « sans » des deux tests d'arbre n'étaient
+#       plus sans — la faute du 7 oct. sur l'autre commutateur. CORRIGÉ PAR
+#       LE TEST `le_commutateur_coupe_toute_extension_negative`.
+#     · NOTÉ — `pv_node`, `>` en `>=` : tout nœud se dit de variante
+#       principale, et le premier enfant d'un nœud « tout » perd son type de
+#       coupure. La famille notée le 5 nov. : le type de nœud ne décide que
+#       de la réduction de ses petits-enfants, que le banc ne voit pas à 6
+#       ni à 7 ; un choix de Stockfish que le SPRT a jugé (C63).
+#   Re-mesuré en local, cargo-mutants 27.1.0, sur leurs trois lignes : douze
+#   mutants, neuf attrapés, un inviable, deux survivants — `pv_node`, et
+#   `hit.score >= beta` en `<`, noté depuis le 12 oct. 47 = 46 + 1.
+#
+#   eval.rs — 98 : le fichier inchangé, neuf survivants partis et cinq
+#   venus, tous des `delete -` dans les tables de valeurs ; l'arbre du θ lit
+#   l'évaluation autrement (ADR-0035). Une baisse ne demande rien.
+#
+#   Prédiction au prochain balayage : search.rs 47, eval.rs 98, les autres
+#   fichiers à leur plafond — un de moins possible, un expiré qui se
+#   résout ; un de plus se lit d'abord comme un survivant qui clignote.
 #
 # search.rs — 46, TENU le 5 nov. 2026 : le balayage de `main` à
 #   `03746f9` (run 41878189509), après C71 — la LMR selon le type de nœud
