@@ -32,8 +32,8 @@ perft.rs 1
 bench.rs 2
 see.rs 2
 nnue.rs 2
-search.rs 47
-eval.rs 98
+search.rs 45
+eval.rs 70
 
 # ---------------------------------------------------------------------------
 # Pourquoi ces plafonds ne sont pas zéro
@@ -45,7 +45,7 @@ eval.rs 98
 # unitaire ne peut trancher à sa place — pire, un test qui fige une valeur
 # d'évaluation empêche le SPRT de la déplacer.
 #
-# search.rs — 47 et eval.rs — 98, le 3 déc. 2026 : le balayage de `main`
+# search.rs — 45 et eval.rs — 70, le 3 déc. 2026 : le balayage de `main`
 #   à `75b7379` (run 47072192667), après le θ de la première campagne
 #   SPSA (D-0057), a cassé le cliquet, search.rs à 49 contre 46 (865
 #   attrapés, 48 expirés ; issue #353) ; eval.rs à 98 contre 102, une
@@ -58,7 +58,8 @@ eval.rs 98
 #   faisaient tomber le test des extensions singulières à la profondeur 9,
 #   que D-0057 a passé à la 11 : rejoués à la main sur `77f33dc`, le commit
 #   d'avant le θ, ils le font tomber ; sur `75b7379`, rien ne tombe. Un test
-#   de signe les attrapait par hasard, et sa marge a bougé.
+#   de signe les attrapait par hasard, et sa marge a bougé. Les trois sont
+#   tués :
 #     · `Some(mv) == tt_move` en `!=`, à la garde des extensions
 #       singulières : un autre coup se vérifiait contre une borne tirée du
 #       score du coup de la table. CORRIGÉ PAR UNE ASSERTION DE TEST : seul
@@ -66,25 +67,40 @@ eval.rs 98
 #       (`index == 0`) ; le mutant fait tomber onze tests.
 #     · `negative_extensions_on() && …` en `||` : le commutateur coupé,
 #       l'extension négative tombait encore là où la table promet la
-#       coupure, et les témoins « sans » des deux tests d'arbre n'étaient
-#       plus sans — la faute du 7 oct. sur l'autre commutateur. CORRIGÉ PAR
-#       LE TEST `le_commutateur_coupe_toute_extension_negative`.
-#     · NOTÉ — `pv_node`, `>` en `>=` : tout nœud se dit de variante
-#       principale, et le premier enfant d'un nœud « tout » perd son type de
-#       coupure. La famille notée le 5 nov. : le type de nœud ne décide que
-#       de la réduction de ses petits-enfants, que le banc ne voit pas à 6
-#       ni à 7 ; un choix de Stockfish que le SPRT a jugé (C63).
-#   Re-mesuré en local, cargo-mutants 27.1.0, sur leurs trois lignes : douze
-#   mutants, neuf attrapés, un inviable, deux survivants — `pv_node`, et
-#   `hit.score >= beta` en `<`, noté depuis le 12 oct. 47 = 46 + 1.
+#       coupure, et `search_sans_neg` n'en était plus sans — le témoin de
+#       `l_extension_negative_raccourcit_l_arbre`, le côté « avec » de
+#       `les_extensions_singulieres_allongent_l_arbre` ; la faute du 7 oct.
+#       sur l'autre commutateur. CORRIGÉ PAR LE TEST
+#       `le_commutateur_coupe_toute_extension_negative`.
+#     · `pv_node`, `>` en `>=` : tout nœud se dit de variante principale, et
+#       le premier enfant d'un nœud « tout » perd son type de coupure. Le
+#       banc ne bouge pas à la profondeur 6, mais passe de 85 436 à 85 398
+#       nœuds à la 7 : le critère d'acceptation le voyait, `#[ignore]`, donc
+#       hors du balayage. CORRIGÉ PAR LE TEST
+#       `larbre_de_la_profondeur_7_est_celui_qu_annonce_la_doc`
+#       (`engine/tests/bench_reference.rs`), la profondeur 7 hors
+#       `#[ignore]`, contre la référence d'`AGENTS.md`. La première version
+#       de cette raison le notait, « que le banc ne voit pas à 6 ni à 7 » :
+#       une phrase recopiée des deux mutants du 5 nov., qui la tiennent,
+#       sans mesurer ce troisième ; le relecteur l'a mesuré (J-2026-12-03-L).
+#   LE TEST DE LA PROFONDEUR 7 TUE AUSSI UN NOTÉ : `7 * i` en `7 + i` dans
+#   `correction_keys`, noté le 5 nov. parce que « rien de déterministe ne
+#   distingue deux constantes de hachage aux profondeurs du banc » — le
+#   banc à 7 le distingue (85 449 nœuds). Les 49 survivants du balayage,
+#   recriblés en local avec ce test (cargo-mutants 27.1.0, profil
+#   `mutants`) : 45 survivants, 4 attrapés, aucun expiré.
 #
-#   eval.rs — 98 : le fichier inchangé, neuf survivants partis et cinq
-#   venus, tous des `delete -` dans les tables de valeurs ; l'arbre du θ lit
-#   l'évaluation autrement (ADR-0035). Une baisse ne demande rien.
+#   eval.rs — 70 : le fichier inchangé ; dix survivants partis et six venus
+#   au balayage, tous des `delete -` dans les tables de valeurs, l'arbre du
+#   θ lisant l'évaluation autrement (ADR-0035). Les 98 recriblés en local
+#   avec le test de la profondeur 7 : 70 survivants, 28 attrapés, tous par
+#   lui — des valeurs de table que le banc à 6 ne voit pas et que celui à 7
+#   voit. Une baisse ne demande rien.
 #
-#   Prédiction au prochain balayage : search.rs 47, eval.rs 98, les autres
-#   fichiers à leur plafond — un de moins possible, un expiré qui se
-#   résout ; un de plus se lit d'abord comme un survivant qui clignote.
+#   Prédiction au prochain balayage : search.rs 45, eval.rs 70, les autres
+#   fichiers à leur plafond ; moins si un mutant expire sur le runner, plus
+#   jamais pour ceux-là, le crible étant déterministe — un de plus se lit
+#   d'abord comme un survivant qui clignote.
 #
 # search.rs — 46, TENU le 5 nov. 2026 : le balayage de `main` à
 #   `03746f9` (run 41878189509), après C71 — la LMR selon le type de nœud
