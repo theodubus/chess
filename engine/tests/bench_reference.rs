@@ -394,6 +394,51 @@ fn larbre_de_recherche_ne_bouge_pas_en_silence() {
     );
 }
 
+/// L'arbre de la profondeur 7 hors `#[ignore]`, contre la référence
+/// qu'annonce `AGENTS.md`, lue par l'analyseur du critère d'acceptation :
+/// aucune copie de plus du chiffre.
+///
+/// **Pourquoi il existe.** Le balayage du 3 déc. 2026 a laissé vivre, dans
+/// `search_node`, `pv_node` changé de `>` en `>=` : l'arbre de la
+/// profondeur 6 n'en bouge pas, celui de la 7 passe de 85 436 à 85 398
+/// nœuds. Le critère d'acceptation le voyait, mais il est `#[ignore]`, et
+/// `cargo mutants` ne lance pas les tests ignorés : l'angle mort que le test
+/// de la profondeur 6 a fermé le 22 sept. 2026, rouvert un pli plus loin.
+///
+/// **Son coût**, mesuré le 3 déc. 2026 en debug : de l'ordre de deux
+/// secondes, à peine plus que la profondeur 6.
+#[test]
+fn larbre_de_la_profondeur_7_est_celui_qu_annonce_la_doc() {
+    const PROFONDEUR: u32 = 7;
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+    let doc = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    let annonce = references("AGENTS.md", &doc)
+        .unwrap()
+        .into_iter()
+        .find(|r| r.depth == PROFONDEUR)
+        .unwrap_or_else(|| {
+            panic!(
+                "AGENTS.md n'annonce plus de référence à la profondeur {PROFONDEUR} : \
+                 c'est ce test qu'il faut adapter, pas le supprimer"
+            )
+        });
+
+    let noeuds = bench::run(PROFONDEUR).unwrap();
+    assert_eq!(
+        noeuds,
+        annonce.nodes,
+        "l'arbre de recherche a changé : {} nœuds à la profondeur {PROFONDEUR}, \
+         AGENTS.md en annonce {}.\n\n\
+         Si le changement est délibéré, y recopier {} — et dans README.md —, \
+         puis le chiffre de la profondeur 6 dans \
+         `larbre_de_recherche_ne_bouge_pas_en_silence`. Sinon, c'est une \
+         régression.",
+        grouped(noeuds),
+        grouped(annonce.nodes),
+        grouped(noeuds)
+    );
+}
+
 #[test]
 fn le_parcours_ecarte_les_couches_gelees_et_rien_d_autre() {
     // Sur le dépôt réel : le journal et les demandes existent et portent des

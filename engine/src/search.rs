@@ -634,8 +634,9 @@ pub struct Search {
     #[cfg(test)]
     negative_extensions: bool,
     /// Passe à vrai dès qu'un coup reçoit l'extension négative : le seul moyen
-    /// pour un test de vérifier que le commutateur ci-dessus la coupe sans
-    /// reste, ce dont dépendent les témoins « sans » des tests d'arbre.
+    /// pour un test de vérifier que `negative_extensions` la coupe sans reste,
+    /// ce dont dépendent les recherches sans extension négative
+    /// (`search_sans_neg`) des tests d'arbre.
     #[cfg(test)]
     negative_extended: bool,
     /// Fait vérifier à chaque évaluation que les accumulateurs dérivés coup
@@ -4002,10 +4003,12 @@ mod tests {
 
     #[test]
     fn le_commutateur_coupe_toute_extension_negative() {
-        // Les témoins « sans » des deux tests d'arbre ci-dessus reposent sur
-        // lui : s'il laissait passer une extension négative, chacun
-        // comparerait l'arbre à un autre que celui qu'il nomme, et pouvait
-        // passer quand même. Le balayage du 3 déc. 2026 laissait vivre `&&`
+        // `search_sans_neg` repose sur lui, et avec elle
+        // `l_extension_negative_raccourcit_l_arbre`, dont elle est le témoin,
+        // et `les_extensions_singulieres_allongent_l_arbre`, dont elle est
+        // le côté « avec » : s'il laissait passer une extension négative,
+        // chacun comparerait l'arbre à un autre que celui qu'il nomme, et
+        // pouvait passer quand même. Le balayage du 3 déc. 2026 laissait vivre `&&`
         // en `||` devant la condition de l'extension : le commutateur coupé,
         // elle tombait encore là où la table promet la coupure. Les deux
         // recherches sont identiques jusqu'à la première extension négative,
