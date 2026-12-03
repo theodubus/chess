@@ -58,15 +58,11 @@ binaire officiel. Le relevé de J-2026-12-03-S ne se lit pas sans dire
 - Une série d'avant ne se compare pas à une série d'après sans le dire,
   comme pour le livre (D-0053@f52186e7). L'étalonnage Mr Bob contre
   Demolito (T-0031@eba712a5) s'est joué avant, Demolito construit
-  `native` ; Mr Bob ne change pas. **Ce que pèse le changement de la
-  recette de Demolito n'est pas mesuré** : il ne publie aucun binaire
-  pour Linux, et un run `vitesse` ne l'oppose qu'à lui-même ; seule une
-  comparaison des deux constructions sur un même runner le dirait.
-- La tranche de Haswell d'un binaire universel se mesure sur un runner
-  sans AVX-512 ni AVX-VNNI (l'EPYC 7763, où Stockfish 19 la choisit de
-  lui-même), ou ailleurs sous un masque de CPUID
-  (`arch_prctl(ARCH_SET_CPUID)`, que permettent les Xeon 6975P-C et non
-  les EPYC 9V74, J-2026-12-03-W@1a07e20c) ; la commande `compiler` de Stockfish
-  dit la tranche jouée, et le relevé dit la machine.
+  `native` ; Mr Bob ne change pas, et le run `vitesse` de Demolito dit
+  ce que pèse le changement de sa recette.
+- La tranche de Haswell d'un binaire universel ne se force pas sur un
+  runner sans masquer CPUID (`arch_prctl(ARCH_SET_CPUID)`, dont la
+  disponibilité sur les runners n'est pas connue) : elle se mesure là où
+  le masque tient, et le relevé dit la machine.
 - Se défaire : remettre `native` dans les recettes et lire les rapports
   contre le meilleur binaire du runner ; rien d'autre n'en dépend.
