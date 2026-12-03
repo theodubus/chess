@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0093 — Trancher d'où vient le biais du banc de classes.yml : −57 ± 33 sur Mr Bob contre Demolito, une compression des écarts ou un effet de la paire
 
-> statut : ouvert · origine : J-2026-12-02-A · lu : backlog@e2fc779f
+> statut : fait · origine : J-2026-12-02-A · lu : backlog@e2fc779f · ref : J-2026-12-03-G
 
 **Le comptage** (T-0026, J-2026-12-02-F) : chaque paire jouée sur le
 banc donne aux blancs de 59,5 à 74,7 %, 68,7 % sur 945 parties ; Mr Bob
@@ -74,5 +74,5 @@ avant le code, en J-2026-12-02-U, et ici avant sa revue.
 
 ## Satisfait quand
 
-- [ ] une mesure dit si le banc comprime les écarts de la liste ou si l'effet tient à la paire, et F-0011 le dit
-- [ ] si le banc comprime : `classes.yml` mesure dans des conditions où un étalonnage retrouve l'écart de la liste dans sa marge, ou F-0011 porte la correction avec sa marge
+- [x] une mesure dit si le banc comprime les écarts de la liste ou si l'effet tient à la paire, et F-0011 le dit
+- [x] si le banc comprime : `classes.yml` mesure dans des conditions où un étalonnage retrouve l'écart de la liste dans sa marge, ou F-0011 porte la correction avec sa marge

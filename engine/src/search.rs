@@ -132,9 +132,10 @@ reglage! {
     /// score peut encore bouger. **Mesuré le 15 sept. 2026 sur des positions tirées
     /// de vraies parties** : la condition se déclenche sur 44,7 % des nœuds
     /// candidats à 100 par profondeur, 47,4 % à 75, 40,0 % à 150 — la sensibilité à
-    /// la marge est faible, donc la valeur conventionnelle suffit tant qu'un SPRT
-    /// n'a pas dit le contraire.
-    RFP_MARGIN: i32 = 100
+    /// la marge est faible. 100 par profondeur, la valeur conventionnelle, a
+    /// tenu jusqu'au θ de la première campagne SPSA (J-2026-12-03-B), qui la
+    /// porte à 99.
+    RFP_MARGIN: i32 = 99
 }
 
 /// Profondeur maximale de la futilité aux nœuds frontières (C39) — celle
@@ -148,13 +149,15 @@ reglage! {
     /// rejouées, à chaque profondeur, la plus petite marge qui détruit au plus
     /// 2 % des montées d'`alpha` des coups tranquilles cherchés, puis la droite
     /// la plus proche par-dessus : elle saute environ 60 % de ces coups, et
-    /// retire 29 % de l'arbre à la profondeur 12.
-    FP_BASE: i32 = 140
+    /// retire 29 % de l'arbre à la profondeur 12. Cette droite valait 140 et
+    /// 20 ; le θ de la première campagne SPSA (J-2026-12-03-B) la porte à 135
+    /// et 19.
+    FP_BASE: i32 = 135
 }
 
 reglage! {
     /// Pente de la marge de la futilité aux nœuds frontières — voir [`FP_BASE`].
-    FP_PER_DEPTH: i32 = 20
+    FP_PER_DEPTH: i32 = 19
 }
 
 /// Profondeur minimale pour tenter un coup nul.
@@ -182,7 +185,7 @@ const SEE_PRUNE_MAX_DEPTH: i32 = 6;
 reglage! {
     /// Ce qu'une capture peut perdre au compte de l'échange statique, par pli de
     /// profondeur restante, avant d'être sautée — voir [`see_prunable_main`].
-    SEE_PRUNE_MARGIN: i32 = 100
+    SEE_PRUNE_MARGIN: i32 = 94
 }
 
 /// Profondeur restante minimale des extensions singulières — voir
@@ -192,7 +195,7 @@ const SINGULAR_MIN_DEPTH: i32 = 8;
 reglage! {
     /// La marge des extensions singulières, par pli de profondeur restante, en
     /// unités du réseau — voir [`singular_beta`].
-    SINGULAR_MARGIN: i32 = 10
+    SINGULAR_MARGIN: i32 = 5
 }
 
 /// Profondeur minimale pour réduire un coup tardif.
@@ -234,8 +237,9 @@ reglage! {
     /// 6 est le premier candidat soumis au SPRT : il garde l'essentiel de
     /// l'élagage disponible en divisant par 1,6 le risque de la valeur
     /// conventionnelle. **Si le verdict est H0, bissecter par le seuil avant de
-    /// conclure quoi que ce soit sur LMP lui-même.**
-    LMP_BASE: usize = 6
+    /// conclure quoi que ce soit sur LMP lui-même.** 5 depuis le θ de la
+    /// première campagne SPSA (J-2026-12-03-B).
+    LMP_BASE: usize = 5
 }
 
 /// Profondeur à partir de laquelle on ose une fenêtre étroite.
@@ -251,7 +255,7 @@ reglage! {
     /// Trop étroite, la fenêtre échoue sans cesse et chaque échec coûte une
     /// recherche complète ; trop large, elle ne coupe plus rien. Valeur
     /// conventionnelle, à régler par SPRT comme le reste.
-    ASPIRATION_DELTA: i32 = 25
+    ASPIRATION_DELTA: i32 = 18
 }
 
 /// Taille du tampon de coups d'un nœud.
@@ -290,10 +294,10 @@ reglage! {
     /// La marge couvre ce que la valeur de la pièce ne dit pas : un gain positionnel
     /// consécutif à la capture, ou une erreur de l'évaluation statique. Trop
     /// étroite, elle élague des captures qui sauvaient la position ; trop large,
-    /// elle n'élague plus rien. **Valeur conventionnelle, à régler par SPRT comme
-    /// le reste** — c'est celle qui a servi à mesurer la portée de l'élagage avant
-    /// de l'écrire.
-    DELTA_MARGIN: i32 = 200
+    /// elle n'élague plus rien. La portée de l'élagage s'est mesurée à 200, la
+    /// valeur conventionnelle, avant de l'écrire ; le θ de la première campagne
+    /// SPSA (J-2026-12-03-B) la porte à 199.
+    DELTA_MARGIN: i32 = 199
 }
 
 /// Le facteur, en centièmes, des marges d'aspiration et d'élagage delta quand
@@ -2714,7 +2718,17 @@ fn see_prunable_main(board: &Board, mv: Move, depth: i32) -> bool {
     };
     mv.promotion.is_none()
         && may_lose_material(board, mv, victim)
-        && see::see(board, mv) < -SEE_PRUNE_MARGIN * depth
+        && loses_beyond_see_margin(see::see(board, mv), depth)
+}
+
+/// Vrai si une capture qui rend `see` à l'échange perd strictement plus que
+/// la marge de la profondeur restante `depth`. Une perte exactement à la
+/// marge se cherche. Extraite pour que sa borne se teste quelle que soit la
+/// marge : à 94, aucune perte d'un échange ordinaire n'en est un multiple
+/// (seuls des échanges entre pièces promues en rendent un), et une position
+/// simple ne peut plus la poser.
+fn loses_beyond_see_margin(see: i32, depth: i32) -> bool {
+    see < -SEE_PRUNE_MARGIN * depth
 }
 
 /// La borne de la recherche singulière d'un nœud de profondeur restante
@@ -2843,14 +2857,16 @@ const LMR_TABLE_SIDE: usize = 64;
 
 reglage! {
     /// Le terme constant de la réduction des coups tardifs, en centièmes de
-    /// pli — voir [`build_lmr_table`] : 75, soit 0,75, exact en binaire.
-    LMR_BASE: i32 = 75
+    /// pli — voir [`build_lmr_table`] : 76, soit 0,76, le θ de la première
+    /// campagne SPSA (J-2026-12-03-B) ; 75 avant elle.
+    LMR_BASE: i32 = 76
 }
 
 reglage! {
     /// Le diviseur du produit des logarithmes de la réduction des coups
-    /// tardifs, en centièmes — voir [`build_lmr_table`] : 225, soit 2,25.
-    LMR_DIVISEUR: i32 = 225
+    /// tardifs, en centièmes — voir [`build_lmr_table`] : 232, soit 2,32, le
+    /// θ de la première campagne SPSA (J-2026-12-03-B) ; 225 avant elle.
+    LMR_DIVISEUR: i32 = 232
 }
 
 /// Précalcule les réductions.
@@ -2997,9 +3013,11 @@ const CONTINUATION_CAP: i32 = 29_952;
 
 reglage! {
     /// Le diviseur de la note dans la LMR modulée : une note au plafond du
-    /// papillon et des deux continuations, ~67 000, vaut onze plis. Choisi au
-    /// rejeu, où il change un tiers des réductions à arbre égal (n° 23).
-    LMR_HISTORY_DIVISOR: i32 = 6_000
+    /// papillon et des deux continuations, ~67 000, vaut onze plis. 6 000,
+    /// choisi au rejeu, où il change un tiers des réductions à arbre égal
+    /// (n° 23) ; 5 960 depuis le θ de la première campagne SPSA
+    /// (J-2026-12-03-B).
+    LMR_HISTORY_DIVISOR: i32 = 5_960
 }
 
 // Un diviseur nul ou négatif ne se règle pas : il arrête la compilation.
@@ -3020,7 +3038,7 @@ const CORRECTION_LIMIT: i32 = 1_024;
 
 reglage! {
     /// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
-    CORRECTION_WEIGHT: i64 = 100
+    CORRECTION_WEIGHT: i64 = 88
 }
 
 /// Les clés des tables de correction : la structure de pions ; les
@@ -3126,7 +3144,7 @@ reglage! {
     /// récent efface plus vite l'ancien (n° 23, C59 et C60). Ses trois
     /// termes suivent ensemble, en entiers : à 100, ce sont ceux d'avant
     /// au bit près.
-    HISTORY_BONUS_PERCENT: i32 = 100
+    HISTORY_BONUS_PERCENT: i32 = 103
 }
 
 /// La pente du bonus d'historique — voir [`history_bonus`].
@@ -3527,28 +3545,28 @@ mod tests {
     #[test]
     fn sans_variable_les_reglages_valent_leur_defaut() {
         let defauts: [(Option<&str>, i64, i64); 10] = [
-            (option_env!("SR_RFP_MARGIN"), i64::from(RFP_MARGIN), 100),
-            (option_env!("SR_FP_BASE"), i64::from(FP_BASE), 140),
-            (option_env!("SR_FP_PER_DEPTH"), i64::from(FP_PER_DEPTH), 20),
+            (option_env!("SR_RFP_MARGIN"), i64::from(RFP_MARGIN), 99),
+            (option_env!("SR_FP_BASE"), i64::from(FP_BASE), 135),
+            (option_env!("SR_FP_PER_DEPTH"), i64::from(FP_PER_DEPTH), 19),
             (
                 option_env!("SR_SEE_PRUNE_MARGIN"),
                 i64::from(SEE_PRUNE_MARGIN),
-                100,
+                94,
             ),
             (
                 option_env!("SR_SINGULAR_MARGIN"),
                 i64::from(SINGULAR_MARGIN),
-                10,
+                5,
             ),
             (
                 option_env!("SR_ASPIRATION_DELTA"),
                 i64::from(ASPIRATION_DELTA),
-                25,
+                18,
             ),
-            (option_env!("SR_DELTA_MARGIN"), i64::from(DELTA_MARGIN), 200),
-            (option_env!("SR_LMR_BASE"), i64::from(LMR_BASE), 75),
-            (option_env!("SR_LMR_DIVISEUR"), i64::from(LMR_DIVISEUR), 225),
-            (option_env!("SR_LMP_BASE"), LMP_BASE as i64, 6),
+            (option_env!("SR_DELTA_MARGIN"), i64::from(DELTA_MARGIN), 199),
+            (option_env!("SR_LMR_BASE"), i64::from(LMR_BASE), 76),
+            (option_env!("SR_LMR_DIVISEUR"), i64::from(LMR_DIVISEUR), 232),
+            (option_env!("SR_LMP_BASE"), LMP_BASE as i64, 5),
         ];
         for (variable, valeur, defaut) in defauts {
             if variable.is_none() {
@@ -3740,8 +3758,8 @@ mod tests {
     #[test]
     fn la_marge_de_futilite_croit_avec_la_profondeur() {
         // Valeurs relevées sur la formule, pas recopiées d'une intention.
-        assert_eq!(futility_margin(1), 160);
-        assert_eq!(futility_margin(FP_MAX_DEPTH), 260);
+        assert_eq!(futility_margin(1), 154);
+        assert_eq!(futility_margin(FP_MAX_DEPTH), 249);
         for d in 1..FP_MAX_DEPTH {
             assert!(futility_margin(d) < futility_margin(d + 1));
         }
@@ -3908,11 +3926,12 @@ mod tests {
         assert_ne!(s.negamax(&b, 3, 1, -100, -99, &mut scratch), -100);
     }
 
-    /// Les nœuds de la recherche à la profondeur 9, au TOTAL sur les six
-    /// positions du banc : il faut des nœuds de profondeur ≥ 8 hors racine.
-    fn noeuds_du_banc_a_9(make: fn() -> Search) -> u64 {
+    /// Les nœuds de la recherche à la profondeur `depth`, au TOTAL sur les
+    /// six positions du banc : il faut des nœuds de profondeur ≥ 8 hors
+    /// racine, donc `depth` ≥ 9.
+    fn noeuds_du_banc(depth: u32, make: fn() -> Search) -> u64 {
         let limits = Limits {
-            depth: Some(9),
+            depth: Some(depth as _),
             ..Limits::default()
         };
         crate::bench::BENCH_FENS
@@ -3929,10 +3948,15 @@ mod tests {
     #[test]
     fn les_extensions_singulieres_allongent_l_arbre() {
         // Sans l'extension négative, qui raccourcit l'arbre en sens inverse
-        // (C47) : chaque mécanisme se juge à son propre sens.
+        // (C47) : chaque mécanisme se juge à son propre sens. À la
+        // profondeur 11 et non 9, selon la règle écrite le 3 nov. 2026 avant
+        // tout verdict (J-2026-11-18-EF) : à la 9, la marge tient de ce que
+        // les réglages déplacent, et le θ de la première campagne SPSA la
+        // renverse (0,959) ; à la 11, avec contre sans vaut 1,152 sur les
+        // défauts d'avant et 1,417 sous le θ (J-2026-12-03-B).
         let (avec, sans) = (
-            noeuds_du_banc_a_9(search_sans_neg),
-            noeuds_du_banc_a_9(search_sans_se),
+            noeuds_du_banc(11, search_sans_neg),
+            noeuds_du_banc(11, search_sans_se),
         );
         assert!(
             avec > sans,
@@ -3945,8 +3969,8 @@ mod tests {
         // Le coup de la table qui n'est pas seul à tenir, quand la table
         // promet la coupure, se cherche un pli plus court (C47).
         let (avec, sans) = (
-            noeuds_du_banc_a_9(search),
-            noeuds_du_banc_a_9(search_sans_neg),
+            noeuds_du_banc(9, search),
+            noeuds_du_banc(9, search_sans_neg),
         );
         assert!(
             avec < sans,
@@ -4916,13 +4940,14 @@ mod tests {
 
     #[test]
     fn le_bonus_d_historique_suit_la_profondeur_et_se_borne() {
-        // Les échelles de Stockfish 16, sa profondeur 1 bornée à 1.
+        // Les échelles de Stockfish 16 à 103 % (`HISTORY_BONUS_PERCENT`), sa
+        // profondeur 1 bornée à 1.
         assert_eq!(history_bonus(1), 1);
-        assert_eq!(history_bonus(2), 125);
-        assert_eq!(history_bonus(3), 461);
-        assert_eq!(history_bonus(6), 1_469);
-        assert_eq!(history_bonus(7), 1_561);
-        assert_eq!(history_bonus(100), 1_561);
+        assert_eq!(history_bonus(2), 129);
+        assert_eq!(history_bonus(3), 475);
+        assert_eq!(history_bonus(6), 1_513);
+        assert_eq!(history_bonus(7), 1_607);
+        assert_eq!(history_bonus(100), 1_607);
         assert!(history_bonus(127) <= BUTTERFLY_CAP);
     }
 
@@ -5299,12 +5324,12 @@ mod tests {
             promotion: None,
         };
         assert_eq!(see::see(&b, qxd7), -880);
-        // −880 est sous −100 × profondeur jusqu'à la profondeur 8 comprise.
+        // −880 est sous −94 × profondeur jusqu'à la profondeur 9 comprise.
         assert!(see_prunable_main(&b, qxd7, 1));
-        assert!(see_prunable_main(&b, qxd7, 8));
-        assert!(!see_prunable_main(&b, qxd7, 9));
-        // Une perte exactement à la marge se cherche : à la profondeur 4, −400
-        // n'est pas sous −400.
+        assert!(see_prunable_main(&b, qxd7, 9));
+        assert!(!see_prunable_main(&b, qxd7, 10));
+        // La tour prend le pion défendu : −400, sous −376 à la profondeur 4,
+        // au-dessus de −470 à la 5.
         let b = board("4k3/3p4/8/8/8/8/8/3RK3 w - - 0 1");
         let rxd7 = Move {
             from: Square::D1,
@@ -5312,8 +5337,17 @@ mod tests {
             promotion: None,
         };
         assert_eq!(see::see(&b, rxd7), -400);
-        assert!(see_prunable_main(&b, rxd7, 3));
-        assert!(!see_prunable_main(&b, rxd7, 4));
+        assert!(see_prunable_main(&b, rxd7, 4));
+        assert!(!see_prunable_main(&b, rxd7, 5));
+        // Une perte exactement à la marge se cherche, un centième de plus
+        // s'élague, à chaque profondeur où la règle s'applique.
+        for depth in 1..=SEE_PRUNE_MAX_DEPTH {
+            assert!(!loses_beyond_see_margin(-SEE_PRUNE_MARGIN * depth, depth));
+            assert!(loses_beyond_see_margin(
+                -SEE_PRUNE_MARGIN * depth - 1,
+                depth
+            ));
+        }
         // Une capture gagnante ou égale ne se saute jamais.
         let b = board("4k3/3q4/8/8/8/8/8/3QK3 w - - 0 1");
         let qxd7 = Move {
@@ -6718,17 +6752,17 @@ mod tests {
         let mut s = search();
         assert_eq!(
             s.scaled_margin(ASPIRATION_DELTA),
-            25,
+            18,
             "faite main : intacte"
         );
         assert_eq!(s.scaled_margin(1_000), 1_000, "faite main : intacte");
         s.set_network(Some(Arc::new(crate::nnue::testing::random_network(1))));
-        assert_eq!(s.scaled_margin(ASPIRATION_DELTA), 71, "réseau : 25 × 2,85");
+        assert_eq!(s.scaled_margin(ASPIRATION_DELTA), 51, "réseau : 18 × 2,85");
         assert_eq!(s.scaled_margin(1_000), 2_850, "réseau : 1 000 × 2,85");
         s.set_network(None);
         assert_eq!(
             s.scaled_margin(ASPIRATION_DELTA),
-            25,
+            18,
             "retour à la faite main"
         );
     }

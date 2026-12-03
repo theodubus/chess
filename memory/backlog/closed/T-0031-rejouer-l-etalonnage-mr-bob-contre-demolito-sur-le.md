@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0031 — Rejouer l'étalonnage Mr Bob contre Demolito sur le livre équilibré, l'attendu et le critère écrits avant
 
-> statut : ouvert · origine : J-2026-12-02-L · besoin : B-0093 · après : T-0030 · lu : backlog@6500f181
+> statut : fait · origine : J-2026-12-02-L · besoin : B-0093 · après : T-0030 · lu : backlog@6500f181 · ref : J-2026-12-03-G
 
 L'étalonnage de J-2026-12-02-A (Mr Bob 1.3.0 contre Demolito 2021-10-04,
 à l'équivalent 40/15 du runner) rejoué sur le livre de T-0030, **seul le
@@ -20,6 +20,6 @@ n'expliquerait le −57 que si son effet croît avec la cadence.
 
 ## Fait quand
 
-- [ ] l'attendu, le critère et la marge sont au journal avant le premier job
-- [ ] l'étalonnage est joué sur le livre équilibré et relevé, sa part des blancs comptée
-- [ ] F-0011 dit si le banc comprime les écarts de la liste ou si l'effet tenait à la paire, et la correction s'il y en a une
+- [x] l'attendu, le critère et la marge sont au journal avant le premier job
+- [x] l'étalonnage est joué sur le livre équilibré et relevé, sa part des blancs comptée
+- [x] F-0011 dit si le banc comprime les écarts de la liste ou si l'effet tenait à la paire, et la correction s'il y en a une

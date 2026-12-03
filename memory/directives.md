@@ -42,3 +42,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Pour ton prompt a transmettre au socle : tu peux mettre ça dans un fichier que tu mettras à jour quand tu auras des nouvelles choses à dire et dont je te demanderai le contenu lorsque je ferais une mise à jour 
 >
 > C'est un peu fastidieux de transmettre tout le temps les retours sinon, je préfère le faire quand on retour est bloquant ou fortement gênant et nécessite une mise à jour urgente
+
+## C-0011 — Les crédits de la semaine ne bornent pas une session programmée : Théo change de compte quand le quota manque
+
+> statut : en vigueur · source : J-2026-12-02-AF · date : 2026-12-02
+
+> T'occupe pas de mes credits hebdomadaires, pour l'instant j'ai plusieurs comptes, donc je pourrais enchaîner dessus d'ici lundi quand ce compte ci aura atteint son quota hebdomadaire, ce coup ci, je basculerai sur un compte avec reprise manuelle quand le quota ne permettra pas de session supplémentaire 

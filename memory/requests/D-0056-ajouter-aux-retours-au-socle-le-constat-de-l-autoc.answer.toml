@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0056-ajouter-aux-retours-au-socle-le-constat-de-l-autoc.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-02"
+canal = "conversation"
+citation = "Un lot qui atteint 400k est mal dimensionné mais ça ne change rien qu'il ne doit pas être compacté par surprise a ce moment la (+ au vu du socle c'est un événement rare)\n\nPertinent de le rentrer parmis les retours au socle ? (Le constat + la reco d'intégrer a settings.json) \n\nSi oui ajoute le dedans, ne modifie pas toi même settings.json (c'est pas bloquant là en soit et c'est plutôt le rôle du socle) \n\nC'est mieux comme ça ?"
+empreinte = "sha256:fa549be62ee29db4f67a0733556f96108cb2e59e7a767f4b70f47f933404fbfd"
