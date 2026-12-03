@@ -132,8 +132,8 @@ Puis, dans l'ordre :
 - Le sujet du backlog qui portait la mesure se clôt avec cette entrée pour
   référence, ou attend le match suivant que le verdict dimensionne.
 - **La ligne du candidat au registre de `tools/attic/`** reçoit son
-  verdict, fusionné ou non — sauf un `θ` de SPSA, qui n'en a pas (plus
-  haut) : sa rustine y est déposée dès sa création
+  verdict, fusionné ou non (un `θ` de SPSA n'en a pas, plus haut) : sa
+  rustine y est déposée dès sa création
   (skill `passer-a-l-ecran`), avec celle de chaque sonde. Un candidat de
   retrait rejeté ne s'y dépose pas, son code étant resté dans `main` ; sa
   ligne de verdict porte alors la référence, le candidat et les nœuds du

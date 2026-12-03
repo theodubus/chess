@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0017 — Jouer la première campagne SPSA sur le réseau embarqué
 
-> statut : ouvert · origine : D-0004 · après : B-0013 · lu : backlog@c7f77d74
+> statut : fait · origine : D-0004 · après : B-0013 · lu : backlog@c7f77d74 · ref : J-2026-12-03-F
 
 SPSA règle ensemble les marges de la recherche par paires de moteurs
 perturbés. Son outillage est prêt depuis le 14 oct. 2026
@@ -19,9 +19,8 @@ Jamais mesurés : son coût en parties, et ce qu'un réglage garde d'un
 réseau au suivant. Cette campagne les mesure. Ce que fait l'outillage, et
 pourquoi des réglages à la compilation : `tools/README.md`, « Régler par
 SPSA » ; les règles de la campagne, ci-dessous, y étaient jusqu'au
-24 nov. 2026 (J-2026-11-24-C). Le commentaire de `reglage!` (`engine/src/search.rs`) nomme encore
-le pilote d'après son ancien nom en Python, devenu `tools/src/bin/spsa.rs` : à corriger
-avec la campagne.
+24 nov. 2026 (J-2026-11-24-C). Le commentaire de `reglage!` (`engine/src/search.rs`) nomme
+le pilote `tools/src/bin/spsa.rs`, et non plus son ancien nom en Python.
 
 ## Les règles de la campagne
 

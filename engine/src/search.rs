@@ -132,8 +132,9 @@ reglage! {
     /// score peut encore bouger. **Mesuré le 15 sept. 2026 sur des positions tirées
     /// de vraies parties** : la condition se déclenche sur 44,7 % des nœuds
     /// candidats à 100 par profondeur, 47,4 % à 75, 40,0 % à 150 — la sensibilité à
-    /// la marge est faible, donc la valeur conventionnelle suffit tant qu'un SPRT
-    /// n'a pas dit le contraire.
+    /// la marge est faible. 100 par profondeur, la valeur conventionnelle, a
+    /// tenu jusqu'au θ de la première campagne SPSA (J-2026-12-03-B), qui la
+    /// porte à 99.
     RFP_MARGIN: i32 = 99
 }
 
@@ -148,7 +149,9 @@ reglage! {
     /// rejouées, à chaque profondeur, la plus petite marge qui détruit au plus
     /// 2 % des montées d'`alpha` des coups tranquilles cherchés, puis la droite
     /// la plus proche par-dessus : elle saute environ 60 % de ces coups, et
-    /// retire 29 % de l'arbre à la profondeur 12.
+    /// retire 29 % de l'arbre à la profondeur 12. Cette droite valait 140 et
+    /// 20 ; le θ de la première campagne SPSA (J-2026-12-03-B) la porte à 135
+    /// et 19.
     FP_BASE: i32 = 135
 }
 
@@ -291,9 +294,9 @@ reglage! {
     /// La marge couvre ce que la valeur de la pièce ne dit pas : un gain positionnel
     /// consécutif à la capture, ou une erreur de l'évaluation statique. Trop
     /// étroite, elle élague des captures qui sauvaient la position ; trop large,
-    /// elle n'élague plus rien. **Valeur conventionnelle, à régler par SPRT comme
-    /// le reste** — c'est celle qui a servi à mesurer la portée de l'élagage avant
-    /// de l'écrire.
+    /// elle n'élague plus rien. La portée de l'élagage s'est mesurée à 200, la
+    /// valeur conventionnelle, avant de l'écrire ; le θ de la première campagne
+    /// SPSA (J-2026-12-03-B) la porte à 199.
     DELTA_MARGIN: i32 = 199
 }
 
@@ -2721,8 +2724,9 @@ fn see_prunable_main(board: &Board, mv: Move, depth: i32) -> bool {
 /// Vrai si une capture qui rend `see` à l'échange perd strictement plus que
 /// la marge de la profondeur restante `depth`. Une perte exactement à la
 /// marge se cherche. Extraite pour que sa borne se teste quelle que soit la
-/// marge : aucune valeur d'échange atteignable n'est un multiple de 94, et
-/// une position ne peut plus la poser.
+/// marge : à 94, aucune perte d'un échange ordinaire n'en est un multiple
+/// (seuls des échanges entre pièces promues en rendent un), et une position
+/// simple ne peut plus la poser.
 fn loses_beyond_see_margin(see: i32, depth: i32) -> bool {
     see < -SEE_PRUNE_MARGIN * depth
 }
@@ -3009,8 +3013,10 @@ const CONTINUATION_CAP: i32 = 29_952;
 
 reglage! {
     /// Le diviseur de la note dans la LMR modulée : une note au plafond du
-    /// papillon et des deux continuations, ~67 000, vaut onze plis. Choisi au
-    /// rejeu, où il change un tiers des réductions à arbre égal (n° 23).
+    /// papillon et des deux continuations, ~67 000, vaut onze plis. 6 000,
+    /// choisi au rejeu, où il change un tiers des réductions à arbre égal
+    /// (n° 23) ; 5 960 depuis le θ de la première campagne SPSA
+    /// (J-2026-12-03-B).
     LMR_HISTORY_DIVISOR: i32 = 5_960
 }
 

@@ -9,9 +9,10 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 `8moves_v3`, +190,85 ± 36,68, biais +32 ± 40 : le banc retrouve la
 liste, la compression venait de `tools/book.epd` (J-2026-12-03-G) ;
 F-0011 le dit, B-0093 satisfait.
-**L-0019 se clôt** (JA-0003, T-0033) : le `θ` de la première campagne
-SPSA entre dans les défauts sous D-0057 validée (J-2026-12-03-F), après
-son verdict, +10,15 ± 1,75 à `8+0,08` (J-2026-12-03-B).
+**L-0019 clos** (JA-0003, T-0033, B-0017) : le `θ` de la première
+campagne SPSA est dans les défauts sous D-0057 validée (J-2026-12-03-F),
+après son verdict, +10,15 ± 1,75 à `8+0,08` (J-2026-12-03-B) ; banc
+85 436. La revue ouvre B-0100 (JA-0003).
 
 ## Prochaines étapes
 

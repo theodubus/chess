@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0033 — Rendre le verdict du match du θ SPSA contre main, puis écrire la règle de reprise d'une campagne à chaque réseau
 
-> statut : en cours · origine : J-2026-12-02-AA · besoin : B-0017 · après : T-0032 · lu : backlog@0d80dbe8 · utilisation-début : 2 %, 70 %
+> statut : fait · origine : J-2026-12-02-AA · besoin : B-0017 · après : T-0032 · lu : backlog@0d80dbe8 · utilisation-début : 2 %, 70 % · ref : J-2026-12-03-F
 
 Les douze jobs lancés par T-0032 (J-2026-12-02-AA), finis vers 1 h 50
 le 3 déc. au plus tard, se relèvent par le skill `rendre-un-verdict`, au
