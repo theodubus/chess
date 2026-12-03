@@ -83,3 +83,7 @@ réseau, et le dire au journal.
   B-0093 vérifient avant l'embarquement (D-0054).
 - **Les données** : le réseau qui joue devient l'étiqueteur des
   générations suivantes (B-0024).
+- **Les réglages de la recherche** : une campagne SPSA sur le réseau,
+  ouverte au backlog en besoin dès la fusion, selon la règle de reprise
+  de B-0017 (sa forme, son verdict, quand cesser de la reprendre
+  d'office).

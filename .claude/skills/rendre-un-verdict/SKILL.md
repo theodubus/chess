@@ -78,9 +78,30 @@ Le candidat a été mesuré sur un commit révoqué aussitôt, fusionné en
   décision de recherche, leur somme n'a jamais été mesurée, et elle se
   mesure avant d'entrer.
 
+**Un `θ` de SPSA** (ADR-0043) n'a ni commit révoqué ni rustine : le
+même commit des deux côtés, les réglages du seul candidat dans le nom du
+run et son résumé. Ce qui en tient lieu :
+- **au lieu de révoquer la révocation**, écrire le `θ` dans les défauts
+  des `reglage!` d'`engine/src/search.rs`, sur la base du moment ; si
+  `engine/` a changé depuis le commit mesuré, la somme n'a jamais été
+  mesurée (plus haut, « Un conflit ») ;
+- **les tests qui figent les défauts** tombent avec lui, ceux du moteur
+  comme celui du pilote (`tools/src/bin/spsa.rs`), et la référence du
+  banc à la profondeur 6 : leurs valeurs attendues ne changent qu'avec
+  une demande validée (politique d'autonomie, point 2), posée au verdict
+  avec chaque valeur relevée dans une copie jetable ; un test qui
+  assertait un sens reçoit l'une des deux réponses honnêtes
+  d'`AGENTS.md`, une mesure indépendante à l'appui. Le `θ` entre une
+  fois la demande tranchée, en un commit, par les étapes 2 à 6
+  ci-dessous ;
+- **au registre de l'attic**, aucune ligne : le `θ` vit en entier au
+  journal du verdict, ses `SR_<NOM>=<valeur>` et le SHA de la base, de
+  quoi rebâtir le même binaire.
+
 Puis, dans l'ordre :
 
-1. Révoquer la révocation, sur la base du moment.
+1. Révoquer la révocation, sur la base du moment ; pour un `θ`, écrire
+   ses défauts (plus haut).
 2. Si l'arbre change, recopier la nouvelle référence du banc là où
    `engine/tests/bench_reference.rs` la vérifie ; le message d'échec du
    test nomme chaque fichier.
@@ -111,7 +132,8 @@ Puis, dans l'ordre :
 - Le sujet du backlog qui portait la mesure se clôt avec cette entrée pour
   référence, ou attend le match suivant que le verdict dimensionne.
 - **La ligne du candidat au registre de `tools/attic/`** reçoit son
-  verdict, fusionné ou non : sa rustine y est déposée dès sa création
+  verdict, fusionné ou non — sauf un `θ` de SPSA, qui n'en a pas (plus
+  haut) : sa rustine y est déposée dès sa création
   (skill `passer-a-l-ecran`), avec celle de chaque sonde. Un candidat de
   retrait rejeté ne s'y dépose pas, son code étant resté dans `main` ; sa
   ligne de verdict porte alors la référence, le candidat et les nœuds du
