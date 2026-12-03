@@ -19,7 +19,7 @@ la branche `ccr-5f6205e9-xuhqxj` partie de `main` à `75b7379`.
 campagne SPSA ; JA-0003 a ses deux cases cochées, sa clôture attend le
 tri de la réserve.
 
-**L'ordre des jalons** : recommandé à Théo, JA-0003 → JA-0008 réduit
+**L'ordre des jalons** : D-0059, en attente de Théo ; recommandé, JA-0003 → JA-0008 réduit
 au banc → JA-0004 (B-0096 y passant) → JA-0009 en parallèle → JA-0005 ;
 **pas décidé**, rien n'est changé avant sa réponse.
 
