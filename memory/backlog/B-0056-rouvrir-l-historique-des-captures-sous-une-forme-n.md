@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0056 — Rouvrir l'historique des captures sous une forme neuve
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; quatre formes sans gain, seule une forme neuve ou une base qui change la rouvre · trié : L-0014
+> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; quatre formes sans gain : une forme neuve est son objet, quand ses deux formes de l'attic, C69 et C70, sont rejugées sur la base d'aujourd'hui par B-0097, dans JA-0009 · trié : L-0020
 
 Idée non décidée de la longue traîne : sa première étape est la décision
 de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0034 — classes.yml mesure la vitesse de notre construction d'un adversaire contre les binaires Linux que son auteur publie à son tag
 
-> statut : ouvert · origine : J-2026-12-03-J · besoin : B-0095 · lu : backlog@3122acc7
+> statut : fait · origine : J-2026-12-03-J · besoin : B-0095 · lu : backlog@3122acc7 · ref : ce commit
 
 Un commit : `.github/workflows/classes.yml` gagne une entrée `vitesse`,
 coupée par défaut. Le job construit l'adversaire comme pour une série,
@@ -18,7 +18,7 @@ Aucune partie ne se joue (J-2026-12-03-J).
 
 ## Fait quand
 
-- [ ] un run `vitesse` d'un adversaire qui publie un binaire Linux rend, pour chacun, son nom, son empreinte et le rapport de vitesse avec sa dispersion, constaté sur le run
-- [ ] un run `vitesse` d'un adversaire sans binaire Linux publié le dit et réussit, constaté sur le run
-- [ ] le témoin, notre construction contre elle-même, rend un rapport dont la dispersion contient 1, constaté sur un run
-- [ ] `tools/README.md`, « Situer le moteur », dit l'entrée et ce qu'elle rend
+- [x] un run `vitesse` d'un adversaire qui publie un binaire Linux rend, pour chacun, son nom, son empreinte et le rapport de vitesse avec sa dispersion, constaté sur le run
+- [x] un run `vitesse` d'un adversaire sans binaire Linux publié le dit et réussit, constaté sur le run
+- [x] le témoin, notre construction contre elle-même, rend un rapport dont la dispersion contient 1, constaté sur un run
+- [x] `tools/README.md`, « Situer le moteur », dit l'entrée et ce qu'elle rend

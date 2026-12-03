@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0020 — Lot — la vitesse de nos constructions des adversaires mesurée contre leurs binaires officiels
 
-> statut : en cours · origine : J-2026-12-03-P · après : L-0019, T-0034 · lu : backlog@5e71dd8b · utilisation-début : 1 %, 22 %
+> statut : fait · origine : J-2026-12-03-P · après : L-0019, T-0034 · lu : backlog@5e71dd8b · utilisation-début : 1 %, 22 % · ref : ce commit · utilisation-fin : 42 %, 28 %
 
 Le premier lot de B-0095 dans JA-0008 : T-0034 seule, la mesure de la
 vitesse de notre construction d'un adversaire contre les binaires Linux

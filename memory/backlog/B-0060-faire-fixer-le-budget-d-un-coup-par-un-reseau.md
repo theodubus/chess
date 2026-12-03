@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0060 — Faire fixer le budget d'un coup par un réseau
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; la gestion du temps, qu'aucun jalon ouvert ne porte ; son premier geste est la sonde d'allocation rejouée · trié : L-0014
+> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; la gestion du temps, qu'aucun jalon ouvert ne porte ; son premier geste est la sonde d'allocation rejouée · trié : L-0020
 
 Idée non décidée de la longue traîne : sa première étape est la décision
 de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
