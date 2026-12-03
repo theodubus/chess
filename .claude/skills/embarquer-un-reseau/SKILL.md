@@ -86,4 +86,6 @@ réseau, et le dire au journal.
 - **Les réglages de la recherche** : une campagne SPSA sur le réseau,
   ouverte au backlog en besoin dès la fusion, selon la règle de reprise
   de B-0017 (sa forme, son verdict, quand cesser de la reprendre
-  d'office).
+  d'office). B-0100 la rejoint, sorti de la réserve dans le même jalon
+  qu'elle, s'il est encore ouvert : la marge du test de l'extension
+  négative, que chaque `θ` déplace (D-0058).
