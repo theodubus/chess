@@ -13,3 +13,9 @@ si le gain est démontré et la demande tranchée. Son `après` nomme
 L-0017, le dernier lot clos, et non L-0018, qui court en parallèle sur
 d'autres fichiers et attend ses runners (constat n° 3 de
 `.socle/retours.md`).
+
+## Revues
+
+### Passe 1 — 2026-12-03
+
+Commits : 55098dc..6549a34

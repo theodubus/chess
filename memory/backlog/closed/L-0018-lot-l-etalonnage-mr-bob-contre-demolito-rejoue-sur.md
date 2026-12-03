@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0018 — Lot — l'étalonnage Mr Bob contre Demolito rejoué sur 8moves_v3
 
-> statut : en cours · origine : J-2026-12-02-AD · après : L-0017, T-0031 · lu : backlog@c8bff90a · utilisation-début : 48 %, 67 %
+> statut : fait · origine : J-2026-12-02-AD · après : L-0017, T-0031 · lu : backlog@c8bff90a · utilisation-début : 48 %, 67 % · ref : J-2026-12-03-G · utilisation-fin : 24 %, 77 %
 
 Le deuxième lot de B-0093 dans JA-0008, que D-0053 a ouvert : T-0031
 seule, l'étalonnage Mr Bob contre Demolito rejoué sur `8moves_v3`, le
