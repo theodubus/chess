@@ -261,7 +261,38 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   vague du 1er déc. (J-2026-12-01-H) a joué sans ;
 - **l'estimation** : la note de l'adversaire plus l'écart du match, la
   marge composant les deux. Une autre cadence que `ccrl-40/15` éprouve la
-  chaîne en quelques minutes, sans chiffre lisible sur la liste.
+  chaîne en quelques minutes, sans chiffre lisible sur la liste ;
+- **la vitesse de nos constructions** (B-0095), par l'entrée `vitesse`
+  (`oui`), qui ne joue aucune partie : un adversaire construit par nous
+  qui irait moins vite que le binaire noté par la CCRL — une instruction
+  vectorielle ou une option de sa recette oubliée — jouerait plus faible
+  que sa note, et monterait notre estimation, sans rien faire planter. Le
+  job construit l'adversaire comme pour une série, lit depuis le runner la
+  publication de GitHub du tag noté, télécharge chaque fichier qui ne nomme
+  pas un autre système, déplie les archives (tar, zip, 7z), et retient
+  chaque exécutable ELF 64 bits x86-64 : un binaire officiel pour Linux.
+  `tools/src/bin/vitesse.rs` fait chercher à notre construction et à
+  chacun les mêmes positions — les six du banc du moteur et trente de
+  `tools/book.epd` —, chacune sous la pendule des séries réglée pour une
+  seconde par coup (`go wtime 40000 btime 40000 movestogo 40`, que chaque
+  adversaire tient déjà en série : Mr Bob et Willow ne tiennent pas
+  `go movetime`, J-2026-12-03-R), un fil, table de 256 Mo, un processus
+  neuf par recherche, en paires alternées, et compare les nœuds
+  par seconde que chacun **annonce** : deux binaires de la même version
+  les comptent de la même façon. **Le résumé rend, par binaire officiel,
+  son nom, son sha256, s'il tourne sur le runner, et le rapport de notre
+  construction au sien** (au-dessus de 1, la nôtre va plus vite), moyenne
+  géométrique des paires, avec son intervalle à 95 % ; **le témoin**,
+  notre construction contre elle-même, en tête, donne la dispersion du
+  banc, et le résumé dit si son intervalle contient 1, sans quoi aucun
+  rapport du run ne se lit ; un témoin qui ne se mesure pas fait échouer
+  le job. Une recherche de moins de 50 ms est refusée plutôt que
+  mesurée. Un binaire qui ne tourne pas sur le runner
+  (un jeu d'instructions qu'il n'a pas) le dit dans sa ligne ; sans
+  binaire Linux publié, ou sans publication au tag, le résumé le dit et
+  le job réussit. Un adversaire derrière le filtre des promotions se
+  mesure sans lui. De 1 à 8 minutes de runner au premier relevé, selon la
+  construction et le nombre de binaires.
 
 ## Ce que `tools/src/bin/` contient
 
@@ -278,6 +309,7 @@ ce que `engine/tests/outillage_documente.rs` confronte au répertoire.
 | `nnue_datagen.rs` | les données d'entraînement NNUE (A21) : parties d'auto-jeu à nœuds fixes, au format `viriformat` que lit bullet, **écrit par la crate de référence** et jamais réimplémenté. Lancé sur runner par `.github/workflows/nnue-datagen.yml`, un artefact par job. **Étiquette par le réseau embarqué depuis le 29 sept.** (`--eval`, n° 7) ; `--eval '<none>'` regénère les données d'A21 |
 | `nnue_validation.rs` | la perte de l'entraîneur sur des positions qu'il n'a PAS apprises (n° 18) — bullet `10e7e82` n'a pas de jeu de validation, lu au source. Les positions et les étiquettes de l'entraîneur, dépliées par `viriformat` sous son filtre par défaut ; chaque réseau QUANTIFIÉ évalué par le code du moteur ; la position confrontée pièce à pièce à son étiquette avant d'être comptée ; intervalle par partie, écarts appariés. Lancé sur runner par `.github/workflows/nnue-validation.yml`, qui télécharge les artefacts de `nnue-datagen.yml`. **Un diagnostic — apprendre ou retenir —, jamais une mesure de force** |
 | `spsa.rs` | le pilote du réglage automatique (n° 19) : l'arithmétique de SPSA par manches — l'état (valeurs, plages, paires jouées), le tirage des perturbations d'un job, la lecture du résultat de fastchess, la mise à jour. Ne joue aucune partie : `.github/workflows/spsa.yml` construit les deux camps par les variables `SR_*` que lisent les `reglage!` de `engine/src/search.rs`, fait jouer fastchess, agrège et enchaîne les manches. Ses tests portent une **vérité terrain** — sur des parties simulées autour d'un optimum connu, SPSA doit s'en rapprocher, et ne s'en rapproche pas quand le signal est nul. L'état de départ d'une campagne, aux défauts du moteur : `tools/spsa/n19.txt` |
+| `vitesse.rs` | la vitesse de deux moteurs UCI sur les mêmes positions, sous la même pendule, en paires alternées, aux nœuds par seconde annoncés : le rapport, moyenne géométrique des paires, et son intervalle de Student à 95 %. `sonder` dit si un binaire tourne ici. Lancé sur runner par `.github/workflows/classes.yml`, entrée `vitesse` (B-0095), pour comparer notre construction d'un adversaire aux binaires que publie son auteur. Ses tests pilotent de faux moteurs aux vitesses connues : le rapport doit retomber exactement, un moteur muet ou mort doit faire une erreur, jamais une attente sans fin, et une recherche de moins de 50 ms, une erreur et non une mesure |
 | `see_check.rs` | confronte l'échange statique à un oracle par force brute. Il a trouvé un **bug du manuel** au premier passage — 27 valeurs fausses sur 771 |
 | `attack_dump.rs` | confronte la géométrie d'attaque de `see::least_valuable_attacker` à `python-chess`, case par case |
 

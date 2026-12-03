@@ -84,6 +84,22 @@
 # dans sa marge, l'écart que la CCRL publie entre les deux : un biais commun
 # à tous les adversaires (cadence, livre, conditions) ne se voit pas dans
 # leur accord, seulement ainsi (B-0088).
+#
+# # La vitesse des adversaires (B-0095)
+#
+# L'entrée `vitesse` (`oui`) ne joue aucune partie : elle mesure notre
+# construction de l'adversaire contre chaque binaire pour Linux x86-64 que son
+# auteur publie au tag que la CCRL a noté. Une construction privée des
+# instructions vectorielles de l'auteur, ou d'une option de sa recette, ferait
+# jouer l'adversaire plus faible que sa note, et monter notre estimation
+# contre lui, sans rien faire planter. La publication se lit sur l'API de
+# GitHub ; chaque fichier qui ne nomme pas un autre système se télécharge,
+# une archive se déplie, et chaque exécutable ELF 64 bits x86-64 trouvé est
+# mesuré, sous son nom et son empreinte. `tools/src/bin/vitesse.rs` fait
+# chercher aux deux les mêmes positions, le même temps, en paires alternées,
+# et rend le rapport des nœuds par seconde annoncés, avec son intervalle ; le
+# témoin, notre construction contre elle-même, rend la dispersion du banc.
+# Sans binaire Linux publié, le résumé le dit, et le job réussit.
 name: Moteurs classés
 
 on:
@@ -153,6 +169,13 @@ on:
           - 8moves_v3
           - book.epd
         default: 8moves_v3
+      vitesse:
+        description: "oui : ne joue pas, mesure la vitesse de notre construction de l'adversaire contre les binaires Linux que son auteur publie au tag noté ; non : le match"
+        type: choice
+        options:
+          - non
+          - oui
+        default: non
 
 permissions:
   contents: read
@@ -171,11 +194,22 @@ jobs:
       # commit (J-2026-12-02-U).
       LIVRE_SHA: 37751b08db745aa02babfa74056dd1168b9da803
       LIVRE_SRI: hnlrIvi1xbnTt8z3AM2LW87YUCNsrcTTjqlAUBRf80SUCx9Zaq2hlntlimtoEBIn
+      # La mesure de vitesse (entrée `vitesse`) : les six positions du banc
+      # du moteur, puis trente de `tools/book.epd`, chacune sous la pendule
+      # des séries réglée pour une seconde par coup — `go wtime 40000 btime
+      # 40000 movestogo 40` : `go movetime` n'est pas tenu par tous
+      # (J-2026-12-03-R) —, la table de la CCRL.
+      VITESSE_POSITIONS: "30"
+      VITESSE_DUREE: "1000"
+      VITESSE_HASH: "256"
 
     steps:
+      # Sans le jeton dans `.git/config` : le job exécute des binaires
+      # téléchargés, et rien après cette étape ne parle au dépôt.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Résoudre les entrées
         id: entrees
@@ -230,6 +264,10 @@ jobs:
           # L'étalonnage : un second moteur classé à la place du moteur mesuré.
           etalon="${{ inputs.etalonnage }}"
           echo "etalonnage=$etalon" >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.vitesse }}" = "oui" ] && [ "$etalon" != "non" ]; then
+            echo "::error::la vitesse se mesure sans étalonnage : un adversaire, ses binaires officiels" >&2
+            exit 1
+          fi
           if [ "$etalon" != "non" ]; then
             if [ "$etalon" = "$adversaire" ]; then
               echo "::error::l'étalonnage oppose deux moteurs distincts, pas « $etalon » à lui-même" >&2
@@ -258,6 +296,7 @@ jobs:
       # échoue au lieu de jouer un livre que rien n'a vérifié.
       - name: Livre d'ouvertures
         id: livre
+        if: inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -308,7 +347,7 @@ jobs:
           esac
 
       - name: Construire le moteur
-        if: inputs.etalonnage == 'non'
+        if: inputs.etalonnage == 'non' && inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -413,14 +452,151 @@ jobs:
               "${{ steps.entrees.outputs.etal_tag }}" "${{ steps.entrees.outputs.etal_tagsha }}" /tmp/etalon
           fi
 
+      # La publication du tag noté, lue depuis le runner : la session qui
+      # mène ce dépôt ne lit pas ceux des auteurs. Chaque fichier qui ne
+      # nomme pas sans ambiguïté un autre système se télécharge ; une
+      # archive se déplie ; `file` décide du reste : chaque exécutable ELF
+      # 64 bits x86-64 est un binaire officiel pour Linux. Le nom n'écarte
+      # que ce qu'il nomme : un écart de trop perdrait un binaire, un fichier
+      # de trop ne coûte qu'un téléchargement. Les noms viennent de l'auteur :
+      # ils passent par des fichiers et l'environnement, jamais par le script.
+      - name: Vitesse — les binaires officiels
+        id: officiels
+        if: inputs.vitesse == 'oui'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ steps.entrees.outputs.depot }}
+          TAG: ${{ steps.entrees.outputs.tag }}
+        run: |
+          set -euo pipefail
+          : > /tmp/officiels.tsv
+          if ! gh api "repos/$DEPOT/releases/tags/$TAG" > /tmp/publication.json 2> /tmp/publication.err; then
+            if grep -q 'HTTP 404' /tmp/publication.err; then
+              echo "aucune publication au tag $TAG"
+              echo "publication=aucune publication au tag \`$TAG\`" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat /tmp/publication.err >&2
+            echo "::error::la publication du tag $TAG de $DEPOT est illisible" >&2
+            exit 1
+          fi
+          adresse=$(jq -r .html_url /tmp/publication.json)
+          jq -r '.assets[] | [.name, (.size | tostring), .browser_download_url] | @tsv' \
+            /tmp/publication.json > /tmp/fichiers.tsv
+          total=$(wc -l < /tmp/fichiers.tsv)
+          ecartes=""
+          i=0
+          while IFS=$'\t' read -r nom taille url <&3; do
+            i=$((i + 1))
+            bas=$(printf '%s' "$nom" | tr '[:upper:]' '[:lower:]')
+            if [[ "$bas" =~ (windows|macos|darwin|osx|apple|android|aarch64|arm64|armv[0-9]|\.exe$|\.dmg$|\.apk$|\.sha256$|\.md5$|\.asc$|\.sig$|\.txt$|\.md$) ]]; then
+              ecartes="${ecartes:+$ecartes, }$nom"
+              continue
+            fi
+            if [ "$taille" -gt 500000000 ]; then
+              ecartes="${ecartes:+$ecartes, }$nom (plus de 500 Mo)"
+              continue
+            fi
+            dossier="/tmp/officiels/$i"
+            fichier="$dossier/$(basename -- "$nom")"
+            mkdir -p "$dossier"
+            curl -fsSL --retry 3 -o "$fichier" "$url" < /dev/null
+            case "$bas" in
+              *.tar|*.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2) tar -xf "$fichier" -C "$dossier" < /dev/null ;;
+              *.zip) unzip -q -o "$fichier" -d "$dossier" < /dev/null ;;
+              *.7z|*.gz|*.xz|*.bz2)
+                command -v 7z > /dev/null || sudo apt-get install -y -qq p7zip-full > /dev/null
+                7z x -y -o"$dossier" "$fichier" < /dev/null > /dev/null ;;
+            esac
+            while IFS= read -r -d '' f; do
+              case "$f" in *.so|*.so.*) continue ;; esac
+              if file -b "$f" | grep -qE '^ELF 64-bit LSB .*x86-64'; then
+                chmod +x "$f"
+                interne=${f#"$dossier/"}
+                libelle=$nom
+                [ "$interne" = "$(basename -- "$nom")" ] || libelle="$nom → $interne"
+                printf '%s\t%s\t%s\n' "$f" "$libelle" "$(sha256sum "$f" | cut -c1-64)" >> /tmp/officiels.tsv
+              fi
+            done < <(find "$dossier" -type f -print0 | sort -z)
+          done 3< /tmp/fichiers.tsv
+          n=$(wc -l < /tmp/officiels.tsv)
+          cat /tmp/officiels.tsv
+          echo "publication=[$TAG]($adresse) : $total fichier(s), $n binaire(s) ELF x86-64${ecartes:+ ; écartés à leur nom : $ecartes}" >> "$GITHUB_OUTPUT"
+
+      # Notre construction contre elle-même d'abord, le témoin, puis contre
+      # chaque binaire officiel ; l'adversaire derrière un filtre (Willow,
+      # Simbelmyne) se mesure sans lui, le filtre ne touchant qu'à l'écriture
+      # des coups. Un binaire qui ne tourne pas sur le runner (un jeu
+      # d'instructions qu'il n'a pas) ou dont la mesure échoue le dit dans sa
+      # ligne ; seule notre construction qui ne tourne pas, ou dont le témoin
+      # ne se mesure pas, fait échouer le job.
+      - name: Vitesse — mesurer
+        id: vitesse
+        if: inputs.vitesse == 'oui'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release -p shallowred-tools --bin vitesse
+          v=target/release/vitesse
+          notre=/tmp/adversaire
+          [ -x /tmp/adversaire.bin ] && notre=/tmp/adversaire.bin
+          empreinte=$(sha256sum "$notre" | cut -c1-64)
+          modele=$(lscpu | awk -F: '/^Model name/ {sub(/^ +/, "", $2); print $2; exit}')
+          {
+            echo "notre=$empreinte"
+            echo "topologie=$(nproc) processeurs logiques — $modele"
+          } >> "$GITHUB_OUTPUT"
+          if ! "$v" sonder "$notre"; then
+            echo "::error::notre construction ne répond pas à la sonde" >&2
+            exit 1
+          fi
+          : > /tmp/vitesse.tsv
+          # mesurer <libellé> <empreinte> <binaire> : une ligne de
+          # /tmp/vitesse.tsv — libellé, empreinte, tourne-t-il, rapport, bornes,
+          # paires, nœuds/s du nôtre et du sien.
+          mesurer() {
+            local sonde ligne _ rapport bas haut paires nps_a nps_b
+            echo "--- $1"
+            if ! sonde=$("$v" sonder "$3" 2>&1); then
+              echo "$sonde"
+              printf '%s\t%s\tnon — %s\n' "$1" "$2" "$sonde" >> /tmp/vitesse.tsv
+              return 0
+            fi
+            echo "$sonde"
+            if "$v" comparer "$notre" "$3" tools/book.epd \
+                 "$VITESSE_POSITIONS" "$VITESSE_DUREE" "$VITESSE_HASH" > /tmp/comparaison.txt 2>&1; then
+              cat /tmp/comparaison.txt
+              ligne=$(grep '^rapport ' /tmp/comparaison.txt | tail -1)
+              read -r _ rapport bas haut paires nps_a nps_b <<< "$ligne"
+              printf '%s\t%s\toui\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+                "$1" "$2" "$rapport" "$bas" "$haut" "$paires" "$nps_a" "$nps_b" >> /tmp/vitesse.tsv
+            else
+              cat /tmp/comparaison.txt
+              printf '%s\t%s\toui, mais la mesure a échoué — %s\n' \
+                "$1" "$2" "$(tail -1 /tmp/comparaison.txt)" >> /tmp/vitesse.tsv
+            fi
+          }
+          mesurer "témoin : notre construction contre elle-même" "$empreinte" "$notre"
+          # Sans témoin, aucun rapport ne se lit : le job échoue, sa ligne
+          # écrite pour le résumé (J-2026-12-03-R, Willow sous `movetime`).
+          if ! awk -F'\t' 'NR == 1 { exit !($4 != "") }' /tmp/vitesse.tsv; then
+            echo "::error::la mesure du témoin a échoué : aucun rapport de ce run ne se lit" >&2
+            exit 1
+          fi
+          while IFS=$'\t' read -r chemin libelle sienne <&3; do
+            mesurer "$libelle" "$sienne" "$chemin"
+          done 3< /tmp/officiels.tsv
+
       - name: Arbitre
+        if: inputs.vitesse == 'non'
         run: tools/setup-arbiters.sh
 
       # L'outil de l'auteur des tables et sa liste d'empreintes, au commit
       # épinglé. `tbcheck` se compile hors de son Makefile, qui exige zstd
       # pour les seuls générateurs : ses six fichiers, sans `USE_ZSTD`.
       - name: Tables de finales — l'outil et les empreintes
-        if: inputs.tables == 'syzygy-345'
+        if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -432,7 +608,7 @@ jobs:
           wc -l /tmp/tb/checksums/wdl345.txt /tmp/tb/checksums/dtz345.txt
 
       - name: Tables de finales — le cache
-        if: inputs.tables == 'syzygy-345'
+        if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non'
         id: cache-tables
         uses: actions/cache/restore@v4
         with:
@@ -442,7 +618,7 @@ jobs:
       # Vérifiées à chaque job, cache ou non : la vérification ne dort pas
       # dans une branche qui ne servirait qu'au premier téléchargement.
       - name: Tables de finales — téléchargées et vérifiées
-        if: inputs.tables == 'syzygy-345'
+        if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -477,7 +653,7 @@ jobs:
           echo "tables de finales : $attendus fichiers, chaque somme juste et conforme à la liste de l'auteur"
 
       - name: Tables de finales — mises en cache
-        if: inputs.tables == 'syzygy-345' && steps.cache-tables.outputs.cache-hit != 'true'
+        if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non' && steps.cache-tables.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: /tmp/syzygy
@@ -486,6 +662,7 @@ jobs:
       # Qui déclare `SyzygyPath` ; tables données, chacun d'eux doit les sonder.
       - name: Tables de finales — qui les reçoit
         id: tables
+        if: inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -538,6 +715,7 @@ jobs:
       # que de parties, une partie par cœur PHYSIQUE.
       - name: Étalonner la cadence
         id: etalon
+        if: inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -583,6 +761,7 @@ jobs:
           echo "banc de Stockfish 10 : $temps ms (référence 2054) — cadence $tc"
 
       - name: Jouer
+        if: inputs.vitesse == 'non'
         shell: bash
         run: |
           set -euo pipefail
@@ -617,7 +796,7 @@ jobs:
             | tee /tmp/match.log
 
       - name: Résumé
-        if: always()
+        if: always() && inputs.vitesse == 'non'
         shell: bash
         env:
           # Par l'environnement, jamais recopié dans le script : un texte
@@ -754,9 +933,64 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Journal complet
-        if: always()
+        if: always() && inputs.vitesse == 'non'
         uses: actions/upload-artifact@v4
         with:
           name: classes-log
           path: /tmp/match.log
           retention-days: 30
+
+      - name: Vitesse — résumé
+        if: always() && inputs.vitesse == 'oui'
+        shell: bash
+        env:
+          # Par l'environnement, jamais recopiés dans le script : les noms des
+          # fichiers publiés viennent de l'auteur.
+          PUBLICATION: ${{ steps.officiels.outputs.publication }}
+          NOTRE: ${{ steps.vitesse.outputs.notre }}
+          TOPOLOGIE: ${{ steps.vitesse.outputs.topologie }}
+        run: |
+          set -euo pipefail
+          virgule() { printf '%s' "$1" | tr . ,; }
+          {
+            echo "## Vitesse de notre construction de ${{ steps.entrees.outputs.nom }} contre ses binaires officiels"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| adversaire | \`${{ steps.entrees.outputs.depot }}\` au tag \`${{ steps.entrees.outputs.tag }}\` (\`${{ steps.entrees.outputs.tagsha }}\`) |"
+            echo "| notre construction | sha256 \`${NOTRE:-—}\` |"
+            echo "| publication du tag | ${PUBLICATION:-— (étape non jouée)} |"
+            echo "| positions | les six du banc du moteur, puis $VITESSE_POSITIONS de \`tools/book.epd\` ; chacune sous \`go wtime $((VITESSE_DUREE * 40)) btime $((VITESSE_DUREE * 40)) movestogo 40\`, table de $VITESSE_HASH Mo, un fil, un processus neuf par recherche, paires alternées |"
+            echo "| topologie du runner | ${TOPOLOGIE:-—} |"
+            echo
+            echo "### Notre construction au binaire, en nœuds par seconde annoncés (au-dessus de 1 : la nôtre va plus vite)"
+            echo
+            if [ ! -s /tmp/vitesse.tsv ]; then
+              echo "Aucune mesure : l'étape « Vitesse — mesurer » n'a pas abouti."
+            else
+              echo "| binaire | sha256 | tourne sur le runner | rapport | intervalle à 95 % | paires | nœuds/s, le nôtre — le sien |"
+              echo "|---|---|---|---|---|---|---|"
+              while IFS=$'\t' read -r libelle empreinte tourne rapport bas haut paires nps_a nps_b; do
+                if [ -n "${rapport:-}" ]; then
+                  echo "| $libelle | \`$empreinte\` | $tourne | **$(virgule "$rapport")** | $(virgule "$bas") – $(virgule "$haut") | $paires | $nps_a — $nps_b |"
+                else
+                  echo "| $libelle | \`$empreinte\` | $tourne | — | — | — | — |"
+                fi
+              done < /tmp/vitesse.tsv
+              echo
+              # Le témoin d'abord : mesure échouée, ou intervalle qui ne
+              # contient pas 1, aucun rapport du run ne se lit.
+              IFS=$'\t' read -r _ _ _ rapport bas haut _ < /tmp/vitesse.tsv
+              if [ -z "${rapport:-}" ]; then
+                echo "> **La mesure du témoin a échoué** : aucun rapport de ce run ne se lit."
+              elif awk -v b="$bas" -v h="$haut" 'BEGIN { exit !(b <= 1 && 1 <= h) }'; then
+                echo "> **Le témoin contient 1** ($(virgule "$bas") – $(virgule "$haut")) : la dispersion du banc, sous laquelle « plus lent » ne se lit pas."
+              else
+                echo "> **Le témoin ne contient pas 1** : le banc est biaisé, aucun rapport de ce run ne se lit."
+              fi
+              if [ ! -s /tmp/officiels.tsv ]; then
+                echo ">"
+                echo "> **Aucun binaire pour Linux x86-64** dans la publication du tag : rien à comparer à notre construction."
+              fi
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"

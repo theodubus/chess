@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0081 — Faire garder par outillage_documente les scripts Python de tools/
 
-> statut : ouvert · origine : J-2026-11-24-J · priorité : basse · lu : backlog@a129a103 · réserve : un garde-fou de documentation de priorité basse, sans script Python oublié vu en usage ; aucun jalon ouvert ne porte l'outillage · trié : L-0014
+> statut : ouvert · origine : J-2026-11-24-J · priorité : basse · lu : backlog@a129a103 · réserve : un garde-fou de documentation de priorité basse, sans script Python oublié vu en usage ; aucun jalon ouvert ne porte l'outillage · trié : L-0020
 
 `engine/tests/outillage_documente.rs` exige que chaque dispositif soit
 nommé, avec son extension, dans une doc. Il énumère les fichiers par

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0080 — Dire pourquoi tools/ reste hors du balayage de mutation, ou l'y faire entrer
 
-> statut : ouvert · origine : J-2026-11-24-H · priorité : basse · lu : backlog@cdae1b62 · réserve : le périmètre du balayage, de priorité basse, sans défaut vu en usage ; aucun jalon ouvert ne porte l'outillage · trié : L-0014
+> statut : ouvert · origine : J-2026-11-24-H · priorité : basse · lu : backlog@cdae1b62 · réserve : le périmètre du balayage, de priorité basse, sans défaut vu en usage ; aucun jalon ouvert ne porte l'outillage · trié : L-0020
 
 Le balayage de mutation ne porte que sur `engine/src/`. La raison écrite
 date du 15 sept. 2026, quand `tools/` n'avait que trois outils :
