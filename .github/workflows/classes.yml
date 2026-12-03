@@ -195,10 +195,12 @@ jobs:
       LIVRE_SHA: 37751b08db745aa02babfa74056dd1168b9da803
       LIVRE_SRI: hnlrIvi1xbnTt8z3AM2LW87YUCNsrcTTjqlAUBRf80SUCx9Zaq2hlntlimtoEBIn
       # La mesure de vitesse (entrée `vitesse`) : les six positions du banc
-      # du moteur, puis trente de `tools/book.epd`, une seconde chacune, la
-      # table de la CCRL.
+      # du moteur, puis trente de `tools/book.epd`, chacune sous la pendule
+      # des séries réglée pour une seconde par coup — `go wtime 40000 btime
+      # 40000 movestogo 40` : `go movetime` n'est pas tenu par tous
+      # (J-2026-12-03-R) —, la table de la CCRL.
       VITESSE_POSITIONS: "30"
-      VITESSE_MOVETIME: "1000"
+      VITESSE_DUREE: "1000"
       VITESSE_HASH: "256"
 
     steps:
@@ -527,7 +529,8 @@ jobs:
       # Simbelmyne) se mesure sans lui, le filtre ne touchant qu'à l'écriture
       # des coups. Un binaire qui ne tourne pas sur le runner (un jeu
       # d'instructions qu'il n'a pas) ou dont la mesure échoue le dit dans sa
-      # ligne ; seule notre construction qui ne tourne pas fait échouer le job.
+      # ligne ; seule notre construction qui ne tourne pas, ou dont le témoin
+      # ne se mesure pas, fait échouer le job.
       - name: Vitesse — mesurer
         id: vitesse
         if: inputs.vitesse == 'oui'
@@ -562,7 +565,7 @@ jobs:
             fi
             echo "$sonde"
             if "$v" comparer "$notre" "$3" tools/book.epd \
-                 "$VITESSE_POSITIONS" "$VITESSE_MOVETIME" "$VITESSE_HASH" > /tmp/comparaison.txt 2>&1; then
+                 "$VITESSE_POSITIONS" "$VITESSE_DUREE" "$VITESSE_HASH" > /tmp/comparaison.txt 2>&1; then
               cat /tmp/comparaison.txt
               ligne=$(grep '^rapport ' /tmp/comparaison.txt | tail -1)
               read -r _ rapport bas haut paires nps_a nps_b <<< "$ligne"
@@ -575,6 +578,12 @@ jobs:
             fi
           }
           mesurer "témoin : notre construction contre elle-même" "$empreinte" "$notre"
+          # Sans témoin, aucun rapport ne se lit : le job échoue, sa ligne
+          # écrite pour le résumé (J-2026-12-03-R, Willow sous `movetime`).
+          if ! awk -F'\t' 'NR == 1 { exit !($4 != "") }' /tmp/vitesse.tsv; then
+            echo "::error::la mesure du témoin a échoué : aucun rapport de ce run ne se lit" >&2
+            exit 1
+          fi
           while IFS=$'\t' read -r chemin libelle sienne <&3; do
             mesurer "$libelle" "$sienne" "$chemin"
           done 3< /tmp/officiels.tsv
@@ -951,7 +960,7 @@ jobs:
             echo "| adversaire | \`${{ steps.entrees.outputs.depot }}\` au tag \`${{ steps.entrees.outputs.tag }}\` (\`${{ steps.entrees.outputs.tagsha }}\`) |"
             echo "| notre construction | sha256 \`${NOTRE:-—}\` |"
             echo "| publication du tag | ${PUBLICATION:-— (étape non jouée)} |"
-            echo "| positions | les six du banc du moteur, puis $VITESSE_POSITIONS de \`tools/book.epd\` ; $VITESSE_MOVETIME ms chacune, table de $VITESSE_HASH Mo, un fil, un processus neuf par recherche, paires alternées |"
+            echo "| positions | les six du banc du moteur, puis $VITESSE_POSITIONS de \`tools/book.epd\` ; chacune sous \`go wtime $((VITESSE_DUREE * 40)) btime $((VITESSE_DUREE * 40)) movestogo 40\`, table de $VITESSE_HASH Mo, un fil, un processus neuf par recherche, paires alternées |"
             echo "| topologie du runner | ${TOPOLOGIE:-—} |"
             echo
             echo "### Notre construction au binaire, en nœuds par seconde annoncés (au-dessus de 1 : la nôtre va plus vite)"
@@ -969,15 +978,17 @@ jobs:
                 fi
               done < /tmp/vitesse.tsv
               echo
-              # Le témoin d'abord : si son intervalle ne contient pas 1, le
-              # banc lui-même est biaisé, et aucun rapport ne se lit.
+              # Le témoin d'abord : mesure échouée, ou intervalle qui ne
+              # contient pas 1, aucun rapport du run ne se lit.
               IFS=$'\t' read -r _ _ _ rapport bas haut _ < /tmp/vitesse.tsv
-              if [ -n "${rapport:-}" ] && awk -v b="$bas" -v h="$haut" 'BEGIN { exit !(b <= 1 && 1 <= h) }'; then
+              if [ -z "${rapport:-}" ]; then
+                echo "> **La mesure du témoin a échoué** : aucun rapport de ce run ne se lit."
+              elif awk -v b="$bas" -v h="$haut" 'BEGIN { exit !(b <= 1 && 1 <= h) }'; then
                 echo "> **Le témoin contient 1** ($(virgule "$bas") – $(virgule "$haut")) : la dispersion du banc, sous laquelle « plus lent » ne se lit pas."
               else
                 echo "> **Le témoin ne contient pas 1** : le banc est biaisé, aucun rapport de ce run ne se lit."
               fi
-              if [ "$(wc -l < /tmp/vitesse.tsv)" -eq 1 ]; then
+              if [ ! -s /tmp/officiels.tsv ]; then
                 echo ">"
                 echo "> **Aucun binaire pour Linux x86-64** dans la publication du tag : rien à comparer à notre construction."
               fi

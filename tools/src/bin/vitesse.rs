@@ -11,13 +11,23 @@
 //!
 //! # Ce qu'il mesure
 //!
-//! Les deux moteurs cherchent les MÊMES positions, chacune le MÊME temps
-//! (`go movetime`), un fil, la même table, et l'on relève les nœuds par
-//! seconde que chacun ANNONCE. Deux binaires de la même version comptent
-//! leurs nœuds de la même façon : c'est pourquoi le binaire officiel doit
-//! être celui du tag noté, et pourquoi ce rapport ne compare jamais deux
-//! moteurs différents.
+//! Les deux moteurs cherchent les MÊMES positions, sous la MÊME pendule,
+//! un fil, la même table, et l'on relève les nœuds par seconde que chacun
+//! ANNONCE. Deux binaires de la même version comptent leurs nœuds de la même
+//! façon : c'est pourquoi le binaire officiel doit être celui du tag noté, et
+//! pourquoi ce rapport ne compare jamais deux moteurs différents.
 //!
+//! - **La pendule des séries, `go wtime … btime … movestogo 40`**, réglée
+//!   pour une durée moyenne par coup, jamais `go movetime` ni `go infinite` :
+//!   au premier relevé, Mr Bob 1.3.0 n'a pas rendu son coup en trente
+//!   secondes sur `go movetime 200`, et Willow 4.0 l'a rendu aussitôt
+//!   (J-2026-12-03-R) ; Willow lit ses commandes dans le fil qui cherche, et
+//!   n'entendrait `stop` qu'à la fin d'une recherche infinie. La pendule, chaque
+//!   adversaire la tient déjà : fastchess la lui envoie à chaque série. Le
+//!   temps que chacun y prend est le sien, mais deux binaires de la même
+//!   version le gèrent de la même façon, et la vitesse se lit sur le temps
+//!   réellement cherché. **Une recherche de moins de 50 ms ne se mesure
+//!   pas** : c'était celle de Willow.
 //! - **Un processus neuf par recherche** : aucune table ni historique ne
 //!   passe d'une recherche à l'autre, et un moteur qui plante ne fausse que
 //!   sa propre mesure, qui fait échouer la comparaison.
@@ -42,7 +52,7 @@
 //!
 //! ```text
 //! vitesse sonder MOTEUR                                    # tourne-t-il ici ?
-//! vitesse comparer A B POSITIONS COMPTE MOVETIME_MS HASH_MO
+//! vitesse comparer A B POSITIONS COMPTE DUREE_MS HASH_MO
 //! ```
 //!
 //! `comparer` imprime une ligne par paire, puis la dernière :
@@ -65,8 +75,13 @@ use shallowred::bench::BENCH_FENS;
 const HANDSHAKE: Duration = Duration::from_secs(10);
 /// Le temps laissé pour `readyok` : une table de 256 Mo se vide avant.
 const READY: Duration = Duration::from_secs(60);
-/// Ce qu'on laisse au-delà du `movetime` avant de déclarer `bestmove` perdu.
+/// Ce qu'on laisse au-delà de la pendule avant de déclarer `bestmove` perdu.
 const GRACE: Duration = Duration::from_secs(30);
+/// Les coups que la pendule annonce, comme aux séries de la CCRL (40/15).
+const MOVES_TO_GO: u64 = 40;
+/// Sous cette durée, une vitesse tient à quelques nœuds et quelques
+/// millisecondes : Willow 4.0 rendait 1 983 nœuds en 1 ms sous `movetime`.
+const MIN_SEARCH: Duration = Duration::from_millis(50);
 
 /// Comment lancer un moteur : l'exécutable et ses arguments. Le workflow
 /// ne donne qu'un exécutable ; les tests passent un script à `/bin/sh`, ce
@@ -78,9 +93,11 @@ struct EngineCmd {
 }
 
 impl EngineCmd {
+    /// Le chemin rendu absolu : le moteur tourne dans le dossier de son
+    /// exécutable, où un chemin relatif ne désignerait plus rien.
     fn path(path: &str) -> Self {
         Self {
-            program: PathBuf::from(path),
+            program: std::fs::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path)),
             args: Vec::new(),
         }
     }
@@ -205,7 +222,7 @@ impl Drop for Engine {
 fn search(
     cmd: &EngineCmd,
     fen: &str,
-    movetime: u64,
+    duration: u64,
     hash: u64,
     grace: Duration,
 ) -> Result<f64, String> {
@@ -220,12 +237,23 @@ fn search(
     engine.send(&format!("position fen {fen}"))?;
     engine.send("isready")?;
     engine.until(|line| line == "readyok", READY, "readyok")?;
-    engine.send(&format!("go movetime {movetime}"))?;
+    let clock = duration.saturating_mul(MOVES_TO_GO);
+    engine.send(&format!(
+        "go wtime {clock} btime {clock} movestogo {MOVES_TO_GO}"
+    ))?;
+    let started = Instant::now();
     let lines = engine.until(
         |line| line.starts_with("bestmove"),
-        Duration::from_millis(movetime) + grace,
+        Duration::from_millis(clock) + grace,
         "bestmove",
     )?;
+    let searched = started.elapsed();
+    if searched < MIN_SEARCH {
+        return Err(format!(
+            "recherche de {} ms : trop brève pour se mesurer",
+            searched.as_millis()
+        ));
+    }
     nps_from_info(&lines)
         .ok_or_else(|| "aucune vitesse annoncée : ni « nps », ni « nodes » et « time »".to_owned())
 }
@@ -370,14 +398,14 @@ fn compare(
     a: &EngineCmd,
     b: &EngineCmd,
     fens: &[String],
-    movetime: u64,
+    duration: u64,
     hash: u64,
     grace: Duration,
 ) -> Result<Speed, String> {
     let mut pairs = Vec::with_capacity(fens.len());
     for (index, fen) in fens.iter().enumerate() {
         let measure = |cmd: &EngineCmd, name: &str| {
-            search(cmd, fen, movetime, hash, grace)
+            search(cmd, fen, duration, hash, grace)
                 .map_err(|error| format!("paire {index}, moteur {name} : {error}"))
         };
         let (speed_a, speed_b) = if a_first(index) {
@@ -406,21 +434,21 @@ fn run(args: &[String]) -> Result<(), String> {
     match args {
         [command, engine] if command == "sonder" => {
             let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-            let nps = search(&EngineCmd::path(engine), start, 200, 16, GRACE)?;
-            println!("tourne : {nps:.0} nœuds/s annoncés en 200 ms");
+            let nps = search(&EngineCmd::path(engine), start, 500, 16, GRACE)?;
+            println!("tourne : {nps:.0} nœuds/s annoncés, pendule de 40 coups en 20 s");
             Ok(())
         }
-        [command, a, b, file, count, movetime, hash] if command == "comparer" => {
+        [command, a, b, file, count, duration, hash] if command == "comparer" => {
             let text = std::fs::read_to_string(Path::new(file))
                 .map_err(|error| format!("{file} : {error}"))?;
             let fens = positions(&text, parse(count, "compte")?)?;
-            let movetime: u64 = parse(movetime, "movetime")?;
+            let duration: u64 = parse(duration, "durée")?;
             let hash: u64 = parse(hash, "hash")?;
             let speed = compare(
                 &EngineCmd::path(a),
                 &EngineCmd::path(b),
                 &fens,
-                movetime,
+                duration,
                 hash,
                 GRACE,
             )?;
@@ -431,7 +459,7 @@ fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "usage : vitesse sonder MOTEUR | comparer A B POSITIONS COMPTE MOVETIME_MS HASH_MO"
+            "usage : vitesse sonder MOTEUR | comparer A B POSITIONS COMPTE DUREE_MS HASH_MO"
                 .to_owned(),
         ),
     }
@@ -597,7 +625,7 @@ rnbqkbnr/1ppp1ppp/8/p3p3/1PP5/N7/PB1PPPPP/R2QKBNR w KQkq a6
     fn une_recherche_rend_la_vitesse_que_le_moteur_annonce() {
         let engine = fake(
             "annonce",
-            "echo 'info depth 1 nodes 5 time 1 nps 5000'; echo 'info depth 2 nodes 80 time 2 nps 40000 pv e2e4'; echo 'bestmove e2e4'",
+            "sleep 0.1; echo 'info depth 1 nodes 5 time 1 nps 5000'; echo 'info depth 2 nodes 80 time 2 nps 40000 pv e2e4'; echo 'bestmove e2e4'",
         );
         assert_eq!(search(&engine, BENCH_FENS[0], 10, 1, GRACE), Ok(40_000.0));
     }
@@ -613,7 +641,7 @@ rnbqkbnr/1ppp1ppp/8/p3p3/1PP5/N7/PB1PPPPP/R2QKBNR w KQkq a6
         assert!(error.contains("arrêté"), "{error}");
         let sans = fake(
             "sans",
-            "echo 'info depth 3 score cp 0 pv e2e4'; echo 'bestmove e2e4'",
+            "sleep 0.1; echo 'info depth 3 score cp 0 pv e2e4'; echo 'bestmove e2e4'",
         );
         let error = search(&sans, BENCH_FENS[0], 10, 1, GRACE).unwrap_err();
         assert!(error.contains("aucune vitesse"), "{error}");
@@ -621,16 +649,42 @@ rnbqkbnr/1ppp1ppp/8/p3p3/1PP5/N7/PB1PPPPP/R2QKBNR w KQkq a6
         assert!(search(&absent, BENCH_FENS[0], 10, 1, GRACE).is_err());
     }
 
+    /// Ce qu'a fait Willow 4.0 sous `go movetime` (J-2026-12-03-R) : un coup
+    /// rendu aussitôt, sa vitesse tirée de quelques nœuds en une milliseconde.
+    #[cfg(unix)]
+    #[test]
+    fn une_recherche_trop_breve_est_une_erreur_et_non_une_mesure() {
+        let presse = fake(
+            "presse",
+            "echo 'info depth 1 nodes 1983 time 1 nps 1983000'; echo 'bestmove e2e4'",
+        );
+        let error = search(&presse, BENCH_FENS[0], 1000, 1, GRACE).unwrap_err();
+        assert!(error.contains("trop brève"), "{error}");
+    }
+
+    /// La pendule envoyée est celle des séries : quarante coups, chacun la
+    /// durée demandée en moyenne. Le faux moteur ne rend son coup que s'il
+    /// la reçoit telle quelle.
+    #[cfg(unix)]
+    #[test]
+    fn la_recherche_se_lance_sous_la_pendule_des_series() {
+        let pendule = fake(
+            "pendule",
+            "case \"$line\" in 'go wtime 40000 btime 40000 movestogo 40') sleep 0.1; echo 'info nodes 9 time 3 nps 3000'; echo 'bestmove e2e4' ;; esac",
+        );
+        assert_eq!(search(&pendule, BENCH_FENS[0], 1000, 1, GRACE), Ok(3000.0));
+    }
+
     #[cfg(unix)]
     #[test]
     fn deux_moteurs_de_vitesses_connues_rendent_leur_rapport_exact() {
         let a = fake(
             "rapide",
-            "echo 'info depth 5 nodes 800 time 2 nps 400000'; echo 'bestmove e2e4'",
+            "sleep 0.1; echo 'info depth 5 nodes 800 time 2 nps 400000'; echo 'bestmove e2e4'",
         );
         let b = fake(
             "lent",
-            "echo 'info depth 5 nodes 400 time 2 nps 200000'; echo 'bestmove e2e4'",
+            "sleep 0.1; echo 'info depth 5 nodes 400 time 2 nps 200000'; echo 'bestmove e2e4'",
         );
         let fens: Vec<String> = BENCH_FENS
             .iter()

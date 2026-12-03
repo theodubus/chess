@@ -17,3 +17,6 @@ fichiers. Son `après` nomme L-0019, le dernier lot clos.
 ### Passe 1 — 2026-12-03
 
 Commits : a9cd79c..c91f3b5
+
+- Bloquant : aucun
+- Ouvre : rien — les deux constats « pour le backlog », vus sur les runs réels (`go movetime` que Mr Bob et Willow ne tiennent pas ; un témoin manqué annoncé comme banc biaisé, job vert), sont corrigés dans le lot (J-2026-12-03-R)
