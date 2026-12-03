@@ -11,3 +11,9 @@ lignes de `.github/workflows/classes.yml` (la fonction `construire`),
 `tools/README.md` et la mémoire, et se prouvent par les mêmes runs
 `vitesse` : les mener ensemble évite un second tour de runs et de
 relevé.
+
+## Revues
+
+### Passe 1 — 2026-12-03
+
+Commits : 36e9fb4..272e286
