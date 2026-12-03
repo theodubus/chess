@@ -189,11 +189,18 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   SHA du tag vérifié, leurs notes lues sur la liste du 27 nov. 2026
   (`memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt`). Chacun
   doit répondre `uciok`, déclarer `Hash` et rendre une promotion en
-  notation UCI, pièce en minuscule, sans quoi le job échoue avant de jouer :
+  notation UCI, pièce en minuscule, sans quoi le job échoue avant de jouer.
+  **Chacun vise le jeu d'instructions de la machine de la CCRL, un
+  Haswell, ni moins ni plus** (ADR-0044) : une recette qui vise `native`
+  vise `haswell` (Demolito, Simbelmyne, Willow), les autres sont déjà
+  bornées sous lui ; **Cadie et akimbo jouent le binaire de leur auteur**,
+  épinglé par son empreinte, parce que notre construction allait moins
+  vite que lui (J-2026-12-03-S) :
   - **de la force du moteur** (B-0088) : Willow 4.0 (3 443), akimbo 1.0.0
-    (3 473) et Texel 1.12 (3 480), chacun avec son réseau dans son dépôt ;
-    akimbo reçoit le sien par `EVALFILE`, que son Makefile ne pose pas,
-    et Texel les options de sa construction native, sans `USE_NUMA` ;
+    (3 473) et Texel 1.12 (3 480), chacun avec son réseau ; akimbo joue
+    `akimbo-1.0.0-avx2`, que sa cible `release` compile pour `x86-64-v2`
+    plus AVX2, et Texel reçoit les options de sa construction native, sans
+    `USE_NUMA` ;
     Willow joue derrière un filtre qui écrit sa promotion en minuscule
     (`b7b8Q` devient `b7b8q`) : fastchess la comptait pour un coup
     illégal, partie perdue (B-0089). Simbelmyne reçoit le même ;
@@ -203,7 +210,9 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   - **ceux de la première série**, Demolito, Simbelmyne, Cadie et Mr Bob,
     trop faibles désormais pour situer le moteur, gardés pour
     l'étalonnage. Simbelmyne se construit au Rust 1.80.0 de sa sortie et
-    Mr Bob avec `<cstring>` pré-inclus, sans toucher à leur recette.
+    Mr Bob avec `<cstring>` pré-inclus, sans toucher au reste de leur
+    recette ; Cadie joue `cadie_21_64_ja_bmi2_linux`, la construction de
+    Jim Ablett par clang destinée au Haswell, de sa publication `v2.1`.
 
   Écartés le 30 nov. 2026 : Black Marlin, dont le réseau passe par Git
   LFS, sur le quota de bande passante de son auteur ; Carp, dont la
@@ -292,7 +301,11 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   binaire Linux publié, ou sans publication au tag, le résumé le dit et
   le job réussit. Un adversaire derrière le filtre des promotions se
   mesure sans lui. De 1 à 8 minutes de runner au premier relevé, selon la
-  construction et le nombre de binaires.
+  construction et le nombre de binaires. La ligne du runner dit aussi si
+  son CPUID se masque (`cpuid_fault`) : sans masque, un binaire qui
+  choisit sa tranche à l'exécution — Stockfish 19 `universal` — se mesure
+  sur celle du runner, l'AVX-512 compris, et non sur celle du Haswell
+  (ADR-0044).
 
 ## Ce que `tools/src/bin/` contient
 
