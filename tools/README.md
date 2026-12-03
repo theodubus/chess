@@ -302,10 +302,11 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   le job réussit. Un adversaire derrière le filtre des promotions se
   mesure sans lui. De 1 à 8 minutes de runner au premier relevé, selon la
   construction et le nombre de binaires. La ligne du runner dit aussi si
-  son CPUID se masque (`cpuid_fault`) : sans masque, un binaire qui
-  choisit sa tranche à l'exécution — Stockfish 19 `universal` — se mesure
-  sur celle du runner, l'AVX-512 compris, et non sur celle du Haswell
-  (ADR-0044).
+  son CPUID se masque (`cpuid_fault`), sans rien masquer elle-même : un
+  binaire qui choisit sa tranche à l'exécution — Stockfish 19 `universal`
+  — se mesure sur celle du runner, l'AVX-512 compris, et sur celle du
+  Haswell seulement sur un runner sans AVX-512 ni AVX-VNNI (l'EPYC 7763)
+  ou sous un masque (ADR-0044).
 
 ## Ce que `tools/src/bin/` contient
 

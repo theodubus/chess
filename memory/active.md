@@ -5,30 +5,30 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0020 clos** (J-2026-12-03-P à S) : l'entrée `vitesse` de
-`classes.yml` et `tools/src/bin/vitesse.rs` ; les huit adversaires
-relevés sur `ff9d08e` (J-2026-12-03-S), premier relevé de T-0035.
-JA-0003 clos après le tri de la réserve.
+**L-0021 en cours** (J-2026-12-03-U à W), sur la branche
+`ccr-5f6205e9-xuhqxj`, poussée, sans pull request ouverte : ADR-0044
+(« aussi vite » au jeu d'instructions du Haswell de la CCRL) ; les
+recettes de Demolito, Simbelmyne et Willow visent `haswell` ; Cadie et
+akimbo jouent le binaire de leur auteur, épinglé ; les cinq runs
+`vitesse` relevés (J-2026-12-03-W) ; Stockfish 19 mesuré dans le
+conteneur sur sa tranche de Haswell, 1,0048 (0,9652 – 1,0461)
+(J-2026-12-03-V). Revue faite, son bloquant corrigé.
 
 **Le balayage d'après le `θ`** (J-2026-12-03-I, revu en
-J-2026-12-03-L) : plafonds 45 (`search.rs`) et 70 (`eval.rs`), le banc
-à la profondeur 7 hors `#[ignore]` ; le prochain balayage doit les
-retrouver, et ferme l'issue #353.
-
-**D-0059 validée** (J-2026-12-03-O) : l'ordre des jalons en suite,
-3 → 8 → 4 → 9 → 5 ; B-0096 dans JA-0004, qui attend JA-0008 ; JA-0005
-attend aussi JA-0009.
+J-2026-12-03-L) : plafonds 45 (`search.rs`) et 70 (`eval.rs`) ; le
+prochain balayage doit les retrouver, et ferme l'issue #353.
 
 ## Prochaines étapes
 
-1. La pull request de L-0020, fusionnée à CI verte.
-2. T-0035 (B-0095, JA-0008) : lire le relevé de J-2026-12-03-S — notre
-   Stockfish 19 à 0,81, notre Cadie à 0,82 – 0,94, notre akimbo à 0,98
-   de leurs binaires —, décider ce que vaut « aussi vite » sur un runner
-   qui n'est pas la machine de la CCRL, puis reconstruire ou faire jouer
-   le binaire officiel.
-3. B-0058 (Syzygy) à découper en tâches, en un lot à lui, JA-0003 clos.
-4. Le prochain balayage de mutation contre la prédiction de
+1. Finir L-0021 : un run `vitesse` de Stockfish 19 sur runner, à sa
+   tranche de Haswell — sur un EPYC 7763 sans masque, ou sur un Xeon
+   6975P-C sous la sonde de J-2026-12-03-V (à porter dans le workflow, ou
+   relancer jusqu'à tomber sur un 7763), la commande `compiler` disant la
+   tranche jouée ; puis le relevé des huit dans `tools/README.md`
+   (section `vitesse`), T-0035 et T-0036 cochées et closes, L-0021 clos
+   (`--usage`), la pull request, fusionnée à CI verte.
+2. B-0058 (Syzygy) à découper en tâches, en un lot à lui.
+3. Le prochain balayage de mutation contre la prédiction de
    J-2026-12-03-L.
-5. À chaque clôture de lot, ne pas commiter le rangement de
+4. À chaque clôture de lot, ne pas commiter le rangement de
    C-0008@f5cf7dd7 (J-2026-11-30-W).
