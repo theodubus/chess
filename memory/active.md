@@ -16,9 +16,9 @@ retrouver, et ferme l'issue #353.
 **D-0058** (J-2026-12-03-K) : B-0100 en réserve ; JA-0003 a ses deux
 cases cochées, sa clôture attend le tri de la réserve.
 
-**D-0059** (J-2026-12-03-M) : l'ordre des jalons, en attente de Théo ;
-recommandé en suite, 3 → 8 → 4 → 9 → 5. Rien n'est changé avant sa
-réponse.
+**D-0059 validée** (J-2026-12-03-O) : l'ordre des jalons en suite,
+3 → 8 → 4 → 9 → 5 ; B-0096 dans JA-0004, qui attend JA-0008 ; JA-0005
+attend aussi JA-0009.
 
 ## Prochaines étapes
 
@@ -27,8 +27,7 @@ réponse.
    T-0035.
 2. À la clôture de ce lot : le tri de la réserve, puis
    `socle close JA-0003` (D-0058).
-3. La réponse à D-0059, relayée et écrite dès qu'elle vient.
-4. Le prochain balayage de mutation contre la prédiction de
+3. Le prochain balayage de mutation contre la prédiction de
    J-2026-12-03-L.
-5. À chaque clôture de lot, ne pas commiter le rangement de
+4. À chaque clôture de lot, ne pas commiter le rangement de
    C-0008@f5cf7dd7 (J-2026-11-30-W).
