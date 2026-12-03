@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0100 — Le test de l'extension négative tient sa marge d'un réglage à l'autre
 
-> statut : ouvert · origine : J-2026-12-03-F · lu : backlog@f95e890b
+> statut : ouvert · origine : J-2026-12-03-F · lu : backlog@f95e890b · réserve : se traite avec la campagne SPSA qu'ouvre l'embarquement du réseau suivant (skill `embarquer-un-reseau`, règle de reprise de B-0017), ou avant si un réglage fait tomber le test ; sorti de JA-0003, qui portait la première campagne (D-0058) · trié : L-0019
 
 **Le constat** (la revue de L-0019, mesuré par le relecteur sur le banc
 à la profondeur 9) : `l_extension_negative_raccourcit_l_arbre`

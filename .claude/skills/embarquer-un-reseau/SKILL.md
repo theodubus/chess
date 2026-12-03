@@ -78,12 +78,14 @@ réseau, et le dire au journal.
   évaluant à la main ; sinon, ce qu'a rendu le crible.
 - **La force absolue** (skill `situer-le-moteur`) : une série contre les
   moteurs classés de sa force (`classes.yml`), puis F-0011 ; plus contre
-  Stockfish bridé, sorti de la routine (D-0043). Tant que JA-0008 est
-  ouvert, cette série est B-0096 : elle se joue sur le banc que B-0095 et
-  B-0093 vérifient avant l'embarquement (D-0054).
+  Stockfish bridé, sorti de la routine (D-0043). Pour le réseau qui sort
+  de JA-0004, cette série est B-0096 : elle se joue sur le banc que
+  JA-0008 a vérifié avant l'embarquement (D-0054, D-0059).
 - **Les données** : le réseau qui joue devient l'étiqueteur des
   générations suivantes (B-0024).
 - **Les réglages de la recherche** : une campagne SPSA sur le réseau,
   ouverte au backlog en besoin dès la fusion, selon la règle de reprise
   de B-0017 (sa forme, son verdict, quand cesser de la reprendre
-  d'office).
+  d'office). B-0100 la rejoint, sorti de la réserve dans le même jalon
+  qu'elle, s'il est encore ouvert : la marge du test de l'extension
+  négative, que chaque `θ` déplace (D-0058).

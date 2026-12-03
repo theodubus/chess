@@ -633,6 +633,12 @@ pub struct Search {
     /// les extensions singulières restant actives.
     #[cfg(test)]
     negative_extensions: bool,
+    /// Passe à vrai dès qu'un coup reçoit l'extension négative : le seul moyen
+    /// pour un test de vérifier que `negative_extensions` la coupe sans reste,
+    /// ce dont dépendent les recherches sans extension négative
+    /// (`search_sans_neg`) des tests d'arbre.
+    #[cfg(test)]
+    negative_extended: bool,
     /// Fait vérifier à chaque évaluation que les accumulateurs dérivés coup
     /// par coup sont ceux d'un recalcul complet, et compte les vérifications
     /// — sans ce compte, un test qui ne passerait jamais par là resterait
@@ -704,6 +710,8 @@ impl Search {
             lmr_history: true,
             #[cfg(test)]
             negative_extensions: true,
+            #[cfg(test)]
+            negative_extended: false,
             #[cfg(test)]
             checked_accumulators: None,
         }
@@ -1948,6 +1956,17 @@ impl Search {
                     singular_beta(hit, depth, self.network_margin(SINGULAR_MARGIN * depth))
                 })
             {
+                // Seul le coup de la table se vérifie, `sbeta` venant de SON
+                // score, et le sélecteur le rend toujours le premier. Les
+                // tests d'arbre ne voient pas une vérification portée par un
+                // autre coup : celui des singulières n'exige que « plus de
+                // nœuds avec que sans », et la voyait à la profondeur 9 par
+                // hasard, plus à la 11 (balayage du 3 déc. 2026, D-0057).
+                #[cfg(test)]
+                assert_eq!(
+                    index, 0,
+                    "la vérification singulière ne porte que sur le coup de la table"
+                );
                 if let Some(slot) = self.excluded.get_mut(ply) {
                     *slot = Some(mv);
                 }
@@ -1978,6 +1997,10 @@ impl Search {
                     // vraisemblablement sans lui. Il se cherche un pli plus
                     // court, ce que ses rivaux auraient payé à sa place.
                     extension = -1;
+                    #[cfg(test)]
+                    {
+                        self.negative_extended = true;
+                    }
                 }
             }
 
@@ -3975,6 +3998,45 @@ mod tests {
         assert!(
             avec < sans,
             "l'extension négative ne raccourcit rien : {avec} avec, {sans} sans, sur le banc"
+        );
+    }
+
+    #[test]
+    fn le_commutateur_coupe_toute_extension_negative() {
+        // `search_sans_neg` repose sur lui, et avec elle
+        // `l_extension_negative_raccourcit_l_arbre`, dont elle est le témoin,
+        // et `les_extensions_singulieres_allongent_l_arbre`, dont elle est
+        // le côté « avec » : s'il laissait passer une extension négative,
+        // chacun comparerait l'arbre à un autre que celui qu'il nomme, et
+        // pouvait passer quand même. Le balayage du 3 déc. 2026 laissait vivre `&&`
+        // en `||` devant la condition de l'extension : le commutateur coupé,
+        // elle tombait encore là où la table promet la coupure. Les deux
+        // recherches sont identiques jusqu'à la première extension négative,
+        // donc le témoin, qui en voit une, prouve que la recherche sans
+        // atteint le nœud où elle tomberait.
+        //
+        // Sondé sur les six positions du banc, le 3 déc. 2026 : à la
+        // profondeur 9, celle-ci et une autre seulement en voient une ; à la
+        // 10, toutes. Celle-ci à la 10, la moins chère, garde un pli de marge
+        // au témoin.
+        let limits = Limits {
+            depth: Some(10),
+            ..Limits::default()
+        };
+        let position =
+            Position::from_fen("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8")
+                .unwrap();
+        let etend = |mut s: Search| {
+            s.go(&position, &limits, |_| {});
+            s.negative_extended
+        };
+        assert!(
+            etend(search()),
+            "témoin : l'extension négative doit servir sur cette position"
+        );
+        assert!(
+            !etend(search_sans_neg()),
+            "le commutateur coupé laisse passer une extension négative"
         );
     }
 
