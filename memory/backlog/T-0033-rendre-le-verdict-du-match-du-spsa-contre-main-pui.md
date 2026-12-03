@@ -19,5 +19,5 @@ B-0017, d'après le coût relevé (J-2026-12-02-Z).
 ## Fait quand
 
 - [x] le verdict est au journal, par le skill `rendre-un-verdict`, au critère de J-2026-12-02-AA, et le skill dit ce qui tient lieu de révocation et de rustine pour un `θ`
-- [ ] gain démontré : la demande sur les tests est posée, et le `θ` entre dans les défauts une fois qu'elle est tranchée ; sinon, F-0010 porte la borne
+- [x] gain démontré : la demande sur les tests est posée, et le `θ` entre dans les défauts une fois qu'elle est tranchée ; sinon, F-0010 porte la borne
 - [x] la règle de reprise d'une campagne à chaque réseau embarqué est écrite dans B-0017, d'après le coût relevé

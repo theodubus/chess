@@ -627,9 +627,9 @@ Games: 400, Wins: 130, Losses: 110, Draws: 160, Points: 210.0 (52.50 %)
         let engine = reglages(&source);
         // Le lecteur lit bien les réglages : un défaut écrit avec `_`, un
         // type large, et les trois de la phase 4.
-        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&6_000));
-        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&100));
-        assert_eq!(engine.get("LMP_BASE"), Some(&6));
+        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&5_960));
+        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&88));
+        assert_eq!(engine.get("LMP_BASE"), Some(&5));
         let mut etats: Vec<PathBuf> = std::fs::read_dir(racine.join("spsa"))
             .unwrap()
             .map(|entry| entry.unwrap().path())
@@ -648,11 +648,11 @@ Games: 400, Wins: 130, Losses: 110, Draws: 160, Points: 210.0 (52.50 %)
         let n19 = read(&racine.join("spsa/n19.txt")).unwrap();
         for (faute, avant, apres) in [
             ("nom mal écrit", "param RFP_MARGIN ", "param RFP_MARGN "),
-            ("défaut faux", "param LMP_BASE 6 ", "param LMP_BASE 7 "),
+            ("défaut faux", "param LMP_BASE 5 ", "param LMP_BASE 6 "),
             (
                 "hors plage",
-                "param LMP_BASE 6 2 14",
-                "param LMP_BASE 6 8 14",
+                "param LMP_BASE 5 2 14",
+                "param LMP_BASE 5 8 14",
             ),
             ("déjà joué", "paires_faites 0", "paires_faites 2000"),
         ] {
