@@ -14,11 +14,14 @@ campagne SPSA est dans les défauts sous D-0057 validée (J-2026-12-03-F),
 après son verdict, +10,15 ± 1,75 à `8+0,08` (J-2026-12-03-B) ; banc
 85 436. La revue ouvre B-0100 (JA-0003).
 
+**Passation** (J-2026-12-03-H) : la pull request 352 fusionnée à CI
+verte, le balayage de mutation lancé sur `main` ; Théo demande la
+reprise dans une session neuve.
+
 ## Prochaines étapes
 
-1. La pull request de L-0018 et L-0019 fusionnée à CI verte, puis le
-   balayage de mutation (`mutation.yml`), sa prédiction écrite avant
-   (J-2026-12-03-F).
+1. Le relevé du balayage de mutation lancé après la fusion de la pull
+   request 352, contre sa prédiction (J-2026-12-03-F).
 2. B-0095 à découper (la vitesse des adversaires de `classes.yml`),
    puis B-0096, la série du réseau suivant sur le banc vérifié
    (JA-0008).
