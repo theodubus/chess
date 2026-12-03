@@ -11,3 +11,9 @@ de mesure dans `tools/src/bin/`, `tools/Cargo.toml`, `tools/README.md`
 et la mémoire ; ses preuves sont des runs de `classes.yml`. T-0035, le
 relevé des huit adversaires, le suit dans un lot à lui, sur les mêmes
 fichiers. Son `après` nomme L-0019, le dernier lot clos.
+
+## Revues
+
+### Passe 1 — 2026-12-03
+
+Commits : a9cd79c..c91f3b5
