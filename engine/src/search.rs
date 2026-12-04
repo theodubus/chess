@@ -8145,12 +8145,15 @@ mod syzygy_tests {
         let stop = Arc::new(AtomicBool::new(false));
         let mut s = Search::new(Arc::clone(&stop));
         s.set_tablebases(Some(tables_des_tests()));
+        // L'instant AVANT le fil qui lève le drapeau : pris après, il
+        // pourrait suivre son lancement, et le drapeau tomber plus tôt
+        // qu'`attente` après lui.
+        let debut = Instant::now();
         let drapeau = Arc::clone(&stop);
         std::thread::spawn(move || {
             std::thread::sleep(attente);
             drapeau.store(true, Ordering::Relaxed);
         });
-        let debut = Instant::now();
         let limits = Limits {
             infinite: true,
             ..Limits::default()
@@ -8162,12 +8165,12 @@ mod syzygy_tests {
         let pondering = Arc::new(AtomicBool::new(true));
         let mut s = avec_tables();
         s.set_ponder_flag(Arc::clone(&pondering));
+        let debut = Instant::now();
         let drapeau = Arc::clone(&pondering);
         std::thread::spawn(move || {
             std::thread::sleep(attente);
             drapeau.store(false, Ordering::Relaxed);
         });
-        let debut = Instant::now();
         let limits = Limits {
             ponder: true,
             ..Limits::default()

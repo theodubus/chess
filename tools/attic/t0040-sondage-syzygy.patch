@@ -48,7 +48,7 @@ index cdb5a45..604717a 100644
  ## Remerciements
  
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 22f314d..33b1a2b 100644
+index 22f314d..9c1696c 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -33,6 +33,7 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
@@ -461,7 +461,7 @@ index 22f314d..33b1a2b 100644
      }
  
      #[test]
-@@ -7790,3 +8006,411 @@ mod nnue_tests {
+@@ -7790,3 +8006,414 @@ mod nnue_tests {
          assert_eq!(s.static_eval(&morte, MAX_PLY + 5), DRAW);
      }
  }
@@ -604,12 +604,15 @@ index 22f314d..33b1a2b 100644
 +        let stop = Arc::new(AtomicBool::new(false));
 +        let mut s = Search::new(Arc::clone(&stop));
 +        s.set_tablebases(Some(tables_des_tests()));
++        // L'instant AVANT le fil qui lève le drapeau : pris après, il
++        // pourrait suivre son lancement, et le drapeau tomber plus tôt
++        // qu'`attente` après lui.
++        let debut = Instant::now();
 +        let drapeau = Arc::clone(&stop);
 +        std::thread::spawn(move || {
 +            std::thread::sleep(attente);
 +            drapeau.store(true, Ordering::Relaxed);
 +        });
-+        let debut = Instant::now();
 +        let limits = Limits {
 +            infinite: true,
 +            ..Limits::default()
@@ -621,12 +624,12 @@ index 22f314d..33b1a2b 100644
 +        let pondering = Arc::new(AtomicBool::new(true));
 +        let mut s = avec_tables();
 +        s.set_ponder_flag(Arc::clone(&pondering));
++        let debut = Instant::now();
 +        let drapeau = Arc::clone(&pondering);
 +        std::thread::spawn(move || {
 +            std::thread::sleep(attente);
 +            drapeau.store(false, Ordering::Relaxed);
 +        });
-+        let debut = Instant::now();
 +        let limits = Limits {
 +            ponder: true,
 +            ..Limits::default()
