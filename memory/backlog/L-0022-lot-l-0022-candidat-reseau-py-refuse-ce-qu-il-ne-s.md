@@ -9,3 +9,9 @@ B-0072. Elle touche `tools/candidat-reseau.py`, sa section de
 l'éprouve sur une copie du dépôt. Aucune carte de Théo n'y sert : c'est
 le préalable des candidats de B-0020, B-0021 et B-0022, qui sortiraient
 sinon du domaine du script sans qu'il le dise.
+
+## Revues
+
+### Passe 1 — 2026-12-04
+
+Commits : c1b3ab5..e5e0ce8
