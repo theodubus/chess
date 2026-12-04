@@ -11,3 +11,9 @@ inchangée), `tools/nnue-train` (la confrontation des seaux au code de
 bullet), un script de séance neuf sous `tools/`, `tools/README.md`, et
 pose la tâche `pour : humain` du mode d'emploi. Aucun réseau n'est
 entraîné dans le lot : la séance est lancée quand Théo le dit.
+
+## Revues
+
+### Passe 1 — 2026-12-04
+
+Commits : af8acae..959271e
