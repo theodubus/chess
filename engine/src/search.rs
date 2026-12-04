@@ -1954,10 +1954,11 @@ impl Search {
         // plancher sous `alpha` et le plafond au-dessus de `beta` : ils ne
         // changent au plus qu'un score qui échoue de toute façon.
         //
-        // La futilité inverse et le coup nul ne connaissent pas ce plafond.
-        // Ils ne jouent sous lui que dans une fenêtre PV qui s'étend d'un mat
-        // subi à un score ordinaire, celle, transitoire, d'une aspiration
-        // qui vient d'échouer par le bas sur une perte de table.
+        // Sous un plafond, ni la futilité inverse ni le coup nul : ils
+        // rendraient une coupure au-dessus d'un `beta` ordinaire dans une
+        // position que la table dit perdue. La fenêtre qui le permet, d'un
+        // mat subi à un score ordinaire, est celle de toute re-recherche PV
+        // sous une racine à fenêtre pleine (revue de L-0025).
         let mut tb_floor = None;
         let mut tb_ceiling = None;
         if ply > 0
@@ -2027,7 +2028,10 @@ impl Search {
                 .and_then(|p| self.evals.get(p).copied().flatten())
         };
         let improving = is_improving(static_eval, back(2), back(4));
-        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
+        if tb_ceiling.is_none()
+            && let Some(score) =
+                self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval)
+        {
             return score;
         }
 
@@ -2046,9 +2050,11 @@ impl Search {
         // - jamais à la racine, où il faut rendre un coup ;
         // - **sous bêta à l'évaluation statique**, l'hypothèse « ma position
         //   est déjà assez bonne » n'a presque aucune chance — voir
-        //   `null_move_worth_trying` (C33).
+        //   `null_move_worth_trying` (C33) ;
+        // - **sous le plafond d'une perte de table**, voir son sondage.
         if ply > 0
             && excluded.is_none()
+            && tb_ceiling.is_none()
             && depth >= NULL_MOVE_MIN_DEPTH
             && board.checkers().is_empty()
             && beta.abs() < MATE_THRESHOLD
@@ -8274,6 +8280,26 @@ mod syzygy_tests {
         let mut t = search();
         let sans = t.negamax(&perdue, 2, 1, -INFINITY, INFINITY, &mut ardoise());
         assert!(sans.abs() < MATE_THRESHOLD, "{sans}");
+    }
+
+    #[test]
+    fn la_futilite_inverse_ne_passe_pas_le_plafond_d_une_perte() {
+        // La fenêtre d'une re-recherche PV sous une racine à fenêtre pleine :
+        // d'un mat subi à un score ordinaire. L'évaluation de la position
+        // perdue y passe `beta` ; la table dit la perte (revue de L-0025).
+        let perdue = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
+        for depth in 1..=4 {
+            let mut s = avec_tables();
+            assert_eq!(
+                s.negamax(&perdue, depth, 1, -INFINITY, -2_000, &mut ardoise()),
+                -(TB_WIN - 1),
+                "profondeur {depth}"
+            );
+            // Le témoin : sans tables, la futilité inverse coupe.
+            let mut t = search();
+            let sans = t.negamax(&perdue, depth, 1, -INFINITY, -2_000, &mut ardoise());
+            assert!(sans >= -2_000, "profondeur {depth} : {sans}");
+        }
     }
 
     #[test]

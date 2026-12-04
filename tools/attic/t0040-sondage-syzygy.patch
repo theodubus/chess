@@ -48,7 +48,7 @@ index cdb5a45..604717a 100644
  ## Remerciements
  
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 22f314d..9c1696c 100644
+index 22f314d..222310c 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -33,6 +33,7 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
@@ -357,7 +357,7 @@ index 22f314d..9c1696c 100644
              if score.abs() > MATE_THRESHOLD {
                  break;
              }
-@@ -1783,6 +1932,62 @@ impl Search {
+@@ -1783,6 +1932,63 @@ impl Search {
              }
          }
  
@@ -383,10 +383,11 @@ index 22f314d..9c1696c 100644
 +        // plancher sous `alpha` et le plafond au-dessus de `beta` : ils ne
 +        // changent au plus qu'un score qui échoue de toute façon.
 +        //
-+        // La futilité inverse et le coup nul ne connaissent pas ce plafond.
-+        // Ils ne jouent sous lui que dans une fenêtre PV qui s'étend d'un mat
-+        // subi à un score ordinaire, celle, transitoire, d'une aspiration
-+        // qui vient d'échouer par le bas sur une perte de table.
++        // Sous un plafond, ni la futilité inverse ni le coup nul : ils
++        // rendraient une coupure au-dessus d'un `beta` ordinaire dans une
++        // position que la table dit perdue. La fenêtre qui le permet, d'un
++        // mat subi à un score ordinaire, est celle de toute re-recherche PV
++        // sous une racine à fenêtre pleine (revue de L-0025).
 +        let mut tb_floor = None;
 +        let mut tb_ceiling = None;
 +        if ply > 0
@@ -420,7 +421,32 @@ index 22f314d..9c1696c 100644
          // Même quand son score est inutilisable, le coup stocké reste le
          // meilleur candidat connu. Le contrôle de légalité couvre le cas d'une
          // collision de clés Zobrist, astronomiquement rare mais pas impossible.
-@@ -1913,7 +2118,8 @@ impl Search {
+@@ -1822,7 +2028,10 @@ impl Search {
+                 .and_then(|p| self.evals.get(p).copied().flatten())
+         };
+         let improving = is_improving(static_eval, back(2), back(4));
+-        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
++        if tb_ceiling.is_none()
++            && let Some(score) =
++                self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval)
++        {
+             return score;
+         }
+ 
+@@ -1841,9 +2050,11 @@ impl Search {
+         // - jamais à la racine, où il faut rendre un coup ;
+         // - **sous bêta à l'évaluation statique**, l'hypothèse « ma position
+         //   est déjà assez bonne » n'a presque aucune chance — voir
+-        //   `null_move_worth_trying` (C33).
++        //   `null_move_worth_trying` (C33) ;
++        // - **sous le plafond d'une perte de table**, voir son sondage.
+         if ply > 0
+             && excluded.is_none()
++            && tb_ceiling.is_none()
+             && depth >= NULL_MOVE_MIN_DEPTH
+             && board.checkers().is_empty()
+             && beta.abs() < MATE_THRESHOLD
+@@ -1913,7 +2124,8 @@ impl Search {
          let mut picker = MovePicker::new(buffer, tt_move, killers, context);
  
          let original_alpha = alpha;
@@ -430,7 +456,7 @@ index 22f314d..9c1696c 100644
          let mut best_move = None;
          let in_check = !board.checkers().is_empty();
  
-@@ -2203,6 +2409,11 @@ impl Search {
+@@ -2203,6 +2415,11 @@ impl Search {
              };
          }
  
@@ -442,7 +468,7 @@ index 22f314d..9c1696c 100644
          // Le type de borne dit ce que le score garantit : exact si tous les
          // coups ont été examinés sans coupure, minorant après une coupure bêta,
          // majorant si aucun coup n'a amélioré alpha.
-@@ -6076,10 +6287,15 @@ mod tests {
+@@ -6076,10 +6293,15 @@ mod tests {
              Score::from_internal(-MATE_THRESHOLD),
              Score::Cp(-MATE_THRESHOLD)
          );
@@ -461,7 +487,7 @@ index 22f314d..9c1696c 100644
      }
  
      #[test]
-@@ -7790,3 +8006,414 @@ mod nnue_tests {
+@@ -7790,3 +8012,434 @@ mod nnue_tests {
          assert_eq!(s.static_eval(&morte, MAX_PLY + 5), DRAW);
      }
  }
@@ -733,6 +759,26 @@ index 22f314d..9c1696c 100644
 +        let mut t = search();
 +        let sans = t.negamax(&perdue, 2, 1, -INFINITY, INFINITY, &mut ardoise());
 +        assert!(sans.abs() < MATE_THRESHOLD, "{sans}");
++    }
++
++    #[test]
++    fn la_futilite_inverse_ne_passe_pas_le_plafond_d_une_perte() {
++        // La fenêtre d'une re-recherche PV sous une racine à fenêtre pleine :
++        // d'un mat subi à un score ordinaire. L'évaluation de la position
++        // perdue y passe `beta` ; la table dit la perte (revue de L-0025).
++        let perdue = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
++        for depth in 1..=4 {
++            let mut s = avec_tables();
++            assert_eq!(
++                s.negamax(&perdue, depth, 1, -INFINITY, -2_000, &mut ardoise()),
++                -(TB_WIN - 1),
++                "profondeur {depth}"
++            );
++            // Le témoin : sans tables, la futilité inverse coupe.
++            let mut t = search();
++            let sans = t.negamax(&perdue, depth, 1, -INFINITY, -2_000, &mut ardoise());
++            assert!(sans >= -2_000, "profondeur {depth} : {sans}");
++        }
 +    }
 +
 +    #[test]

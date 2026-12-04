@@ -17,3 +17,6 @@ non le moteur : elle forme le lot suivant si la session le permet.
 ### Passe 1 — 2026-12-04
 
 Commits : fb7de1d..b2af98a
+
+- Bloquant : la futilité inverse et le coup nul passaient le plafond d'une perte de table sous la fenêtre d'une re-recherche PV — classé écarté par le relecteur, reclassé bloquant : il contredit l'invariant que le lot écrit (« Sans coupure, le verdict borne le nœud »)
+- Ouvre : rien
