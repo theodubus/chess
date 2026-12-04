@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0041 — match.yml donne les tables au candidat, la chaîne partagée avec classes.yml
 
-> statut : en cours · origine : J-2026-12-04-J · après : T-0038 · besoin : B-0058 · lu : backlog@c73946d7 · utilisation-début : 15 %, 34 %
+> statut : fait · origine : J-2026-12-04-J · après : T-0038 · besoin : B-0058 · lu : backlog@c73946d7 · utilisation-début : 15 %, 34 % · ref : ce commit
 
 ADR-0047@60cc8394, point 8 : l'effet se mesure par `match.yml`, contre
 notre jumeau, qui doit pouvoir donner les tables au seul candidat. La
@@ -13,10 +13,10 @@ ne déclare pas `SyzygyPath` (le refus).
 
 ## Fait quand
 
-- [ ] `match.yml` a une entrée qui donne les tables 3-4-5 au seul candidat (aucune par défaut), le même commit admis des deux côtés quand elle diffère
-- [ ] la chaîne des tables vit à un seul endroit, que `classes.yml` et `match.yml` emploient, et `classes.yml` rend après le changement ce qu'il rendait avant (un essai)
-- [ ] le job refuse, avant de jouer, un candidat qui ne déclare pas `SyzygyPath` ou rend un `tbhits` nul à la sonde, et un essai le montre
-- [ ] `tools/README.md` le documente ; un script neuf est nommé avec son extension là où `outillage_documente.rs` le cherche
+- [x] `match.yml` a une entrée qui donne les tables 3-4-5 au seul candidat (aucune par défaut), le même commit admis des deux côtés quand elle diffère
+- [x] la chaîne des tables vit à un seul endroit, que `classes.yml` et `match.yml` emploient, et `classes.yml` rend après le changement ce qu'il rendait avant (un essai)
+- [x] le job refuse, avant de jouer, un candidat qui ne déclare pas `SyzygyPath` ou rend un `tbhits` nul à la sonde, et un essai le montre
+- [x] `tools/README.md` le documente ; un script neuf est nommé avec son extension là où `outillage_documente.rs` le cherche
 
 ## Modèle de menace
 
@@ -47,3 +47,11 @@ les tables rendrait zéro, lisible comme un verdict.
   option ne lui est passée, et ce n'est pas un refus ;
 - un `tbhits` annoncé sans sondage réel : hors de portée d'une sonde en
   boîte noire.
+
+**Le cache a désormais deux écrivains**, `classes.yml` et `match.yml`,
+sous la même clé, qui nomme le commit de l'auteur : le modèle de B-0092
+(« une clé que seul ce workflow écrit ») ne vaut plus mot pour mot, mais
+aucun chemin ne s'ouvre. Les deux passent par le même `preparer`, qui ne
+télécharge que les noms des listes de l'auteur dans un `/tmp/syzygy`
+neuf, et rien n'y écrit entre la restauration et la sauvegarde
+(revue de L-0026).
