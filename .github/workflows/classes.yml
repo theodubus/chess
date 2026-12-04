@@ -585,6 +585,8 @@ jobs:
         id: vitesse
         if: inputs.vitesse == 'oui'
         shell: bash
+        env:
+          ADVERSAIRE: ${{ inputs.adversaire }}
         run: |
           set -euo pipefail
           cargo build --release -p shallowred-tools --bin vitesse
@@ -594,12 +596,16 @@ jobs:
           empreinte=$(sha256sum "$notre" | cut -c1-64)
           modele=$(lscpu | awk -F: '/^Model name/ {sub(/^ +/, "", $2); print $2; exit}')
           # Un binaire qui choisit sa tranche à l'exécution (Stockfish 19
-          # `universal`) ne se mesure sur celle du Haswell que sur un runner
-          # sans AVX-512 ni AVX-VNNI, ou si CPUID se masque (ADR-0044) :
-          # savoir si le runner le permettrait, relevé à chaque run ; rien
-          # ne se masque ici.
+          # `universal`, le seul des huit) se lit sur celle qu'il prendrait
+          # sur la machine de la CCRL, un Haswell (ADR-0044, ADR-0045) : sur
+          # un runner sans AVX-512 ni AVX-VNNI (EPYC 7763), il la prend de
+          # lui-même ; ailleurs, seulement si CPUID se masque (`cpuid_fault`),
+          # sous `tools/masque-haswell.c`. Sa commande `compiler` dit, à
+          # chaque ligne, la tranche jouée.
           masque=non
           grep -qw cpuid_fault /proc/cpuinfo && masque=oui
+          universel=non
+          [ "$ADVERSAIRE" = stockfish19 ] && universel=oui
           {
             echo "notre=$empreinte"
             echo "topologie=$(nproc) processeurs logiques — $modele ; CPUID masquable (\`cpuid_fault\`) : $masque"
@@ -634,16 +640,53 @@ jobs:
                 "$1" "$2" "$(tail -1 /tmp/comparaison.txt)" >> /tmp/vitesse.tsv
             fi
           }
-          mesurer "témoin : notre construction contre elle-même" "$empreinte" "$notre"
+          # tranche <binaire> : « tranche `…` », l'architecture que la
+          # commande `compiler` de Stockfish annonce, réduite à des caractères
+          # sûrs — elle vient du binaire de l'auteur —, ou « tranche inconnue ».
+          tranche() {
+            local t
+            t=$({ printf 'compiler\nquit\n' | timeout 20 "$1" 2> /dev/null || true; } \
+              | awk -F: '/^Compilation architecture/ && !vu { gsub(/[^A-Za-z0-9._-]/, "", $2); print $2; vu = 1 }')
+            if [ -n "$t" ]; then printf 'tranche `%s`' "$t"; else printf 'tranche inconnue'; fi
+          }
+          temoin="témoin : notre construction contre elle-même"
+          [ "$universel" = oui ] && temoin="$temoin — $(tranche "$notre")"
+          mesurer "$temoin" "$empreinte" "$notre"
           # Sans témoin, aucun rapport ne se lit : le job échoue, sa ligne
           # écrite pour le résumé (J-2026-12-03-R, Willow sous `movetime`).
           if ! awk -F'\t' 'NR == 1 { exit !($4 != "") }' /tmp/vitesse.tsv; then
             echo "::error::la mesure du témoin a échoué : aucun rapport de ce run ne se lit" >&2
             exit 1
           fi
+          # Le masque, construit seulement s'il peut servir ; s'il ne se
+          # construit pas, les lignes sans lui restent, et le résumé dit
+          # qu'aucune n'est masquée.
+          masque_pret=non
+          if [ "$universel" = oui ] && [ "$masque" = oui ] \
+             && gcc -O2 -shared -fPIC -o /tmp/masque-haswell.so tools/masque-haswell.c; then
+            masque_pret=oui
+          fi
+          i=0
           while IFS=$'\t' read -r chemin libelle sienne <&3; do
-            mesurer "$libelle" "$sienne" "$chemin"
+            i=$((i + 1))
+            if [ "$universel" = non ]; then
+              mesurer "$libelle" "$sienne" "$chemin"
+              continue
+            fi
+            mesurer "$libelle — $(tranche "$chemin")" "$sienne" "$chemin"
+            if [ "$masque_pret" = oui ]; then
+              # Un lanceur au texte fixe : le chemin, qui vient de l'auteur,
+              # passe par un lien, jamais par le script. Un masque refusé par
+              # le noyau sort en 97 : la sonde le dit, rien ne se mesure.
+              d=/tmp/masque/$i
+              mkdir -p "$d"
+              ln -sf "$chemin" "$d/binaire"
+              printf '#!/bin/sh\nLD_PRELOAD=/tmp/masque-haswell.so exec %s/binaire "$@"\n' "$d" > "$d/lanceur"
+              chmod +x "$d/lanceur"
+              mesurer "$libelle, sous le masque de Haswell — $(tranche "$d/lanceur")" "$sienne" "$d/lanceur"
+            fi
           done 3< /tmp/officiels.tsv
+          echo "masque=$masque_pret" >> "$GITHUB_OUTPUT"
 
       - name: Arbitre
         if: inputs.vitesse == 'non'
@@ -1006,6 +1049,7 @@ jobs:
           PUBLICATION: ${{ steps.officiels.outputs.publication }}
           NOTRE: ${{ steps.vitesse.outputs.notre }}
           TOPOLOGIE: ${{ steps.vitesse.outputs.topologie }}
+          MASQUE: ${{ steps.vitesse.outputs.masque }}
         run: |
           set -euo pipefail
           virgule() { printf '%s' "$1" | tr . ,; }
@@ -1048,6 +1092,16 @@ jobs:
               if [ ! -s /tmp/officiels.tsv ]; then
                 echo ">"
                 echo "> **Aucun binaire pour Linux x86-64** dans la publication du tag : rien à comparer à notre construction."
+              fi
+              # Un binaire universel se lit sur la tranche du Haswell
+              # (ADR-0044, ADR-0045) : dire quelle ligne la porte.
+              if [ "${{ inputs.adversaire }}" = stockfish19 ]; then
+                echo ">"
+                if [ "${MASQUE:-non}" = oui ]; then
+                  echo "> **Binaire universel** : il se lit sur la tranche qu'il prend sur la machine de la CCRL, un Haswell (\`x86-64-bmi2\`, ADR-0044, ADR-0045) — la ligne « sous le masque de Haswell », sa tranche dite par sa commande \`compiler\`."
+                else
+                  echo "> **Binaire universel** : il se lit sur la tranche qu'il prend sur la machine de la CCRL, un Haswell (\`x86-64-bmi2\`, ADR-0044, ADR-0045). Aucune ligne n'est masquée ici : seule une ligne dont la tranche est celle-là, sur un runner sans AVX-512 ni AVX-VNNI, le mesure."
+                fi
               fi
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
