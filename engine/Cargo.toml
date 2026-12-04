@@ -20,3 +20,9 @@ path = "src/main.rs"
 
 [dependencies]
 cozy-chess = "0.3.4"
+# Le sondage des tables de finales Syzygy (ADR-0047). Version EXACTE : le
+# format des tables ne change pas, mais une autre version du sondeur
+# pourrait rendre un autre coup de table, donc un autre arbre.
+# GPL-3.0-or-later, compatible avec l'AGPL du dépôt (ADR-0007).
+shakmaty-syzygy = "=0.28.1"
+shakmaty = "0.30"
