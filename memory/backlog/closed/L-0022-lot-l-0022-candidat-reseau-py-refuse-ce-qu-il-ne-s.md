@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0022 — Lot L-0022 : candidat-reseau.py refuse ce qu'il ne sait pas faire et part de l'architecture en place
 
-> statut : en cours · origine : J-2026-12-04-D · après : L-0021, T-0037 · lu : backlog@57deefbc · utilisation-début : 43 %, 6 %
+> statut : fait · origine : J-2026-12-04-D · après : L-0021, T-0037 · lu : backlog@57deefbc · utilisation-début : 43 %, 6 % · ref : J-2026-12-04-F · utilisation-fin : 62 %, 8 %
 
 Le premier lot de JA-0004 (D-0059), une seule tâche : T-0037, pour
 B-0072. Elle touche `tools/candidat-reseau.py`, sa section de
@@ -15,3 +15,4 @@ sinon du domaine du script sans qu'il le dise.
 ### Passe 1 — 2026-12-04
 
 Commits : c1b3ab5..e5e0ce8
+- Ouvre : rien

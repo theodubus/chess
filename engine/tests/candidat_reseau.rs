@@ -6,9 +6,10 @@
 //! le dire toute option qu'il ne connaissait pas et toute valeur de `seaux`
 //! autre que 10, et `largeur=N` ne remplaçait que la ligne `HIDDEN = 256` :
 //! sur une copie du dépôt, `seaux=16` rendait 0 en laissant quatre seaux de
-//! roi (J-2026-11-18-CX). Depuis l'embarquement de N10r10h512, ses deux
-//! options refusaient tout, et seuls les tests `nnue` en release, s'ils
-//! étaient lancés, rattrapaient un candidat mal écrit.
+//! roi (J-2026-11-18-CX). Depuis l'embarquement de N10r10h512, `largeur`
+//! refusait toute valeur et `seaux=10` ne changeait plus rien, et seuls les
+//! tests `nnue` en release, s'ils étaient lancés, rattrapaient un candidat
+//! mal écrit.
 //!
 //! **Ce qu'il affirme.** Une option inconnue, ou une valeur que le script ne
 //! sait pas écrire, le fait échouer sans toucher à `nnue.rs`, au bit près ; et
