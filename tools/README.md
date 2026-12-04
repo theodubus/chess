@@ -193,9 +193,9 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   **Chacun vise le jeu d'instructions de la machine de la CCRL, un
   Haswell, ni moins ni plus** (ADR-0044) : une recette qui vise `native`
   vise `haswell` (Demolito, Simbelmyne, Willow), les autres sont déjà
-  bornées sous lui ; **Cadie et akimbo jouent le binaire de leur auteur**,
-  épinglé par son empreinte, parce que notre construction allait moins
-  vite que lui (J-2026-12-03-S) :
+  bornées sous lui ; **Cadie, akimbo et Stockfish 19 jouent le binaire de
+  leur auteur**, épinglé par son empreinte, parce que notre construction
+  allait moins vite que lui (J-2026-12-03-S, J-2026-12-04-B) :
   - **de la force du moteur** (B-0088) : Willow 4.0 (3 443), akimbo 1.0.0
     (3 473) et Texel 1.12 (3 480), chacun avec son réseau ; akimbo joue
     `akimbo-1.0.0-avx2`, que sa cible `release` compile pour `x86-64-v2`
@@ -204,9 +204,16 @@ bridage. Son en-tête dit le détail ; l'essentiel :
     Willow joue derrière un filtre qui écrit sa promotion en minuscule
     (`b7b8Q` devient `b7b8q`) : fastchess la comptait pour un coup
     illégal, partie perdue (B-0089). Simbelmyne reçoit le même ;
-  - **Stockfish 19, non bridé** (3 628), l'ancre du haut, construit par
-    PGO comme il le recommande ; il se joue avec moins de parties que les
-    autres pour commencer (D-0043) ;
+  - **Stockfish 19, non bridé** (3 628), l'ancre du haut ; il se joue avec
+    moins de parties que les autres pour commencer (D-0043). Il joue
+    `stockfish-linux-x86-64-universal`, qui choisit sa tranche au
+    démarrage, **sur celle qu'il prend sur un Haswell, `x86-64-bmi2`**
+    (ADR-0046) : derrière un lanceur qui le charge sous
+    `tools/masque-haswell.c` si le runner masque CPUID (le Xeon 6975P-C),
+    tel quel sinon (l'EPYC 7763 la prend de lui-même). **Le job demande sa
+    tranche au moteur, par le lanceur, avant de jouer, et échoue sur toute
+    autre** : sur un runner à AVX-512 qui ne masque pas (les EPYC 9V74 et
+    9V45, le Xeon Platinum 8573C), environ un job sur trois, il se relance ;
   - **ceux de la première série**, Demolito, Simbelmyne, Cadie et Mr Bob,
     trop faibles désormais pour situer le moteur, gardés pour
     l'étalonnage. Simbelmyne se construit au Rust 1.80.0 de sa sortie et
@@ -311,9 +318,10 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   bibliothèque chargée devant lui seul (`LD_PRELOAD`) qui lui cache
   l'AVX-512 et l'AVX-VNNI par le « CPUID faulting » de Linux, et sort en
   97 si le noyau le refuse. Sur un runner sans AVX-512 ni AVX-VNNI (l'EPYC
-  7763), la ligne sans masque est déjà la bonne ; sur un runner qui les a
-  sans masque possible (l'EPYC 9V74), aucune ne l'est, et le résumé le
-  dit.
+  7763), la ligne sans masque est déjà la bonne. Depuis ADR-0046, ce qui
+  joue Stockfish 19, donc le témoin, est lui-même ce binaire sur sa
+  tranche de Haswell : sur un runner à AVX-512 qui ne masque pas, le job
+  échoue dès la construction.
 
 ## Ce que `tools/src/bin/` contient
 

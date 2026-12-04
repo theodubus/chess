@@ -391,6 +391,7 @@ jobs:
             curl -fsSL --retry 3 -o "$dossier/telecharge" "$adresse"
             case "$adresse" in
               *.zip) unzip -q -o "$dossier/telecharge" -d "$dossier" ;;
+              *.tar.gz|*.tgz) tar -xzf "$dossier/telecharge" -C "$dossier" ;;
               *) mv "$dossier/telecharge" "$dossier/$chemin" ;;
             esac
             vu=$(sha256sum "$dossier/$chemin" | cut -c1-64)
@@ -399,6 +400,21 @@ jobs:
               exit 1
             fi
             cp "$dossier/$chemin" "$sortie" && chmod +x "$sortie"
+          }
+          # masque_haswell <binaire rendu> : le binaire universel, déjà copié
+          # en `<binaire rendu>.universel`, derrière un lanceur qui le charge
+          # sous `tools/masque-haswell.c` si le runner masque CPUID, tel quel
+          # sinon (ADR-0046) ; la tranche qu'il prend se contrôle dans
+          # `construire`. Le chemin de la bibliothèque est absolu : nommée
+          # sans chemin, elle ne se chargerait pas, sans erreur.
+          masque_haswell() {
+            if grep -qw cpuid_fault /proc/cpuinfo; then
+              gcc -O2 -shared -fPIC -o /tmp/masque-haswell.so tools/masque-haswell.c || exit 1
+              printf '#!/bin/sh\nLD_PRELOAD=/tmp/masque-haswell.so exec "$0.universel" "$@"\n' > "$1"
+            else
+              printf '#!/bin/sh\nexec "$0.universel" "$@"\n' > "$1"
+            fi
+            chmod +x "$1"
           }
           # haswell <fichier>... : la recette de l'auteur, `native` remplacé
           # par `haswell` (ADR-0044) ; refusée s'il reste un `native`, que la
@@ -413,7 +429,7 @@ jobs:
           # construire <moteur> <dépôt> <tag> <SHA du tag> <binaire rendu>
           construire() {
             local cle=$1 depot=$2 tag=$3 tagsha=$4 sortie=$5
-            local src="/tmp/src-$cle" vu uci
+            local src="/tmp/src-$cle" vu uci tranche
             git clone -q --depth 1 --branch "$tag" "https://github.com/$depot" "$src"
             vu=$(git -C "$src" rev-parse HEAD)
             if [ "$vu" != "$tagsha" ]; then
@@ -465,16 +481,34 @@ jobs:
                                     -DUSE_CTZ=on -DUSE_LARGE_PAGES=on -DUSE_POPCNT=on -DUSE_PREFETCH=on >/dev/null \
                                && cmake --build build --target texel -j"$(nproc)" ) \
                              && cp "$src/build/texel" "$sortie" ;;
-              # La construction que recommande Stockfish (PGO), qui télécharge
-              # le réseau nommé dans le source et en vérifie l'empreinte.
-              stockfish19) ( cd "$src/src" && make -j"$(nproc)" profile-build ARCH=x86-64-bmi2 COMP=gcc >/dev/null ) \
-                             && cp "$src/src/stockfish" "$sortie" ;;
+              # Notre construction PGO allait 1,3 % moins vite que la tranche
+              # de Haswell du binaire de l'auteur (J-2026-12-04-B) : ce binaire,
+              # universel, épinglé, sous le masque de CPUID s'il le faut
+              # (ADR-0046). Son réseau est embarqué.
+              stockfish19) officiel "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz" \
+                             stockfish/stockfish-linux-x86-64-universal \
+                             0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19 "$sortie.universel" \
+                             && masque_haswell "$sortie" ;;
               *) echo "::error::pas de recette pour « $cle »" >&2; exit 1 ;;
             esac
             # Un échec dans une liste `&&` n'arrête pas `set -e` : le dire ici.
             if [ ! -x "$sortie" ]; then
               echo "::error::la construction de « $cle » n'a rendu aucun exécutable" >&2
               exit 1
+            fi
+            # Le binaire universel de Stockfish 19 joue la tranche du Haswell,
+            # ni plus ni moins (ADR-0046) : demandée au moteur tel que
+            # l'arbitre le lancera, par son lanceur. Un masque refusé, une
+            # bibliothèque non chargée ou un runner à AVX-512 qui ne masque
+            # pas rendent une autre réponse, ou aucune : le job s'arrête ici.
+            if [ "$cle" = stockfish19 ]; then
+              tranche=$( { printf 'compiler\nquit\n' | timeout 20 "$sortie" 2> /dev/null || true; } \
+                | awk -F: '/^Compilation architecture/ && !vu { gsub(/[^A-Za-z0-9._-]/, "", $2); print $2; vu = 1 }')
+              echo "« $cle » joue la tranche « ${tranche:-inconnue} »"
+              if [ "$tranche" != x86-64-bmi2 ]; then
+                echo "::error::« $cle » joue la tranche « ${tranche:-inconnue} », pas celle du Haswell, x86-64-bmi2 : ce runner a l'AVX-512 sans masquer CPUID, ou le masque n'a pas pris — relancer le job (ADR-0046)" >&2
+                exit 1
+              fi
             fi
             # Un moteur qui ne déclare pas `Hash` l'ignorerait en silence.
             uci=$( { printf 'uci\n'; sleep 3; printf 'quit\n'; } | timeout 20 "$sortie" || true)

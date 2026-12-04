@@ -12,7 +12,7 @@
 // Se construit et se charge devant le seul binaire mesuré (`classes.yml`,
 // étape « Vitesse — mesurer ») :
 //   gcc -O2 -shared -fPIC -o masque-haswell.so tools/masque-haswell.c
-//   LD_PRELOAD=masque-haswell.so <binaire>
+//   LD_PRELOAD=./masque-haswell.so <binaire>
 // Sort en 97 si le noyau refuse le masque : rien ne se mesure alors sous un
 // CPUID qu'on croirait masqué. Mesuré d'abord dans un conteneur de session
 // (J-2026-12-03-V) : `compiler` rend `x86-64-bmi2` sous le masque,
