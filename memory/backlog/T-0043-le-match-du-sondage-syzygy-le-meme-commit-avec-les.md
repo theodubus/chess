@@ -1,0 +1,17 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0043 — Le match du sondage Syzygy : le même commit avec les tables contre lui-même sans, et le verdict
+
+> statut : ouvert · origine : J-2026-12-04-J · après : T-0042 · besoin : B-0058 · lu : backlog@c73946d7
+
+L'effet du sondage, ADR-0047@60cc8394 point 8 : le commit de T-0040,
+fusionné puis révoqué aussitôt, avec les tables contre lui-même sans
+elles, par `match.yml` et l'entrée de T-0041. Skills `lancer-un-match`
+puis `rendre-un-verdict`. Puis ce que la fusion change au banc :
+`classes.yml` donnera les tables à notre moteur.
+
+## Fait quand
+
+- [ ] écrits avant de lancer : l'attendu, la cadence (`8+0,08` sauf si T-0042 dit autrement), la longueur fixe (quatre jobs, ± 3,1 à 4,0 selon F-0016, ou ce que T-0042 dimensionne), la puissance, et le critère — fusion sauf si la borne haute de l'intervalle est sous zéro, sur chaque job comme sur l'ensemble
+- [ ] un job de `classes.yml` en essai sur ce commit, tables données, passe la sonde de notre moteur (`tbhits` non nul sur sa position à six pièces)
+- [ ] les jobs relevés et mis en commun par `tools/mettre-en-commun.sh`, le verdict au journal, la révocation révoquée ou non selon le critère
+- [ ] fusionné : F-0011 dit qu'à partir de ce commit `classes.yml` donne les tables à notre moteur, et B-0058 a sa seconde case cochée
