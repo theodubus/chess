@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0037 — candidat-reseau.py échoue avant d'écrire sur une option ou une valeur qu'il ne prend pas en charge, et part de l'architecture en place
 
-> statut : ouvert · origine : J-2026-12-04-C · besoin : B-0072 · lu : backlog@fbf84ded
+> statut : en cours · origine : J-2026-12-04-C · besoin : B-0072 · lu : backlog@fbf84ded · utilisation-début : 43 %, 6 %
 
 Un commit de `tools/candidat-reseau.py` et de son test : toute option
 inconnue, et toute valeur de `seaux` ou de `largeur` que le script ne
