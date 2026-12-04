@@ -5,7 +5,9 @@
 
 La part de B-0020 que l'agent mène sans la carte de Théo, selon le skill
 `preparer-une-seance` : tout ce qu'il faut pour que la séance se lance
-sans surveillance le jour où la carte est libre (T-0045). Un seul levier
+sans surveillance le jour où la carte est libre : **le dimanche 6 déc.
+2026 après-midi** (T-0045, J-2026-12-04-Z), d'où l'échéance, prête avant
+dimanche midi. Un seul levier
 contre sa base, le nombre de seaux de roi ; une architecture neuve, donc
 la mise à jour incrémentale confrontée au recalcul et les indices
 confrontés au code de bullet avant de demander la carte. Les données
@@ -20,4 +22,4 @@ demande se prépare avec la séance.
 - [ ] l'architecture à seize seaux est confrontée au recalcul sur des parties entières et à l'entraîneur, au code de bullet épinglé
 - [ ] `tools/nnue-train` compile avec `--locked` et passe ses tests contre le runtime factice
 - [ ] le script de la séance est éprouvé au bac à sable : la séance entière, une panne simulée et sa relance
-- [ ] le mode d'emploi de Théo est écrit dans T-0045 : la commande à lancer, sa durée attendue, ce qu'il doit voir
+- [ ] le mode d'emploi de Théo est écrit dans une tâche `pour : humain` neuve, lancer la séance : la commande, sa durée attendue, ce qu'il doit voir

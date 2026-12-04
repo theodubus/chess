@@ -5,11 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0026 clos** (J-2026-12-04-X) : T-0041, pull request #361,
-`match.yml` donne les tables au seul candidat (`tables_candidat`), la
-chaîne dans `tools/tables-syzygy.sh` ; à fusionner à CI verte.
-**T-0042**, prête : le mécanisme du sondage en vraies parties, sur
-`18d13ba` (révoqué par `303a5d3`, atteignable depuis `main`).
+**JA-0004 en tête** (J-2026-12-04-Y) : **T-0044**, préparer la séance
+des seize seaux de roi, **prête avant dimanche 6 déc. midi** — la carte
+de Théo est libre l'après-midi (J-2026-12-04-Z). Le sondage Syzygy suit,
+sans la carte : T-0042 (le mécanisme) et T-0043 (le match), sur
+`18d13ba`, que `match.yml` sait désormais mesurer (#361 fusionnée).
 
 **À l'embarquement de `KING_BUCKETS_16`** (B-0020),
 `engine/tests/candidat_reseau.rs` tombera : sa correction demande la
@@ -20,9 +20,9 @@ validation de Théo (J-2026-12-04-F).
 
 ## Prochaines étapes
 
-1. La fusion de #361, puis T-0042 (skill `passer-a-l-ecran`), dans la
-   session programmée.
-2. Puis T-0043, le match, sur `18d13ba`.
+1. T-0044, dans la session programmée de ce soir ; puis la tâche
+   `pour : humain` qui dit à Théo comment lancer la séance dimanche.
+2. T-0042 et T-0043, sur les runners, pendant l'attente de la carte.
 3. JA-0004 (D-0059) : B-0020 à B-0024 et B-0096 à découper.
 4. À chaque clôture de lot, ne pas commiter le rangement de
    C-0008@f5cf7dd7 (J-2026-11-30-W).
