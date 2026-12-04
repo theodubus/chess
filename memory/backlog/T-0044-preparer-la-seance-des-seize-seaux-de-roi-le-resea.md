@@ -18,8 +18,8 @@ demande se prépare avec la séance.
 
 ## Fait quand
 
-- [ ] la séance est écrite : le réseau, sa base, ses données (générations, jobs, comptes attendus), la recette, l'ordre, les attendus et la suite (sonde des marges, match et critère)
-- [ ] l'architecture à seize seaux est confrontée au recalcul sur des parties entières et à l'entraîneur, au code de bullet épinglé
-- [ ] `tools/nnue-train` compile avec `--locked` et passe ses tests contre le runtime factice
-- [ ] le script de la séance est éprouvé au bac à sable : la séance entière, une panne simulée et sa relance
-- [ ] le mode d'emploi de Théo est écrit dans une tâche `pour : humain` neuve, lancer la séance : la commande, sa durée attendue, ce qu'il doit voir
+- [x] la séance est écrite : le réseau, sa base, ses données (générations, jobs, comptes attendus), la recette, l'ordre, les attendus et la suite (sonde des marges, match et critère)
+- [x] l'architecture à seize seaux est confrontée au recalcul sur des parties entières et à l'entraîneur, au code de bullet épinglé
+- [x] `tools/nnue-train` compile avec `--locked` et passe ses tests contre le runtime factice
+- [x] le script de la séance est éprouvé au bac à sable : la séance entière, une panne simulée et sa relance
+- [x] le mode d'emploi de Théo est écrit dans une tâche `pour : humain` neuve, lancer la séance : la commande, sa durée attendue, ce qu'il doit voir
