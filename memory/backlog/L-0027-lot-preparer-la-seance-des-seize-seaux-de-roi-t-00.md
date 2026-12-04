@@ -17,3 +17,6 @@ entraîné dans le lot : la séance est lancée quand Théo le dit.
 ### Passe 1 — 2026-12-04
 
 Commits : af8acae..959271e
+
+- Bloquant : une relance effaçait le réseau que l'entraîneur avait refusé au bout de ~18 h, et ses points de sauvegarde — rangé « pour le backlog » par le relecteur, reclassé bloquant : il perd des données
+- Ouvre : rien

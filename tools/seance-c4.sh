@@ -32,8 +32,9 @@
 # Tout vit sous `~/shallowred/` (Théo, 22 oct.). Relancé après une
 # interruption, il reprend où il s'est arrêté : le téléchargement au job qui
 # manque, l'entraînement au réseau s'il n'est pas fini — un réseau refusé par
-# un contrôle est mis de côté, jamais effacé, et la relance le refait —, et
-# il saute ce qui est déjà poussé.
+# l'entraîneur ou par un contrôle, ou laissé à moitié par une coupure, est
+# mis de côté avec sa sortie, jamais effacé, et la relance le refait —, et il
+# saute ce qui est déjà poussé.
 set -uo pipefail
 
 RACINE=${RACINE:-$HOME/shallowred}
@@ -306,6 +307,19 @@ entrainer() { # dossier de l'arbre, nom de la sortie, puis les arguments de l'en
 fini() { grep -qF "RÉSEAU PRÊT : $1/shallowred-$2/quantised.bin" "$NN/$1.sortie.txt" 2>/dev/null &&
   [ -s "$NN/$1/shallowred-$2/quantised.bin" ]; }
 
+# Un réseau refusé — par l'entraîneur ou par un contrôle — ou laissé à moitié
+# par une coupure se met de côté avec sa sortie, JAMAIS ne s'efface : ~18 h
+# de carte, que la relance refait, et qui reste publiable à la main s'il
+# était sain.
+mettre_de_cote() { # raison
+  local cote
+  cote=$NOM.$1-$(date +%Y%m%d-%H%M%S)
+  [ -e "$NN/$NOM" ] || [ -e "$NN/$NOM.sortie.txt" ] || return 0
+  { [ ! -e "$NN/$NOM" ] || mv "$NN/$NOM" "$NN/$cote"; } &&
+    { [ ! -e "$NN/$NOM.sortie.txt" ] || mv "$NN/$NOM.sortie.txt" "$NN/$cote.sortie.txt"; } &&
+    dire "  $NOM mis de côté dans $NN/$cote — la relance le refait"
+}
+
 RECETTE='  800 superlots, pas 0.001 → 2.4300007e-6, wdl 0.5 → 0.5, perte ^2, lot 16384, ply ≥ 16'
 controler() { # nom, identifiant complet, puis « recette » pour exiger la ligne
   local nom=$1 id=$2 sortie=$NN/$1.sortie.txt ok=0 f
@@ -422,14 +436,18 @@ fi
 # ---- 4. Le réseau, poussé dès qu'il a passé ses contrôles.
 B=0
 if [ -z "$FINI" ]; then
-  rm -rf "${NN:?}/$NOM"
+  if ! mettre_de_cote interrompu; then
+    dire "ARRÊT : $NN/$NOM n'a pas pu être mis de côté — rien n'a été lancé"
+    exit 1
+  fi
   debut=$(date +%s)
   dire "lance   $NOM — arbre $wt"
   entrainer "$wt" "$NOM" --superlots "$SUPERLOTS" --wdl 0.5 --pas 0.001 --attendu "$ATTENDU" --sortie "$NOM" "${DOSSIERS[@]}"
   code=$?
   dire "fin     $NOM — code $code, $((($(date +%s) - debut) / 60)) min"
   if [ "$code" != 0 ]; then
-    dire "  ÉCHEC $NOM : l'entraîneur a rendu le code $code — la fin de $NN/$NOM.sortie.txt dit pourquoi"
+    dire "  ÉCHEC $NOM : l'entraîneur a rendu le code $code — la fin de sa sortie dit pourquoi"
+    mettre_de_cote refuse
     B=1
   fi
 fi
@@ -437,9 +455,7 @@ if [ "$B" = 0 ]; then
   if controler "$NOM" "$ID" recette; then
     publier "Réseau NNUE de la séance C4 : $NOM — main $BASE, puis $TRANSFORMATION — tools/seance-c4.sh, tous les contrôles passés" || B=1
   else
-    cote=$NOM.refuse-$(date +%Y%m%d-%H%M%S)
-    mv "$NN/$NOM" "$NN/$cote" && mv "$NN/$NOM.sortie.txt" "$NN/$cote.sortie.txt" &&
-      dire "  $NOM mis de côté dans $NN/$cote — la relance le refait"
+    mettre_de_cote refuse
     B=1
   fi
 fi
@@ -447,6 +463,6 @@ fi
 if [ "$B" = 0 ]; then
   dire "FIN : ok — le réseau sur $BRANCHE, la sortie dans $NN/$NOM.sortie.txt"
 else
-  dire "FIN : ÉCHEC — le détail plus haut, la sortie dans $NN/$NOM.sortie.txt ; relancer reprend où il s'est arrêté"
+  dire "FIN : ÉCHEC — le détail plus haut, et dans $RESUME ; relancer reprend où il s'est arrêté"
 fi
 [ "$B" = 0 ]
