@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0024 — Lot L-0024 : les tables des tests et le pont vers shakmaty-syzygy (T-0039)
 
-> statut : en cours · origine : J-2026-12-04-L · après : L-0023, T-0039 · lu : backlog@397639df · utilisation-début : 34 %, 14 %
+> statut : fait · origine : J-2026-12-04-L · après : L-0023, T-0039 · lu : backlog@397639df · utilisation-début : 34 %, 14 % · ref : ce commit · utilisation-fin : 75 %, 19 %
 
 Le premier pas de code de B-0058, une seule tâche : T-0039, la seule
 prête qui ouvre la voie à T-0040, maintenant que D-0060 est validée.
