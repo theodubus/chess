@@ -11,3 +11,9 @@ appelé par la recherche (`engine/src/search.rs` : le sondage WDL dans
 `tbhits` dans les lignes `info`), avec ses tests, `AGENTS.md`,
 `README.md` et F-0010. T-0041, prête aussi, touche les workflows et
 non le moteur : elle forme le lot suivant si la session le permet.
+
+## Revues
+
+### Passe 1 — 2026-12-04
+
+Commits : fb7de1d..b2af98a
