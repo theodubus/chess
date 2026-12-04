@@ -33,7 +33,6 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::nnue::{Accumulators, Network, RefreshCache};
 use crate::position::{Position, repetitions};
 use crate::see;
-use crate::syzygy::{self, TB_WIN, Tablebases, Wdl};
 use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
 
 /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
@@ -93,16 +92,6 @@ macro_rules! reglage {
 
 /// Profondeur maximale de la recherche principale.
 pub const MAX_DEPTH: u32 = 64;
-
-/// [`MAX_DEPTH`] en profondeur restante, l'unité de `search_node`.
-const MAX_SEARCH_DEPTH: i32 = MAX_DEPTH as i32;
-
-/// Les plis dont un verdict de table se range plus profond que le nœud qui
-/// l'a sondé, borné par [`MAX_SEARCH_DEPTH`] : exact quelle que soit la
-/// profondeur, il ne doit pas céder sa place au premier résultat superficiel
-/// venu ; borné, il ne fige pas la table. Six, comme Stockfish — un réglage
-/// ouvert (F-0010), jamais mesuré ici.
-const TB_DEPTH_BONUS: i32 = 6;
 
 /// Nombre de « pièce colorée × case d'arrivée » : ce qui identifie un coup
 /// dans l'historique de continuation, douze pièces sur soixante-quatre cases.
@@ -381,17 +370,9 @@ pub enum Score {
 
 impl Score {
     /// Traduit un score interne, où un mat vaut `±(MATE - ply)`.
-    ///
-    /// Un mat s'annonce au-delà de [`TB_WIN`] seulement : entre
-    /// `MATE_THRESHOLD` et lui vivent les gains et les pertes des tables de
-    /// finales, qui ne disent aucune distance au mat et s'annoncent en
-    /// centièmes, vers ±298 pions (ADR-0047, point 4 ; D-0060). Un mat que la
-    /// recherche trouve en moins de `MAX_PLY` demi-coups vaut au moins
-    /// `TB_WIN + 1` ; un plus lointain, recollé par la table de
-    /// transposition, s'annonce en centièmes lui aussi.
     #[must_use]
     pub fn from_internal(score: i32) -> Self {
-        if score.abs() > TB_WIN {
+        if score.abs() > MATE_THRESHOLD {
             // `MATE - |score|` est le nombre de demi-coups jusqu'au mat ;
             // UCI compte en coups, d'où l'arrondi supérieur de la moitié.
             let plies = MATE - score.abs();
@@ -418,10 +399,6 @@ pub struct Info {
     pub pv: Vec<Move>,
     /// Remplissage de la table de transposition, en pour mille.
     pub hashfull: u32,
-    /// Les sondages des tables de finales qui ont rendu un verdict, tous fils
-    /// compris — `None` sans tables chargées, et la ligne `info` ne dit
-    /// alors rien des tables.
-    pub tbhits: Option<u64>,
 }
 
 /// Table triangulaire de variante principale.
@@ -626,15 +603,6 @@ pub struct Search {
     /// change de bloc, son camp repart de ce que ce bloc gardait au lieu de
     /// tout recalculer. Recréé avec le réseau, absent sans lui.
     refresh_cache: Option<RefreshCache>,
-    /// Les tables de finales Syzygy, quand l'option `SyzygyPath` en a chargé
-    /// (ADR-0047). Sans elles, pas un nœud de différence avec le moteur
-    /// d'avant. Partagées en lecture seule entre les fils, comme le réseau.
-    tablebases: Option<Arc<Tablebases>>,
-    /// Les sondages qui ont rendu un verdict pendant la recherche en cours,
-    /// tous fils compris, chacun y versant les siens. Un compteur partagé
-    /// incrémenté à chaque sondage, au contraire des nœuds : un sondage lit
-    /// un fichier, et l'instruction verrouillée n'y pèse rien.
-    tbhits: Arc<AtomicU64>,
     /// Permet à un test de désactiver la seule futilité inverse.
     ///
     /// Hors test, la constante `true` est connue du compilateur : la condition
@@ -728,8 +696,6 @@ impl Search {
             network: None,
             accumulators: Vec::new(),
             refresh_cache: None,
-            tablebases: None,
-            tbhits: Arc::new(AtomicU64::new(0)),
             #[cfg(test)]
             reverse_futility: true,
             #[cfg(test)]
@@ -782,10 +748,8 @@ impl Search {
     fn new_helper(&self) -> Self {
         let mut helper = Self::with_table(Arc::clone(&self.helper_stop), Arc::clone(&self.tt));
         helper.published_nodes = Arc::clone(&self.published_nodes);
-        helper.tbhits = Arc::clone(&self.tbhits);
         helper.is_helper = true;
         helper.set_network(self.network.clone());
-        helper.set_tablebases(self.tablebases.clone());
         helper
     }
 
@@ -810,35 +774,6 @@ impl Search {
     #[must_use]
     pub fn uses_network(&self) -> bool {
         self.network.is_some()
-    }
-
-    /// Branche des tables de finales, ou les retire avec `None` — l'option
-    /// UCI `SyzygyPath`. Les auxiliaires suivent : un fil qui sonderait
-    /// sans les autres remplirait la table partagée d'autres scores.
-    pub fn set_tablebases(&mut self, tablebases: Option<Arc<Tablebases>>) {
-        for helper in &mut self.helpers {
-            helper.set_tablebases(tablebases.clone());
-        }
-        self.tablebases = tablebases;
-    }
-
-    /// Les tables de finales branchées, s'il y en a.
-    #[must_use]
-    pub fn tablebases(&self) -> Option<&Tablebases> {
-        self.tablebases.as_deref()
-    }
-
-    /// Les sondages des tables qui ont rendu un verdict pendant la dernière
-    /// recherche, tous fils compris.
-    #[must_use]
-    pub fn tbhits(&self) -> u64 {
-        self.tbhits.load(Ordering::Relaxed)
-    }
-
-    /// Ce que la ligne `info` dit des tables : leurs sondages, ou rien sans
-    /// tables.
-    fn reported_tbhits(&self) -> Option<u64> {
-        self.tablebases.as_ref().map(|_| self.tbhits())
     }
 
     /// L'évaluation statique d'une position isolée, du point de vue du camp
@@ -1141,7 +1076,6 @@ impl Search {
         self.nodes = 0;
         self.published = 0;
         self.published_nodes.store(0, Ordering::Relaxed);
-        self.tbhits.store(0, Ordering::Relaxed);
         self.aborted = false;
         self.root_best = None;
         self.last_pv.clear();
@@ -1158,110 +1092,6 @@ impl Search {
         let board = position.board().clone();
         let max_depth = limits.depth.unwrap_or(MAX_DEPTH).clamp(1, MAX_DEPTH);
 
-        // LES TABLES À LA RACINE (ADR-0047, point 3). Un gain, maudit ou non,
-        // se joue par le coup de la table, optimal en distance à la remise à
-        // zéro, sans chercher : tous les coups gagnants y vaudraient le même
-        // score de table, et la recherche pourrait tourner en rond jusqu'à la
-        // nulle. Une nulle ou une perte se cherchent, puis le coup trouvé se
-        // confronte à la table. Le coup sort ensuite par la même porte que
-        // celui d'une recherche : `go infinite` et le ponder attendent leur
-        // signal comme toujours.
-        let root_table = self
-            .tablebases
-            .as_deref()
-            .and_then(|tables| tables.root(&board));
-        if root_table.is_some() {
-            self.tbhits.fetch_add(1, Ordering::Relaxed);
-        }
-        let best = match root_table {
-            Some((mv, held)) if held >= Wdl::CursedWin => {
-                self.report_table_move(mv, held, &mut report);
-                Some(mv)
-            }
-            _ => self
-                .search_threads(&board, position.history(), max_depth, &mut report)
-                // Filet de sécurité : si la toute première itération a été
-                // interrompue, il faut tout de même jouer un coup légal
-                // plutôt que d'abandonner — et la table le contrôle aussi.
-                .or_else(|| first_legal_move(&board))
-                .map(|best| self.guard_root(&board, best, root_table, &mut report)),
-        };
-
-        if limits.infinite {
-            while !self.stop.load(Ordering::Relaxed) {
-                std::thread::sleep(Duration::from_millis(1));
-            }
-        }
-
-        // Une recherche qui FINIT pendant le ponder — mat trouvé, profondeur
-        // maximale atteinte — n'a pas le droit de rendre son coup : l'interface
-        // n'attend `bestmove` qu'après `ponderhit` ou `stop`, et le recevoir
-        // pendant le tour adverse est une faute de protocole. C'est le piège
-        // que l'on rate, et Stockfish l'écrit explicitement (« we simply wait
-        // here »).
-        while self.is_pondering() && !self.stop.load(Ordering::Relaxed) {
-            std::thread::sleep(Duration::from_millis(1));
-        }
-
-        best
-    }
-
-    /// Le coup de la table d'une racine gagnante, rapporté comme une
-    /// itération : une ligne `info` au score de table, sans nœud, sa
-    /// variante d'un coup gardée pour le pari du ponder.
-    fn report_table_move(&mut self, mv: Move, held: Wdl, report: &mut impl FnMut(&Info)) {
-        self.last_pv = vec![mv];
-        report(&Info {
-            depth: 1,
-            score: Score::from_internal(syzygy::score(held, 0).0),
-            nodes: self.nodes(),
-            time_ms: self.elapsed_ms(),
-            pv: self.last_pv.clone(),
-            hashfull: self.tt.permille_used(),
-            tbhits: self.reported_tbhits(),
-        });
-    }
-
-    /// Le contrôle de la racine par la table, quand elle y est : le coup de
-    /// la recherche, ou celui de la table s'il perd ce que la racine tient
-    /// (voir [`Tablebases::guard_root`]). Un coup remplacé se rapporte par
-    /// une ligne `info` à lui, au verdict de la table : la dernière ligne
-    /// dit alors le coup joué.
-    fn guard_root(
-        &mut self,
-        board: &Board,
-        best: Move,
-        root_table: Option<(Move, Wdl)>,
-        report: &mut impl FnMut(&Info),
-    ) -> Move {
-        let (Some(tables), Some(root)) = (self.tablebases.as_deref(), root_table) else {
-            return best;
-        };
-        let guarded = tables.guard_root(board, best, root);
-        if guarded != best {
-            self.last_pv = vec![guarded];
-            report(&Info {
-                depth: 1,
-                score: Score::from_internal(syzygy::score(root.1, 0).0),
-                nodes: self.nodes(),
-                time_ms: self.elapsed_ms(),
-                pv: self.last_pv.clone(),
-                hashfull: self.tt.permille_used(),
-                tbhits: self.reported_tbhits(),
-            });
-        }
-        guarded
-    }
-
-    /// La recherche de la racine par tous les fils : les auxiliaires lancés,
-    /// l'approfondissement du fil principal, son coup rendu.
-    fn search_threads(
-        &mut self,
-        board: &Board,
-        history: &[u64],
-        max_depth: u32,
-        report: &mut impl FnMut(&Info),
-    ) -> Option<Move> {
         // L'ardoise sort de `self` le temps de la recherche : sans cela, en
         // garder une tranche empruntée interdirait tout appel `&mut self`.
         // Elle y retourne juste après la boucle d'approfondissement.
@@ -1280,6 +1110,7 @@ impl Search {
         // nœud de différence avec le moteur d'avant B6.
         self.helper_stop.store(false, Ordering::Relaxed);
         let helper_stop = Arc::clone(&self.helper_stop);
+        let history = position.history();
         let mut helpers = std::mem::take(&mut self.helpers);
         let best = std::thread::scope(|scope| {
             // Lève `helper_stop` en sortant de ce bloc, PANIQUE COMPRISE :
@@ -1287,15 +1118,37 @@ impl Search {
             // auxiliaires jamais arrêtés le feraient attendre pour toujours.
             let _stop = StopOnDrop(&helper_stop);
             for helper in &mut helpers {
+                let board = &board;
                 let node_limit = self.node_limit;
                 scope.spawn(move || {
                     helper.search_as_helper(board, history, max_depth, node_limit);
                 });
             }
-            self.iterate(board, max_depth, &mut scratch, report)
+            self.iterate(&board, max_depth, &mut scratch, &mut report)
         });
         self.helpers = helpers;
         self.scratch = scratch;
+
+        // Filet de sécurité : si la toute première itération a été interrompue,
+        // il faut tout de même jouer un coup légal plutôt que d'abandonner.
+        let best = best.or_else(|| first_legal_move(&board));
+
+        if limits.infinite {
+            while !self.stop.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+
+        // Une recherche qui FINIT pendant le ponder — mat trouvé, profondeur
+        // maximale atteinte — n'a pas le droit de rendre son coup : l'interface
+        // n'attend `bestmove` qu'après `ponderhit` ou `stop`, et le recevoir
+        // pendant le tour adverse est une faute de protocole. C'est le piège
+        // que l'on rate, et Stockfish l'écrit explicitement (« we simply wait
+        // here »).
+        while self.is_pondering() && !self.stop.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+
         best
     }
 
@@ -1344,11 +1197,9 @@ impl Search {
                 time_ms: self.elapsed_ms(),
                 pv: self.last_pv.clone(),
                 hashfull: self.tt.permille_used(),
-                tbhits: self.reported_tbhits(),
             });
 
-            // Un mat trouvé ne s'améliore pas en cherchant plus loin, ni un
-            // gain ou une perte de table (ADR-0047, point 4).
+            // Un mat trouvé ne s'améliore pas en cherchant plus loin.
             if score.abs() > MATE_THRESHOLD {
                 break;
             }
@@ -1932,63 +1783,6 @@ impl Search {
             }
         }
 
-        // LE SONDAGE DES TABLES DE FINALES (ADR-0047, point 3), dans les
-        // conditions du pont : au plus autant de pièces que les tables,
-        // l'horloge des cinquante coups à zéro — juste après une prise ou un
-        // coup de pion, où le verdict est exact sous la règle —, aucun droit
-        // de roque. Ni à la racine, où il faut un coup (`go` y consulte la
-        // table autrement), ni dans une recherche singulière, ni en
-        // quiescence : la profondeur restante vaut au moins 1 ici, et le
-        // nœud qui précède une quiescence a déjà sondé après sa prise.
-        //
-        // Le verdict coupe comme une entrée de la table de transposition, et
-        // s'y range sans coup, `TB_DEPTH_BONUS` plis plus profond que le
-        // nœud : un résultat exact survit aux remplacements. Sinon la
-        // recherche continue, le verdict pour borne, comme Stockfish dans un
-        // nœud PV : un gain en plancher, que seul un mat dépasse, et `alpha`
-        // y monte, la recherche n'ayant plus qu'à chercher le mat ; une perte
-        // en plafond, sous laquelle seul un mat descend. Sans ce plancher, la
-        // variante principale, qui ne coupe jamais sur un gain de table faute
-        // d'une fenêtre qui s'y arrête, rendrait l'évaluation de sa feuille au
-        // lieu du gain. Hors d'un nœud PV, la fenêtre nulle a déjà placé le
-        // plancher sous `alpha` et le plafond au-dessus de `beta` : ils ne
-        // changent au plus qu'un score qui échoue de toute façon.
-        //
-        // Sous un plafond, ni la futilité inverse ni le coup nul : ils
-        // rendraient une coupure au-dessus d'un `beta` ordinaire dans une
-        // position que la table dit perdue. La fenêtre qui le permet, d'un
-        // mat subi à un score ordinaire, est celle de toute re-recherche PV
-        // sous une racine à fenêtre pleine (revue de L-0025).
-        let mut tb_floor = None;
-        let mut tb_ceiling = None;
-        if ply > 0
-            && excluded.is_none()
-            && let Some(wdl) = self
-                .tablebases
-                .as_deref()
-                .and_then(|tables| tables.probe_wdl(board))
-        {
-            self.tbhits.fetch_add(1, Ordering::Relaxed);
-            let (score, bound) = syzygy::score(wdl, ply);
-            let cut = match bound {
-                Bound::Exact => true,
-                Bound::Lower => score >= beta,
-                Bound::Upper => score <= alpha,
-            };
-            if cut {
-                let stored = (depth + TB_DEPTH_BONUS).min(MAX_SEARCH_DEPTH);
-                self.tt.store(key, None, score, stored, bound, ply_i32);
-                return score;
-            }
-            // Exact, le verdict a coupé : il reste un gain ou une perte.
-            if bound == Bound::Lower {
-                tb_floor = Some(score);
-                alpha = alpha.max(score);
-            } else {
-                tb_ceiling = Some(score);
-            }
-        }
-
         // Même quand son score est inutilisable, le coup stocké reste le
         // meilleur candidat connu. Le contrôle de légalité couvre le cas d'une
         // collision de clés Zobrist, astronomiquement rare mais pas impossible.
@@ -2028,10 +1822,7 @@ impl Search {
                 .and_then(|p| self.evals.get(p).copied().flatten())
         };
         let improving = is_improving(static_eval, back(2), back(4));
-        if tb_ceiling.is_none()
-            && let Some(score) =
-                self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval)
-        {
+        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
             return score;
         }
 
@@ -2050,11 +1841,9 @@ impl Search {
         // - jamais à la racine, où il faut rendre un coup ;
         // - **sous bêta à l'évaluation statique**, l'hypothèse « ma position
         //   est déjà assez bonne » n'a presque aucune chance — voir
-        //   `null_move_worth_trying` (C33) ;
-        // - **sous le plafond d'une perte de table**, voir son sondage.
+        //   `null_move_worth_trying` (C33).
         if ply > 0
             && excluded.is_none()
-            && tb_ceiling.is_none()
             && depth >= NULL_MOVE_MIN_DEPTH
             && board.checkers().is_empty()
             && beta.abs() < MATE_THRESHOLD
@@ -2124,8 +1913,7 @@ impl Search {
         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
 
         let original_alpha = alpha;
-        // Le plancher d'un gain de table qui n'a pas coupé.
-        let mut best = tb_floor.unwrap_or(-INFINITY);
+        let mut best = -INFINITY;
         let mut best_move = None;
         let in_check = !board.checkers().is_empty();
 
@@ -2413,11 +2201,6 @@ impl Search {
             } else {
                 DRAW // pat
             };
-        }
-
-        // Le plafond d'une perte de table qui n'a pas coupé.
-        if let Some(ceiling) = tb_ceiling {
-            best = best.min(ceiling);
         }
 
         // Le type de borne dit ce que le score garantit : exact si tous les
@@ -6293,15 +6076,10 @@ mod tests {
             Score::from_internal(-MATE_THRESHOLD),
             Score::Cp(-MATE_THRESHOLD)
         );
-        // Au-delà du seuil et jusqu'à `TB_WIN`, les scores des tables de
-        // finales : des centièmes, puisqu'ils ne disent aucune distance au
-        // mat (ADR-0047, point 4 ; D-0060). Le premier mat est au-delà.
-        assert_eq!(
+        assert!(matches!(
             Score::from_internal(MATE_THRESHOLD + 1),
-            Score::Cp(MATE_THRESHOLD + 1)
-        );
-        assert_eq!(Score::from_internal(29_871), Score::Cp(29_871));
-        assert!(matches!(Score::from_internal(29_872), Score::Mate(_)));
+            Score::Mate(_)
+        ));
     }
 
     #[test]
@@ -8010,436 +7788,5 @@ mod nnue_tests {
         assert_eq!(s.static_eval(&depart, 0), s.evaluate(&depart));
         assert_eq!(s.static_eval(&depart, MAX_PLY + 5), s.evaluate(&depart));
         assert_eq!(s.static_eval(&morte, MAX_PLY + 5), DRAW);
-    }
-}
-
-/// La recherche avec les tables de finales Syzygy (ADR-0047) : le sondage
-/// dans l'arbre, le coup de table et le contrôle à la racine, les fils.
-#[cfg(test)]
-#[expect(clippy::unwrap_used, reason = "un test doit échouer bruyamment")]
-mod syzygy_tests {
-    use super::*;
-
-    fn board(fen: &str) -> Board {
-        fen.parse().unwrap()
-    }
-
-    fn search() -> Search {
-        Search::new(Arc::new(AtomicBool::new(false)))
-    }
-
-    fn ardoise() -> Vec<(Move, i32)> {
-        vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES]
-    }
-
-    /// Les dix tables à trois pièces des tests, vérifiées par le pont.
-    fn tables_des_tests() -> Arc<Tablebases> {
-        let dossier = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
-            .join("syzygy");
-        Arc::new(Tablebases::load(&dossier.to_string_lossy()).unwrap())
-    }
-
-    fn avec_tables() -> Search {
-        let mut s = search();
-        s.set_tablebases(Some(tables_des_tests()));
-        s
-    }
-
-    fn jusqu_a(depth: u32) -> Limits {
-        Limits {
-            depth: Some(depth),
-            ..Limits::default()
-        }
-    }
-
-    fn uci(b: &Board, mv: Move) -> String {
-        cozy_chess::util::display_uci_move(b, mv).to_string()
-    }
-
-    /// Une recherche et toutes ses lignes `info`.
-    fn chercher(s: &mut Search, fen: &str, limits: &Limits) -> (Option<Move>, Vec<Info>) {
-        let position = Position::from_fen(fen).unwrap();
-        let mut infos = Vec::new();
-        let mv = s.go(&position, limits, |info| infos.push(info.clone()));
-        (mv, infos)
-    }
-
-    #[test]
-    fn une_prise_vers_un_gain_de_table_se_joue_au_score_de_table() {
-        // Quatre pièces : seule la prise de la tour mène dans les tables, à
-        // un gain. Le score de la variante est celui de la table, en
-        // centièmes, et non une évaluation ni un mat.
-        let fen = "8/8/1k6/3r4/8/8/8/3Q3K w - - 0 1";
-        let mut s = avec_tables();
-        let (mv, infos) = chercher(&mut s, fen, &jusqu_a(6));
-        assert_eq!(uci(&board(fen), mv.unwrap()), "d1d5");
-        let last = infos.last().unwrap();
-        assert!(
-            matches!(last.score, Score::Cp(cp) if cp > MATE_THRESHOLD && cp <= TB_WIN),
-            "{:?}",
-            last.score
-        );
-        assert!(s.tbhits() > 0);
-        assert!(
-            last.tbhits.is_some_and(|hits| hits > 0),
-            "{:?}",
-            last.tbhits
-        );
-        // Le témoin : sans tables, le même coup, une évaluation, et la ligne
-        // ne dit rien des tables.
-        let mut t = search();
-        let (mv, infos) = chercher(&mut t, fen, &jusqu_a(6));
-        assert_eq!(uci(&board(fen), mv.unwrap()), "d1d5");
-        let last = infos.last().unwrap();
-        assert!(
-            matches!(last.score, Score::Cp(cp) if cp.abs() < MATE_THRESHOLD),
-            "{:?}",
-            last.score
-        );
-        assert_eq!(last.tbhits, None);
-        assert_eq!(t.tbhits(), 0);
-    }
-
-    #[test]
-    fn une_racine_gagnante_rend_le_coup_de_table_sans_chercher() {
-        let fen = "8/8/8/8/8/2k5/8/KQ6 w - - 0 1";
-        let tables = tables_des_tests();
-        let attendu = tables.best_move(&board(fen)).unwrap();
-        let mut s = search();
-        s.set_tablebases(Some(tables));
-        let (mv, infos) = chercher(&mut s, fen, &jusqu_a(8));
-        assert_eq!(mv, Some(attendu));
-        assert_eq!(s.nodes(), 0, "aucun nœud cherché");
-        assert_eq!(s.tbhits(), 1);
-        assert_eq!(infos.len(), 1, "une ligne, celle de la table");
-        assert_eq!(infos[0].score, Score::Cp(TB_WIN));
-        assert_eq!(infos[0].pv, vec![attendu]);
-        assert_eq!(infos[0].nodes, 0);
-        assert_eq!(infos[0].tbhits, Some(1));
-        assert_eq!(s.last_pv, vec![attendu]);
-        // Le témoin : sans tables, la même position se cherche.
-        let mut t = search();
-        chercher(&mut t, fen, &jusqu_a(3));
-        assert!(t.nodes() > 0);
-    }
-
-    #[test]
-    fn une_racine_nulle_ou_perdue_se_cherche() {
-        // Une nulle — la dame se prend — et une perte : dans les tables, mais
-        // pas un gain, donc une recherche, contrôlée ensuite.
-        for (fen, coup) in [
-            ("8/8/8/8/8/2k5/2Q5/7K b - - 0 1", Some("c3c2")),
-            ("8/8/8/8/8/2k5/8/KQ6 b - - 0 1", None),
-        ] {
-            let mut s = avec_tables();
-            let (mv, infos) = chercher(&mut s, fen, &jusqu_a(4));
-            assert!(s.nodes() > 0, "{fen}");
-            assert!(infos.len() > 1, "{fen}");
-            assert!(s.tbhits() >= 1, "{fen}");
-            if let Some(coup) = coup {
-                assert_eq!(uci(&board(fen), mv.unwrap()), coup);
-            }
-        }
-    }
-
-    #[test]
-    fn le_coup_de_table_attend_stop_et_ponderhit() {
-        let fen = "8/8/8/8/8/2k5/8/KQ6 w - - 0 1";
-        let attente = Duration::from_millis(100);
-
-        let stop = Arc::new(AtomicBool::new(false));
-        let mut s = Search::new(Arc::clone(&stop));
-        s.set_tablebases(Some(tables_des_tests()));
-        // L'instant AVANT le fil qui lève le drapeau : pris après, il
-        // pourrait suivre son lancement, et le drapeau tomber plus tôt
-        // qu'`attente` après lui.
-        let debut = Instant::now();
-        let drapeau = Arc::clone(&stop);
-        std::thread::spawn(move || {
-            std::thread::sleep(attente);
-            drapeau.store(true, Ordering::Relaxed);
-        });
-        let limits = Limits {
-            infinite: true,
-            ..Limits::default()
-        };
-        assert!(chercher(&mut s, fen, &limits).0.is_some());
-        assert!(debut.elapsed() >= attente, "go infinite rend avant stop");
-        assert_eq!(s.nodes(), 0);
-
-        let pondering = Arc::new(AtomicBool::new(true));
-        let mut s = avec_tables();
-        s.set_ponder_flag(Arc::clone(&pondering));
-        let debut = Instant::now();
-        let drapeau = Arc::clone(&pondering);
-        std::thread::spawn(move || {
-            std::thread::sleep(attente);
-            drapeau.store(false, Ordering::Relaxed);
-        });
-        let limits = Limits {
-            ponder: true,
-            ..Limits::default()
-        };
-        assert!(chercher(&mut s, fen, &limits).0.is_some());
-        assert!(debut.elapsed() >= attente, "le ponder rend avant ponderhit");
-        assert_eq!(s.nodes(), 0);
-    }
-
-    #[test]
-    fn le_controle_de_la_racine_rapporte_le_coup_qu_il_impose() {
-        let b = board("8/8/8/8/8/2k5/2Q5/7K b - - 0 1");
-        let mut s = avec_tables();
-        let racine = s.tablebases().unwrap().root(&b);
-        assert!(racine.is_some());
-        let perdant = cozy_chess::util::parse_uci_move(&b, "c3b4").unwrap();
-        assert!(b.is_legal(perdant));
-        let mut infos: Vec<Info> = Vec::new();
-        let mv = s.guard_root(&b, perdant, racine, &mut |info: &Info| {
-            infos.push(info.clone());
-        });
-        assert_eq!(uci(&b, mv), "c3c2", "la nulle gardée");
-        assert_eq!(infos.len(), 1, "le coup imposé se rapporte");
-        assert_eq!(infos[0].pv, vec![mv]);
-        assert_eq!(infos[0].score, Score::Cp(DRAW));
-        assert_eq!(s.last_pv, vec![mv], "le pari du ponder part de lui");
-        // Un coup qui tient la nulle passe sans ligne de plus.
-        let mv = s.guard_root(&b, mv, racine, &mut |info: &Info| {
-            infos.push(info.clone());
-        });
-        assert_eq!(uci(&b, mv), "c3c2");
-        assert_eq!(infos.len(), 1);
-        // Sans verdict de la racine, ou sans tables, rien ne se contrôle.
-        let mut rien = |_: &Info| panic!("aucune ligne");
-        assert_eq!(s.guard_root(&b, perdant, None, &mut rien), perdant);
-        assert_eq!(search().guard_root(&b, perdant, racine, &mut rien), perdant);
-    }
-
-    #[test]
-    fn un_verdict_de_table_coupe_et_se_range_plus_profond() {
-        // Une perte en borne haute, sous une fenêtre nulle qu'elle passe.
-        let perdue = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
-        let mut s = avec_tables();
-        assert_eq!(
-            s.negamax(&perdue, 3, 2, -100, -99, &mut ardoise()),
-            -(TB_WIN - 2)
-        );
-        assert_eq!(s.tbhits(), 1);
-        assert_eq!(s.nodes, 1, "coupé avant tout coup");
-        let hit = s.tt.probe(perdue.hash(), 2).unwrap();
-        assert_eq!(hit.score, -(TB_WIN - 2));
-        assert_eq!(hit.bound, Bound::Upper);
-        assert_eq!(i32::from(hit.depth), 3 + TB_DEPTH_BONUS);
-        assert_eq!(hit.mv, None);
-        // Un gain en borne basse.
-        let gagnee = board("8/8/8/8/8/2k5/8/KQ6 w - - 0 1");
-        assert_eq!(
-            s.negamax(&gagnee, 3, 2, 100, 101, &mut ardoise()),
-            TB_WIN - 2
-        );
-        let hit = s.tt.probe(gagnee.hash(), 2).unwrap();
-        assert_eq!(hit.bound, Bound::Lower);
-        // Une nulle, exacte, coupe quelle que soit la fenêtre.
-        let nulle = board("8/8/8/8/8/2k5/2Q5/7K b - - 0 1");
-        assert_eq!(
-            s.negamax(&nulle, 2, 1, -INFINITY, INFINITY, &mut ardoise()),
-            DRAW
-        );
-        assert_eq!(s.tt.probe(nulle.hash(), 1).unwrap().bound, Bound::Exact);
-        // Le bonus de profondeur s'arrête à la profondeur maximale.
-        let mut s = avec_tables();
-        s.negamax(&perdue, MAX_SEARCH_DEPTH - 2, 2, -100, -99, &mut ardoise());
-        let hit = s.tt.probe(perdue.hash(), 2).unwrap();
-        assert_eq!(i32::from(hit.depth), MAX_SEARCH_DEPTH);
-    }
-
-    #[test]
-    fn un_noeud_pv_garde_le_verdict_de_table_pour_borne() {
-        // Sous la fenêtre pleine, ni le gain ni la perte ne coupent : la
-        // recherche continue, et le verdict borne ce qu'elle rend.
-        let gagnee = board("8/8/8/8/8/2k5/8/KQ6 w - - 0 1");
-        let mut s = avec_tables();
-        assert_eq!(
-            s.negamax(&gagnee, 2, 1, -INFINITY, INFINITY, &mut ardoise()),
-            TB_WIN - 1,
-            "le plancher du gain"
-        );
-        assert!(s.nodes > 1, "la recherche a continué");
-        let perdue = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
-        let mut s = avec_tables();
-        assert_eq!(
-            s.negamax(&perdue, 2, 1, -INFINITY, INFINITY, &mut ardoise()),
-            -(TB_WIN - 1),
-            "le plafond de la perte"
-        );
-        // Les témoins : sans tables, les mêmes recherches rendent une
-        // évaluation.
-        let mut t = search();
-        let sans = t.negamax(&gagnee, 2, 1, -INFINITY, INFINITY, &mut ardoise());
-        assert!(sans.abs() < MATE_THRESHOLD, "{sans}");
-        let mut t = search();
-        let sans = t.negamax(&perdue, 2, 1, -INFINITY, INFINITY, &mut ardoise());
-        assert!(sans.abs() < MATE_THRESHOLD, "{sans}");
-    }
-
-    #[test]
-    fn la_futilite_inverse_ne_passe_pas_le_plafond_d_une_perte() {
-        // La fenêtre d'une re-recherche PV sous une racine à fenêtre pleine :
-        // d'un mat subi à un score ordinaire. L'évaluation de la position
-        // perdue y passe `beta` ; la table dit la perte (revue de L-0025).
-        let perdue = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
-        for depth in 1..=4 {
-            let mut s = avec_tables();
-            assert_eq!(
-                s.negamax(&perdue, depth, 1, -INFINITY, -2_000, &mut ardoise()),
-                -(TB_WIN - 1),
-                "profondeur {depth}"
-            );
-            // Le témoin : sans tables, la futilité inverse coupe.
-            let mut t = search();
-            let sans = t.negamax(&perdue, depth, 1, -INFINITY, -2_000, &mut ardoise());
-            assert!(sans >= -2_000, "profondeur {depth} : {sans}");
-        }
-    }
-
-    #[test]
-    fn le_plancher_d_un_gain_ne_laisse_chercher_que_le_mat() {
-        // `alpha` monte au plancher : les enfants ne se cherchent plus que
-        // sous une fenêtre où seul un mat compte, et leur évaluation, loin
-        // en dessous, échoue en borne. Sans cela, le premier enfant
-        // cherché sous la fenêtre pleine se rangerait exact.
-        let gagnee = board("8/8/8/8/8/2k5/8/KQ6 w - - 0 1");
-        let mut s = avec_tables();
-        s.negamax(&gagnee, 2, 1, -INFINITY, INFINITY, &mut ardoise());
-        let mut enfants = 0;
-        gagnee.generate_moves(|moves| {
-            for mv in moves {
-                let mut enfant = gagnee.clone();
-                enfant.play_unchecked(mv);
-                if let Some(hit) = s.tt.probe(enfant.hash(), 2) {
-                    enfants += 1;
-                    assert_ne!(hit.bound, Bound::Exact, "{}", uci(&gagnee, mv));
-                }
-            }
-            false
-        });
-        assert!(enfants > 0, "des enfants cherchés");
-        // Le témoin : sans tables, un enfant au moins se range exact.
-        let mut t = search();
-        t.negamax(&gagnee, 2, 1, -INFINITY, INFINITY, &mut ardoise());
-        let mut exacts = 0;
-        gagnee.generate_moves(|moves| {
-            for mv in moves {
-                let mut enfant = gagnee.clone();
-                enfant.play_unchecked(mv);
-                exacts += usize::from(
-                    t.tt.probe(enfant.hash(), 2)
-                        .is_some_and(|hit| hit.bound == Bound::Exact),
-                );
-            }
-            false
-        });
-        assert!(exacts > 0);
-    }
-
-    #[test]
-    fn la_table_ne_se_sonde_que_dans_ses_conditions() {
-        let perdue = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
-        // L'horloge des cinquante coups a couru : le verdict n'est plus sûr.
-        let mut s = avec_tables();
-        s.negamax(
-            &board("8/8/8/8/8/2k5/8/KQ6 b - - 3 10"),
-            3,
-            2,
-            -100,
-            -99,
-            &mut ardoise(),
-        );
-        assert_eq!(s.tbhits(), 0, "horloge");
-        // La racine : il y faut un coup. Ses enfants, atteints par des coups
-        // de roi, ont une horloge qui court.
-        let mut s = avec_tables();
-        s.negamax(&perdue, 2, 0, -INFINITY, INFINITY, &mut ardoise());
-        assert_eq!(s.tbhits(), 0, "racine");
-        // Une recherche singulière : la table parle du nœud entier.
-        let mut s = avec_tables();
-        s.excluded[2] = Some(cozy_chess::util::parse_uci_move(&perdue, "c3c4").unwrap());
-        s.negamax(&perdue, 3, 2, -100, -99, &mut ardoise());
-        assert_eq!(s.tbhits(), 0, "recherche singulière");
-        // Le témoin : le même nœud, sans exclusion, sonde.
-        let mut s = avec_tables();
-        s.negamax(&perdue, 3, 2, -100, -99, &mut ardoise());
-        assert_eq!(s.tbhits(), 1);
-    }
-
-    #[test]
-    fn deux_recherches_avec_tables_rendent_les_memes_noeuds() {
-        // Une finale de pions où les prises mènent dans les tables : un fil,
-        // la table vidée entre les deux comme par `ucinewgame`.
-        let fen = "8/8/4k3/3p4/4P3/8/8/4K3 w - - 0 1";
-        let mut s = avec_tables();
-        let (premier, _) = chercher(&mut s, fen, &jusqu_a(12));
-        let (noeuds, sondages) = (s.nodes(), s.tbhits());
-        assert!(sondages > 0);
-        s.clear_table();
-        let (second, _) = chercher(&mut s, fen, &jusqu_a(12));
-        assert_eq!(premier, second);
-        assert_eq!(s.nodes(), noeuds);
-        assert_eq!(s.tbhits(), sondages);
-    }
-
-    #[test]
-    fn deux_fils_avec_tables_rendent_un_coup_legal_et_s_arretent() {
-        let fen = "8/8/4k3/3p4/4P3/8/8/4K3 w - - 0 1";
-        let mut s = avec_tables();
-        s.set_threads(2);
-        let (mv, _) = chercher(&mut s, fen, &jusqu_a(12));
-        assert!(board(fen).is_legal(mv.unwrap()));
-
-        let stop = Arc::new(AtomicBool::new(false));
-        let mut s = Search::new(Arc::clone(&stop));
-        s.set_threads(2);
-        s.set_tablebases(Some(tables_des_tests()));
-        let drapeau = Arc::clone(&stop);
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(50));
-            drapeau.store(true, Ordering::Relaxed);
-        });
-        let limits = Limits {
-            infinite: true,
-            ..Limits::default()
-        };
-        let (mv, _) = chercher(&mut s, fen, &limits);
-        assert!(board(fen).is_legal(mv.unwrap()));
-    }
-
-    #[test]
-    fn les_auxiliaires_partagent_les_tables_et_leurs_sondages() {
-        let tables = tables_des_tests();
-        // Branchées avant les fils, puis après.
-        let mut avant = search();
-        avant.set_tablebases(Some(Arc::clone(&tables)));
-        avant.set_threads(3);
-        let mut apres = search();
-        apres.set_threads(3);
-        apres.set_tablebases(Some(Arc::clone(&tables)));
-        for s in [&avant, &apres] {
-            assert_eq!(s.helpers.len(), 2);
-            for helper in &s.helpers {
-                assert!(
-                    helper
-                        .tablebases
-                        .as_ref()
-                        .is_some_and(|t| Arc::ptr_eq(t, &tables))
-                );
-                assert!(Arc::ptr_eq(&helper.tbhits, &s.tbhits));
-            }
-        }
-        // Retirées, de partout.
-        apres.set_tablebases(None);
-        assert!(apres.tablebases().is_none());
-        assert!(apres.helpers.iter().all(|h| h.tablebases.is_none()));
-        assert_eq!(apres.reported_tbhits(), None);
-        assert_eq!(avant.reported_tbhits(), Some(0));
     }
 }

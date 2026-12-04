@@ -193,15 +193,6 @@ l'histoire de certaines sont au journal (J-2026-11-17-W).
   par elle. La faite main garde ses marges au bit près.
 - **Pas de coupure par la table à la racine.** Il y faut un coup à jouer, pas
   seulement un score.
-- **Un score de table vit entre l'évaluation et les mats** : `TB_WIN - ply`.
-  Les gardes des résultats forcés s'y appliquent ; `Score::from_internal`
-  n'annonce un mat qu'au-delà de `TB_WIN` (D-0060).
-- **Les tables ne se sondent que là où leur verdict est exact** : hors
-  racine, recherche singulière et quiescence, l'horloge des cinquante coups
-  à zéro, sans roque (ADR-0047). Sans coupure, le verdict borne le nœud.
-- **À la racine, un gain de table se joue par son coup, sans recherche** ;
-  une nulle ou une perte se cherche, puis la table contrôle le coup.
-  `go infinite` et le ponder attendent leur signal.
 - **Une itération d'approfondissement interrompue est jetée**, jamais acceptée :
   ses coups ont été explorés dans le désordre, son résultat est partiel.
 - **`captured_piece` est la seule façon de savoir si un coup capture.** Lire la

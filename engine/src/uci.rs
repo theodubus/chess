@@ -27,8 +27,7 @@ use crate::bench;
 use crate::nnue::{self, Network};
 use crate::perft;
 use crate::position::Position;
-use crate::search::{Info, Limits, MAX_THREADS, Score, Search};
-use crate::syzygy::Tablebases;
+use crate::search::{Limits, MAX_THREADS, Score, Search};
 use crate::tt::DEFAULT_SIZE_MB;
 
 /// Nom annoncé à l'interface.
@@ -136,52 +135,6 @@ fn load_network(path: Option<&str>) -> Result<Option<Arc<Network>>, String> {
     }
 }
 
-/// Les tables que désigne la valeur de `SyzygyPath` : aucune pour une valeur
-/// vide ou `<empty>`, son défaut — la convention UCI d'une chaîne vide —,
-/// sinon celles des dossiers qu'elle nomme, séparés comme ceux de `PATH`.
-///
-/// # Errors
-/// Un dossier illisible, des dossiers sans table, ou un système où le
-/// sondeur ne lit pas de fichiers — la version web (ADR-0047, point 5).
-fn load_tablebases(paths: Option<&str>) -> Result<Option<Arc<Tablebases>>, String> {
-    match paths.map(str::trim).unwrap_or_default() {
-        "" | "<empty>" => Ok(None),
-        paths => Tablebases::load(paths)
-            .map(|tables| Some(Arc::new(tables)))
-            .map_err(|e| e.to_string()),
-    }
-}
-
-/// La ligne `info` d'une itération, la variante convertie sur la racine.
-///
-/// `tbhits` n'y paraît qu'avec des tables chargées : sans elles, la ligne
-/// est celle d'avant les tables, au caractère près.
-fn info_line(root: &cozy_chess::Board, info: &Info) -> String {
-    let score = match info.score {
-        Score::Cp(cp) => format!("cp {cp}"),
-        Score::Mate(moves) => format!("mate {moves}"),
-    };
-    // `checked_div` porte lui-même la garde contre la division par zéro :
-    // une recherche trop rapide pour l'horloge n'annonce simplement pas de
-    // débit.
-    let nps = info
-        .nodes
-        .saturating_mul(1_000)
-        .checked_div(info.time_ms)
-        .map_or(String::new(), |nps| format!(" nps {nps}"));
-    let tbhits = info
-        .tbhits
-        .map_or(String::new(), |hits| format!(" tbhits {hits}"));
-    format!(
-        "info depth {} score {score} nodes {} time {}{nps} hashfull {}{tbhits} pv {}",
-        info.depth,
-        info.nodes,
-        info.time_ms,
-        info.hashfull,
-        pv_to_uci(root, &info.pv)
-    )
-}
-
 /// Convertit une variante principale en notation UCI.
 ///
 /// Chaque coup doit être converti sur le plateau où il est joué : sans cela un
@@ -221,11 +174,6 @@ fn identification() -> Vec<String> {
         // Le réseau NNUE (A21) : celui que le binaire embarque, par défaut.
         // `<none>` rend l'évaluation faite main, un chemin charge un fichier.
         format!("option name EvalFile type string default {EMBEDDED_NETWORK}"),
-        // Les tables de finales Syzygy (ADR-0047) : aucune par défaut. Des
-        // dossiers séparés comme ceux de `PATH`. Annoncée sur toutes les
-        // cibles, la version web comprise, qui répond ne pas les lire : le
-        // binaire compilé pour elle garde l'annonce du binaire natif.
-        "option name SyzygyPath type string default <empty>".to_owned(),
         "uciok".to_owned(),
     ]
 }
@@ -439,27 +387,6 @@ impl Engine {
                     "info string EvalFile refusé, rien ne change — {e}"
                 )),
             }
-        } else if name.eq_ignore_ascii_case("syzygypath") {
-            // Comme `EvalFile` : des tables refusées laissent celles d'avant,
-            // et le moteur le dit. Les fichiers ne s'ouvrent qu'au premier
-            // sondage qui les demande ; charger ne fait que les nommer.
-            match load_tablebases(value.as_deref()) {
-                Ok(tables) => {
-                    let message = match &tables {
-                        None => "info string SyzygyPath : aucune table".to_owned(),
-                        Some(tables) => format!(
-                            "info string SyzygyPath : {} fichiers de tables, jusqu'à {} pièces",
-                            tables.files(),
-                            tables.max_pieces()
-                        ),
-                    };
-                    self.abort_search_keeping(|search| search.set_tablebases(tables));
-                    send(&message);
-                }
-                Err(e) => send(&format!(
-                    "info string SyzygyPath refusé, rien ne change — {e}"
-                )),
-            }
         }
     }
 
@@ -535,7 +462,26 @@ impl Engine {
 
         self.worker = Some(thread::spawn(move || {
             let best = search.go(&position, &limits, |info| {
-                send(&info_line(position.board(), info));
+                let score = match info.score {
+                    Score::Cp(cp) => format!("cp {cp}"),
+                    Score::Mate(moves) => format!("mate {moves}"),
+                };
+                // `checked_div` porte lui-même la garde contre la division par
+                // zéro : une recherche trop rapide pour l'horloge n'annonce
+                // simplement pas de débit.
+                let nps = info
+                    .nodes
+                    .saturating_mul(1_000)
+                    .checked_div(info.time_ms)
+                    .map_or(String::new(), |nps| format!(" nps {nps}"));
+                send(&format!(
+                    "info depth {} score {score} nodes {} time {}{nps} hashfull {} pv {}",
+                    info.depth,
+                    info.nodes,
+                    info.time_ms,
+                    info.hashfull,
+                    pv_to_uci(position.board(), &info.pv)
+                ));
             });
 
             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
@@ -1053,102 +999,5 @@ mod tests {
         let roque = cozy_chess::util::parse_uci_move(&plateau, "e1g1").unwrap();
         assert_eq!(roque.to, cozy_chess::Square::H1, "encodage interne");
         assert_eq!(pv_to_uci(&plateau, &[roque]), "e1g1", "sortie UCI");
-    }
-
-    /// Le dossier des tables des tests (ADR-0047, point 7).
-    fn tables_des_tests() -> String {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
-            .join("syzygy")
-            .display()
-            .to_string()
-    }
-
-    #[test]
-    fn syzygypath_est_annonce_vide_avant_uciok() {
-        let lignes = identification();
-        let annonce = lignes
-            .iter()
-            .position(|l| l == "option name SyzygyPath type string default <empty>");
-        let fin = lignes.iter().position(|l| l == "uciok").unwrap();
-        assert!(
-            annonce.is_some_and(|a| a < fin),
-            "SyzygyPath annoncé avant uciok"
-        );
-    }
-
-    #[test]
-    fn les_tables_se_chargent_ou_se_refusent_avec_leur_raison() {
-        for vide in [None, Some(""), Some("<empty>"), Some("  <empty> ")] {
-            assert!(load_tablebases(vide).unwrap().is_none(), "{vide:?}");
-        }
-        let tables = load_tablebases(Some(&tables_des_tests())).unwrap().unwrap();
-        assert_eq!((tables.files(), tables.max_pieces()), (10, 3));
-        let refus = load_tablebases(Some("/nulle/part")).unwrap_err();
-        assert!(refus.starts_with("/nulle/part : "), "{refus}");
-    }
-
-    #[test]
-    fn syzygypath_branche_les_tables_et_un_refus_ne_change_rien() {
-        let mut moteur = Engine::new();
-        let fichiers = |m: &Engine| m.search.as_ref().unwrap().tablebases().map(|t| t.files());
-        assert_eq!(fichiers(&moteur), None, "aucune table par défaut");
-
-        let dossier = tables_des_tests();
-        assert!(moteur.handle(&format!("setoption name SyzygyPath value {dossier}")));
-        assert_eq!(fichiers(&moteur), Some(10));
-        // Refusés : un dossier absent, un dossier sans table. Les tables
-        // d'avant restent.
-        assert!(moteur.handle("setoption name SyzygyPath value /nulle/part"));
-        assert_eq!(fichiers(&moteur), Some(10));
-        let dossier_vide =
-            std::env::temp_dir().join(format!("shallowred-{}-sans-tables", std::process::id()));
-        std::fs::create_dir_all(&dossier_vide).unwrap();
-        std::fs::write(dossier_vide.join("lisez-moi.txt"), "pas une table").unwrap();
-        assert!(moteur.handle(&format!(
-            "setoption name SyzygyPath value {}",
-            dossier_vide.display()
-        )));
-        assert_eq!(fichiers(&moteur), Some(10));
-        let _ = std::fs::remove_dir_all(&dossier_vide);
-        // Vidées par `<empty>`, rebranchées sans égard à la casse du nom,
-        // vidées encore par une valeur absente.
-        assert!(moteur.handle("setoption name SyzygyPath value <empty>"));
-        assert_eq!(fichiers(&moteur), None);
-        assert!(moteur.handle(&format!("setoption name syzygypath value {dossier}")));
-        assert_eq!(fichiers(&moteur), Some(10));
-        assert!(moteur.handle("setoption name SyzygyPath value"));
-        assert_eq!(fichiers(&moteur), None);
-    }
-
-    #[test]
-    fn tbhits_n_apparait_qu_avec_des_tables() {
-        let depart = cozy_chess::Board::default();
-        let e4 = cozy_chess::util::parse_uci_move(&depart, "e2e4").unwrap();
-        let mut info = Info {
-            depth: 3,
-            score: Score::Cp(17),
-            nodes: 0,
-            time_ms: 0,
-            pv: vec![e4],
-            hashfull: 2,
-            tbhits: None,
-        };
-        assert_eq!(
-            info_line(&depart, &info),
-            "info depth 3 score cp 17 nodes 0 time 0 hashfull 2 pv e2e4"
-        );
-        info.tbhits = Some(5);
-        info.score = Score::Mate(-2);
-        assert_eq!(
-            info_line(&depart, &info),
-            "info depth 3 score mate -2 nodes 0 time 0 hashfull 2 tbhits 5 pv e2e4"
-        );
-        info.nodes = 3_000;
-        info.time_ms = 2;
-        assert_eq!(
-            info_line(&depart, &info),
-            "info depth 3 score mate -2 nodes 3000 time 2 nps 1500000 hashfull 2 tbhits 5 pv e2e4"
-        );
     }
 }
