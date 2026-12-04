@@ -216,6 +216,13 @@ mesurable.
 supporter le Chess960, alors qu'UCI attend `e1g1`. La conversion est faite à la
 frontière UCI ; ne jamais afficher un `Move` brut.
 
+Le sondage des tables de finales Syzygy s'appuie sur
+[`shakmaty-syzygy`](https://crates.io/crates/shakmaty-syzygy), à la version
+exacte, et sur [`shakmaty`](https://crates.io/crates/shakmaty), sous
+GPL-3.0-or-later, que l'AGPL du dépôt admet (ADR-0047, ADR-0007). Le pont
+vers le sondeur vit dans `engine/src/syzygy.rs`, avec dix tables à trois
+pièces pour ses tests (`engine/tests/syzygy/`).
+
 ## Remerciements
 
 Les réseaux NNUE de `reseaux/` qui ont appris sur des [données fournies par
