@@ -1,7 +1,7 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-04T16:07:05Z · branche : ccr-14d410d0-ffhjtr · chaîne : 1
-> départ : 2026-12-04T20:05:00Z · utilisation : 37 % @ 2026-12-04T20:00:00Z, 37 % @ 2026-12-08T20:00:00Z · coût : 62 % (L-0025), 8 % (L-0025)
+> écrite : 2026-12-04T16:59:05Z · branche : ccr-14d410d0-ffhjtr · chaîne : 0
+> départ : 2026-12-04T20:05:00Z · utilisation : 49 % @ 2026-12-04T20:00:00Z, 39 % @ 2026-12-08T20:00:00Z · coût : 62 % (L-0025), 8 % (L-0025)
 
-Ce qui attend : La CI de la tête de #361 (L-0026, T-0041), puis sa fusion par l'agent en merge ; puis le lot suivant, T-0042 (le mécanisme du sondage Syzygy en vraies parties, sur 18d13ba, skill passer-a-l-ecran), puis T-0043 (le match).
+Ce qui attend : T-0044 d'abord (JA-0004) : préparer la séance des seize seaux de roi, skill preparer-une-seance ; T-0045 attend Théo (quand sa carte est libre). Puis T-0042 et T-0043, le sondage Syzygy sur 18d13ba. Théo a écrit dans la session d'avant (J-2026-12-04-Y) : chaîne 0.
