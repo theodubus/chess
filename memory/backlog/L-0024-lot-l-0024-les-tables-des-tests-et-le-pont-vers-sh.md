@@ -19,3 +19,5 @@ elle forme le lot suivant si la session le permet.
 ### Passe 1 — 2026-12-04
 
 Commits : c0b4116c..af58c520
+
+- Ouvre : rien

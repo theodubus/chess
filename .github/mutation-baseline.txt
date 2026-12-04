@@ -41,11 +41,12 @@ syzygy.rs 0
 #   -j 2` (cargo-mutants 27.1.0, profil `mutants`) : 46 mutants, 36
 #   attrapés, 10 inviables, aucun survivant ni expiré, en 12 minutes. Les
 #   inviables remplacent une fonction par `Default::default()`, que ni
-#   `Tablebases`, ni `Move`, ni `Bound`, ni les cases n'implémentent. La
-#   variante de `Tablebases::load` hors Unix et Windows n'est pas une
-#   fonction à part : une seule `load`, un `return` par cible, sans quoi le
-#   balayage, sous Linux, aurait compté pour survivant un mutant d'un code
-#   qu'il ne compile pas.
+#   `Tablebases`, ni `Wdl`, ni `Move`, ni `Bound`, ni les cases
+#   n'implémentent. La variante de `Tablebases::load` hors Unix et Windows
+#   n'est pas une fonction à part : une seule `load`, un `return` par cible,
+#   sans quoi le balayage, sous Linux, aurait compté pour survivant un
+#   mutant d'un code qu'il ne compile pas. Relancé à l'identique par le
+#   relecteur du lot : les mêmes comptes, en 14 minutes.
 
 # ---------------------------------------------------------------------------
 # Pourquoi ces plafonds ne sont pas zéro
