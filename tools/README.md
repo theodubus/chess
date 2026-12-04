@@ -718,6 +718,7 @@ recette exacte d'une séance passée :
 | `tools/seance-n20d.sh` | n° 20, séances C2 et C2c : un réglage de la recette par réseau | `reseau/n20d` |
 | `tools/seance-n22.sh` | n° 22 : le budget de l'étiqueteur et le tour de boucle | `reseau/n22` |
 | `tools/seance-c3.sh` | C3 : les architectures, chacune contre une base aux mêmes données, ses données lues dans `tools/c3-donnees.tsv` | `reseau/c3` |
+| `tools/seance-c4.sh` | C4 : seize seaux de roi (`KING_BUCKETS_16`), un seul réseau, N10r10h512 à ce levier près — mêmes données, relues dans `tools/c3-donnees.tsv` et confrontées à ses comptes, même recette ; le script tourne sur une copie de lui-même, et l'essai court annonce la durée | `reseau/c4` |
 
 ## Vérifier, et mesurer un temps
 
