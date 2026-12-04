@@ -162,7 +162,9 @@ l'auteur, le miroir de lichess pour les seuls fichiers absents, puis
 six pièces, et ses codes de sortie : 0, 1 pour un `tbhits` nul, 3 sans
 l'option). Seules la restauration et la sauvegarde du cache restent dans
 les workflows, des actions qu'un script n'appelle pas. Hors d'un runner,
-`TABLES_OUTIL` déplace l'outil de l'auteur, `/tmp/tb` par défaut.
+`TABLES_OUTIL` déplace l'outil de l'auteur, `/tmp/tb` par défaut : **rien
+n'y est jamais effacé**, et un dossier qui existe doit être un clone de
+`syzygy1/tb` à sa racine, ou le script refuse.
 
 ## Situer le moteur — `force.yml` et `classes.yml`
 

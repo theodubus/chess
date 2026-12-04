@@ -776,7 +776,7 @@ jobs:
         # Par l'environnement, jamais recopié dans le script : un texte porté
         # tel quel dans des guillemets y serait exécuté.
         env:
-          TABLES: ${{ inputs.tables_candidat == 'syzygy-345' && (steps.tables.outputs.resume || 'demandées au candidat, refusées avant de jouer') || 'aucune' }}
+          TABLES: ${{ inputs.tables_candidat == 'syzygy-345' && (steps.tables.outputs.resume || 'demandées au candidat, non sondées — le job s''est arrêté avant ou à la sonde') || 'aucune' }}
         run: |
           set -euo pipefail
           arbitre="${{ steps.refs.outputs.arbitre }}"

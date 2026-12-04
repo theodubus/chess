@@ -28,8 +28,11 @@ set -euo pipefail
 TB_SHA=0bb8aeee525f364bb750f96df312a1a7c9b54398
 
 # Où l'outil de l'auteur se clone et se compile, et où `tbcheck` écrit son
-# journal ; ailleurs qu'en `/tmp/tb` pour un essai hors d'un runner.
+# journal ; ailleurs qu'en `/tmp/tb` pour un essai hors d'un runner. Rendu
+# absolu : `preparer` lance `tbcheck` depuis le dossier des tables.
 OUTIL="${TABLES_OUTIL:-/tmp/tb}"
+case "$OUTIL" in /*) ;; *) OUTIL="$PWD/$OUTIL" ;; esac
+DEPOT_TB=https://github.com/syzygy1/tb
 
 # Six pièces : la recherche y sonde dès qu'une prise en laisse cinq, comme
 # Dxd5+. Exécutée par un moteur avant d'entrer ici (J-2026-12-01-M).
@@ -47,11 +50,28 @@ cle() {
 # L'outil de l'auteur et sa liste d'empreintes, au commit épinglé.
 # `tbcheck` se compile hors de son Makefile, qui exige zstd pour les seuls
 # générateurs : ses six fichiers, sans `USE_ZSTD`.
+#
+# RIEN N'Y EST JAMAIS EFFACÉ. Un dossier qui existe doit être un clone de
+# l'auteur, à sa racine, ou le script refuse : `TABLES_OUTIL` se pose à la
+# main, et un dossier étranger, ou un sous-dossier d'un autre dépôt, que
+# `git -C` aurait confondu avec son dépôt parent, serait sinon remplacé par
+# le clone (revue de L-0026). Un clone à un autre commit y revient.
 outil() {
-  if [ ! -x "$OUTIL/tbcheck" ] || [ "$(git -C "$OUTIL" rev-parse HEAD 2>/dev/null)" != "$TB_SHA" ]; then
-    rm -rf "$OUTIL"
-    git clone -q https://github.com/syzygy1/tb "$OUTIL"
+  if [ -e "$OUTIL" ]; then
+    if [ "$(git -C "$OUTIL" rev-parse --show-toplevel 2>/dev/null)" != "$(cd "$OUTIL" && pwd -P)" ] \
+       || [ "$(git -C "$OUTIL" remote get-url origin 2>/dev/null)" != "$DEPOT_TB" ]; then
+      echo "::error::$OUTIL existe et n'est pas un clone de $DEPOT_TB à sa racine : rien n'y est touché ; choisir un autre TABLES_OUTIL" >&2
+      exit 1
+    fi
+  else
+    git clone -q "$DEPOT_TB" "$OUTIL"
+  fi
+  if [ "$(git -C "$OUTIL" rev-parse HEAD)" != "$TB_SHA" ]; then
+    git -C "$OUTIL" cat-file -e "$TB_SHA^{commit}" 2>/dev/null || git -C "$OUTIL" fetch -q origin
     git -C "$OUTIL" checkout -q "$TB_SHA"
+    rm -f "$OUTIL/tbcheck"
+  fi
+  if [ ! -x "$OUTIL/tbcheck" ]; then
     ( cd "$OUTIL/src" && gcc -O2 -march=native -D_GNU_SOURCE -std=c11 -pthread \
         -DREGULAR -DTBPIECES=7 -DUSE_POPCNT -DBMI2 \
         -o "$OUTIL/tbcheck" tbcheck.c threads.c checksum.c city-c.c lz4.c util.c )
