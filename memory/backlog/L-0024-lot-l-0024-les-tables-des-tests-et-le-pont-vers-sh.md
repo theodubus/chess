@@ -13,3 +13,9 @@ moteur, et le plafond de mutation du fichier neuf. Rien n'appelle encore
 le module depuis la recherche ni depuis UCI : ni l'arbre ni la sortie ne
 changent. T-0041, prête aussi, touche les workflows et non le moteur :
 elle forme le lot suivant si la session le permet.
+
+## Revues
+
+### Passe 1 — 2026-12-04
+
+Commits : c0b4116c..af58c520
