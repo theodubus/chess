@@ -15,7 +15,9 @@ d'un aveu sur la profondeur de recherche.
 > du moteur ; l'évaluation faite main reste disponible par
 > `setoption name EvalFile value <none>`. La pendule se répartit selon le
 > temps restant et la stabilité du coup ; `Ponder` existe, éteint par
-> défaut. Le réseau qui joue et la force absolue estimée sont des faits de
+> défaut. Les tables de finales Syzygy se donnent par l'option
+> `SyzygyPath`, des dossiers séparés comme ceux de `PATH` ; aucune par
+> défaut, et la version web n'en lit pas. Le réseau qui joue et la force absolue estimée sont des faits de
 > la mémoire du projet, F-0007 et F-0011, dans
 > [`memory/canonical.md`](memory/canonical.md).
 
@@ -221,7 +223,12 @@ Le sondage des tables de finales Syzygy s'appuie sur
 exacte, et sur [`shakmaty`](https://crates.io/crates/shakmaty), sous
 GPL-3.0-or-later, que l'AGPL du dépôt admet (ADR-0047, ADR-0007). Le pont
 vers le sondeur vit dans `engine/src/syzygy.rs`, avec dix tables à trois
-pièces pour ses tests (`engine/tests/syzygy/`).
+pièces pour ses tests (`engine/tests/syzygy/`). La recherche sonde le
+verdict gain-nulle-perte juste après une prise ou un coup de pion ; à la
+racine dans les tables, un gain se joue par le coup de la table, et la
+table contrôle le coup cherché d'une nulle ou d'une perte. Un gain ou une
+perte de table s'annonce en centièmes, vers ±298 pions, et les lignes
+`info` comptent les sondages (`tbhits`) quand des tables sont chargées.
 
 ## Remerciements
 

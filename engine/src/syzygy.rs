@@ -76,6 +76,18 @@ pub enum LoadError {
     },
 }
 
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LoadError::Unsupported => {
+                f.write_str("les tables de finales ne sont pas prises en charge sur ce système")
+            }
+            LoadError::NoTables => f.write_str("aucune table de finales dans ces dossiers"),
+            LoadError::Io { path, error } => write!(f, "{} : {error}", path.display()),
+        }
+    }
+}
+
 /// Des tables de finales chargées, prêtes à sonder.
 ///
 /// Les fichiers ne sont ouverts qu'au premier sondage qui les demande ; le
@@ -159,11 +171,22 @@ impl Tablebases {
     /// peut avoir couru. `None` sinon, si le sondage échoue — le DTZ demande
     /// sa table en plus du WDL —, ou s'il n'y a aucun coup légal.
     pub fn best_move(&self, board: &Board) -> Option<Move> {
+        self.root(board).map(|(mv, _)| mv)
+    }
+
+    /// Le coup de [`Self::best_move`] et le verdict qu'il tient pour le camp
+    /// au trait : celui de la racine, l'horloge des cinquante coups ignorée
+    /// comme le sondeur l'ignore en classant les coups. Les mêmes conditions,
+    /// le même `None`.
+    ///
+    /// Le DTZ que rend le sondeur est celui de la position d'APRÈS le coup,
+    /// vu de l'adversaire : son verdict, retourné, est celui de la racine.
+    pub fn root(&self, board: &Board) -> Option<(Move, Wdl)> {
         if !self.in_tables(board) {
             return None;
         }
         let position = to_shakmaty(board)?;
-        let (tb_move, _) = self.inner.best_move(&position).ok()??;
+        let (tb_move, dtz) = self.inner.best_move(&position).ok()??;
         let mv = from_shakmaty_move(tb_move)?;
         // Un coup illégal produit par le moteur est une faute, jamais un
         // avertissement : il dirait les deux plateaux en désaccord.
@@ -171,7 +194,35 @@ impl Tablebases {
             board.is_legal(mv),
             "coup de table illégal : {mv:?} sur {board}"
         );
-        board.is_legal(mv).then_some(mv)
+        board
+            .is_legal(mv)
+            .then_some((mv, -Wdl::from_dtz_after_zeroing(dtz)))
+    }
+
+    /// LE CONTRÔLE DE LA RACINE (ADR-0047, point 3) : le coup que la
+    /// recherche a trouvé, sauf s'il perd ce que la racine tient — `root`,
+    /// ce que [`Self::root`] en a dit —, auquel cas le coup de la table.
+    ///
+    /// La recherche garde ses chances pratiques entre des coups qui tiennent
+    /// le même verdict — une nulle où l'adversaire peut encore se tromper,
+    /// une perte qui résiste le plus longtemps à ses yeux —, et la table lui
+    /// interdit de lâcher une nulle ou un sauvetage par la règle des
+    /// cinquante coups. Le verdict d'après le coup se lit comme le sondeur
+    /// classe les coups, l'horloge ignorée. Un coup illégal, ou un sondage
+    /// qui échoue, laisse le coup cherché : la table n'a alors rien à dire.
+    pub fn guard_root(&self, board: &Board, searched: Move, root: (Move, Wdl)) -> Move {
+        let (table_move, held) = root;
+        if !board.is_legal(searched) {
+            return searched;
+        }
+        let mut after = board.clone();
+        after.play_unchecked(searched);
+        let reached = to_shakmaty(&after)
+            .and_then(|position| self.inner.probe_wdl_after_zeroing(&position).ok());
+        match reached {
+            Some(wdl) if -wdl < held => table_move,
+            _ => searched,
+        }
     }
 
     /// Une position sans droit de roque, d'au plus autant de pièces que les
@@ -503,6 +554,116 @@ mod tests {
         let capture = board("8/8/8/8/8/2k5/2Q5/7K b - - 0 1");
         let mv = tb.best_move(&capture).expect("un coup");
         assert_eq!(display_uci_move(&capture, mv).to_string(), "c3c2");
+    }
+
+    fn uci(board: &Board, mv: Move) -> String {
+        display_uci_move(board, mv).to_string()
+    }
+
+    fn parse(board: &Board, text: &str) -> Move {
+        cozy_chess::util::parse_uci_move(board, text).expect("coup UCI")
+    }
+
+    #[test]
+    fn la_racine_rend_le_coup_et_le_verdict_qu_il_tient() {
+        let tb = tables();
+        let cases = [
+            ("8/8/8/8/8/2k5/8/KQ6 w - - 0 1", Wdl::Win),
+            ("8/8/8/8/8/2k5/8/KQ6 b - - 0 1", Wdl::Loss),
+            ("8/8/8/8/8/2k5/2Q5/7K b - - 0 1", Wdl::Draw),
+            ("8/8/8/8/8/2k5/8/KB6 w - - 0 1", Wdl::Draw),
+            // L'horloge ignorée, comme le sondeur l'ignore en classant les
+            // coups : un gain reste un gain à 60 demi-coups.
+            ("8/8/8/8/8/2k5/8/KQ6 w - - 60 40", Wdl::Win),
+        ];
+        for (fen, wdl) in cases {
+            let position = board(fen);
+            let (mv, held) = tb.root(&position).unwrap_or_else(|| panic!("{fen}"));
+            assert_eq!(held, wdl, "{fen}");
+            assert_eq!(Some(mv), tb.best_move(&position), "{fen}");
+        }
+        // Sans coup légal, ni coup ni verdict : le mat se dit ailleurs.
+        assert_eq!(tb.root(&board("k7/1Q6/1K6/8/8/8/8/8 b - - 0 1")), None);
+        assert_eq!(tb.root(&board("4k3/8/8/8/8/8/8/4K2R w K - 0 1")), None);
+    }
+
+    #[test]
+    fn le_controle_de_la_racine_ne_lache_jamais_ce_qu_elle_tient() {
+        let tb = tables();
+        // Les Noirs tiennent la nulle en prenant la dame, et la perdent
+        // partout ailleurs.
+        let draw = board("8/8/8/8/8/2k5/2Q5/7K b - - 0 1");
+        let root = tb.root(&draw).expect("la nulle");
+        let guarded = |mv: &str| uci(&draw, tb.guard_root(&draw, parse(&draw, mv), root));
+        for (mv, legal) in [
+            ("c3b4", true),
+            ("c3d4", true),
+            ("c3c2", true),
+            ("c3b3", false),
+        ] {
+            assert_eq!(draw.is_legal(parse(&draw, mv)), legal, "{mv}");
+        }
+        assert_eq!(guarded("c3b4"), "c3c2", "un coup qui perd la nulle");
+        assert_eq!(guarded("c3d4"), "c3c2");
+        assert_eq!(guarded("c3c2"), "c3c2");
+        // Les Blancs gagnent : un coup qui laisse prendre la dame est
+        // remplacé, un autre coup gagnant gardé.
+        let win = board("8/8/8/8/8/2k5/8/KQ6 w - - 0 1");
+        assert!(win.is_legal(parse(&win, "b1b3")) && win.is_legal(parse(&win, "b1b2")));
+        let root = tb.root(&win).expect("le gain");
+        assert_ne!(
+            uci(&win, root.0),
+            "b1b3",
+            "le coup de table n'est pas la faute"
+        );
+        assert_eq!(
+            uci(&win, tb.guard_root(&win, parse(&win, "b1b3"), root)),
+            uci(&win, root.0)
+        );
+        assert_eq!(
+            uci(&win, tb.guard_root(&win, parse(&win, "b1b2"), root)),
+            "b1b2"
+        );
+        // Perdus de toute façon, les Noirs gardent le coup de la recherche,
+        // même autre que celui de la table : ses chances pratiques.
+        let loss = board("8/8/8/8/8/2k5/8/KQ6 b - - 0 1");
+        let root = tb.root(&loss).expect("la perte");
+        let other = ["c3c4", "c3d2", "c3d4"]
+            .into_iter()
+            .find(|mv| *mv != uci(&loss, root.0))
+            .expect("un autre coup");
+        assert!(loss.is_legal(parse(&loss, other)), "{other}");
+        assert_eq!(
+            uci(&loss, tb.guard_root(&loss, parse(&loss, other), root)),
+            other
+        );
+        // Un coup illégal ne se joue pas pour être contrôlé : il revient tel
+        // quel, et c'est la recherche qui en répond.
+        let illegal = Move {
+            from: Square::A1,
+            to: Square::A3,
+            promotion: None,
+        };
+        assert_eq!(tb.guard_root(&win, illegal, root), illegal);
+    }
+
+    #[test]
+    fn une_erreur_de_chargement_se_dit_avec_son_dossier() {
+        assert_eq!(
+            LoadError::NoTables.to_string(),
+            "aucune table de finales dans ces dossiers"
+        );
+        assert_eq!(
+            LoadError::Unsupported.to_string(),
+            "les tables de finales ne sont pas prises en charge sur ce système"
+        );
+        let absent = tables_dir().join("absent");
+        let error = Tablebases::load(&absent.to_string_lossy()).expect_err("un dossier absent");
+        let message = error.to_string();
+        assert!(
+            message.starts_with(&format!("{} : ", absent.display())),
+            "{message}"
+        );
     }
 
     #[test]

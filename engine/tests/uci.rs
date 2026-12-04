@@ -335,3 +335,50 @@ fn evalfile_et_eval_de_bout_en_bout() {
     );
     assert_eq!(evals[4], evals[0], "le retour au défaut est complet");
 }
+
+#[test]
+fn syzygypath_de_bout_en_bout() {
+    // Les tables des tests (ADR-0047, point 7). Sur une racine gagnante, le
+    // coup est celui de la table, quelle que soit la suite du script : il
+    // sort sans recherche, donc sans dépendre de l'instant où `quit`
+    // l'interrompt.
+    use shallowred::syzygy::Tablebases;
+    let dossier = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("syzygy");
+    let fen = "8/8/8/8/8/2k5/8/KQ6 w - - 0 1";
+    let plateau: cozy_chess::Board = fen.parse().unwrap();
+    let tables = Tablebases::load(&dossier.to_string_lossy()).unwrap();
+    let attendu = cozy_chess::util::display_uci_move(&plateau, tables.best_move(&plateau).unwrap())
+        .to_string();
+
+    let charger = format!("setoption name SyzygyPath value {}", dossier.display());
+    let position = format!("position fen {fen}");
+    let out = drive(&[
+        "uci",
+        &charger,
+        "setoption name SyzygyPath value /nulle/part",
+        &position,
+        "go depth 6",
+        "isready",
+    ]);
+    assert!(
+        out.contains("option name SyzygyPath type string default <empty>"),
+        "{out}"
+    );
+    assert!(
+        out.contains("info string SyzygyPath : 10 fichiers de tables, jusqu'à 3 pièces"),
+        "{out}"
+    );
+    assert!(
+        out.contains("info string SyzygyPath refusé, rien ne change — /nulle/part : "),
+        "{out}"
+    );
+    assert!(out.contains(&format!("bestmove {attendu}")), "{out}");
+
+    let out = drive(&[&charger, "setoption name SyzygyPath value <empty>"]);
+    assert!(
+        out.contains("info string SyzygyPath : aucune table"),
+        "{out}"
+    );
+}
