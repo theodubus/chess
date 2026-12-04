@@ -20,11 +20,12 @@ prochain balayage doit les retrouver, et ferme l'issue #353.
 
 ## Prochaines étapes
 
-1. La pull request de L-0021, fusionnée à CI verte.
-2. JA-0004, le prochain jalon (D-0059) : ses besoins à découper en
-   tâches, B-0072 d'abord (`candidat-reseau.py`, sans la carte de Théo) ;
-   les réseaux passent par une séance sur sa carte (skill
-   `preparer-une-seance`).
+1. La pull request 356 de L-0021, fusionnée à CI verte par la session
+   qui passe la main (J-2026-12-04-D).
+2. JA-0004, le prochain jalon (D-0059) : T-0037 (B-0072,
+   `candidat-reseau.py`, sans la carte de Théo) forme le prochain lot ;
+   ses autres besoins se découpent ensuite, les réseaux passant par une
+   séance sur sa carte (skill `preparer-une-seance`).
 3. B-0058 (Syzygy) à découper en tâches, en un lot à lui.
 4. Le prochain balayage de mutation contre la prédiction de
    J-2026-12-03-L.
