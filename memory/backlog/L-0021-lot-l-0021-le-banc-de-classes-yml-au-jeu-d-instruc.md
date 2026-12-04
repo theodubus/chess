@@ -20,3 +20,7 @@ Commits : 36e9fb4..272e286
 
 - Bloquant : ADR-0044 promettait une mesure de la recette de Demolito que le run `vitesse` ne peut rendre
 - Ouvre : rien
+
+### Passe 2 — 2026-12-04
+
+Commits : 272e286..7117db9
