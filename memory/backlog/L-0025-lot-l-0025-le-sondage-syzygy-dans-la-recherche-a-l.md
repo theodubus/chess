@@ -1,0 +1,13 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0025 — Lot L-0025 : le sondage Syzygy dans la recherche, à la racine et dans UCI (T-0040)
+
+> statut : en cours · origine : J-2026-12-04-P · après : L-0024, T-0040 · lu : backlog@222a3edf · utilisation-début : 1 %, 21 %
+
+Le cœur d'ADR-0047, une seule tâche : T-0040, prête depuis la clôture de
+L-0024 et la validation de D-0060. Le pont `engine/src/syzygy.rs` est
+appelé par la recherche (`engine/src/search.rs` : le sondage WDL dans
+`search_node`, le coup de table à la racine, `Score::from_internal`,
+`tbhits`) et par UCI (`engine/src/uci.rs` : l'option `SyzygyPath`,
+`tbhits` dans les lignes `info`), avec ses tests, `AGENTS.md`,
+`README.md` et F-0010. T-0041, prête aussi, touche les workflows et
+non le moteur : elle forme le lot suivant si la session le permet.
