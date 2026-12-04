@@ -1,0 +1,272 @@
+//! `tools/candidat-reseau.py` fait d'un réseau de `reseaux/` le réseau
+//! embarqué d'un candidat. Ce test l'éprouve sur une copie du dépôt (B-0072,
+//! T-0037).
+//!
+//! **Pourquoi ce test existe.** Jusqu'au 4 déc. 2026, le script ignorait sans
+//! le dire toute option qu'il ne connaissait pas et toute valeur de `seaux`
+//! autre que 10, et `largeur=N` ne remplaçait que la ligne `HIDDEN = 256` :
+//! sur une copie du dépôt, `seaux=16` rendait 0 en laissant quatre seaux de
+//! roi (J-2026-11-18-CX). Depuis l'embarquement de N10r10h512, ses deux
+//! options refusaient tout, et seuls les tests `nnue` en release, s'ils
+//! étaient lancés, rattrapaient un candidat mal écrit.
+//!
+//! **Ce qu'il affirme.** Une option inconnue, ou une valeur que le script ne
+//! sait pas écrire, le fait échouer sans toucher à `nnue.rs`, au bit près ; et
+//! `largeur` et `seaux` partent de l'architecture en place, lue ici dans les
+//! constantes que le moteur compile (`HIDDEN`, `ARCH`), pas dans le texte que
+//! lit le script : quelle que soit l'architecture embarquée, chaque option
+//! change exactement sa ligne, depuis la valeur en place.
+//!
+//! **Pourquoi `#[ignore]`.** Il lance `python3`, et aucun mutant
+//! d'`engine/src/` ne peut changer ce que fait le script : `cargo mutants`
+//! mute des corps de fonctions, et le script ne lit que des constantes, des
+//! commentaires et la table d'un test. Le même raisonnement que
+//! `rustines_attic.rs` : il tourne en CI par l'étape des critères
+//! d'acceptation, et localement par `tools/verify.sh`.
+
+#![expect(clippy::unwrap_used, reason = "un test doit échouer bruyamment")]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Output;
+
+use shallowred::nnue::{ARCH, HIDDEN, KING_BUCKETS_4, KING_BUCKETS_10};
+
+/// La doc que reçoit le réseau : elle commence par la phrase qui retrouve
+/// son bloc au passage suivant.
+const DOC: &str = "Le réseau que le binaire embarque : un candidat d'essai.";
+
+/// Les dispositions de seaux de roi que définit le moteur, par le nombre qui
+/// les nomme.
+const DISPOSITIONS: [(&str, [u8; 32]); 2] = [("4", KING_BUCKETS_4), ("10", KING_BUCKETS_10)];
+
+/// La racine du dépôt.
+fn racine() -> PathBuf {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).to_path_buf()
+}
+
+/// Les seaux de roi en place, par leur nom : `None` sans seaux.
+fn seaux_en_place() -> Option<&'static str> {
+    let layout = ARCH.king_buckets?;
+    let nom = DISPOSITIONS
+        .iter()
+        .find(|(_, d)| *d == layout)
+        .map(|(n, _)| *n);
+    assert!(
+        nom.is_some(),
+        "ARCH porte une disposition que ce test ne nomme pas"
+    );
+    nom
+}
+
+/// Une autre disposition que celle en place.
+fn autres_seaux() -> &'static str {
+    let en_place = seaux_en_place();
+    DISPOSITIONS
+        .iter()
+        .map(|(n, _)| *n)
+        .find(|n| Some(*n) != en_place)
+        .unwrap()
+}
+
+/// La ligne `king_buckets` du bloc `ARCH` pour ces seaux.
+fn ligne_seaux(nom: Option<&str>) -> String {
+    match nom {
+        Some(n) => format!("    king_buckets: Some(KING_BUCKETS_{n}),"),
+        None => "    king_buckets: None,".to_string(),
+    }
+}
+
+/// Une copie du dépôt réduite à ce que le script lit : `engine/src/nnue.rs`,
+/// et la sortie de l'entraînement du réseau embarqué. Le `.bin`, dont le
+/// script ne vérifie que la présence, y est vide.
+struct Copie {
+    dossier: PathBuf,
+    base: String,
+}
+
+impl Copie {
+    fn new(nom: &str) -> Self {
+        let dossier =
+            std::env::temp_dir().join(format!("candidat-reseau-{}-{nom}", std::process::id()));
+        let _ = fs::remove_dir_all(&dossier);
+        fs::create_dir_all(dossier.join("engine/src")).unwrap();
+        fs::create_dir_all(dossier.join("reseaux")).unwrap();
+        let source = fs::read_to_string(racine().join("engine/src/nnue.rs")).unwrap();
+        let debut = "include_bytes!(\"../../reseaux/";
+        let i = source.find(debut).unwrap() + debut.len();
+        let base = source[i..].split(".bin\")").next().unwrap().to_string();
+        fs::write(dossier.join("engine/src/nnue.rs"), &source).unwrap();
+        let sortie = format!("reseaux/{base}.sortie.txt");
+        fs::copy(racine().join(&sortie), dossier.join(&sortie)).unwrap();
+        fs::write(dossier.join(format!("reseaux/{base}.bin")), b"").unwrap();
+        Self { dossier, base }
+    }
+
+    fn lancer(&self, doc: &str, options: &[String]) -> Output {
+        std::process::Command::new("python3")
+            .arg(racine().join("tools/candidat-reseau.py"))
+            .arg(&self.dossier)
+            .arg(&self.base)
+            .arg(doc)
+            .args(options)
+            .output()
+            .unwrap()
+    }
+
+    fn nnue(&self) -> String {
+        fs::read_to_string(self.dossier.join("engine/src/nnue.rs")).unwrap()
+    }
+
+    /// Lance le script, qui doit échouer sans avoir rien écrit.
+    fn refuse(&self, doc: &str, options: &[String]) {
+        let avant = self.nnue();
+        let sortie = self.lancer(doc, options);
+        assert!(!sortie.status.success(), "{options:?} : le script a réussi");
+        let erreur = String::from_utf8_lossy(&sortie.stderr);
+        assert!(
+            erreur.contains("rien n'est écrit"),
+            "{options:?} : refus sans son message : {erreur}"
+        );
+        assert!(
+            self.nnue() == avant,
+            "{options:?} : nnue.rs a changé malgré le refus"
+        );
+    }
+
+    /// Lance le script, qui doit réussir, et rend `nnue.rs` réécrit.
+    fn accepte(&self, options: &[String]) -> String {
+        let sortie = self.lancer(DOC, options);
+        let erreur = String::from_utf8_lossy(&sortie.stderr);
+        assert!(
+            sortie.status.success(),
+            "{options:?} : le script a échoué : {erreur}"
+        );
+        self.nnue()
+    }
+}
+
+impl Drop for Copie {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dossier);
+    }
+}
+
+fn options(liste: &[&str]) -> Vec<String> {
+    liste.iter().map(|o| (*o).to_string()).collect()
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn une_option_inconnue_echoue_avant_toute_ecriture() {
+    let copie = Copie::new("option");
+    let largeur = format!("largeur={HIDDEN}");
+    let double = format!("largeur={}", 2 * HIDDEN);
+    for liste in [
+        options(&["sorties=16"]),
+        // La faute de frappe ordinaire : `seau` pour `seaux`.
+        options(&["seau=4"]),
+        options(&["largeur"]),
+        vec![largeur.clone(), double],
+        vec![largeur, "seaux=4".to_string(), "couches=16".to_string()],
+    ] {
+        copie.refuse(DOC, &liste);
+    }
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn une_valeur_non_prise_en_charge_echoue_avant_toute_ecriture() {
+    let copie = Copie::new("valeur");
+    // Aucune disposition de 32 cases n'a 33 seaux.
+    for liste in [
+        options(&["seaux=33"]),
+        options(&["seaux=dix"]),
+        options(&["seaux="]),
+        options(&["largeur=0"]),
+        options(&["largeur=-512"]),
+        options(&["largeur=0512"]),
+        options(&["largeur=512.5"]),
+        options(&["largeur="]),
+    ] {
+        copie.refuse(DOC, &liste);
+    }
+    // Une doc sans la phrase qui retrouve son bloc rendrait le passage
+    // suivant impossible.
+    copie.refuse("Un réseau d'essai.", &[]);
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn une_sortie_ou_un_reseau_qui_manquent_echouent_avant_toute_ecriture() {
+    let copie = Copie::new("sortie");
+    let bin = copie.dossier.join(format!("reseaux/{}.bin", copie.base));
+    fs::remove_file(&bin).unwrap();
+    copie.refuse(DOC, &[]);
+    fs::write(&bin, b"").unwrap();
+
+    // Une ligne de confrontation en moins : dix-sept au lieu de dix-huit.
+    let chemin = copie
+        .dossier
+        .join(format!("reseaux/{}.sortie.txt", copie.base));
+    let sortie = fs::read_to_string(&chemin).unwrap();
+    let section = sortie
+        .rfind("== 3. Le moteur contre l'entraîneur ==")
+        .unwrap();
+    let ligne = sortie[section..].find(" écart ").unwrap() + section;
+    let debut = sortie[..ligne].rfind('\n').unwrap() + 1;
+    let fin = sortie[ligne..].find('\n').unwrap() + ligne + 1;
+    fs::write(&chemin, format!("{}{}", &sortie[..debut], &sortie[fin..])).unwrap();
+    copie.refuse(DOC, &[]);
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn largeur_et_seaux_partent_de_l_architecture_en_place() {
+    let en_place = seaux_en_place();
+    let autres = autres_seaux();
+
+    // Sans option, l'architecture ne bouge pas.
+    let base = Copie::new("sans-option").accepte(&[]);
+    let ligne_largeur = format!("pub const HIDDEN: usize = {HIDDEN};");
+    assert!(
+        base.lines().any(|l| l == ligne_largeur),
+        "{ligne_largeur} absente"
+    );
+    assert!(
+        base.lines().any(|l| l == ligne_seaux(en_place)),
+        "seaux en place absents"
+    );
+
+    // Les valeurs en place : rien de plus que sans option.
+    if let Some(nom) = en_place {
+        let memes =
+            Copie::new("memes").accepte(&[format!("largeur={HIDDEN}"), format!("seaux={nom}")]);
+        assert!(memes == base, "les valeurs en place ont changé nnue.rs");
+    }
+
+    // D'autres valeurs : exactement deux lignes, chacune depuis la valeur en
+    // place.
+    let largeur = 2 * HIDDEN;
+    let autre =
+        Copie::new("autre").accepte(&[format!("largeur={largeur}"), format!("seaux={autres}")]);
+    assert_eq!(base.lines().count(), autre.lines().count());
+    let ecarts: Vec<(&str, &str)> = base
+        .lines()
+        .zip(autre.lines())
+        .filter(|(a, b)| a != b)
+        .collect();
+    assert_eq!(
+        ecarts,
+        [
+            (
+                ligne_largeur.as_str(),
+                format!("pub const HIDDEN: usize = {largeur};").as_str()
+            ),
+            (
+                ligne_seaux(en_place).as_str(),
+                ligne_seaux(Some(autres)).as_str()
+            ),
+        ]
+    );
+}
