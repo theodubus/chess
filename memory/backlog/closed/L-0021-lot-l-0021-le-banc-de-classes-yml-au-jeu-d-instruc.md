@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0021 — Lot L-0021 : le banc de classes.yml au jeu d'instructions de la CCRL, et chaque adversaire à la vitesse de son binaire officiel
 
-> statut : en cours · origine : J-2026-12-03-U · après : L-0020, T-0035, T-0036 · lu : backlog@50cdef73 · utilisation-début : 61 %, 30 %
+> statut : fait · origine : J-2026-12-03-U · après : L-0020, T-0035, T-0036 · lu : backlog@50cdef73 · utilisation-début : 61 %, 30 % · ref : J-2026-12-04-C · utilisation-fin : 32 %, 4 %
 
 Le deuxième lot de B-0095 dans JA-0008. T-0035 lit le relevé de
 J-2026-12-03-S, dit ce que vaut « aussi vite » (ADR-0044) et remplace

@@ -5,14 +5,14 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0021 en cours** (J-2026-12-03-U à W), sur la branche
-`ccr-5f6205e9-xuhqxj`, poussée, sans pull request ouverte : ADR-0044
-(« aussi vite » au jeu d'instructions du Haswell de la CCRL) ; les
-recettes de Demolito, Simbelmyne et Willow visent `haswell` ; Cadie et
-akimbo jouent le binaire de leur auteur, épinglé ; les cinq runs
-`vitesse` relevés (J-2026-12-03-W) ; Stockfish 19 mesuré dans le
-conteneur sur sa tranche de Haswell, 1,0048 (0,9652 – 1,0461)
-(J-2026-12-03-V). Revue faite, son bloquant corrigé.
+**L-0021 clos, JA-0008 clos** (J-2026-12-04-B et C), sur la branche
+`ccr-42d8e1cd-lc6uo6` : le banc de `classes.yml` au jeu d'instructions
+du Haswell de la CCRL (ADR-0044, ADR-0045) ; Cadie, akimbo et
+Stockfish 19 jouent le binaire de leur auteur, Stockfish 19 sous le
+masque de `tools/masque-haswell.c`, sa tranche contrôlée avant de jouer
+(ADR-0046) ; le relevé des huit dans `tools/README.md`. Un job de
+Stockfish 19 sur un runner à AVX-512 qui ne masque pas refuse en une
+minute : le relancer.
 
 **Le balayage d'après le `θ`** (J-2026-12-03-I, revu en
 J-2026-12-03-L) : plafonds 45 (`search.rs`) et 70 (`eval.rs`) ; le
@@ -20,15 +20,13 @@ prochain balayage doit les retrouver, et ferme l'issue #353.
 
 ## Prochaines étapes
 
-1. Finir L-0021 : un run `vitesse` de Stockfish 19 sur runner, à sa
-   tranche de Haswell — sur un EPYC 7763 sans masque, ou sur un Xeon
-   6975P-C sous la sonde de J-2026-12-03-V (à porter dans le workflow, ou
-   relancer jusqu'à tomber sur un 7763), la commande `compiler` disant la
-   tranche jouée ; puis le relevé des huit dans `tools/README.md`
-   (section `vitesse`), T-0035 et T-0036 cochées et closes, L-0021 clos
-   (`--usage`), la pull request, fusionnée à CI verte.
-2. B-0058 (Syzygy) à découper en tâches, en un lot à lui.
-3. Le prochain balayage de mutation contre la prédiction de
+1. La pull request de L-0021, fusionnée à CI verte.
+2. JA-0004, le prochain jalon (D-0059) : ses besoins à découper en
+   tâches, B-0072 d'abord (`candidat-reseau.py`, sans la carte de Théo) ;
+   les réseaux passent par une séance sur sa carte (skill
+   `preparer-une-seance`).
+3. B-0058 (Syzygy) à découper en tâches, en un lot à lui.
+4. Le prochain balayage de mutation contre la prédiction de
    J-2026-12-03-L.
-4. À chaque clôture de lot, ne pas commiter le rangement de
+5. À chaque clôture de lot, ne pas commiter le rangement de
    C-0008@f5cf7dd7 (J-2026-11-30-W).

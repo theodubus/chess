@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0098 — Relever les techniques connues que le moteur n'a jamais essayées
 
-> statut : ouvert · origine : J-2026-12-02-Q · après : B-0065 · priorité : basse · lu : backlog@8ef7e294 · réserve : un relevé de la longue traîne, de priorité basse (D-0055) : B-0065 le tranche avant tout rang · trié : L-0020
+> statut : ouvert · origine : J-2026-12-02-Q · après : B-0065 · priorité : basse · lu : backlog@8ef7e294 · réserve : un relevé de la longue traîne, de priorité basse (D-0055) : B-0065 le tranche avant tout rang · trié : L-0021
 
 Un relevé, pas un essai : les techniques de recherche, d'évaluation ou
 de gestion du temps que portent les moteurs de tête ou que la

@@ -429,7 +429,7 @@ jobs:
           # construire <moteur> <dépôt> <tag> <SHA du tag> <binaire rendu>
           construire() {
             local cle=$1 depot=$2 tag=$3 tagsha=$4 sortie=$5
-            local src="/tmp/src-$cle" vu uci tranche
+            local src="/tmp/src-$cle" vu uci tranche modele
             git clone -q --depth 1 --branch "$tag" "https://github.com/$depot" "$src"
             vu=$(git -C "$src" rev-parse HEAD)
             if [ "$vu" != "$tagsha" ]; then
@@ -504,9 +504,10 @@ jobs:
             if [ "$cle" = stockfish19 ]; then
               tranche=$( { printf 'compiler\nquit\n' | timeout 20 "$sortie" 2> /dev/null || true; } \
                 | awk -F: '/^Compilation architecture/ && !vu { gsub(/[^A-Za-z0-9._-]/, "", $2); print $2; vu = 1 }')
-              echo "« $cle » joue la tranche « ${tranche:-inconnue} »"
+              modele=$(lscpu | awk -F: '/^Model name/ {sub(/^ +/, "", $2); print $2; exit}')
+              echo "« $cle » joue la tranche « ${tranche:-inconnue} » sur $modele"
               if [ "$tranche" != x86-64-bmi2 ]; then
-                echo "::error::« $cle » joue la tranche « ${tranche:-inconnue} », pas celle du Haswell, x86-64-bmi2 : ce runner a l'AVX-512 sans masquer CPUID, ou le masque n'a pas pris — relancer le job (ADR-0046)" >&2
+                echo "::error::« $cle » joue la tranche « ${tranche:-inconnue} », pas celle du Haswell, x86-64-bmi2 : ce runner ($modele) a l'AVX-512 sans masquer CPUID, ou le masque n'a pas pris — relancer le job (ADR-0046)" >&2
                 exit 1
               fi
             fi

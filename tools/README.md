@@ -323,6 +323,27 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   tranche de Haswell : sur un runner à AVX-512 qui ne masque pas, le job
   échoue dès la construction.
 
+**Le relevé des huit**, au 4 déc. 2026 (B-0095) : ce qui joue, au
+binaire que son auteur destine au Haswell, en nœuds par seconde
+annoncés, 36 paires, intervalle à 95 % ; au-dessus de 1, ce qui joue va
+plus vite. Les runs et leurs témoins sont au journal.
+
+| adversaire | ce qui joue | binaire de référence | rapport | runner, journal |
+|---|---|---|---|---|
+| Demolito | construit `haswell` | aucun binaire Linux | — | EPYC 9V74, J-2026-12-03-W |
+| Simbelmyne 1.10.0 | construit `haswell` | `x86_64-v3` | 1,0663 (1,0522 – 1,0805) | Xeon 6975P-C, J-2026-12-03-W |
+| Cadie 2.1 | `cadie_21_64_ja_bmi2_linux` | le même | 1,0011 (0,9988 – 1,0035) | Xeon 6975P-C, J-2026-12-03-W |
+| Mr Bob 1.3.0 | construit, recette de l'auteur, bornée sous Haswell (ADR-0044) | aucun binaire Linux | — | Xeon 6975P-C, J-2026-12-03-S |
+| Willow 4.0 | construit `haswell` | `willow-v3-linux` | 1,0305 (1,0285 – 1,0324) | Xeon 6975P-C, J-2026-12-03-W |
+| akimbo 1.0.0 | `akimbo-1.0.0-avx2` | le même | 0,9995 (0,9971 – 1,0020) | Xeon 6975P-C, J-2026-12-03-W |
+| Texel 1.12 | construit, AVX2 et BMI2 | `texel64` | 1,0243 (1,0206 – 1,0281) | Xeon 6975P-C, J-2026-12-03-S |
+| Stockfish 19 | `universal`, tranche `x86-64-bmi2` | le même, sous le masque | 1,0036 (0,9976 – 1,0096) | Xeon 6975P-C, J-2026-12-04-C |
+
+Aucun ne va plus lent que son binaire du Haswell au-delà du témoin.
+Simbelmyne, Willow et Texel vont plus vite : tolérés (ADR-0044), ils
+jouent un peu au-dessus de leur note, et l'estimation contre eux en est
+prudente. Demolito et Mr Bob n'ont rien à quoi se comparer.
+
 ## Ce que `tools/src/bin/` contient
 
 Tous hors ligne : aucun n'est appelé par le moteur, et aucun ne change sa

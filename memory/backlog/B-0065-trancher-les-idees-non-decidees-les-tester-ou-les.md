@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0065 — Trancher les idées non décidées : les tester ou les abandonner
 
-> statut : ouvert · origine : D-0020 · après : B-0044 · priorité : basse · lu : backlog@bc169f2b · réserve : le tri des idées non décidées, de priorité basse : il se mène quand aucun jalon ouvert n'a de besoin prêt, sans rang dans un jalon de force · trié : L-0020
+> statut : ouvert · origine : D-0020 · après : B-0044 · priorité : basse · lu : backlog@bc169f2b · réserve : le tri des idées non décidées, de priorité basse : il se mène quand aucun jalon ouvert n'a de besoin prêt, sans rang dans un jalon de force · trié : L-0021
 
 Les idées non décidées sont au backlog (D-0020, réponse
 `idees-au-backlog`), B-0053 à B-0064 et B-0066 ; chacune attend ce sujet,
