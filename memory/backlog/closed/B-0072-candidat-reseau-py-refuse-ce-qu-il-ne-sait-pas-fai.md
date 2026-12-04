@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0072 — candidat-reseau.py refuse ce qu'il ne sait pas faire
 
-> statut : ouvert · origine : J-2026-11-18-CX · après : B-0013 · lu : backlog@47705919
+> statut : fait · origine : J-2026-11-18-CX · après : B-0013 · lu : backlog@47705919 · ref : J-2026-12-04-E
 
 `tools/candidat-reseau.py` fait d'un réseau de `reseaux/` le réseau
 embarqué d'un candidat. Il ignore sans le dire toute option qu'il ne
@@ -15,6 +15,6 @@ puis B-0021 et B-0022) sortent de son domaine.
 
 ## Satisfait quand
 
-- [ ] une option inconnue, ou une valeur qu'il ne prend pas en charge, le fait échouer avant d'écrire
-- [ ] `largeur` et `seaux` partent de l'architecture en place, quelle qu'elle soit
-- [ ] un test l'éprouve sur ces cas, lancé par `tools/verify.sh` et la CI
+- [x] une option inconnue, ou une valeur qu'il ne prend pas en charge, le fait échouer avant d'écrire
+- [x] `largeur` et `seaux` partent de l'architecture en place, quelle qu'elle soit
+- [x] un test l'éprouve sur ces cas, lancé par `tools/verify.sh` et la CI

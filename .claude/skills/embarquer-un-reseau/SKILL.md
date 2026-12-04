@@ -21,10 +21,11 @@ du n° 7 au n° 20, au journal. Ce skill appelle les skills `sonder-les-marges`,
 - **`tools/candidat-reseau.py`** en fait l'embarqué : le réseau de
   `reseaux/`, le bloc de doc d'`EMBEDDED`, la table `CONFRONTATION` du test
   `le_reseau_embarque_evalue_comme_son_entraineur` recopiée de la sortie.
-  Il ignore sans le dire une option qu'il ne connaît pas (B-0072) : **les
-  tests `nnue` en release**, qui chargent le réseau embarqué, sont les
-  seuls à le rattraper, et passent avant le commit, après
-  `cargo fmt -p shallowred` (le script le demande en tête).
+  `largeur=N` et `seaux=N` partent de l'architecture en place, et une
+  option ou une valeur qu'il ne sait pas écrire le fait échouer avant
+  toute écriture (B-0072) ; **les tests `nnue` en release**, qui chargent
+  le réseau embarqué, vérifient le reste, et passent avant le commit,
+  après `cargo fmt -p shallowred` (le script le demande en tête).
 - **Au code de sa référence au bit près** : `git diff` sur `engine/` ne
   montre que `engine/src/nnue.rs`, plus `NETWORK_MARGIN_PERCENT`
   (`engine/src/search.rs`) si le candidat porte son facteur ; une

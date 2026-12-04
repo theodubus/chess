@@ -653,21 +653,28 @@ n° 20 (F-0009). Chaque entraînement imprime sa recette en tête de sa sortie,
 et les scripts de séance la contrôlent ligne entière.
 
 **Un réseau devient candidat** par `tools/candidat-reseau.py <dépôt>
-<base> "<doc>" [largeur=N] [seaux=10]` : le réseau de `reseaux/<base>.bin`
-devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé, et la table
-`CONFRONTATION` du test recopiée de la section « 3. Le moteur contre
-l'entraîneur » de sa sortie ; l'outil refuse si cette section n'a pas ses
-18 lignes ou si son critère n'est pas tenu. Il ne sait passer que de
-l'architecture de N9w50s800 (256 unités, quatre seaux de roi) à une
-autre : `largeur=N` remplace la ligne `HIDDEN = 256`, et refuse si elle
-a déjà changé ; `seaux=10` passe de quatre à dix seaux de roi, et refuse
-de même. Depuis l'embarquement de N10r10h512 (512 unités, dix seaux), le
-30 nov. 2026, `main` n'a plus cette architecture : les deux options y
-refusent, et seul un candidat de l'architecture de `main` passe, sans
-option. **Toute autre option, ou une autre valeur de
-`seaux`, est ignorée sans le dire** (B-0072) : seuls les tests `nnue` en
-release, qui chargent le réseau embarqué, le rattrapent. La suite, de ces
-tests au match puis à l'embarquement : le skill `embarquer-un-reseau`.
+<base> "<doc>" [largeur=N] [seaux=N]` : le réseau de `reseaux/<base>.bin`
+devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé — la doc
+commence par « Le réseau que le binaire embarque », la phrase qui le
+retrouve au passage suivant —, et la table `CONFRONTATION` du test
+recopiée de la section « 3. Le moteur contre l'entraîneur » de sa
+sortie. **L'architecture part de celle que porte `engine/src/nnue.rs`,
+quelle qu'elle soit** (B-0072) : `largeur=N` remplace la valeur de
+`HIDDEN`, un entier positif ; `seaux=N` pose dans `ARCH` la disposition
+`KING_BUCKETS_N`, l'une de celles que `nnue.rs` définit ; chacune
+change sa ligne, ou aucune si la valeur est déjà
+en place, et le script imprime ce qu'il a changé. **Il refuse avant
+d'écrire quoi que ce soit** une option inconnue ou donnée deux fois, une
+valeur qu'il ne sait pas écrire, une doc sans sa phrase, un `.bin`
+absent, une sortie sans ses 18 lignes ou dont le critère n'est pas tenu.
+`engine/tests/candidat_reseau.rs` l'éprouve sur une copie du dépôt, avec
+l'architecture embarquée lue dans les constantes du moteur : un critère
+d'acceptation (`#[ignore]`, il lance `python3`), donc dans
+`tools/verify.sh` et la CI. Une autre architecture que ces deux options
+(les seaux de sortie, les couches denses) s'écrit à la main dans
+`nnue.rs`, et les tests `nnue` en release, qui chargent le réseau
+embarqué, la vérifient. La suite, de ces tests au match puis à
+l'embarquement : le skill `embarquer-un-reseau`.
 
 **La machine de Théo**, ses limites et son rangement : F-0020. Ce qu'une
 séance vérifie avant tout, et sa procédure : le skill `preparer-une-seance`.
