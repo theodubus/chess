@@ -58,11 +58,12 @@
 # gardées dans le cache de GitHub ; à CHAQUE job, cache ou non, `tbcheck`,
 # l'outil de leur auteur, recalcule la somme que chaque fichier porte en
 # queue et la confronte à la liste publiée par l'auteur (`syzygy1/tb`,
-# `checksums/`, au commit épinglé par `TB_SHA`). `tbcheck` rend zéro même
+# `checksums/`, au commit qu'épingle le script). `tbcheck` rend zéro même
 # sur un échec : le job compte ses `OK!`. Chaque moteur qui les reçoit doit
 # ensuite les sonder (`tbhits` non nul) sur une position à six pièces dont
 # une prise mène à cinq, sans quoi le job échoue avant de jouer. L'entrée
-# `tables` (`aucune`) fait jouer sans.
+# `tables` (`aucune`) fait jouer sans. Cette chaîne vit dans
+# `tools/tables-syzygy.sh`, que `match.yml` emploie aussi (T-0041).
 #
 # # Les adversaires
 #
@@ -189,9 +190,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
-      # Le commit de `syzygy1/tb` dont viennent `tbcheck` et la liste des
-      # empreintes des tables ; il nomme aussi leur cache.
-      TB_SHA: 0bb8aeee525f364bb750f96df312a1a7c9b54398
       # Le commit d'`official-stockfish/books` dont vient le livre, et
       # l'empreinte que son `books.json` publie pour `8moves_v3.pgn` à ce
       # commit (J-2026-12-02-U).
@@ -727,20 +725,16 @@ jobs:
         if: inputs.vitesse == 'non'
         run: tools/setup-arbiters.sh
 
-      # L'outil de l'auteur des tables et sa liste d'empreintes, au commit
-      # épinglé. `tbcheck` se compile hors de son Makefile, qui exige zstd
-      # pour les seuls générateurs : ses six fichiers, sans `USE_ZSTD`.
-      - name: Tables de finales — l'outil et les empreintes
+      # La chaîne des tables vit dans `tools/tables-syzygy.sh`, partagée avec
+      # `match.yml` : la clé de leur cache, qui nomme le commit de l'auteur,
+      # puis l'outil de l'auteur, le miroir et la vérification de CHAQUE
+      # fichier, cache ou non. Seuls la restauration et la sauvegarde du
+      # cache restent ici : ce sont des actions, qu'un script n'appelle pas.
+      - name: Tables de finales — la clé du cache
         if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non'
+        id: cle-tables
         shell: bash
-        run: |
-          set -euo pipefail
-          git clone -q https://github.com/syzygy1/tb /tmp/tb
-          git -C /tmp/tb checkout -q "$TB_SHA"
-          ( cd /tmp/tb/src && gcc -O2 -march=native -D_GNU_SOURCE -std=c11 -pthread \
-              -DREGULAR -DTBPIECES=7 -DUSE_POPCNT -DBMI2 \
-              -o /tmp/tbcheck tbcheck.c threads.c checksum.c city-c.c lz4.c util.c )
-          wc -l /tmp/tb/checksums/wdl345.txt /tmp/tb/checksums/dtz345.txt
+        run: echo "cle=$(tools/tables-syzygy.sh cle)" >> "$GITHUB_OUTPUT"
 
       - name: Tables de finales — le cache
         if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non'
@@ -748,51 +742,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /tmp/syzygy
-          key: syzygy-345-${{ env.TB_SHA }}
+          key: ${{ steps.cle-tables.outputs.cle }}
 
-      # Vérifiées à chaque job, cache ou non : la vérification ne dort pas
-      # dans une branche qui ne servirait qu'au premier téléchargement.
       - name: Tables de finales — téléchargées et vérifiées
         if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non'
         shell: bash
-        run: |
-          set -euo pipefail
-          listes="/tmp/tb/checksums/wdl345.txt /tmp/tb/checksums/dtz345.txt"
-          attendus=$(cat $listes | wc -l)
-          mkdir -p /tmp/syzygy
-          if [ "${{ steps.cache-tables.outputs.cache-hit }}" != "true" ]; then
-            # Le miroir de lichess range les WDL et les DTZ dans deux dossiers,
-            # lu au générateur de `download.txt` de syzygy-tables.info
-            # (`syzygy_tables_info/server.py`, commit 8149c1a) ; une adresse
-            # de mémoire a rendu 404 sur les 290 fichiers (J-2026-12-01-N).
-            miroir=https://tablebase.lichess.ovh/tables/standard
-            cut -d: -f1 /tmp/tb/checksums/wdl345.txt \
-              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} "$miroir/3-4-5-wdl/{}"
-            cut -d: -f1 /tmp/tb/checksums/dtz345.txt \
-              | xargs -P 8 -I{} curl -fsS --retry 5 --retry-delay 10 -o /tmp/syzygy/{} "$miroir/3-4-5-dtz/{}"
-          fi
-          du -sh /tmp/syzygy
-          cd /tmp/syzygy
-          # La somme recalculée sur le contenu, contre celle que le fichier
-          # porte en queue…
-          justes=$( /tmp/tbcheck -t "$(nproc)" $(cut -d: -f1 $listes) 2>&1 \
-                      | tee /tmp/tbcheck.log | grep -c ': OK!$' || true)
-          # … et celle que le fichier porte, contre la liste de l'auteur.
-          conformes=$( for l in $listes; do /tmp/tbcheck --compare "$l" 2>&1 || true; done \
-                         | tee -a /tmp/tbcheck.log | grep -c ': OK!$' || true)
-          if [ "$justes" != "$attendus" ] || [ "$conformes" != "$attendus" ]; then
-            grep -v ': OK!$' /tmp/tbcheck.log | head -20 || true
-            echo "::error::tables de finales : $justes sommes justes et $conformes conformes à la liste de l'auteur, sur $attendus fichiers" >&2
-            exit 1
-          fi
-          echo "tables de finales : $attendus fichiers, chaque somme juste et conforme à la liste de l'auteur"
+        run: tools/tables-syzygy.sh preparer /tmp/syzygy
 
       - name: Tables de finales — mises en cache
         if: inputs.tables == 'syzygy-345' && inputs.vitesse == 'non' && steps.cache-tables.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: /tmp/syzygy
-          key: syzygy-345-${{ env.TB_SHA }}
+          key: ${{ steps.cle-tables.outputs.cle }}
 
       # Qui déclare `SyzygyPath` ; tables données, chacun d'eux doit les sonder.
       - name: Tables de finales — qui les reçoit
@@ -801,10 +763,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Six pièces : la recherche y sonde dès qu'une prise en laisse cinq,
-          # comme Dxd5+. Exécutée par le moteur avant d'entrer ici
-          # (J-2026-12-01-M).
-          fen="8/8/4k3/3r4/8/3QK2P/8/7n w - - 0 1"
+          # La déclaration et la sonde, sur la position d'essai à six
+          # pièces : `tools/tables-syzygy.sh`.
           recoivent=""
           sans=""
           for role in moteur etalon adversaire; do
@@ -815,30 +775,31 @@ jobs:
               etalon)     nom="${{ inputs.etalonnage }}" ;;
               adversaire) nom="${{ inputs.adversaire }}" ;;
             esac
-            uci=$( { printf 'uci\n'; sleep 3; printf 'quit\n'; } | timeout 20 "$bin" || true)
-            if ! echo "$uci" | grep -qi '^option name SyzygyPath '; then
+            code=0
+            tools/tables-syzygy.sh declare "$bin" || code=$?
+            if [ "$code" = 3 ]; then
               echo "$role=0" >> "$GITHUB_OUTPUT"
               sans="${sans:+$sans, }$nom"
               continue
             fi
+            [ "$code" = 0 ] || exit "$code"
             if [ "${{ inputs.tables }}" != "syzygy-345" ]; then
               echo "$role=0" >> "$GITHUB_OUTPUT"
               sans="${sans:+$sans, }$nom (sait les sonder)"
               continue
             fi
-            sonde=$( { printf 'uci\nsetoption name SyzygyPath value /tmp/syzygy\nisready\nposition fen %s\ngo depth 12\n' "$fen"; \
-                       sleep 5; printf 'quit\n'; } | timeout 30 "$bin" || true)
-            echo "$sonde" | grep -E '^info .* pv ' | tail -1 || true
-            tbhits=$(echo "$sonde" | grep -oE ' tbhits [0-9]+' | awk '$2 > m { m = $2 } END { print m + 0 }')
-            if [ "$tbhits" -le 0 ]; then
-              echo "::error::« $nom » déclare SyzygyPath mais n'a pas sondé les tables à l'essai (tbhits nul)" >&2
+            code=0
+            tbhits=$(tools/tables-syzygy.sh sonder "$bin" /tmp/syzygy) || code=$?
+            if [ "$code" != 0 ]; then
+              echo "::error::« $nom » déclare SyzygyPath mais n'a pas sondé les tables à l'essai (tbhits ${tbhits:-nul}, code $code)" >&2
               exit 1
             fi
             echo "$role=1" >> "$GITHUB_OUTPUT"
             recoivent="${recoivent:+$recoivent, }$nom ($tbhits tbhits à l'essai)"
           done
           if [ "${{ inputs.tables }}" = "syzygy-345" ]; then
-            texte="Syzygy à 3, 4 et 5 pièces, chaque fichier vérifié (syzygy1/tb ${TB_SHA:0:7})"
+            cle=$(tools/tables-syzygy.sh cle)
+            texte="Syzygy à 3, 4 et 5 pièces, chaque fichier vérifié (syzygy1/tb $(echo "${cle##*-}" | cut -c1-7))"
           else
             texte="aucune, l'entrée tables le demande"
           fi

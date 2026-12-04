@@ -141,6 +141,29 @@ juste à vingt parties. `tools/plis-test.sh` l'éprouve dans `verify.sh` :
 un témoin fabriqué qui doit rendre zéro, le ponder jeté qui ne doit pas
 compter, les refus.
 
+### Les tables de finales du candidat
+
+**`tables_candidat = syzygy-345`** (T-0041) donne au **seul candidat** les
+tables Syzygy à 3, 4 et 5 pièces, par la chaîne de `classes.yml` ; la
+référence ne les reçoit jamais, et le même commit des deux côtés est
+admis : c'est la mesure du sondage lui-même (ADR-0047). Comme les fils, et
+pour la même raison — un moteur ignore en silence une option qu'il ne
+connaît pas —, **le job refuse avant de jouer** un candidat qui ne
+déclare pas `SyzygyPath`, avant même le téléchargement, puis un candidat
+qui rend un `tbhits` nul à la sonde. Le résumé dit les `tbhits` de la
+sonde. `aucune` est le défaut.
+
+**La chaîne vit dans `tools/tables-syzygy.sh`**, que `classes.yml` et
+`match.yml` emploient tous deux : `cle` (la clé du cache de GitHub, qui
+nomme le commit épinglé de `syzygy1/tb`), `preparer <dossier>` (l'outil de
+l'auteur, le miroir de lichess pour les seuls fichiers absents, puis
+`tbcheck` sur chaque fichier, cache ou non, 290 `OK!` attendus deux fois),
+`declare <binaire>` et `sonder <binaire> <dossier>` (la position d'essai à
+six pièces, et ses codes de sortie : 0, 1 pour un `tbhits` nul, 3 sans
+l'option). Seules la restauration et la sauvegarde du cache restent dans
+les workflows, des actions qu'un script n'appelle pas. Hors d'un runner,
+`TABLES_OUTIL` déplace l'outil de l'auteur, `/tmp/tb` par défaut.
+
 ## Situer le moteur — `force.yml` et `classes.yml`
 
 Tous les verdicts du dépôt sont relatifs, mesurés contre notre jumeau ;
@@ -269,7 +292,8 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   GitHub ; **à chaque job**, cache ou non, `tbcheck`, l'outil de leur
   auteur, recalcule la somme que chaque fichier porte en queue et la
   confronte à la liste publiée par l'auteur (`syzygy1/tb`,
-  `checksums/`, au commit `TB_SHA` du workflow). `tbcheck` rend zéro même
+  `checksums/`, au commit qu'épingle `tools/tables-syzygy.sh`, la chaîne que
+  `match.yml` partage, plus haut). `tbcheck` rend zéro même
   sur un échec : le job compte ses `OK!`, 290 attendus. Chaque moteur qui
   les reçoit doit les sonder (`tbhits` non nul) sur une position à six
   pièces, ou le job échoue avant de jouer ; le résumé dit qui les a
