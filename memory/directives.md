@@ -48,3 +48,11 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-02-AF · date : 2026-12-02
 
 > T'occupe pas de mes credits hebdomadaires, pour l'instant j'ai plusieurs comptes, donc je pourrais enchaîner dessus d'ici lundi quand ce compte ci aura atteint son quota hebdomadaire, ce coup ci, je basculerai sur un compte avec reprise manuelle quand le quota ne permettra pas de session supplémentaire 
+
+## C-0012 — La langue de travail est le français : messages en cours de travail et récaps compris
+
+> statut : en vigueur · source : J-2026-12-04-A · date : 2026-12-04
+
+> Parfois, éléments de chat pendant travail (moins grave) et parfois recap (comme ici) en anglais, qui n'est pas la langue de travail
+>
+> Retour à noter au socle ?

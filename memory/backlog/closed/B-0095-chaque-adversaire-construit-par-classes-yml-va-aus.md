@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0095 — Chaque adversaire construit par classes.yml va aussi vite que son binaire officiel pour Linux
 
-> statut : ouvert · origine : J-2026-12-02-L · lu : backlog@6500f181
+> statut : fait · origine : J-2026-12-02-L · lu : backlog@6500f181 · ref : J-2026-12-04-C
 
 `.github/workflows/classes.yml` construit chaque adversaire classé par la
 CCRL depuis le source, au tag que la CCRL a noté. Rien ne vérifie qu'il
@@ -22,5 +22,5 @@ adversaire.
 
 ## Satisfait quand
 
-- [ ] pour chaque adversaire de `classes.yml` dont l'auteur publie un binaire pour Linux, notre construction et ce binaire sont comparés sur le même runner, au même banc, et l'écart est écrit
-- [ ] un adversaire plus lent que son binaire officiel au-delà de la dispersion est construit autrement, ou joue le binaire officiel, avant la série suivante
+- [x] pour chaque adversaire de `classes.yml` dont l'auteur publie un binaire pour Linux, notre construction et ce binaire sont comparés sur le même runner, au même banc, et l'écart est écrit
+- [x] un adversaire plus lent que son binaire officiel au-delà de la dispersion est construit autrement, ou joue le binaire officiel, avant la série suivante

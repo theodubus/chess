@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0099 — Essayer des approches neuves, chacune écrite puis écrantée avant tout match
 
-> statut : ouvert · origine : J-2026-12-02-Q · après : B-0065 · priorité : basse · lu : backlog@8ef7e294 · réserve : des idées neuves de la longue traîne, de priorité basse (D-0055) : B-0065 les tranche avant tout rang · trié : L-0020
+> statut : ouvert · origine : J-2026-12-02-Q · après : B-0065 · priorité : basse · lu : backlog@8ef7e294 · réserve : des idées neuves de la longue traîne, de priorité basse (D-0055) : B-0065 les tranche avant tout rang · trié : L-0021
 
 Des approches que ni les moteurs ni la littérature ne décrivent, à notre
 connaissance, proposées et théorisées ici (Théo, D-0055). Une idée neuve

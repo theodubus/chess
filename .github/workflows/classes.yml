@@ -68,7 +68,10 @@
 #
 # Chacun est construit depuis son dépôt, AU TAG que la CCRL a noté, et le SHA
 # de ce tag est vérifié : un tag déplacé rendrait un autre moteur sous le même
-# nom, et une note qui n'est pas la sienne. La note et son intervalle sont
+# nom, et une note qui n'est pas la sienne. Chacun vise le jeu d'instructions
+# de la machine de la CCRL, un Haswell, ni moins ni plus (ADR-0044) ; Cadie et
+# akimbo, que notre construction rendait plus lents que le binaire de leur
+# auteur, jouent ce binaire, épinglé par son empreinte. La note et son intervalle sont
 # ceux de la liste 40/15 du 27 nov. 2026, à 1 CPU, copiée dans
 # `memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt` ; la première
 # série (J-2026-11-30-P) avait été lue sur celle du 7 nov. Willow, akimbo et Texel
@@ -377,10 +380,56 @@ jobs:
           FILTRE
             chmod +x "$1"
           }
+          # officiel <adresse> <chemin dans le fichier téléchargé> <sha256>
+          # <binaire rendu> : le binaire que publie l'auteur, à la place du
+          # nôtre (ADR-0044), refusé si son empreinte n'est pas celle qu'on
+          # a mesurée — un binaire republié sous le même nom serait un autre
+          # adversaire.
+          officiel() {
+            local adresse=$1 chemin=$2 attendu=$3 sortie=$4 dossier vu
+            dossier=$(mktemp -d)
+            curl -fsSL --retry 3 -o "$dossier/telecharge" "$adresse"
+            case "$adresse" in
+              *.zip) unzip -q -o "$dossier/telecharge" -d "$dossier" ;;
+              *.tar.gz|*.tgz) tar -xzf "$dossier/telecharge" -C "$dossier" ;;
+              *) mv "$dossier/telecharge" "$dossier/$chemin" ;;
+            esac
+            vu=$(sha256sum "$dossier/$chemin" | cut -c1-64)
+            if [ "$vu" != "$attendu" ]; then
+              echo "::error::$adresse : $chemin a pour empreinte $vu, pas $attendu" >&2
+              exit 1
+            fi
+            cp "$dossier/$chemin" "$sortie" && chmod +x "$sortie"
+          }
+          # masque_haswell <binaire rendu> : le binaire universel, déjà copié
+          # en `<binaire rendu>.universel`, derrière un lanceur qui le charge
+          # sous `tools/masque-haswell.c` si le runner masque CPUID, tel quel
+          # sinon (ADR-0046) ; la tranche qu'il prend se contrôle dans
+          # `construire`. Le chemin de la bibliothèque est absolu : nommée
+          # sans chemin, elle ne se chargerait pas, sans erreur.
+          masque_haswell() {
+            if grep -qw cpuid_fault /proc/cpuinfo; then
+              gcc -O2 -shared -fPIC -o /tmp/masque-haswell.so tools/masque-haswell.c || exit 1
+              printf '#!/bin/sh\nLD_PRELOAD=/tmp/masque-haswell.so exec "$0.universel" "$@"\n' > "$1"
+            else
+              printf '#!/bin/sh\nexec "$0.universel" "$@"\n' > "$1"
+            fi
+            chmod +x "$1"
+          }
+          # haswell <fichier>... : la recette de l'auteur, `native` remplacé
+          # par `haswell` (ADR-0044) ; refusée s'il reste un `native`, que la
+          # substitution n'aurait pas reconnu.
+          haswell() {
+            sed -i -E 's/(-march=|target-cpu=)native/\1haswell/g' "$@" || exit 1
+            if grep -n native "$@"; then
+              echo "::error::un « native » reste dans la recette : $*" >&2
+              exit 1
+            fi
+          }
           # construire <moteur> <dépôt> <tag> <SHA du tag> <binaire rendu>
           construire() {
             local cle=$1 depot=$2 tag=$3 tagsha=$4 sortie=$5
-            local src="/tmp/src-$cle" vu uci
+            local src="/tmp/src-$cle" vu uci tranche modele
             git clone -q --depth 1 --branch "$tag" "https://github.com/$depot" "$src"
             vu=$(git -C "$src" rev-parse HEAD)
             if [ "$vu" != "$tagsha" ]; then
@@ -388,24 +437,41 @@ jobs:
               exit 1
             fi
             case "$cle" in
-              demolito)    ( cd "$src/src" && make CC=gcc EXE=demolito ) && cp "$src/src/demolito" "$sortie" ;;
+              # Le jeu d'instructions de la machine de la CCRL, un Haswell
+              # (ADR-0044) : une recette qui vise `native` vise `haswell`,
+              # sans quoi l'adversaire recevrait l'AVX-512 des runners
+              # récents et jouerait au-dessus de sa note ; le reste de sa
+              # recette est celle de l'auteur.
+              demolito)    ( cd "$src/src" && haswell makefile \
+                               && make CC=gcc EXE=demolito ) && cp "$src/src/demolito" "$sortie" ;;
               # Simbelmyne 1.10.0 (août 2024) passe `-Cinline-threshold`, que les
               # rustc récents refusent : le Rust stable de sa sortie, 1.80.0, où
-              # l'option était encore acceptée — sans toucher à sa recette. Sa
+              # l'option était encore acceptée — sans toucher au reste de sa recette. Sa
               # promotion s'écrit en majuscule, comme celle de Willow : le filtre.
               simbelmyne)  rustup toolchain install 1.80.0 --profile minimal >/dev/null \
-                             && ( cd "$src" && RUSTUP_TOOLCHAIN=1.80.0 make openbench EXE=simbelmyne-bin ) \
+                             && ( cd "$src" && haswell Makefile .cargo/config.toml \
+                                    && RUSTUP_TOOLCHAIN=1.80.0 make openbench EXE=simbelmyne-bin ) \
                              && cp "$src/simbelmyne-bin" "$sortie.bin" && minuscules "$sortie" ;;
-              cadie)       ( cd "$src/src" && make release CXX=g++ ) && cp "$src/src/bin/release/cadie" "$sortie" ;;
+              # Notre construction par g++ allait de 6 à 18 % moins vite que
+              # chacun des binaires de la publication (J-2026-12-03-S), ceux
+              # de Jim Ablett, compilés par clang : celui qu'il destine au
+              # Haswell, `bmi2`, épinglé (ADR-0044).
+              cadie)       officiel "https://github.com/mwyngaarden/cadie/releases/download/v2.1/cadie_21_64_ja.zip" \
+                             linux/cadie_21_64_ja_bmi2_linux \
+                             ade2ba8e4d669cefa831cde87ae5ebe37f85c93845da51ae0f3da86b73f5c903 "$sortie" ;;
               # Mr Bob 1.3.0 tient `strcmp` et `memset` d'inclusions transitives
               # que g++ 13 ne fait plus : <cstring> pré-inclus, sans effet sur le
               # code engendré.
               mrbob)       ( cd "$src/src" && sed -i 's/^OBCXXFLAGS := /OBCXXFLAGS := -include cstring /' Makefile && make ) \
                              && cp "$src/bob" "$sortie" ;;
-              willow)      ( cd "$src" && make ) && cp "$src/willow" "$sortie.bin" && minuscules "$sortie" ;;
-              # Le Makefile d'akimbo ne nomme pas son réseau : `EVALFILE`, que
-              # le source lit à la compilation, désigne celui du dépôt au tag.
-              akimbo)      ( cd "$src" && make EVALFILE=resources/net.bin ) && cp "$src/akimbo" "$sortie" ;;
+              willow)      ( cd "$src" && haswell Makefile && make ) \
+                             && cp "$src/willow" "$sortie.bin" && minuscules "$sortie" ;;
+              # Notre construction allait 2 % moins vite que le binaire
+              # `avx2` de l'auteur (J-2026-12-03-S), que sa cible `release`
+              # compile pour `x86-64-v2` plus AVX2, sous Haswell : épinglé.
+              akimbo)      officiel "https://github.com/jw1912/akimbo/releases/download/v1.0.0/akimbo-1.0.0-avx2" \
+                             akimbo-1.0.0-avx2 \
+                             879c769035d948068512eb9de02c0f356727b6045e10b95ac813497ebd8d7eee "$sortie" ;;
               # Les options de la construction native de son `build.sh`, sauf
               # `USE_NUMA`, qui exige libnuma et ne sert qu'à placer plusieurs
               # fils ; le seul exécutable `texel`, sans les outils du dépôt, que
@@ -415,16 +481,35 @@ jobs:
                                     -DUSE_CTZ=on -DUSE_LARGE_PAGES=on -DUSE_POPCNT=on -DUSE_PREFETCH=on >/dev/null \
                                && cmake --build build --target texel -j"$(nproc)" ) \
                              && cp "$src/build/texel" "$sortie" ;;
-              # La construction que recommande Stockfish (PGO), qui télécharge
-              # le réseau nommé dans le source et en vérifie l'empreinte.
-              stockfish19) ( cd "$src/src" && make -j"$(nproc)" profile-build ARCH=x86-64-bmi2 COMP=gcc >/dev/null ) \
-                             && cp "$src/src/stockfish" "$sortie" ;;
+              # Notre construction PGO allait 1,3 % moins vite que la tranche
+              # de Haswell du binaire de l'auteur (J-2026-12-04-B) : ce binaire,
+              # universel, épinglé, sous le masque de CPUID s'il le faut
+              # (ADR-0046). Son réseau est embarqué.
+              stockfish19) officiel "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz" \
+                             stockfish/stockfish-linux-x86-64-universal \
+                             0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19 "$sortie.universel" \
+                             && masque_haswell "$sortie" ;;
               *) echo "::error::pas de recette pour « $cle »" >&2; exit 1 ;;
             esac
             # Un échec dans une liste `&&` n'arrête pas `set -e` : le dire ici.
             if [ ! -x "$sortie" ]; then
               echo "::error::la construction de « $cle » n'a rendu aucun exécutable" >&2
               exit 1
+            fi
+            # Le binaire universel de Stockfish 19 joue la tranche du Haswell,
+            # ni plus ni moins (ADR-0046) : demandée au moteur tel que
+            # l'arbitre le lancera, par son lanceur. Un masque refusé, une
+            # bibliothèque non chargée ou un runner à AVX-512 qui ne masque
+            # pas rendent une autre réponse, ou aucune : le job s'arrête ici.
+            if [ "$cle" = stockfish19 ]; then
+              tranche=$( { printf 'compiler\nquit\n' | timeout 20 "$sortie" 2> /dev/null || true; } \
+                | awk -F: '/^Compilation architecture/ && !vu { gsub(/[^A-Za-z0-9._-]/, "", $2); print $2; vu = 1 }')
+              modele=$(lscpu | awk -F: '/^Model name/ {sub(/^ +/, "", $2); print $2; exit}')
+              echo "« $cle » joue la tranche « ${tranche:-inconnue} » sur $modele"
+              if [ "$tranche" != x86-64-bmi2 ]; then
+                echo "::error::« $cle » joue la tranche « ${tranche:-inconnue} », pas celle du Haswell, x86-64-bmi2 : ce runner ($modele) a l'AVX-512 sans masquer CPUID, ou le masque n'a pas pris — relancer le job (ADR-0046)" >&2
+                exit 1
+              fi
             fi
             # Un moteur qui ne déclare pas `Hash` l'ignorerait en silence.
             uci=$( { printf 'uci\n'; sleep 3; printf 'quit\n'; } | timeout 20 "$sortie" || true)
@@ -535,6 +620,8 @@ jobs:
         id: vitesse
         if: inputs.vitesse == 'oui'
         shell: bash
+        env:
+          ADVERSAIRE: ${{ inputs.adversaire }}
         run: |
           set -euo pipefail
           cargo build --release -p shallowred-tools --bin vitesse
@@ -543,9 +630,20 @@ jobs:
           [ -x /tmp/adversaire.bin ] && notre=/tmp/adversaire.bin
           empreinte=$(sha256sum "$notre" | cut -c1-64)
           modele=$(lscpu | awk -F: '/^Model name/ {sub(/^ +/, "", $2); print $2; exit}')
+          # Un binaire qui choisit sa tranche à l'exécution (Stockfish 19
+          # `universal`, le seul des huit) se lit sur celle qu'il prendrait
+          # sur la machine de la CCRL, un Haswell (ADR-0044, ADR-0045) : sur
+          # un runner sans AVX-512 ni AVX-VNNI (EPYC 7763), il la prend de
+          # lui-même ; ailleurs, seulement si CPUID se masque (`cpuid_fault`),
+          # sous `tools/masque-haswell.c`. Sa commande `compiler` dit, à
+          # chaque ligne, la tranche jouée.
+          masque=non
+          grep -qw cpuid_fault /proc/cpuinfo && masque=oui
+          universel=non
+          [ "$ADVERSAIRE" = stockfish19 ] && universel=oui
           {
             echo "notre=$empreinte"
-            echo "topologie=$(nproc) processeurs logiques — $modele"
+            echo "topologie=$(nproc) processeurs logiques — $modele ; CPUID masquable (\`cpuid_fault\`) : $masque"
           } >> "$GITHUB_OUTPUT"
           if ! "$v" sonder "$notre"; then
             echo "::error::notre construction ne répond pas à la sonde" >&2
@@ -577,16 +675,53 @@ jobs:
                 "$1" "$2" "$(tail -1 /tmp/comparaison.txt)" >> /tmp/vitesse.tsv
             fi
           }
-          mesurer "témoin : notre construction contre elle-même" "$empreinte" "$notre"
+          # tranche <binaire> : « tranche `…` », l'architecture que la
+          # commande `compiler` de Stockfish annonce, réduite à des caractères
+          # sûrs — elle vient du binaire de l'auteur —, ou « tranche inconnue ».
+          tranche() {
+            local t
+            t=$({ printf 'compiler\nquit\n' | timeout 20 "$1" 2> /dev/null || true; } \
+              | awk -F: '/^Compilation architecture/ && !vu { gsub(/[^A-Za-z0-9._-]/, "", $2); print $2; vu = 1 }')
+            if [ -n "$t" ]; then printf 'tranche `%s`' "$t"; else printf 'tranche inconnue'; fi
+          }
+          temoin="témoin : notre construction contre elle-même"
+          [ "$universel" = oui ] && temoin="$temoin — $(tranche "$notre")"
+          mesurer "$temoin" "$empreinte" "$notre"
           # Sans témoin, aucun rapport ne se lit : le job échoue, sa ligne
           # écrite pour le résumé (J-2026-12-03-R, Willow sous `movetime`).
           if ! awk -F'\t' 'NR == 1 { exit !($4 != "") }' /tmp/vitesse.tsv; then
             echo "::error::la mesure du témoin a échoué : aucun rapport de ce run ne se lit" >&2
             exit 1
           fi
+          # Le masque, construit seulement s'il peut servir ; s'il ne se
+          # construit pas, les lignes sans lui restent, et le résumé dit
+          # qu'aucune n'est masquée.
+          masque_pret=non
+          if [ "$universel" = oui ] && [ "$masque" = oui ] \
+             && gcc -O2 -shared -fPIC -o /tmp/masque-haswell.so tools/masque-haswell.c; then
+            masque_pret=oui
+          fi
+          i=0
           while IFS=$'\t' read -r chemin libelle sienne <&3; do
-            mesurer "$libelle" "$sienne" "$chemin"
+            i=$((i + 1))
+            if [ "$universel" = non ]; then
+              mesurer "$libelle" "$sienne" "$chemin"
+              continue
+            fi
+            mesurer "$libelle — $(tranche "$chemin")" "$sienne" "$chemin"
+            if [ "$masque_pret" = oui ]; then
+              # Un lanceur au texte fixe : le chemin, qui vient de l'auteur,
+              # passe par un lien, jamais par le script. Un masque refusé par
+              # le noyau sort en 97 : la sonde le dit, rien ne se mesure.
+              d=/tmp/masque/$i
+              mkdir -p "$d"
+              ln -sf "$chemin" "$d/binaire"
+              printf '#!/bin/sh\nLD_PRELOAD=/tmp/masque-haswell.so exec %s/binaire "$@"\n' "$d" > "$d/lanceur"
+              chmod +x "$d/lanceur"
+              mesurer "$libelle, sous le masque de Haswell — $(tranche "$d/lanceur")" "$sienne" "$d/lanceur"
+            fi
           done 3< /tmp/officiels.tsv
+          echo "masque=$masque_pret" >> "$GITHUB_OUTPUT"
 
       - name: Arbitre
         if: inputs.vitesse == 'non'
@@ -949,6 +1084,7 @@ jobs:
           PUBLICATION: ${{ steps.officiels.outputs.publication }}
           NOTRE: ${{ steps.vitesse.outputs.notre }}
           TOPOLOGIE: ${{ steps.vitesse.outputs.topologie }}
+          MASQUE: ${{ steps.vitesse.outputs.masque }}
         run: |
           set -euo pipefail
           virgule() { printf '%s' "$1" | tr . ,; }
@@ -991,6 +1127,16 @@ jobs:
               if [ ! -s /tmp/officiels.tsv ]; then
                 echo ">"
                 echo "> **Aucun binaire pour Linux x86-64** dans la publication du tag : rien à comparer à notre construction."
+              fi
+              # Un binaire universel se lit sur la tranche du Haswell
+              # (ADR-0044, ADR-0045) : dire quelle ligne la porte.
+              if [ "${{ inputs.adversaire }}" = stockfish19 ]; then
+                echo ">"
+                if [ "${MASQUE:-non}" = oui ]; then
+                  echo "> **Binaire universel** : il se lit sur la tranche qu'il prend sur la machine de la CCRL, un Haswell (\`x86-64-bmi2\`, ADR-0044, ADR-0045) — la ligne « sous le masque de Haswell », sa tranche dite par sa commande \`compiler\`."
+                else
+                  echo "> **Binaire universel** : il se lit sur la tranche qu'il prend sur la machine de la CCRL, un Haswell (\`x86-64-bmi2\`, ADR-0044, ADR-0045). Aucune ligne n'est masquée ici : seule une ligne dont la tranche est celle-là, sur un runner sans AVX-512 ni AVX-VNNI, le mesure."
+                fi
               fi
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -189,21 +189,37 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   SHA du tag vérifié, leurs notes lues sur la liste du 27 nov. 2026
   (`memory/archives/ccrl-4015-open-source-1cpu-2026-11-27.txt`). Chacun
   doit répondre `uciok`, déclarer `Hash` et rendre une promotion en
-  notation UCI, pièce en minuscule, sans quoi le job échoue avant de jouer :
+  notation UCI, pièce en minuscule, sans quoi le job échoue avant de jouer.
+  **Chacun vise le jeu d'instructions de la machine de la CCRL, un
+  Haswell, ni moins ni plus** (ADR-0044) : une recette qui vise `native`
+  vise `haswell` (Demolito, Simbelmyne, Willow), les autres sont déjà
+  bornées sous lui ; **Cadie, akimbo et Stockfish 19 jouent le binaire de
+  leur auteur**, épinglé par son empreinte, parce que notre construction
+  allait moins vite que lui (J-2026-12-03-S, J-2026-12-04-B) :
   - **de la force du moteur** (B-0088) : Willow 4.0 (3 443), akimbo 1.0.0
-    (3 473) et Texel 1.12 (3 480), chacun avec son réseau dans son dépôt ;
-    akimbo reçoit le sien par `EVALFILE`, que son Makefile ne pose pas,
-    et Texel les options de sa construction native, sans `USE_NUMA` ;
+    (3 473) et Texel 1.12 (3 480), chacun avec son réseau ; akimbo joue
+    `akimbo-1.0.0-avx2`, que sa cible `release` compile pour `x86-64-v2`
+    plus AVX2, et Texel reçoit les options de sa construction native, sans
+    `USE_NUMA` ;
     Willow joue derrière un filtre qui écrit sa promotion en minuscule
     (`b7b8Q` devient `b7b8q`) : fastchess la comptait pour un coup
     illégal, partie perdue (B-0089). Simbelmyne reçoit le même ;
-  - **Stockfish 19, non bridé** (3 628), l'ancre du haut, construit par
-    PGO comme il le recommande ; il se joue avec moins de parties que les
-    autres pour commencer (D-0043) ;
+  - **Stockfish 19, non bridé** (3 628), l'ancre du haut ; il se joue avec
+    moins de parties que les autres pour commencer (D-0043). Il joue
+    `stockfish-linux-x86-64-universal`, qui choisit sa tranche au
+    démarrage, **sur celle qu'il prend sur un Haswell, `x86-64-bmi2`**
+    (ADR-0046) : derrière un lanceur qui le charge sous
+    `tools/masque-haswell.c` si le runner masque CPUID (le Xeon 6975P-C),
+    tel quel sinon (l'EPYC 7763 la prend de lui-même). **Le job demande sa
+    tranche au moteur, par le lanceur, avant de jouer, et échoue sur toute
+    autre** : sur un runner à AVX-512 qui ne masque pas (les EPYC 9V74 et
+    9V45, le Xeon Platinum 8573C), environ un job sur trois, il se relance ;
   - **ceux de la première série**, Demolito, Simbelmyne, Cadie et Mr Bob,
     trop faibles désormais pour situer le moteur, gardés pour
     l'étalonnage. Simbelmyne se construit au Rust 1.80.0 de sa sortie et
-    Mr Bob avec `<cstring>` pré-inclus, sans toucher à leur recette.
+    Mr Bob avec `<cstring>` pré-inclus, sans toucher au reste de leur
+    recette ; Cadie joue `cadie_21_64_ja_bmi2_linux`, la construction de
+    Jim Ablett par clang destinée au Haswell, de sa publication `v2.1`.
 
   Écartés le 30 nov. 2026 : Black Marlin, dont le réseau passe par Git
   LFS, sur le quota de bande passante de son auteur ; Carp, dont la
@@ -292,7 +308,41 @@ bridage. Son en-tête dit le détail ; l'essentiel :
   binaire Linux publié, ou sans publication au tag, le résumé le dit et
   le job réussit. Un adversaire derrière le filtre des promotions se
   mesure sans lui. De 1 à 8 minutes de runner au premier relevé, selon la
-  construction et le nombre de binaires.
+  construction et le nombre de binaires. La ligne du runner dit aussi si
+  son CPUID se masque (`cpuid_fault`). **Un binaire qui choisit sa
+  tranche à l'exécution** — Stockfish 19 `universal`, le seul des huit —
+  se lit sur celle qu'il prendrait sur la machine de la CCRL, `x86-64-bmi2`
+  sur un Haswell (ADR-0044, ADR-0045) : chacune de ses lignes dit la
+  tranche jouée, par sa commande `compiler`, et, si CPUID se masque, il se
+  mesure une seconde fois **sous `tools/masque-haswell.c`**, une
+  bibliothèque chargée devant lui seul (`LD_PRELOAD`) qui lui cache
+  l'AVX-512 et l'AVX-VNNI par le « CPUID faulting » de Linux, et sort en
+  97 si le noyau le refuse. Sur un runner sans AVX-512 ni AVX-VNNI (l'EPYC
+  7763), la ligne sans masque est déjà la bonne. Depuis ADR-0046, ce qui
+  joue Stockfish 19, donc le témoin, est lui-même ce binaire sur sa
+  tranche de Haswell : sur un runner à AVX-512 qui ne masque pas, le job
+  échoue dès la construction.
+
+**Le relevé des huit**, au 4 déc. 2026 (B-0095) : ce qui joue, au
+binaire que son auteur destine au Haswell, en nœuds par seconde
+annoncés, 36 paires, intervalle à 95 % ; au-dessus de 1, ce qui joue va
+plus vite. Les runs et leurs témoins sont au journal.
+
+| adversaire | ce qui joue | binaire de référence | rapport | runner, journal |
+|---|---|---|---|---|
+| Demolito | construit `haswell` | aucun binaire Linux | — | EPYC 9V74, J-2026-12-03-W |
+| Simbelmyne 1.10.0 | construit `haswell` | `x86_64-v3` | 1,0663 (1,0522 – 1,0805) | Xeon 6975P-C, J-2026-12-03-W |
+| Cadie 2.1 | `cadie_21_64_ja_bmi2_linux` | le même | 1,0011 (0,9988 – 1,0035) | Xeon 6975P-C, J-2026-12-03-W |
+| Mr Bob 1.3.0 | construit, recette de l'auteur, bornée sous Haswell (ADR-0044) | aucun binaire Linux | — | Xeon 6975P-C, J-2026-12-03-S |
+| Willow 4.0 | construit `haswell` | `willow-v3-linux` | 1,0305 (1,0285 – 1,0324) | Xeon 6975P-C, J-2026-12-03-W |
+| akimbo 1.0.0 | `akimbo-1.0.0-avx2` | le même | 0,9995 (0,9971 – 1,0020) | Xeon 6975P-C, J-2026-12-03-W |
+| Texel 1.12 | construit, AVX2 et BMI2 | `texel64` | 1,0243 (1,0206 – 1,0281) | Xeon 6975P-C, J-2026-12-03-S |
+| Stockfish 19 | `universal`, tranche `x86-64-bmi2` | le même, sous le masque | 1,0036 (0,9976 – 1,0096) | Xeon 6975P-C, J-2026-12-04-C |
+
+Aucun ne va plus lent que son binaire du Haswell au-delà du témoin.
+Simbelmyne, Willow et Texel vont plus vite : tolérés (ADR-0044), ils
+jouent un peu au-dessus de leur note, et l'estimation contre eux en est
+prudente. Demolito et Mr Bob n'ont rien à quoi se comparer.
 
 ## Ce que `tools/src/bin/` contient
 
