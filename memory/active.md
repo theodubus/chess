@@ -20,13 +20,15 @@ prochain balayage doit les retrouver, et ferme l'issue #353.
 
 ## Prochaines étapes
 
-1. La pull request de L-0022, fusionnée à CI verte par cette session.
-2. JA-0004 (D-0059) : ses besoins restants se découpent en tâches —
+1. La pull request 357 de L-0022, fusionnée à CI verte par la session
+   qui passe la main (J-2026-12-04-G).
+2. T-0038 (B-0058, Syzygy) forme le prochain lot, à lui : la
+   spécification d'abord, puis ses tâches d'implémentation et de mesure.
+3. JA-0004 (D-0059) : ses besoins restants se découpent en tâches —
    B-0020 (seize seaux de roi, qui pose `KING_BUCKETS_16` dans
    `nnue.rs`), B-0021, B-0022, B-0023, B-0024, B-0096 —, les réseaux
    passant par une séance sur la carte de Théo (skill
    `preparer-une-seance`).
-3. B-0058 (Syzygy) à découper en tâches, en un lot à lui.
 4. Le prochain balayage de mutation contre la prédiction de
    J-2026-12-03-L.
 5. À chaque clôture de lot, ne pas commiter le rangement de
