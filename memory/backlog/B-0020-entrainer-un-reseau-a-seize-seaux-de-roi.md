@@ -11,6 +11,6 @@ Sur la carte de Théo, un réseau à la fois, lancé quand il le dit.
 
 ## Satisfait quand
 
-- [ ] l'attendu et le critère sont écrits avant l'entraînement
+- [x] l'attendu et le critère sont écrits avant l'entraînement (J-2026-12-04-AB, J-2026-12-04-AC)
 - [ ] le réseau est entraîné, conforme à son entraîneur, et mesuré contre le réseau embarqué sur quatre travaux
 - [ ] le verdict est écrit ; embarqué si sa borne basse est au-dessus de zéro, sinon l'axe des seaux s'arrête

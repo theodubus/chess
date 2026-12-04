@@ -265,6 +265,25 @@ pub const KING_BUCKETS_10: [u8; 32] = [
     9, 9, 9, 9,
 ];
 
+/// La disposition à seize seaux de roi de l'exemple avancé de bullet,
+/// `examples/advanced/main.rs` au commit `10e7e82` : les rangées 1 et 2 case
+/// par case, puis une rangée, une rangée, deux rangées, deux rangées, chacune
+/// par paires de colonnes (B-0020, la séance C4). Elle raffine
+/// [`KING_BUCKETS_10`] sans rien en défaire — chacun de ses seaux tient dans
+/// un seul des dix —, si bien qu'un réseau à seize seaux ne diffère de son
+/// prédécesseur que par la résolution, là où le roi passe le plus de temps.
+#[rustfmt::skip]
+pub const KING_BUCKETS_16: [u8; 32] = [
+     0,  1,  2,  3,
+     4,  5,  6,  7,
+     8,  8,  9,  9,
+    10, 10, 11, 11,
+    12, 12, 13, 13,
+    12, 12, 13, 13,
+    14, 14, 15, 15,
+    14, 14, 15, 15,
+];
+
 /// La même, grossie à quatre seaux : la rangée 1 par paires de colonnes, la
 /// rangée 2, puis tout le reste. Lue nulle part — un choix (n° 17, N5r4).
 #[rustfmt::skip]
@@ -2138,6 +2157,97 @@ mod tests {
         assert_eq!(plain.input_buckets(), 1);
     }
 
+    /// Seize seaux de roi en miroir, huit seaux de sortie : l'architecture de
+    /// la séance C4 (B-0020), à la largeur du binaire.
+    const SIXTEEN: Arch = Arch {
+        king_buckets: Some(KING_BUCKETS_16),
+        output_buckets: 8,
+        layers: None,
+    };
+
+    #[test]
+    fn la_disposition_a_seize_seaux_raffine_celle_a_dix() {
+        // Les cases lues à la main dans `KING_BUCKETS_16`, dans le repère de
+        // chaque camp ; la colonne retournée dès que le roi est sur e à h.
+        let cases = [
+            (Color::White, Square::A1, 0, 0),
+            (Color::White, Square::D1, 3, 0),
+            (Color::White, Square::E1, 3, 7),
+            // g1, après le petit roque : le miroir de b1.
+            (Color::White, Square::G1, 1, 7),
+            // La rangée 2 case par case, que dix seaux prenaient par paires :
+            // a2 et b2 s'y séparent, et g2, le miroir de b2, quitte h2.
+            (Color::White, Square::A2, 4, 0),
+            (Color::White, Square::B2, 5, 0),
+            (Color::White, Square::C2, 6, 0),
+            (Color::White, Square::D2, 7, 0),
+            (Color::White, Square::G2, 5, 7),
+            (Color::White, Square::H2, 4, 7),
+            // Puis des paires de colonnes : la rangée 3, la 4, les 5 et 6, les
+            // 7 et 8.
+            (Color::White, Square::A3, 8, 0),
+            (Color::White, Square::C3, 9, 0),
+            (Color::White, Square::F3, 9, 7),
+            (Color::White, Square::D4, 11, 0),
+            (Color::White, Square::A5, 12, 0),
+            (Color::White, Square::D6, 13, 0),
+            (Color::White, Square::H8, 14, 7),
+            (Color::White, Square::D7, 15, 0),
+            // Les Noirs se voient blancs : e8 est leur e1, g7 leur g2, a1
+            // leur a8, f4 leur f5.
+            (Color::Black, Square::E8, 3, 7),
+            (Color::Black, Square::G7, 5, 7),
+            (Color::Black, Square::A1, 14, 0),
+            (Color::Black, Square::F4, 13, 7),
+        ];
+        for (perspective, king, bucket, flip) in cases {
+            assert_eq!(
+                SIXTEEN.king_key(perspective, king),
+                (bucket * INPUTS, flip),
+                "{perspective:?}, roi en {king}"
+            );
+        }
+        assert_eq!(SIXTEEN.input_buckets(), 16);
+
+        // Chaque seau sert, et chacun tient dans un seul des dix : le réseau
+        // à seize seaux voit tout ce que voyait celui à dix, et plus finement.
+        let mut ten_of = [None; 16];
+        for (sixteen, ten) in KING_BUCKETS_16.iter().zip(KING_BUCKETS_10) {
+            let slot = &mut ten_of[usize::from(*sixteen)];
+            assert!(
+                slot.is_none_or(|seen| seen == ten),
+                "le seau {sixteen} chevauche les seaux {slot:?} et {ten} de la disposition à dix"
+            );
+            *slot = Some(ten);
+        }
+        assert!(ten_of.iter().all(Option::is_some), "{ten_of:?}");
+    }
+
+    #[test]
+    fn un_reseau_a_seize_seaux_a_la_taille_calculee_a_la_main() {
+        // 2 × (768 × seaux × H + H + 8 × (2H + 1)), bourré au multiple de 64,
+        // retrouvé sur trois fichiers que bullet a écrits — N10r10h512,
+        // 7 881 792 octets ; N10r10, 3 940 928 ; N10h512, 3 163 200 —, puis
+        // calculé à la main pour seize seaux le 4 déc. 2026, avant que
+        // bullet en écrive un : 2 × (768 × 16 × 512 + 512 + 8 × 1 025) =
+        // 12 600 336 octets, 12 600 384 bourrés ; à 256 unités, 6 300 176,
+        // 6 300 224 bourrés. `tools/seance-c4.sh` attend le premier.
+        let expected = match HIDDEN {
+            256 => 6_300_224,
+            512 => 12_600_384,
+            other => panic!("taille à calculer à la main pour {other} unités"),
+        };
+        assert_eq!(SIXTEEN.file_bytes(), expected);
+        let values = random_values_with(SIXTEEN, 37, 150, 127);
+        assert_eq!(file_of_any(&values).len(), expected);
+        assert!(Network::from_bytes_with(&file_of_any(&values), SIXTEEN).is_ok());
+        // Un bloc de soixante-quatre octets de moins, ou le réseau à dix
+        // seaux : refusés.
+        assert!(Network::from_bytes_with(&file_of_any(&values)[..expected - 64], SIXTEEN).is_err());
+        let ten = random_values_with(BUCKETED, 37, 150, 127);
+        assert!(Network::from_bytes_with(&file_of_any(&ten), SIXTEEN).is_err());
+    }
+
     #[test]
     fn le_seau_de_sortie_suit_le_nombre_de_pieces() {
         // `MaterialCount` : (pièces − 2) / ⌈32 / seaux⌉.
@@ -2227,6 +2337,106 @@ mod tests {
         );
         // Un recalcul par franchissement, et pas un de plus : les autres coups
         // se mettent à jour, ce qu'aucune comparaison de résultat ne verrait.
+        assert_eq!(REFRESHES.with(std::cell::Cell::get), crossings);
+    }
+
+    #[test]
+    fn l_increment_egale_le_recalcul_sur_des_parties_entieres_a_seize_seaux() {
+        // Des parties entières depuis la position initiale, l'accumulateur
+        // DÉRIVÉ de coup en coup sans jamais être recalculé, comme la pile de
+        // la recherche le dérive, et confronté au recalcul après chaque coup :
+        // une faute qui s'accumule ne se voit que sur une chaîne. Les coups
+        // que la dérivation rate le plus — roques, prises en passant,
+        // promotions (`AGENTS.md`, la pile d'accumulateurs) — et le double pas
+        // qui offre une prise en passant sont joués trois fois sur quatre dès
+        // qu'ils sont légaux, le reste tiré au hasard seedé ; le cache des
+        // recalculs sert d'une partie à l'autre.
+        let values = random_values_with(SIXTEEN, 41, 150, 127);
+        let network = Network::from_bytes_with(&file_of_any(&values), SIXTEEN).unwrap();
+        let mut cache = network.refresh_cache();
+        let mut rng = Rng(0x5EA0_0C40_0016_0001);
+        let (mut plies, mut crossings, mut castles, mut passants, mut promotions) = (0, 0, 0, 0, 0);
+        let mut buckets_seen = [[false; 16]; 2];
+        REFRESHES.with(|count| count.set(0));
+        for _ in 0..60 {
+            let mut position = Board::default();
+            let mut accumulators = network.refresh(&position);
+            for _ in 0..300 {
+                let moves = moves_of(&position);
+                if moves.is_empty() || position.halfmove_clock() >= 100 {
+                    break;
+                }
+                let us = position.side_to_move();
+                let castle = |mv: &Move| {
+                    position.piece_on(mv.from) == Some(Piece::King)
+                        && position.colors(us).has(mv.to)
+                };
+                let passant = |mv: &Move| {
+                    position.piece_on(mv.from) == Some(Piece::Pawn)
+                        && mv.from.file() != mv.to.file()
+                        && position.piece_on(mv.to).is_none()
+                };
+                // Le double pas qui arrive à côté d'un pion adverse compte aussi :
+                // sans lui, le hasard n'ouvre presque jamais de prise en passant.
+                let offers = |mv: &Move| {
+                    let (from, to) = (mv.from as usize, mv.to as usize);
+                    position.piece_on(mv.from) == Some(Piece::Pawn)
+                        && (from / 8).abs_diff(to / 8) == 2
+                        && position
+                            .colored_pieces(!us, Piece::Pawn)
+                            .into_iter()
+                            .any(|pawn| {
+                                let pawn = pawn as usize;
+                                pawn / 8 == to / 8 && (pawn % 8).abs_diff(to % 8) == 1
+                            })
+                };
+                let special: Vec<Move> = moves
+                    .iter()
+                    .copied()
+                    .filter(|mv| castle(mv) || passant(mv) || mv.promotion.is_some() || offers(mv))
+                    .collect();
+                let pool = if special.is_empty() || rng.next().is_multiple_of(4) {
+                    &moves
+                } else {
+                    &special
+                };
+                let mv = pool[usize::try_from(rng.next() % pool.len() as u64).unwrap()];
+                castles += usize::from(castle(&mv));
+                passants += usize::from(passant(&mv));
+                promotions += usize::from(mv.promotion.is_some());
+
+                let mut after = accumulators;
+                network.apply_move(&accumulators, &mut after, &position, mv, &mut cache);
+                let mut child = position.clone();
+                child.play_unchecked(mv);
+                assert_eq!(after, network.refresh(&child), "{mv} sur {position}");
+                if SIXTEEN.king_key(us, position.king(us)) != SIXTEEN.king_key(us, child.king(us)) {
+                    crossings += 1;
+                }
+                for (side, color) in Color::ALL.into_iter().enumerate() {
+                    let (offset, _) = SIXTEEN.king_key(color, child.king(color));
+                    buckets_seen[side][offset / INPUTS] = true;
+                }
+                accumulators = after;
+                position = child;
+                plies += 1;
+            }
+        }
+        // Les comptes du 4 déc. 2026 : 16 060 demi-coups, 3 347 franchissements,
+        // 30 roques, 73 prises en passant, 142 promotions ; bornés au tiers
+        // environ, pour que chaque chemin reste pris.
+        assert!(
+            plies >= 5_000
+                && crossings >= 1_000
+                && castles >= 10
+                && passants >= 25
+                && promotions >= 50,
+            "demi-coups {plies}, franchissements {crossings}, roques {castles}, \
+             en passant {passants}, promotions {promotions}"
+        );
+        // Chaque seau visité par chacun des deux rois.
+        assert_eq!(buckets_seen, [[true; 16]; 2]);
+        // Un recalcul par franchissement, et pas un de plus.
         assert_eq!(REFRESHES.with(std::cell::Cell::get), crossings);
     }
 

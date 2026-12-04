@@ -31,15 +31,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-use shallowred::nnue::{ARCH, HIDDEN, KING_BUCKETS_4, KING_BUCKETS_10};
+use shallowred::nnue::{ARCH, HIDDEN, KING_BUCKETS_4, KING_BUCKETS_10, KING_BUCKETS_16};
 
 /// La doc que reçoit le réseau : elle commence par la phrase qui retrouve
 /// son bloc au passage suivant.
 const DOC: &str = "Le réseau que le binaire embarque : un candidat d'essai.";
 
 /// Les dispositions de seaux de roi que définit le moteur, par le nombre qui
-/// les nomme.
-const DISPOSITIONS: [(&str, [u8; 32]); 2] = [("4", KING_BUCKETS_4), ("10", KING_BUCKETS_10)];
+/// les nomme. Une disposition qu'il définit sans qu'elle soit ici ferait
+/// tomber ce test le jour où `ARCH` la porterait : les seize seaux (B-0020)
+/// y sont depuis leur définition, avant leur embarquement.
+const DISPOSITIONS: &[(&str, [u8; 32])] = &[
+    ("4", KING_BUCKETS_4),
+    ("10", KING_BUCKETS_10),
+    ("16", KING_BUCKETS_16),
+];
 
 /// La racine du dépôt.
 fn racine() -> PathBuf {
