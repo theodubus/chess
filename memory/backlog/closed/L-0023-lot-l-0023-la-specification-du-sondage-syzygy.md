@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0023 — Lot L-0023 : la spécification du sondage Syzygy
 
-> statut : en cours · origine : J-2026-12-04-H · après : L-0022, T-0038 · lu : backlog@3acdb0f0 · utilisation-début : 1 %, 10 %
+> statut : fait · origine : J-2026-12-04-H · après : L-0022, T-0038 · lu : backlog@3acdb0f0 · utilisation-début : 1 %, 10 % · ref : J-2026-12-04-J · utilisation-fin : 27 %, 13 %
 
 Le lot de B-0058 que son tri (L-0021) range à part, une seule tâche :
 T-0038, la seule prête du backlog. Un commit de la mémoire, sans code :

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0038 — La spécification du sondage Syzygy : bibliothèque, points de sondage, option SyzygyPath, tests et mesure, puis ses tâches d'implémentation
 
-> statut : en cours · origine : J-2026-12-04-F · besoin : B-0058 · lu : backlog@c6a3ce6c · utilisation-début : 1 %, 10 %
+> statut : fait · origine : J-2026-12-04-F · besoin : B-0058 · lu : backlog@c6a3ce6c · utilisation-début : 1 %, 10 % · ref : J-2026-12-04-J
 
 Le premier pas du lot de B-0058, que son tri (L-0021) range dans un lot à
 lui, sur le moteur : sa conception n'est pas tranchée, et elle s'écrit
@@ -23,5 +23,5 @@ tables (B-0092), contre notre jumeau sans tables.
 
 ## Fait quand
 
-- [ ] la spécification de B-0058 est écrite, chaque choix avec sa raison, et cite ce qu'elle a lu de la bibliothèque retenue
-- [ ] les tâches d'implémentation et de mesure de B-0058 sont ouvertes, chacune avec son « Fait quand »
+- [x] la spécification de B-0058 est écrite, chaque choix avec sa raison, et cite ce qu'elle a lu de la bibliothèque retenue
+- [x] les tâches d'implémentation et de mesure de B-0058 sont ouvertes, chacune avec son « Fait quand »
