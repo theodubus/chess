@@ -61,7 +61,7 @@ run-name: >-
   ${{ inputs.cadence }}${{ inputs.cadence_candidat && format(' (candidat {0})', inputs.cadence_candidat) || '' }},
   ${{ inputs.parties }} parties, graine ${{ inputs.graine }}, sonde ${{ inputs.sonde }},
   ponder ${{ inputs.ponder }}, fils ${{ inputs.fils_candidat }}/${{ inputs.fils_reference }},
-  ${{ inputs.cpu_candidat }}/${{ inputs.cpu_reference }}${{ inputs.livre != 'tools/book.epd' && format(', livre {0}', inputs.livre) || '' }}${{ inputs.reglages_candidat && format(', réglages du candidat {0}', inputs.reglages_candidat) || '' }}
+  ${{ inputs.cpu_candidat }}/${{ inputs.cpu_reference }}${{ inputs.livre != 'tools/book.epd' && format(', livre {0}', inputs.livre) || '' }}${{ inputs.reglages_candidat && format(', réglages du candidat {0}', inputs.reglages_candidat) || '' }}${{ inputs.tables_candidat == 'syzygy-345' && ', tables au candidat' || '' }}
 
 on:
   workflow_dispatch:
@@ -159,6 +159,14 @@ on:
         description: "Réglages du SEUL candidat, posés à sa compilation (ADR-0043) : des SR_<NOM>=<entier> séparés par des blancs (espaces ou sauts de ligne), chaque NOM une constante reglage! de engine/src/search.rs au commit du candidat — le θ d'une campagne SPSA. Vide : aucun. Non vide : le même commit des deux côtés est admis, deux binaires identiques non."
         required: false
         default: ""
+      tables_candidat:
+        description: "Tables de finales du SEUL candidat (T-0041) : syzygy-345, les Syzygy à 3, 4 et 5 pièces, vérifiées comme dans classes.yml (tools/tables-syzygy.sh) ; aucune, le défaut. Données, le candidat doit déclarer SyzygyPath et les sonder à l'essai, ou le job refuse avant de jouer ; le même commit des deux côtés est admis — la mesure des tables elles-mêmes."
+        required: false
+        default: "aucune"
+        type: choice
+        options:
+          - "aucune"
+          - "syzygy-345"
 
 jobs:
   match:
@@ -256,12 +264,15 @@ jobs:
           # Ou un autre JEU D'INSTRUCTIONS : le même code compilé pour
           # `x86-64-v3` contre `x86-64`, la mesure de l'AVX2 lui-même (n° 10,
           # 6 oct. 2026) — les binaires diffèrent, l'arbre non.
+          #
+          # Ou les TABLES DE FINALES du seul candidat : le même binaire avec
+          # et sans elles, la mesure du sondage lui-même (T-0041, ADR-0047).
           cpu_cand="${{ inputs.cpu_candidat }}"
           cpu_ref="${{ inputs.cpu_reference }}"
           meme_binaire_admis=non
           if [ "${{ inputs.ponder }}" = "candidat" ] || [ "$tc_cand" != "$tc_ref" ] \
              || [ "$fils_cand" != "$fils_ref" ] || [ "${{ inputs.sonde }}" = "oui" ] \
-             || [ "$cpu_cand" != "$cpu_ref" ]; then
+             || [ "$cpu_cand" != "$cpu_ref" ] || [ "${{ inputs.tables_candidat }}" != "aucune" ]; then
             meme_binaire_admis=oui
           fi
 
@@ -428,6 +439,69 @@ jobs:
           verifier candidat  "au candidat"     "${{ steps.refs.outputs.fils_cand }}"
           verifier reference "à la référence" "${{ steps.refs.outputs.fils_ref }}"
 
+      # LES TABLES DE FINALES DU SEUL CANDIDAT (T-0041), par la chaîne de
+      # `classes.yml`, qui vit dans `tools/tables-syzygy.sh` : même miroir,
+      # même cache, chaque fichier vérifié à chaque job. Pour la même raison
+      # que les fils, un candidat qui ne déclare pas `SyzygyPath` jouerait
+      # sans tables et rendrait zéro, lisible comme un verdict : la
+      # déclaration se vérifie d'abord, avant le téléchargement, et la sonde
+      # ensuite, sur la position d'essai à six pièces — un `tbhits` nul dit
+      # un moteur qui déclare l'option sans rien en faire. La référence ne
+      # les reçoit jamais.
+      - name: Tables du candidat — les déclare-t-il ?
+        if: inputs.tables_candidat == 'syzygy-345'
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          tools/tables-syzygy.sh declare /tmp/candidat || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::error::tables demandées au candidat, qui ne déclare pas l'option SyzygyPath : il jouerait sans elles sans le dire." >&2
+          fi
+          exit "$code"
+
+      - name: Tables du candidat — la clé du cache
+        if: inputs.tables_candidat == 'syzygy-345'
+        id: cle-tables
+        shell: bash
+        run: echo "cle=$(tools/tables-syzygy.sh cle)" >> "$GITHUB_OUTPUT"
+
+      - name: Tables du candidat — le cache
+        if: inputs.tables_candidat == 'syzygy-345'
+        id: cache-tables
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/syzygy
+          key: ${{ steps.cle-tables.outputs.cle }}
+
+      - name: Tables du candidat — téléchargées et vérifiées
+        if: inputs.tables_candidat == 'syzygy-345'
+        shell: bash
+        run: tools/tables-syzygy.sh preparer /tmp/syzygy
+
+      - name: Tables du candidat — mises en cache
+        if: inputs.tables_candidat == 'syzygy-345' && steps.cache-tables.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/syzygy
+          key: ${{ steps.cle-tables.outputs.cle }}
+
+      - name: Tables du candidat — la sonde
+        id: tables
+        if: inputs.tables_candidat == 'syzygy-345'
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          tbhits=$(tools/tables-syzygy.sh sonder /tmp/candidat /tmp/syzygy) || code=$?
+          if [ "$code" != 0 ]; then
+            echo "::error::le candidat déclare SyzygyPath mais n'a pas sondé les tables à l'essai (tbhits ${tbhits:-nul}, code $code)" >&2
+            exit 1
+          fi
+          texte="Syzygy à 3, 4 et 5 pièces au seul candidat, chaque fichier vérifié — $tbhits tbhits à l'essai"
+          echo "$texte"
+          echo "resume=$texte" >> "$GITHUB_OUTPUT"
+
       # fastchess ne sait pas pondérer : pas une occurrence du mot dans son
       # arbre au commit épinglé, établi par un `grep` avec témoin et non par
       # son README. cutechess-cli, si — `ponder` par moteur, dans son
@@ -539,6 +613,12 @@ jobs:
 
           tc_cand="${{ steps.refs.outputs.tc_cand }}"
           tc_ref="${{ steps.refs.outputs.tc_ref }}"
+          # Les tables, au seul candidat, que l'étape de la sonde a vu les
+          # sonder ; une option par moteur, jamais dans `-each`.
+          tables_c=()
+          if [ "${{ inputs.tables_candidat }}" = "syzygy-345" ]; then
+            tables_c=(option.SyzygyPath=/tmp/syzygy)
+          fi
           # Durée d'une partie par la formule conservatrice du projet : chaque
           # camp dépense au plus sa base plus quarante incréments, chacun SA
           # pendule — elles diffèrent dans un match à handicap de temps.
@@ -578,6 +658,7 @@ jobs:
             fils_c=(); fils_r=()
             if [ "$fils_cand" -gt 1 ]; then fils_c=("option.Threads=$fils_cand"); fi
             if [ "$fils_ref" -gt 1 ]; then fils_r=("option.Threads=$fils_ref"); fi
+            fils_c+=("${tables_c[@]}")
             if [ "${{ inputs.ponder }}" = "les-deux" ]; then ponder_ref=(ponder); fi
             # `-debug all` imprime TOUT le dialogue UCI — ~0,5 Mo par partie à
             # `8+0,08`. Il va dans le fichier, que lit `tools/plis.sh` ; le
@@ -609,6 +690,7 @@ jobs:
           fils_c=(); fils_r=()
           if [ "$fils_cand" -gt 1 ]; then fils_c=("option.Threads=$fils_cand"); fi
           if [ "$fils_ref" -gt 1 ]; then fils_r=("option.Threads=$fils_ref"); fi
+          fils_c+=("${tables_c[@]}")
           commun=(
             -engine cmd=/tmp/candidat  name=candidat  tc="$tc_cand" "${fils_c[@]}"
             -engine cmd=/tmp/reference name=reference tc="$tc_ref"  "${fils_r[@]}"
@@ -691,6 +773,10 @@ jobs:
       - name: Résumé
         if: always()
         shell: bash
+        # Par l'environnement, jamais recopié dans le script : un texte porté
+        # tel quel dans des guillemets y serait exécuté.
+        env:
+          TABLES: ${{ inputs.tables_candidat == 'syzygy-345' && (steps.tables.outputs.resume || 'demandées au candidat, non sondées — le job s''est arrêté avant ou à la sonde') || 'aucune' }}
         run: |
           set -euo pipefail
           arbitre="${{ steps.refs.outputs.arbitre }}"
@@ -716,6 +802,7 @@ jobs:
             echo "| fils de recherche | candidat ${{ steps.refs.outputs.fils_cand }}, référence ${{ steps.refs.outputs.fils_ref }} |"
             echo "| jeu d'instructions | candidat \`${{ steps.refs.outputs.cpu_cand }}\`, référence \`${{ steps.refs.outputs.cpu_ref }}\` |"
             echo "| réglages du candidat | ${{ steps.refs.outputs.reglages && format('\`{0}\`', steps.refs.outputs.reglages) || 'aucun' }} |"
+            echo "| tables de finales | $TABLES |"
             echo "| arbitre | $arbitre |"
             echo "| parties à la fois | ${{ steps.jouer.outputs.concurrence }} |"
             echo "| cœurs du runner | ${{ steps.etalon.outputs.coeurs }} |"
