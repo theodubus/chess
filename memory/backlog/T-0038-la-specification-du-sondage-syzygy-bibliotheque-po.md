@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0038 — La spécification du sondage Syzygy : bibliothèque, points de sondage, option SyzygyPath, tests et mesure, puis ses tâches d'implémentation
 
-> statut : ouvert · origine : J-2026-12-04-F · besoin : B-0058 · lu : backlog@c6a3ce6c
+> statut : en cours · origine : J-2026-12-04-F · besoin : B-0058 · lu : backlog@c6a3ce6c · utilisation-début : 1 %, 10 %
 
 Le premier pas du lot de B-0058, que son tri (L-0021) range dans un lot à
 lui, sur le moteur : sa conception n'est pas tranchée, et elle s'écrit
