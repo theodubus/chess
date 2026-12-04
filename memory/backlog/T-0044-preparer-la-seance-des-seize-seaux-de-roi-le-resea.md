@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0044 — Préparer la séance des seize seaux de roi : le réseau, ses données, ses attendus, le script éprouvé au bac à sable
 
-> statut : ouvert · origine : J-2026-12-04-Y · besoin : B-0020 · lu : backlog@ead0b940
+> statut : en cours · origine : J-2026-12-04-Y · besoin : B-0020 · lu : backlog@ead0b940 · utilisation-début : 1 %, 39 %
 
 La part de B-0020 que l'agent mène sans la carte de Théo, selon le skill
 `preparer-une-seance` : tout ce qu'il faut pour que la séance se lance

@@ -66,11 +66,12 @@
 //! nnue-validation --reseau CHEMIN:ROI:SORTIE [--reseau …] FICHIER_OU_DOSSIER…
 //! ```
 //!
-//! `ROI` : `aucun`, `4` ou `10` — les dispositions `KING_BUCKETS_4` et
-//! `KING_BUCKETS_10` du moteur ; `SORTIE` : le nombre de seaux de sortie. Le
-//! premier réseau sert de référence aux écarts. Un dossier se lit pour ses
-//! fichiers `.vf`, un fil par fichier. Seuls les réseaux de la largeur du
-//! binaire (`nnue::HIDDEN`) se chargent : un autre est refusé, et le dit.
+//! `ROI` : `aucun`, `4`, `10` ou `16` — les dispositions `KING_BUCKETS_4`,
+//! `KING_BUCKETS_10` et `KING_BUCKETS_16` du moteur ; `SORTIE` : le nombre
+//! de seaux de sortie. Le premier réseau sert de référence aux écarts. Un
+//! dossier se lit pour ses fichiers `.vf`, un fil par fichier. Seuls les
+//! réseaux de la largeur du binaire (`nnue::HIDDEN`) se chargent : un autre
+//! est refusé, et le dit.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -79,7 +80,7 @@ use std::process::ExitCode;
 
 use bulletformat::ChessBoard;
 use cozy_chess::{Board, Piece, Square};
-use shallowred::nnue::{Arch, KING_BUCKETS_4, KING_BUCKETS_10, Network, SCALE};
+use shallowred::nnue::{Arch, KING_BUCKETS_4, KING_BUCKETS_10, KING_BUCKETS_16, Network, SCALE};
 use viriformat::dataformat::{Filter, Game};
 
 /// La part du résultat dans la cible : le défaut de `--wdl` de
@@ -119,7 +120,8 @@ fn parse_candidate(spec: &str) -> Result<Candidate, String> {
         "aucun" => None,
         "4" => Some(KING_BUCKETS_4),
         "10" => Some(KING_BUCKETS_10),
-        other => return Err(format!("seaux de roi « {other} » : aucun, 4 ou 10")),
+        "16" => Some(KING_BUCKETS_16),
+        other => return Err(format!("seaux de roi « {other} » : aucun, 4, 10 ou 16")),
     };
     let output_buckets = output
         .parse::<usize>()
@@ -726,5 +728,30 @@ mod tests {
         assert!(parse_candidate(WIDE).is_err());
         // Et ses propres seaux : chargé.
         assert!(parse_candidate(&format!("{WIDE}:4:8")).is_ok());
+    }
+
+    #[test]
+    fn seize_seaux_de_roi_se_lisent_a_leur_disposition() {
+        // Un réseau à seize seaux de roi, à la largeur du binaire, nul
+        // partout : `16` le lit, et seulement lui — la taille de son fichier
+        // n'est celle d'aucune autre disposition (B-0020, la séance C4).
+        let arch = Arch {
+            king_buckets: Some(KING_BUCKETS_16),
+            output_buckets: 8,
+            layers: None,
+        };
+        let path = std::env::temp_dir().join(format!(
+            "nnue-validation-seize-seaux-{}.bin",
+            std::process::id()
+        ));
+        std::fs::write(&path, vec![0u8; arch.file_bytes()]).unwrap();
+        let sixteen = path.to_str().unwrap();
+        assert!(parse_candidate(&format!("{sixteen}:16:8")).is_ok());
+        assert!(parse_candidate(&format!("{sixteen}:10:8")).is_err());
+        assert!(parse_candidate(&format!("{sixteen}:16:1")).is_err());
+        // Et les réseaux à quatre et dix seaux, refusés à seize.
+        assert!(parse_candidate(&format!("{WIDE}:16:8")).is_err());
+        assert!(parse_candidate(&format!("{WIDE_R10}:16:8")).is_err());
+        std::fs::remove_file(&path).unwrap();
     }
 }
