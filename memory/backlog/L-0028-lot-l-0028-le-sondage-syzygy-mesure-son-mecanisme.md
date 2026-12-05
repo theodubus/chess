@@ -11,3 +11,9 @@ sonde d'un candidat qui porte son lecteur), `tools/README.md`,
 `tools/attic/` (la rustine de mesure et son registre) et la mémoire ;
 rien dans `engine/` sur la branche. Le verdict de T-0043 tombe après
 les jobs, ~6 h de runner : il revient à la session qui reprendra.
+
+## Revues
+
+### Passe 1 — 2026-12-05
+
+Commits : 45589bd..0290e8e
