@@ -11,8 +11,8 @@ sans, −2,64 ± 2,99 Elo sur 11 200 parties à `8+0,08`, le job 47467356510
 sous zéro (−6,70 ± 6,05). La révocation `303a5d3` reste, le code de
 T-0040 à l'attic, B-0058 clos. Le pont de T-0039 reste sur `main` sans
 appelant : B-0101, en réserve. Revue : un bloquant corrigé. La pull
-request de la branche porte le lot entier (#363 comprise), fusionnée en
-`merge`.
+request #364 porte le lot entier (#363 comprise), à fusionner en `merge`
+à CI verte ; la passation l'attend (J-2026-12-05-G).
 
 **T-0046, pour Théo** : lancer la séance C4 le dimanche 6 déc.
 après-midi, ~18 h 30 de carte. Au retour : la relève de N10r16h512
@@ -26,7 +26,9 @@ contre N10r10h512 — huit jobs proposés (J-2026-12-04-AC).
 
 1. Au retour de Théo : la relève de C4 et la suite écrite en
    J-2026-12-04-AB.
-2. JA-0004 (D-0059) : B-0021 à B-0024 et B-0096 à découper.
+2. JA-0004 (D-0059) : B-0021 à B-0024 et B-0096 à découper, B-0023
+   (l'étiquetage à 1 250 nœuds) d'abord, sa génération se faisant sur
+   les runners, avant la carte.
 3. B-0101, au prochain lot de rangement : garder le pont Syzygy avec sa
    raison, ou le retirer à l'attic.
 4. À chaque clôture de lot, ne pas commiter le rangement de
