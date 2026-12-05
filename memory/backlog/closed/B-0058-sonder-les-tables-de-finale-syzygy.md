@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0058 — Sonder les tables de finale Syzygy
 
-> statut : ouvert · origine : J-2026-11-17-AI · après : B-0092 · lu : backlog@c40befb4 · réserve : décidée par Théo (D-0050), à faire quand c'est pertinent, ce qu'elle est depuis le 1er déc. (B-0092 clos) ; spécifiée le 4 déc. (ADR-0047@60cc8394) et découpée en T-0039 à T-0043, qui avancent hors des jalons, aucun ne portant une fonction de finale · trié : L-0023
+> statut : fait · origine : J-2026-11-17-AI · après : B-0092 · lu : backlog@c40befb4 · réserve : décidée par Théo (D-0050), à faire quand c'est pertinent, ce qu'elle est depuis le 1er déc. (B-0092 clos) ; spécifiée le 4 déc. (ADR-0047@60cc8394) et découpée en T-0039 à T-0043, qui avancent hors des jalons, aucun ne portant une fonction de finale · trié : L-0023 · ref : J-2026-12-05-E
 
 Décidée par Théo le 1er déc. 2026 (D-0050) : priorité remontée, « à
 faire quand c'est pertinent ». Elle l'est quand le banc de
@@ -34,4 +34,4 @@ les tables), T-0042 (le mécanisme), T-0043 (le match et le verdict).
 ## Satisfait quand
 
 - [x] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021) — tranché par Théo, à tester (D-0050)
-- [ ] si testée : le sondage mesuré, tables et coût d'accès compris
+- [x] si testée : le sondage mesuré, tables et coût d'accès compris — mesuré, refusé : le coût d'accès en vraies parties (J-2026-12-05-B, 3,1 % du temps des recherches qui sondent), puis le match à `8+0,08`, −2,64 ± 2,99 sur 11 200 parties, un job sous zéro (J-2026-12-05-E) ; le code de T-0040 reste à l'attic
