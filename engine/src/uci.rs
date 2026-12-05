@@ -537,6 +537,11 @@ impl Engine {
             let best = search.go(&position, &limits, |info| {
                 send(&info_line(position.board(), info));
             });
+            // SONDE DE T-0042 (rustine de mesure).
+            send(&format!(
+                "info string {}",
+                search.sonde_tb_line(position.board())
+            ));
 
             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
             send(&bestmove_line(position.board(), best, ponder));

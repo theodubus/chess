@@ -131,6 +131,10 @@ sondes de profondeur.
   rapport des n/s. Admet le même commit (le témoin). Le dialogue UCI fait
   ~0,5 Mo par partie à `8+0,08` : il va dans l'artefact `match-log`, le journal
   du job n'en reçoit que la progression.
+- **`tools/sonde-candidat.py`**, la sonde de T-0042, n'existe que sur son
+  commit de mesure (la rustine t0042-sonde-syzygy.patch de l'attic) : le
+  lecteur des lignes `info string sonde-tb` du binaire de mesure, que
+  `match.yml` lance quand l'arbre du candidat le porte.
 - **La topologie du runner** entre dans l'étalonnage et le résumé :
   processeurs logiques, cœurs physiques, fils par cœur, modèle.
 

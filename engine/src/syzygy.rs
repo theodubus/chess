@@ -225,6 +225,12 @@ impl Tablebases {
         }
     }
 
+    /// SONDE DE T-0042 : les filtres de [`Self::probe_wdl`], seuls — au plus
+    /// [`Self::max_pieces`] pièces, l'horloge à zéro, aucun droit de roque.
+    pub fn sondable(&self, board: &Board) -> bool {
+        board.halfmove_clock() == 0 && self.in_tables(board)
+    }
+
     /// Une position sans droit de roque, d'au plus autant de pièces que les
     /// tables chargées.
     fn in_tables(&self, board: &Board) -> bool {

@@ -466,8 +466,63 @@ impl PvTable {
     }
 }
 
+/// SONDE DE T-0042 — rustine de mesure, jamais dans `main` : ce que le
+/// sondage des tables fait pendant une recherche du fil principal. Le temps
+/// de chaque sondage se prend par deux `Instant` de part et d'autre de
+/// l'appel ; rien de ce qui est compté ne décide quoi que ce soit, et
+/// l'arbre reste celui de `18d13ba` au nœud près.
+#[derive(Default, Clone)]
+pub struct SondeTb {
+    /// Les sondages WDL qui passent les filtres (pièces, horloge, roque).
+    pub sondages: u64,
+    /// Parmi eux, ceux qui ont rendu un verdict.
+    pub succes: u64,
+    /// Leur temps, conversion du plateau comprise, en nanosecondes.
+    pub ns: u64,
+    /// Les sondages qui ont coupé le nœud.
+    pub coupures: u64,
+    /// Les sondages par profondeur restante : 1, 2, 3, 4, 5-6, 7-9, 10-14, 15+.
+    pub par_profondeur: [u64; 8],
+    /// Leur temps, par les mêmes tranches.
+    pub ns_par_profondeur: [u64; 8],
+    /// Les sondages par nombre de pièces, rois compris.
+    pub par_pieces: [u64; 8],
+    /// Les nœuds de quiescence qu'on aurait pu sonder : au plus autant de
+    /// pièces que les tables, horloge nulle, sans roque.
+    pub qs_sondables: u64,
+    /// Parmi eux, ceux qui ouvrent la quiescence, à profondeur restante
+    /// nulle dans `search_node`.
+    pub qs_racines_sondables: u64,
+    /// Le temps du sondage de la racine (DTZ), en nanosecondes.
+    pub racine_ns: u64,
+    /// Le verdict de la racine, s'il y en a un.
+    pub racine_verdict: Option<Wdl>,
+    /// Le coup de table joué sans chercher, sur un gain.
+    pub coup_de_table: bool,
+    /// Le temps de la garde de la racine, en nanosecondes.
+    pub garde_ns: u64,
+    /// Si la garde a remplacé le coup cherché.
+    pub garde_remplace: bool,
+}
+
+/// La tranche d'une profondeur restante, pour [`SondeTb::par_profondeur`].
+fn tranche_sonde(depth: i32) -> usize {
+    match depth {
+        ..=1 => 0,
+        2 => 1,
+        3 => 2,
+        4 => 3,
+        5..=6 => 4,
+        7..=9 => 5,
+        10..=14 => 6,
+        _ => 7,
+    }
+}
+
 /// L'état d'une recherche.
 pub struct Search {
+    /// SONDE DE T-0042 (rustine de mesure).
+    sonde: SondeTb,
     stop: Arc<AtomicBool>,
     nodes: u64,
     started: Instant,
@@ -730,6 +785,7 @@ impl Search {
             refresh_cache: None,
             tablebases: None,
             tbhits: Arc::new(AtomicU64::new(0)),
+            sonde: SondeTb::default(),
             #[cfg(test)]
             reverse_futility: true,
             #[cfg(test)]
@@ -1142,6 +1198,7 @@ impl Search {
         self.published = 0;
         self.published_nodes.store(0, Ordering::Relaxed);
         self.tbhits.store(0, Ordering::Relaxed);
+        self.sonde = SondeTb::default();
         self.aborted = false;
         self.root_best = None;
         self.last_pv.clear();
@@ -1166,15 +1223,19 @@ impl Search {
         // confronte à la table. Le coup sort ensuite par la même porte que
         // celui d'une recherche : `go infinite` et le ponder attendent leur
         // signal comme toujours.
+        let t0 = Instant::now();
         let root_table = self
             .tablebases
             .as_deref()
             .and_then(|tables| tables.root(&board));
+        self.sonde.racine_ns = t0.elapsed().as_nanos() as u64;
+        self.sonde.racine_verdict = root_table.map(|(_, held)| held);
         if root_table.is_some() {
             self.tbhits.fetch_add(1, Ordering::Relaxed);
         }
         let best = match root_table {
             Some((mv, held)) if held >= Wdl::CursedWin => {
+                self.sonde.coup_de_table = true;
                 self.report_table_move(mv, held, &mut report);
                 Some(mv)
             }
@@ -1204,6 +1265,70 @@ impl Search {
         }
 
         best
+    }
+
+    /// SONDE DE T-0042 : le sondage WDL de la recherche, compté et chronométré
+    /// quand la position passe les filtres ; le même verdict que
+    /// `Tablebases::probe_wdl`, qui refait les filtres lui-même.
+    fn sonder(&mut self, board: &Board, depth: i32) -> Option<Wdl> {
+        let tables = self.tablebases.as_deref()?;
+        if !tables.sondable(board) {
+            return None;
+        }
+        let t0 = Instant::now();
+        let wdl = tables.probe_wdl(board);
+        let ns = t0.elapsed().as_nanos() as u64;
+        let tranche = tranche_sonde(depth);
+        let pieces = (board.occupied().len() as usize).min(7);
+        let sonde = &mut self.sonde;
+        sonde.sondages += 1;
+        sonde.succes += u64::from(wdl.is_some());
+        sonde.ns += ns;
+        sonde.par_profondeur[tranche] += 1;
+        sonde.ns_par_profondeur[tranche] += ns;
+        sonde.par_pieces[pieces] += 1;
+        wdl
+    }
+
+    /// SONDE DE T-0042 : la ligne `sonde-tb` de la dernière recherche, que
+    /// la couche UCI imprime en `info string` avant `bestmove`.
+    pub fn sonde_tb_line(&self, board: &Board) -> String {
+        let s = &self.sonde;
+        let liste = |v: &[u64]| v.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+        let roque = Color::ALL.into_iter().any(|color| {
+            let rights = board.castle_rights(color);
+            rights.short.is_some() || rights.long.is_some()
+        });
+        let verdict = match s.racine_verdict {
+            None => "-",
+            Some(Wdl::Win) => "W",
+            Some(Wdl::CursedWin) => "C",
+            Some(Wdl::Draw) => "D",
+            Some(Wdl::BlessedLoss) => "B",
+            Some(Wdl::Loss) => "L",
+        };
+        format!(
+            "sonde-tb pieces={} horloge={} roque={} tables={} sondages={} succes={} ns={} \
+             coupures={} prof={} profns={} parpieces={} qs={} qsracines={} racine={verdict} \
+             racinens={} coupdetable={} gardens={} garde={}",
+            board.occupied().len(),
+            board.halfmove_clock(),
+            u8::from(roque),
+            u8::from(self.tablebases.is_some()),
+            s.sondages,
+            s.succes,
+            s.ns,
+            s.coupures,
+            liste(&s.par_profondeur),
+            liste(&s.ns_par_profondeur),
+            liste(&s.par_pieces),
+            s.qs_sondables,
+            s.qs_racines_sondables,
+            s.racine_ns,
+            u8::from(s.coup_de_table),
+            s.garde_ns,
+            u8::from(s.garde_remplace),
+        )
     }
 
     /// Le coup de la table d'une racine gagnante, rapporté comme une
@@ -1237,7 +1362,10 @@ impl Search {
         let (Some(tables), Some(root)) = (self.tablebases.as_deref(), root_table) else {
             return best;
         };
+        let t0 = Instant::now();
         let guarded = tables.guard_root(board, best, root);
+        self.sonde.garde_ns = t0.elapsed().as_nanos() as u64;
+        self.sonde.garde_remplace = guarded != best;
         if guarded != best {
             self.last_pv = vec![guarded];
             report(&Info {
@@ -1894,6 +2022,13 @@ impl Search {
         }
 
         if depth <= 0 {
+            if self
+                .tablebases
+                .as_deref()
+                .is_some_and(|tables| tables.sondable(board))
+            {
+                self.sonde.qs_racines_sondables += 1;
+            }
             return self.quiescence(board, alpha, beta, ply, scratch);
         }
 
@@ -1961,13 +2096,12 @@ impl Search {
         // sous une racine à fenêtre pleine (revue de L-0025).
         let mut tb_floor = None;
         let mut tb_ceiling = None;
-        if ply > 0
-            && excluded.is_none()
-            && let Some(wdl) = self
-                .tablebases
-                .as_deref()
-                .and_then(|tables| tables.probe_wdl(board))
-        {
+        let probed = if ply > 0 && excluded.is_none() {
+            self.sonder(board, depth)
+        } else {
+            None
+        };
+        if let Some(wdl) = probed {
             self.tbhits.fetch_add(1, Ordering::Relaxed);
             let (score, bound) = syzygy::score(wdl, ply);
             let cut = match bound {
@@ -1976,6 +2110,7 @@ impl Search {
                 Bound::Upper => score <= alpha,
             };
             if cut {
+                self.sonde.coupures += 1;
                 let stored = (depth + TB_DEPTH_BONUS).min(MAX_SEARCH_DEPTH);
                 self.tt.store(key, None, score, stored, bound, ply_i32);
                 return score;
@@ -2479,6 +2614,13 @@ impl Search {
         }
         self.pv.clear(ply);
         self.nodes += 1;
+        if self
+            .tablebases
+            .as_deref()
+            .is_some_and(|tables| tables.sondable(board))
+        {
+            self.sonde.qs_sondables += 1;
+        }
         if self.should_abort() {
             return 0;
         }
