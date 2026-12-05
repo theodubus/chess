@@ -5,14 +5,14 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0028, à clore après sa revue** (J-2026-12-05-E) : le sondage Syzygy **refusé par son
-critère** — `18d13ba` avec les tables contre lui-même sans,
-−2,64 ± 2,99 Elo sur 11 200 parties à `8+0,08`, le job 47467356510 sous
-zéro (−6,70 ± 6,05). La révocation `303a5d3` reste, le code de T-0040 à
-l'attic, B-0058 clos. Le pont de T-0039 reste sur `main` sans appelant :
-B-0101, en réserve. La revue adversariale tourne (passe 1, sur
-`45589bd..0290e8e`) ; ensuite la clôture, et la pull request de la
-branche, qui porte le lot entier (#363 y compris), fusionnée en `merge`.
+**L-0028 clos** (J-2026-12-05-E, J-2026-12-05-F) : le sondage Syzygy
+**refusé par son critère** — `18d13ba` avec les tables contre lui-même
+sans, −2,64 ± 2,99 Elo sur 11 200 parties à `8+0,08`, le job 47467356510
+sous zéro (−6,70 ± 6,05). La révocation `303a5d3` reste, le code de
+T-0040 à l'attic, B-0058 clos. Le pont de T-0039 reste sur `main` sans
+appelant : B-0101, en réserve. Revue : un bloquant corrigé. La pull
+request de la branche porte le lot entier (#363 comprise), fusionnée en
+`merge`.
 
 **T-0046, pour Théo** : lancer la séance C4 le dimanche 6 déc.
 après-midi, ~18 h 30 de carte. Au retour : la relève de N10r16h512

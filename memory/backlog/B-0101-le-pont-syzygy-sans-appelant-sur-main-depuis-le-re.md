@@ -21,7 +21,9 @@ applicable, une réouverture coûte moins) ; ou le retirer à l'attic, en
 une rustine sur laquelle `t0040` s'applique ensuite, la colonne
 « s'applique sur `main` ? » de chacune mise à jour, et le banc au nœud
 près (le pont ne touche pas l'arbre). Rien ne presse : sans appelant, il
-ne coûte qu'une compilation et une dépendance.
+ne coûte qu'une compilation et une dépendance. L'issue tranche aussi le
+statut d'ADR-0047, encore « acceptée » alors que le sondage qu'elle
+décrit est refusé (J-2026-12-05-F).
 
 ## Satisfait quand
 
