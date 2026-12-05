@@ -971,6 +971,40 @@ jobs:
           # recensement des pertes au temps sur le journal ENTIER n'a de
           # valeur que s'il est lisible par qui fait la relève.
 
+      # LE LECTEUR QUE PORTE LE CANDIDAT (T-0042). Une sonde jetable vit dans
+      # sa rustine, jamais dans l'arbre (`AGENTS.md`, « Pièges de mesure ») :
+      # l'instrumentation et son lecteur dans le même commit de mesure. Quand
+      # la sonde est demandée et que l'arbre du candidat porte ce lecteur,
+      # cette étape le lance sur le journal `-debug all`, avec le binaire du
+      # candidat et ses tables s'il en reçoit — le lecteur peut rejouer les
+      # parties à profondeur fixe. Sans sonde, ou sur un candidat qui ne le
+      # porte pas, rien ne se lance : les matchs ordinaires n'en voient rien.
+      # Le code du candidat s'exécute déjà à sa compilation et en partie ;
+      # son lecteur ne lui donne rien de plus. Le journal du job le reçoit
+      # par `tee`, comme le résumé : c'est lui qu'une session relève.
+      - name: Sonde — le lecteur du candidat
+        if: always() && inputs.sonde == 'oui' && steps.jouer.outcome == 'success'
+        shell: bash
+        timeout-minutes: 200
+        run: |
+          set -uo pipefail
+          lecteur=/tmp/wt-candidat/tools/sonde-candidat.py
+          if [ ! -f "$lecteur" ]; then
+            echo "le candidat ne porte pas de lecteur de sonde : rien à lancer"
+            exit 0
+          fi
+          tables=""
+          if [ "${{ inputs.tables_candidat }}" = "syzygy-345" ]; then tables=/tmp/syzygy; fi
+          {
+            echo
+            echo '### Sonde — le lecteur du candidat'
+            echo
+            echo '```'
+            python3 "$lecteur" /tmp/match.log /tmp/candidat "$tables" 2>&1 \
+              || echo "le lecteur a échoué (code $?)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Journal complet
         if: always()
         uses: actions/upload-artifact@v4

@@ -131,6 +131,13 @@ sondes de profondeur.
   rapport des n/s. Admet le même commit (le témoin). Le dialogue UCI fait
   ~0,5 Mo par partie à `8+0,08` : il va dans l'artefact `match-log`, le journal
   du job n'en reçoit que la progression.
+  **Un candidat qui porte son lecteur** — un fichier sonde-candidat.py sous
+  `tools/`, posé par une rustine de mesure comme celle de T-0042
+  (`tools/attic/t0042-sonde-syzygy.patch`) — le voit lancé par l'étape
+  « Sonde — le lecteur du candidat », sur le journal `-debug all`, avec le
+  binaire du candidat et ses tables s'il en reçoit ; sa sortie va au résumé
+  et au journal du job. Une sonde jetable vit dans sa rustine, son lecteur
+  aussi : `main` n'en porte aucun, et sans lui l'étape ne fait rien.
 - **La topologie du runner** entre dans l'étalonnage et le résumé :
   processeurs logiques, cœurs physiques, fils par cœur, modèle.
 
