@@ -2673,6 +2673,8 @@ MESSAGES: dict[str, str] = {
         "(the batch changes `{chemin}`: here is its version from before the batch, the one the decision approves; the diff shows the change)",
     "(`{chemin}` : introuvable dans l'arbre de travail)":
         "(`{chemin}`: not found in the working tree)",
+    "(`{chemin}` : fichier binaire de {n} octets, que le dossier ne cite pas : le lire dans le dépôt)":
+        "(`{chemin}`: binary file of {n} bytes, which the brief does not quote: read it in the repository)",
     "(`{chemin}` : {n} octets, au-delà de la borne du dossier ({borne}) : le lire dans le dépôt)":
         "(`{chemin}`: {n} bytes, beyond the brief's bound ({borne}): read it in the repository)",
     "## Ce qu'approuvent les décisions de séance qu'elles citent : ta barre, comme leurs critères":
@@ -3003,6 +3005,14 @@ MESSAGES: dict[str, str] = {
         "expected value changed under a request the human could not read, as it was not pushed",
     "test supprimé sans validation":
         "test deleted without approval",
+    "en mode amont, test qui suit une phrase de « Ne jamais » du gabarit d'AGENTS.md, que le guide redit, changée "
+    "sans validation":
+        "in upstream mode, test that follows a sentence of “Never” of the AGENTS.md template, which the guide also "
+        "says, changed without approval",
+    "en mode amont, test qui suit une phrase du gabarit d'AGENTS.md que FORMAT.md porte aussi, changée sans "
+    "validation":
+        "in upstream mode, test that follows a sentence of the AGENTS.md template that FORMAT.md also carries, "
+        "changed without approval",
     "fait passé à « validé » par l'agent":
         "fact set to “validated” by the agent",
     "SHA complété de tête":
@@ -3293,6 +3303,9 @@ MESSAGES: dict[str, str] = {
         "a fix with its regression test passes the CI",
     "un correctif de la seule documentation, avec la mémoire, passe la CI sans test":
         "a fix of the documentation alone, with the memory, passes the CI without a test",
+    "en mode amont, un test qui suit une phrase que le gabarit d'AGENTS.md a quittée passe la CI sans validation":
+        "in upstream mode, a test that follows a sentence the AGENTS.md template has left passes the CI without "
+        "approval",
     "un correctif dont le `Corrige:` est hors du dernier paragraphe du message, avec son test de régression, passe la CI":
         "a fix whose `Corrige:` is outside the last paragraph of the message, with its regression test, passes the CI",
     "un commit sans hooks dans un dépôt jetable, hors du projet, passe le hook de l'agent":
@@ -3660,6 +3673,10 @@ MESSAGES: dict[str, str] = {
         "!! the project already has its own end-of-turn hook ({commandes}): it fires at every end of turn next to "
         "the socle's, and may duplicate it, the same checks run twice. To keep only one, the human removes theirs "
         "from .claude/settings.json, or leaves in it only what is the project's own",
+    "!! le projet règle lui-même la fenêtre de compactage automatique de Claude Code ({fenetres}) : l'installeur la "
+    "garde, et une session y compacte avant la fenêtre entière de son modèle":
+        "!! the project sets Claude Code's automatic compaction window itself ({fenetres}): the installer keeps it, "
+        "and a session compacts there before its model's whole window",
     "un chemin qui n'existe que dans une rustine suivie du dépôt passe la CI":
         "a path that only exists in a patch tracked by the repository passes the CI",
     "adaptateur : audit impossible ({erreur})":
@@ -4044,6 +4061,10 @@ MESSAGES: dict[str, str] = {
         "open task that carries “Satisfied when”, a need's section",
     'tâche prête : {id} — {titre}':
         'ready task: {id} — {titre}',
+    'tâche prête : {id} — {titre} (besoin {besoin})':
+        'ready task: {id} — {titre} (need {besoin})',
+    'tâche prête : {id} — {titre} (besoin {besoin}, priorité haute)':
+        'ready task: {id} — {titre} (need {besoin}, high priority)',
     'tâche prête : {id} — {titre} (priorité haute)':
         'ready task: {id} — {titre} (high priority)',
     'tâche que deux lots attendent':
@@ -4380,6 +4401,14 @@ MESSAGES: dict[str, str] = {
         "{sans} / {avec} of the cost",
     "## Fenêtres de cinq heures closes par un refus":
         "## Five-hour windows closed by a refusal",
+    "Aucune sur la période lue.":
+        "None over the period read.",
+    "Sortie entière du hook de démarrage, sur toute la période lue : aucune transcription ne la donne.":
+        "Whole output of the start hook, over the whole period read: no transcript gives it.",
+    "Dossier de revue reçu par un sous-agent : aucun.":
+        "Review file received by a subagent: none.",
+    "Pendant ces limites, l'humain n'a tapé aucun message.":
+        "During these limits, the human typed no message.",
     "| ouverture | refus | appels | coût pondéré | dont sous-agents | par modèle | points de {modele} | un point des "
     "autres |":
         "| opening | refusal | calls | weighted cost | of which subagents | by model | points of {modele} | a point "
@@ -4473,6 +4502,12 @@ MESSAGES: dict[str, str] = {
     "dernier : {sha} {sujet}) : une autre session travaille sur le projet":
         "{branche} carries {n} commit(s) dated after {heure} that touch {memoire}/ without being in {tete} (the "
         "latest: {sha} {sujet}): another session is working on the project",
+    "{branche} porte {n} commit(s) daté(s) d'après {heure} qui touche(nt) {memoire}/ et descend(ent) de {tete}, le "
+    "commit de la passation (le dernier : {sha} {sujet}) : la session d'avant a continué après sa passation sans la "
+    "réécrire, et celle-ci n'est plus à jour":
+        "{branche} carries {n} commit(s) dated after {heure} that touch {memoire}/ and descend from {tete}, the "
+        "handoff's commit (the latest: {sha} {sujet}): the previous session went on after its handoff without "
+        "rewriting it, and the handoff is no longer up to date",
     "{tete} porte parmi ses ancêtres {n} commit(s) écrit(s) après {heure} qui touche(nt) {memoire}/ (le dernier : "
     "{sha} {sujet}) : une autre session a travaillé sur le projet depuis la passation":
         "{tete} carries among its ancestors {n} commit(s) written after {heure} that touch {memoire}/ (the latest: "
@@ -4508,10 +4543,16 @@ MESSAGES: dict[str, str] = {
         "handoff: written at {heure} on {ref}, chain {n}",
     "aucune passation n'attend : faire ce que fait une session neuve, et le dire dans le premier message":
         "no handoff is waiting: do what a new session does, and say so in the first message",
-    "Premier commit : retirer {chemin}, puis le pousser aussitôt. Chaîne : {suite} si la session est réveillée par "
-    "la tâche programmée, 0 si l'humain a demandé la reprise.":
-        "First commit: remove {chemin}, then push it at once. Chain: {suite} if the session is woken by the "
-        "scheduled task, 0 if the human asked for the resumption.",
+    "Étapes de la reprise :":
+        "Resumption steps:",
+    "La passation en attente sur {ref} est caduque : {n} commit(s) poussé(s) après elle (la tête : {actuelle}) ne la "
+    "réécrivent pas, et la garde de la session suivante la refusera. Réécrire la passation (`python3 .socle/socle "
+    "handoff write`) dans un commit poussé, puis relancer la garde (`python3 .socle/socle handoff check`).":
+        "The handoff waiting on {ref} is stale: {n} commit(s) pushed after it (the head: {actuelle}) do not rewrite "
+        "it, and the next session's guard will refuse it. Rewrite the handoff (`python3 .socle/socle handoff "
+        "write`) in a pushed commit, then run the guard again (`python3 .socle/socle handoff check`).",
+    "{fenetre} à {heure}":
+        "{fenetre} at {heure}",
     "passation refusée — {raison}":
         "handoff refused — {raison}",
     "passation acceptée : se placer sur {ref} ({sha})":
@@ -4721,18 +4762,34 @@ MESSAGES: dict[str, str] = {
     "(en %), ou `--usage unknown`, pour mesurer son coût":
         "`{id}` is a batch: `socle {commande}` requires the usage of each window, `--usage <five hours>,<week>` (in "
         "%), or `--usage unknown`, to measure its cost",
-    "--usage {valeur} : deux pourcentages, les cinq heures puis la semaine (`26,40`), ou `unknown`":
-        "--usage {valeur}: two percentages, the five hours then the week (`26,40`), or `unknown`",
-    "l'utilisation de chaque fenêtre, en %, les cinq heures puis la semaine (`26,40`), ou `unknown` ; exigée d'un "
-    "lot, pour mesurer son coût":
-        "the usage of each window, in %, the five hours then the week (`26,40`), or `unknown`; required of a batch, "
-        "to measure its cost",
+    "--usage {valeur} : deux pourcentages, les cinq heures puis la semaine (`26,40`), ou `unknown` ; chacun peut "
+    "porter sa remise à zéro (`26@1764370800,40@2026-12-01T08:00:00Z`)":
+        "--usage {valeur}: two percentages, the five hours then the week (`26,40`), or `unknown`; each may carry its "
+        "reset (`26@1764370800,40@2026-12-01T08:00:00Z`)",
+    "l'utilisation de chaque fenêtre, en %, les cinq heures puis la semaine (`26,40`), chacune avec sa remise à "
+    "zéro si elle est connue (`26@1764370800,40@2026-12-01T08:00:00Z`), ou `unknown` ; exigée d'un lot, pour "
+    "mesurer son coût":
+        "the usage of each window, in %, the five hours then the week (`26,40`), each with its reset if known "
+        "(`26@1764370800,40@2026-12-01T08:00:00Z`), or `unknown`; required of a batch, to measure its cost",
     "passe une entrée ouverte du backlog en cours ; un lot inscrit l'utilisation de chaque fenêtre à son départ":
         "sets an open backlog entry in progress; a batch records the usage of each window at its start",
     "`socle handoff check` : --usage et --cost vont avec `write --scheduled`":
         "`socle handoff check`: --usage and --cost go with `write --scheduled`",
     "départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout}":
         "departure: {heure} (`run_once_at`) — usage {utilisation}; cost {cout}",
+    "départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout} ; plafond de la semaine {plafond} "
+    "({cle})":
+        "departure: {heure} (`run_once_at`) — usage {utilisation}; cost {cout}; week ceiling {plafond} ({cle})",
+    "{cle} de la politique vaut {valeur} : un pourcentage, plus de 0 et au plus 100 (100 : la semaine ne borne pas) ; "
+    "l'humain le corrige dans `.socle/policy.toml`":
+        "the policy's {cle} is {valeur}: a percentage, more than 0 and at most 100 (100: the week sets no bound); the "
+        "human corrects it in `.socle/policy.toml`",
+    "{fenetre} : {u} + {c} = {total}, sans plafond : {cle} vaut 100 dans la politique":
+        "{fenetre}: {u} + {c} = {total}, no ceiling: {cle} is 100 in the policy",
+    "{fenetre} : {u} + {c} = {total}, au-delà de {plafond}, le plafond de la semaine ({cle} de la politique ; 100 : "
+    "la semaine ne borne pas) : le départ suit sa remise à zéro, à {remise}":
+        "{fenetre}: {u} + {c} = {total}, beyond {plafond}, the week's ceiling (the policy's {cle}; 100: the week sets "
+        "no bound): the departure follows its reset, at {remise}",
     "  l'heure de départ écrite, {heure}, est passée : la minute qui suit":
         "  the written departure time, {heure}, has passed: the next minute",
     "départ : {heure} — {motifs}":
@@ -4779,6 +4836,8 @@ MESSAGES: dict[str, str] = {
         "{fenetre} +{ecart} points ({debut} → {fin})",
     "{fenetre} remise à zéro pendant le lot ({debut} → {fin}), qui ne compte pas":
         "{fenetre} reset during the batch ({debut} → {fin}), which does not count",
+    "{fenetre} inconnu, le lot courant sur deux fenêtres ({debut} → {fin}), qui ne compte pas":
+        "{fenetre} unknown, the batch running over two windows ({debut} → {fin}), which does not count",
     "le coût estimé du lot ({fenetre} : {cout} points) ne tient dans aucune fenêtre entière, qui en laisse {plafond} "
     "au plus, la marge comprise : le découper en lots plus petits":
         "the batch's estimated cost ({fenetre}: {cout} points) fits in no whole window, which leaves {plafond} at "
@@ -4799,8 +4858,21 @@ MESSAGES: dict[str, str] = {
         "batch already in progress set in progress again, its usage at the start rewritten",
     "lot passé en cours sans l'utilisation des fenêtres à son départ":
         "batch set in progress without the usage of the windows at its start",
+    "session neuve d'une passation que la session qui part a continuée sur une autre branche, sans la réécrire":
+        "new session of a handoff that the leaving session continued on another branch, without rewriting it",
+    "fin de tour après un commit poussé sur la branche d'une passation en attente, sans la réécrire":
+        "end of turn after a commit pushed on the branch of a waiting handoff, without rewriting it",
+    "une passation réécrite dans le commit poussé après elle : la fin de tour n'avertit pas qu'elle est caduque":
+        "a handoff rewritten in the commit pushed after it: the end of turn does not warn that it is stale",
     "session programmée d'un lot qui ne tient dans aucune fenêtre entière":
         "scheduled session of a batch that fits in no whole window",
+    "session programmée sous un plafond de la semaine que la politique règle hors d'un pourcentage de plus de 0 à "
+    "100":
+        "scheduled session under a week ceiling that the policy sets outside a percentage of more than 0 up to 100",
+    "une session programmée sous un plafond de la semaine réglé à 100 dans la politique, sa semaine à 90 %, écrit sa "
+    "passation, qui ne recule pas son départ et note le plafond (B-0419)":
+        "a scheduled session under a week ceiling set to 100 in the policy, its week at 90%, writes its handoff, "
+        "which does not move its departure back and notes the ceiling (B-0419)",
     "session programmée sans coût estimé, faute d'un lot clos mesuré ou de `--cost`":
         "scheduled session without an estimated cost, for want of a measured closed batch or of `--cost`",
     "session programmée sans l'utilisation des fenêtres, d'où se calcule son heure de départ":
@@ -4813,4 +4885,22 @@ MESSAGES: dict[str, str] = {
     "(ADR-0120)":
         "a scheduled session whose cost is estimated on a measured closed batch writes its handoff, without "
         "`--cost` (ADR-0120)",
+    "{jalon} : rien de prêt, rien d'attendu — découper ses besoins, ou demander ce qui manque":
+        "{jalon}: nothing ready, nothing awaited — split its needs, or ask for what is missing",
+    "{id} : rien de prêt, rien d'attendu — découper ses besoins, ou demander ce qui manque":
+        "{id}: nothing ready, nothing awaited — split its needs, or ask for what is missing",
+    "lot : aucun en cours — démarrer {id} : `python3 .socle/socle start {id} --usage <cinq heures>,<semaine>`":
+        "batch: none in progress — start {id}: `python3 .socle/socle start {id} --usage <five hours>,<week>`",
+    "lot : aucun en cours — en former un : `python3 .socle/socle new batch \"Lot …\"`, puis le démarrer : "
+    "`python3 .socle/socle start L-NNNN --usage <cinq heures>,<semaine>`":
+        "batch: none in progress — form one: `python3 .socle/socle new batch \"Batch …\"`, then start it: "
+        "`python3 .socle/socle start L-NNNN --usage <five hours>,<week>`",
+    "jalons rangés par leur numéro : {a} avant {b}, sans `après` ni rang entre eux — en demander l'ordre à "
+    "l'humain, qui pose un rang":
+        "milestones ranked by their number: {a} before {b}, with no `after` or rank between them — ask the human "
+        "for their order, who sets a rank",
+    "{a} et {b} sont rangés par leur numéro, sans `après` ni rang entre eux — leur ordre reste à choisir, par un "
+    "rang":
+        "{a} and {b} are ranked by their number, with no `after` or rank between them — their order is yet to be "
+        "chosen, by a rank",
 }

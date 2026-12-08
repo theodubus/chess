@@ -15,6 +15,389 @@ titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
 
+## 2026-12-07-p — L'installeur pose la fenêtre de compactage automatique entière de chaque modèle à 1M
+
+Claude Code borne par défaut le contexte d'une session à 400 000 jetons
+et la compacte avant : dans un projet équipé, au milieu d'un lot, où un
+résumé perd ce que la mémoire n'a pas encore reçu. L'installeur pose
+désormais dans `.claude/settings.json`, pour chaque modèle à 1M que les
+sessions emploient, modèles de repli compris (Claude Fable 5.2, Opus
+5.5 et 5, Sonnet 5.5 et 5, Haiku 5.5),
+`modelSettings.<modèle>.autoCompactWindow = 1000000`, sans toucher aux
+autres réglages. Une fenêtre que le projet a choisie lui-même se garde,
+et l'installeur la nomme. Le fichier ne se réécrit plus quand son
+contenu ne change pas : sa forme reste celle de l'humain. La liste des
+modèles suit chaque version du socle.
+
+À faire : `.claude/settings.json`, fichier protégé, change à cette mise
+à jour : le compter parmi les fichiers protégés que l'humain approuve.
+Si l'installeur dit que le projet règle lui-même la fenêtre de
+compactage, le dire à l'humain : une session y compacte avant la
+fenêtre entière de son modèle, et lui seul change ce réglage.
+
+## 2026-12-07-o — Un sous-agent qu'une interruption de l'humain a arrêté se relance sans le lui demander
+
+Quand l'humain interrompt un tour pour répondre, les sous-agents lancés
+en arrière-plan s'arrêtent avec lui, et l'agent demandait s'il devait
+les relancer. Le skill `socle-batch` le dit désormais : un sous-agent
+ainsi arrêté se poursuit par un message, ou se relance, sans le
+demander, car interrompre pour répondre n'arrête pas le travail, qui
+reste dû ; seul un « arrête » de l'humain l'abandonne.
+
+À faire : rien ; le skill `socle-batch` remis par l'installeur le dit.
+
+## 2026-12-07-n — `socle consumption` imprime ses refus et ses fenêtres closes à zéro
+
+La commande taisait les lignes « refus PreToolUse » et « refus Stop »
+d'un jour sans refus, et la table des fenêtres de cinq heures closes par
+un refus quand aucune ne l'avait été : une mesure qui les lisait ne
+savait pas si leur absence valait zéro. Chaque mesure se lit désormais,
+zéro compris : chaque jour lu porte une ligne par nature connue de ce
+que le socle injecte, ses deux refus compris, et son nombre de
+sous-agents à la fois ; la table des fenêtres closes s'imprime toujours,
+« Aucune sur la période lue. » sous son titre quand elle est vide ; la
+sortie entière du hook de démarrage, le dossier de revue et les messages
+tapés pendant une limite disent aussi leur absence.
+
+À faire : rien.
+
+## 2026-12-07-m — `tests.attendus` ne compte plus la documentation d'un test parmi ses valeurs changées
+
+Le contrôle avertissait qu'une valeur avait changé hors des assertions,
+et que la changer exigeait une validation humaine, quand seule la
+documentation qui ouvre le corps d'un test changeait : la chaîne seule
+sur la première ligne de son corps, quand l'adaptateur ne l'ôtait pas
+déjà comme un commentaire de bloc (une chaîne entre `"`, par exemple,
+ou entre triples guillemets avec un adaptateur Python sans
+`block_comment`). Cette documentation n'affirme rien : elle ne compte
+plus. Tout autre littéral du test compte comme avant.
+
+À faire : rien.
+
+## 2026-12-07-l — La section du socle d'`AGENTS.md` renvoie la passation reprise aux étapes de sa garde
+
+La section disait qu'une session partie d'une passation que sa garde
+accepte continue sur la pull request ouverte de la session d'avant, qui
+devient la sienne. Sur la branche d'une autre session, où elle ne pousse
+pas, la garde dit autre chose : fusionner d'abord cette pull request, ou
+attendre sa fusion, ou, sans pull request ouverte, ouvrir la sienne. La
+section renvoie désormais aux étapes de la garde, qui disent quelle pull
+request devient la sienne.
+
+À faire : rien ; l'installeur met à jour la section du socle d'`AGENTS.md`.
+
+## 2026-12-07-k — La session enchaîne le lot suivant ou range selon sa taille, et non plus sous 150 000 jetons de contexte
+
+Le skill `socle-batch` et le guide faisaient enchaîner le lot suivant
+tant que la conversation restait sous 150 000 jetons de contexte. Le
+seuil ne tenait pas compte de la taille du lot : un petit lot coûte
+moins à mener dans un long contexte que la reprise d'une session neuve,
+et un gros lot, plus. La session enchaîne désormais tant que
+(C − B) × N reste sous 5 millions de jetons : C, le contexte de sa
+conversation, lu sous Claude Code dans la transcription de la session ;
+B, celui où elle a commencé son premier lot ; N, le nombre d'appels du
+modèle estimé du lot suivant. La clôture d'un lot note ce nombre, sur
+lequel le suivant s'estime.
+
+À faire : rien ; la copie protégée du skill se met à jour avec l'installeur.
+
+## 2026-12-07-j — `verify --fast` juge aussi la plage que le push enverra
+
+Le hook avant push juge, en plus du travail contre la branche par
+défaut, la plage qui part depuis le commit de la branche distante. La
+vérification rapide ne la jugeait pas : un contrôle qui compare à une
+base (une entrée du journal poussée puis retouchée, une consigne citée
+sans empreinte dans un commit déjà poussé) passait `verify --fast` et se
+voyait refuser au push, après le commit. `verify --fast` juge désormais
+aussi cette plage, depuis la branche homonyme d'`origin` jusqu'à l'arbre
+de travail : le refus se voit avant le commit qui le porterait.
+
+À faire : rien.
+
+## 2026-12-07-i — Sur la branche d'une autre session sans pull request ouverte, la reprise ouvre la sienne
+
+Quand la passation est portée par la branche d'une autre session, la
+garde acceptée disait de ne pas ouvrir de pull request avant la fusion
+de celle de l'autre branche, que « Pour toi » demandait à l'humain. Sans
+pull request ouverte sur cette branche, la session attendait une fusion
+impossible. Les étapes de la garde, et le skill `socle-handoff`, disent
+désormais les deux voies : l'autre branche a une pull request ouverte,
+la session attend sa fusion ; elle n'en a pas, la session ouvre la
+sienne, qui porte aussi les commits de l'autre branche, et lance
+`prune-branches` après sa fusion.
+
+À faire : rien.
+
+## 2026-12-07-h — Une consigne rangée au journal ne fait plus refuser sa copie
+
+`socle archive` range au journal une consigne levée avec son texte
+exact. Quand ce texte, de plus de 200 caractères, venait d'une entrée
+d'un autre fichier du journal, `docs.copie` refusait le rangement, sans
+issue : le journal est en ajout seul. Au journal, les lignes citées
+(`>`) d'une consigne rangée ne se jugent plus, comme dans le fichier
+des consignes ; le reste de la consigne et du journal se juge comme
+avant.
+
+À faire : rien ; une consigne levée laissée dans les consignes pour ce
+refus se range au prochain `socle archive`, à la clôture d'un lot.
+
+## 2026-12-07-g — `socle new journal` garde la marge d'une entrée remplie
+
+`socle new journal` posait l'entrée dans le fichier du mois tant que son
+squelette et 2 000 octets y tenaient : l'entrée remplie le dépassait, et
+le refus de budget venait au commit, sur une entrée déjà écrite. La marge
+est désormais de 8 000 octets, le budget d'une entrée du backlog : sous
+le budget de 80 000 octets que pose l'installeur, un fichier du journal
+passe au suivant à un dixième de sa fin.
+
+À faire : rien.
+
+## 2026-12-07-f — Un jalon porte un rang ; deux jalons rangés par leur numéro se disent
+
+Deux jalons qu'aucun `après` n'ordonnait se rangeaient par leur numéro,
+sans le dire : la feuille de route montrait cet ordre comme décidé, et il
+choisissait le prochain jalon. Un jalon porte désormais un rang, `rang :
+1`, que l'humain pose : entre deux jalons qu'aucun `après` n'ordonne, le
+plus petit rang passe d'abord, puis un jalon qui en a un, sans que l'un
+bloque l'autre ; le prochain jalon et la feuille de route le suivent.
+Deux jalons qui se suivent sans `après` ni rang entre eux, l'état et la
+feuille de route disent qu'ils sont rangés par leur numéro.
+
+À faire : rien ; quand l'état dit des jalons rangés par leur numéro,
+l'agent en demande l'ordre à l'humain.
+
+## 2026-12-07-e — La tâche prête dit son besoin
+
+Une tâche prête s'affichait par son seul titre : on ne savait pas à quoi
+elle servait. L'état ajoute à chaque ligne « tâche prête » son besoin
+ouvert (« (besoin B-NNNN) », avant une priorité haute). Sans lot en
+cours, la feuille de route la montre sous « Maintenant » comme une tâche
+d'un lot : une ligne « besoin : » puis, en retrait, « prête : », suivie du
+nombre des autres tâches prêtes de ce besoin.
+
+À faire : rien.
+
+## 2026-12-07-d — La fin de tour laisse passer les jalons nommés en prose
+
+Sans la ligne de titre de la feuille de route, la fin de tour refusait
+tout dernier message qui nommait trois de ses étapes, une réponse qui
+recommandait un ordre de jalons comprise. Seules comptent désormais les
+étapes nommées sur des lignes de rang numérotées (`1. …`, `2) …`), la
+forme de la sortie ; un message qui les nomme en prose passe. Un compte
+`[1/4]` à côté d'un identifiant reste refusé.
+
+À faire : rien.
+
+## 2026-12-07-c — La fin de tour avertit d'une passation rendue caduque
+
+Un commit poussé après une passation, sans la réécrire, la rendait
+caduque sans rien dire, et la garde de la session suivante la refusait :
+une reprise perdue. La fin de tour en avertit désormais l'humain, sans
+rien refuser, quand la branche distante d'une passation en attente porte
+des commits poussés après elle, et dit la voie : réécrire la passation
+(`python3 .socle/socle handoff write`) dans un commit poussé, puis
+relancer la garde (`python3 .socle/socle handoff check`).
+
+À faire : rien.
+
+## 2026-12-07-b — La reprise suit la garde sans charger le skill socle-handoff
+
+Sur une demande de reprendre, l'agent chargeait le skill `socle-handoff`
+entier, puis relisait les événements de sa session et listait ses
+réveils. La section du socle d'`AGENTS.md` lui fait désormais lancer `git
+fetch --prune origin` puis `python3 .socle/socle handoff check`, et
+suivre les étapes que la garde imprime ; le skill ne se charge que sur un
+refus de la garde, ou pour écrire une passation. Une session réveillée
+par sa passation programmée arme ses réveils de reprise sur les heures
+que la garde imprime, sans relire les événements, et ne liste pas les
+réveils à son premier tour (skill `socle-resume`). Deux phrases de
+« Livrer le travail », que les skills `socle-batch` et `socle-review`
+disent déjà, sortent de la section.
+
+À faire : rien ; l'installeur remet la section d'`AGENTS.md` et les deux
+skills.
+
+## 2026-12-07-a — La garde acceptée imprime chaque étape de la reprise
+
+Acceptée, `socle handoff check` n'imprimait que le premier commit et la
+chaîne : la session neuve chargeait le skill `socle-handoff` pour
+apprendre le reste. Elle imprime désormais, sous « Étapes de la
+reprise : », chaque étape numérotée : lire d'abord ce qui change des
+instructions, des skills et des hooks quand la tête locale est en retard
+sur la passation ; ce que devient la pull request, selon la branche où
+se trouve la session (la sienne, la branche par défaut, ou celle d'une
+autre session, où elle ne pousse pas) ; le premier commit ; `python3
+.socle/socle prune-branches` ; la chaîne ; et, pour une passation
+programmée, les heures des réveils de reprise, sur les remises à zéro
+qu'elle porte, encore à venir.
+
+À faire : rien ; la reprise suit ces étapes.
+
+## 2026-12-06-e — Le coût d'un lot à cheval sur deux fenêtres se dit inconnu
+
+`socle start` et `socle close --usage` ne prenaient que l'utilisation de
+chaque fenêtre : un lot mené sur plusieurs fenêtres de cinq heures
+notait l'écart comme son coût (« +57 points »), faux au journal et dans
+l'estimation du départ d'une session programmée. Chaque pourcentage peut
+désormais porter la remise à zéro de sa fenêtre, comme pour `handoff
+write` (`--usage 26@1764370800,40@2026-12-01T08:00:00Z`), notée sur la
+ligne de l'entrée (`26 % @ 2025-11-28T23:00:00Z`). Deux remises notées
+qui diffèrent font de cette fenêtre un coût inconnu, que la clôture dit
+et que l'estimation laisse ; sans remise, rien ne change.
+
+À faire : rien ; le skill `socle-batch` remis par l'installeur dit de
+donner la remise à zéro au départ et à la clôture d'un lot.
+
+## 2026-12-06-d — Un prochain jalon sans rien de prêt ni rien d'attendu se signale
+
+Quand aucun besoin du prochain jalon n'avait de tâche prête ni rien
+d'attendu de l'humain, l'état disait « ce qui revient à l'humain : rien »,
+et la feuille de route montrait sous « Maintenant » une tâche prête d'un
+autre besoin : l'agent menait des lots hors des jalons, et l'humain
+n'était pas questionné. L'état le signale désormais, et la feuille de
+route sans lot en cours, avant la tâche prête : « JA-NNNN : rien de prêt, rien
+d'attendu — découper ses besoins, ou demander ce qui manque ». Une tâche
+prête ou en cours d'un de ses besoins, une demande qu'il attend, ou une
+entrée pour l'humain ou bloquée le font taire.
+
+À faire : quand le signal paraît, découper les besoins du jalon en tâches,
+ou poser la demande de ce qui manque.
+
+## 2026-12-06-c — Sans lot en cours, l'état le dit et donne les commandes qui en démarrent un
+
+Quand aucun lot n'était en cours, l'état n'en disait rien, et l'agent
+cherchait comment en former un. Quand une tâche est prête, `socle state`
+le dit désormais sous le backlog : « lot : aucun en cours », avec la
+commande qui démarre le prochain lot s'il est formé, sinon celles qui en
+forment un puis le démarrent (`socle new batch`, `socle start`).
+
+À faire : rien.
+
+## 2026-12-06-b — La section du socle d'AGENTS.md dit en tête la langue de travail
+
+Dans un projet tout en français, une session écrivait en anglais ses
+messages d'étape et son récap, entraînée par les relances de l'outil, en
+anglais : rien dans les instructions ne nommait la langue. La section du
+socle d'`AGENTS.md` dit désormais en tête la langue des messages, des
+récaps, des demandes et de la mémoire, celle de la mémoire du projet. Pour
+lui faire place sous son budget, deux phrases s'allègent sans rien perdre :
+l'état dérivé ne détaille plus ce qu'il imprime, et le reste de la mémoire
+se lit « dès qu'il sert ».
+
+À faire : rien ; la section du socle, régénérée par l'installeur, le dit.
+
+## 2026-12-06-a — L'après d'un lot neuf ne nomme plus le lot d'avant d'office
+
+Le skill `socle-batch` faisait mettre dans l'`après :` d'un lot neuf « le
+lot d'avant et ses tâches » ; la clôture refusant de clore un lot avant un
+lot qu'il attend, un lot formé pendant que le précédent attendait encore
+(une CI, des runners) ne se clôturait pas sans réécrire son `après`. Le
+skill, et le squelette que pose `socle new batch`, disent désormais : ses
+tâches, et un lot ouvert seulement s'il doit être clos avant lui.
+
+À faire : rien ; le skill `socle-batch` remis par l'installeur le dit.
+
+## 2026-12-05-h — Une passation portée par la pull request d'une autre session a sa voie
+
+Quand la garde accepte une passation portée par la branche d'une autre
+session, où la session neuve ne pousse pas (une session cloud ne pousse
+que sur la sienne), rien ne disait que faire de la pull request de la
+session d'avant. Le skill `socle-handoff` le dit : cette pull request
+devient la sienne ; la session la fusionne si la politique le permet à
+l'agent et que l'outil GitHub de la session le peut, aux conditions de
+`socle-batch` (CI verte sur sa tête, revue faite, aucune demande en
+attente sur son contenu), puis relance la garde ; sinon, elle part sa
+branche de celle-ci, y retire la passation, et n'ouvre sa pull request,
+ni ne lance `prune-branches`, qu'après la fusion de l'autre par
+l'humain.
+
+À faire : rien ; le skill `socle-handoff` remis par l'installeur le dit.
+
+## 2026-12-05-g — Les réveils de reprise se retirent à la fin d'un tour qui attend l'humain sans lot en cours ; ceux d'une session archivée se désactivent sans demander
+
+Les deux réveils de `socle-resume` restaient d'un tour à l'autre jusqu'au
+rangement d'une session qui passe la main : une session qui finissait en
+attendant l'humain gardait les siens, qui tiraient des jours plus tard
+dans une session archivée, et la session suivante ne pouvait que les
+signaler. Un tour qui finit en attendant l'humain, sans lot en cours ni
+attente bornée, retire désormais les siens, et un tour n'en arme qu'en
+laissant du travail à reprendre (un lot en cours, un sous-agent ou une
+commande en arrière-plan, une CI attendue) ; au réveil qui ne reprend
+pas, le réveil restant se retire de même ; ceux d'une session archivée
+du même dépôt, une session les
+désactive sans demander, et son récap le dit. Une passation programmée
+qui attend ne s'annule toujours qu'à la demande de l'humain.
+
+À faire : rien ; le skill `socle-resume` remis par l'installeur le dit.
+
+## 2026-12-05-e — La garde de la passation dit quand la session d'avant a continué après sa passation sans la réécrire
+
+Quand une autre branche distante portait, après l'heure de la passation,
+des commits qui touchent la mémoire sans être dans sa tête, `socle
+handoff check` refusait en disant « une autre session travaille sur le
+projet », même quand ces commits descendaient tous du commit de la
+passation : la session d'avant avait continué, sur une autre branche ou
+dans la branche par défaut après la fusion, sans réécrire sa passation.
+Le refus de `socle handoff check` sans argument le dit désormais ; un
+travail parallèle, et la garde de la reprise après une limite d'usage
+(`--ref`, `--head`), restent dits comme avant.
+
+À faire : rien.
+
+## 2026-12-05-d — Le plafond de la semaine de la passation programmée se règle dans la politique, jusqu'à ne plus borner
+
+`socle handoff write --scheduled` reculait le départ de la session
+suivante à la remise à zéro de la semaine dès que l'utilisation de la
+semaine plus le coût estimé du lot passait 75 %, sans réglage : un départ
+cinq jours plus tard pour une suite de quelques minutes, chez l'humain qui
+change lui-même de compte quand le quota manque. La politique règle
+désormais ce plafond, `[handoff] week_ceiling` (un pourcentage, de plus
+de 0 à 100 ; 75 sans réglage, comme avant) ; à 100, la semaine ne borne
+pas. Une autre valeur refuse la passation programmée, en le disant. La
+passation note le plafond que la politique règle
+(`· plafond-semaine : 100 %`), `socle handoff check` le redit, et le
+motif d'une semaine qui recule le départ nomme la clé. Les gabarits de la
+politique la portent en commentaire ; le skill `socle-handoff`, le guide
+et `FORMAT.md` la disent.
+
+À faire : dire à l'humain, dans le récap de la mise à jour, que le
+plafond de la semaine de la passation programmée se règle désormais dans
+la politique (`[handoff] week_ceiling`, 75 par défaut ; 100 : la semaine
+ne borne pas), utile s'il change lui-même de compte quand le quota manque.
+La politique est à lui seul : il écrit la ligne et l'approuve comme tout
+changement protégé ; le diff de la politique, à cette mise à jour, montre
+les lignes commentées du gabarit.
+
+## 2026-12-05-c — La fin de tour n'exige plus la feuille de route d'une clôture de lot défaite dans le tour
+
+Après `socle close` d'un lot, la fin de tour exigeait la feuille de route
+même quand la clôture avait été défaite avant la fin du tour (le fichier
+du lot restauré, en attendant la revue). Elle juge désormais le statut du
+lot dans l'arbre : un lot qui n'est plus clos n'exige rien.
+
+À faire : rien.
+
+## 2026-12-05-b — Les lignes en `#` du corps d'un message de commit donné par `-m` ou `-F` ne font plus refuser le push
+
+Avec `git commit -F` ou `-m`, git garde les lignes qui commencent par
+`#` ; prepare-commit-msg les prenait pour des commentaires et posait les
+trailers `Socle-Hooks` avant elles, et `hooks.trace` refusait le push
+faute de les trouver dans le dernier paragraphe. Un message donné garde
+désormais ses lignes à leur place, les trailers à la fin ; sous
+l'éditeur, seuls les commentaires du bas de git restent sous eux.
+
+À faire : rien.
+
+## 2026-12-05-a — Le dossier de revue ne dit plus changé, ni ne cite en texte, un fichier binaire qu'approuve une décision de séance
+
+`socle review` lisait le fichier qu'approuve une décision de séance en
+texte dans l'arbre, fins de ligne traduites, et sans les traduire à la
+base du lot : un binaire identique (une image) se disait changé par le
+lot, cité en texte, sa taille fausse. Il compare désormais les octets, et
+d'un binaire ne donne que le chemin et la taille.
+
+À faire : rien.
+
 ## 2026-11-30-d — Un projet équipé remplace son adaptateur adapté par l'installeur, sur une demande validée qui cite son empreinte
 
 Relancé sur un projet équipé avec `--adapter <fichier.toml>`, l'installeur

@@ -1,6 +1,6 @@
 ---
 name: socle-handoff
-description: Passer la main à une session neuve, à la fin d'un lot, près d'une limite d'usage ou avant une longue attente — écrire la passation dans la mémoire, puis programmer la session suivante ou dire à l'humain de demander la reprise, selon le mode, avec la garde contre le travail en double. À utiliser après le rangement de socle-batch, quand l'humain change de mode, et quand le premier message d'une session neuve demande de reprendre.
+description: Passer la main à une session neuve, à la fin d'un lot, près d'une limite d'usage ou avant une longue attente — écrire la passation dans la mémoire, puis programmer la session suivante ou dire à l'humain de demander la reprise, selon le mode, avec la garde contre le travail en double. À utiliser après le rangement de socle-batch, quand l'humain change de mode, et quand la garde d'une reprise refuse la passation ; acceptée, la reprise suit ses étapes sans ce skill.
 ---
 
 # Passer la main à une session neuve
@@ -40,8 +40,10 @@ et à une borne.
 
 Une session ne part que si le coût estimé de son lot tient dans ce qui
 reste de la fenêtre de cinq heures, la marge du rangement comprise, et
-jamais sur une semaine au-delà de 75 % : sinon, son heure recule à la
-remise à zéro de cette fenêtre, plus cinq minutes. La commande calcule
+jamais sur une semaine au-delà de 75 % (le défaut de `[handoff]
+week_ceiling`, que la politique règle ; à 100, la semaine ne borne pas) :
+sinon, son heure recule à la remise à zéro de cette fenêtre, plus cinq
+minutes. La commande calcule
 cette heure : avec `--scheduled`, `--usage <cinq heures>@<remise à
 zéro>,<semaine>@<remise à zéro>`, l'utilisation en % (`utilization` de
 chaque fenêtre, une fraction, fois 100) et la remise à zéro en secondes
@@ -83,7 +85,7 @@ la pull request : quand l'agent la fusionne lui-même, elle en est le
 dernier commit, `--waiting` disant la fusion à venir. La fusion la porte
 sur la branche par défaut, et la branche, que l'hébergeur supprime, ne se
 repousse plus. Puis la garde, sans argument, doit la trouver en attente
-(sa ligne « Premier commit » vaut pour la session neuve) ; sinon, rien ne
+(ses étapes valent pour la session neuve) ; sinon, rien ne
 se programme, et le récap dit pourquoi :
 
 ```sh
@@ -129,18 +131,15 @@ travail, quelle qu'en soit la forme (« reprends », « continue »,
 « reprends les travaux »), ou sur celui de la tâche programmée, l'agent
 lance `git fetch --prune origin`, puis la garde sans argument. Refusée,
 la session ne fait rien d'autre que le dire, avec sa raison, dans son
-dernier message. Acceptée, elle se place sur la référence que la garde
-nomme, et son premier commit retire la passation, poussé aussitôt, puis
+dernier message. Acceptée, elle suit les étapes que la garde imprime,
+sans charger ce skill : elle se place sur la référence que la garde
+nomme, lit d'abord ce qui change si sa tête locale était en retard, et
+son premier commit retire la passation, poussé aussitôt, puis
 `python3 .socle/socle prune-branches` supprime la branche de la session
 d'avant, que la sienne contient désormais, si elle en a une autre ; sa
 chaîne est celle de la passation plus un, réveillée par la tâche
 programmée, 0 si l'humain a demandé. Sans passation, elle fait ce que
 fait une session neuve, et le dit dans son premier message.
-
-Quand l'état dit en tête que la tête locale est en retard sur la
-passation, la session a chargé les instructions, les skills et les hooks
-d'avant : sitôt placée, elle lit ce qui en change, par la commande que
-l'état donne, avant tout autre travail, et s'y tient.
 
 ## La pull request ouverte
 
@@ -149,6 +148,23 @@ par l'humain, continue la pull request ouverte de sa branche sans la
 demander : elle devient la sienne. Elle la fusionne si la politique le
 permet à l'agent, aux conditions de `socle-batch` ; sinon l'humain la
 fusionne.
+
+Portée par la branche d'une autre session, où la session neuve ne pousse
+pas (une session cloud ne pousse que sur la sienne), la pull request
+devient la sienne de même, sans qu'elle y pousse. Si la politique permet
+à l'agent de fusionner et que l'outil GitHub de la session le peut, la
+session la fusionne d'abord, aux conditions de `socle-batch` : CI verte
+sur sa tête, qu'elle donne, revue du dernier lot faite, aucune demande
+en attente sur son contenu ; puis elle relance `git fetch --prune origin`
+et la garde, qui trouve la passation sur la branche par défaut. Sinon,
+elle se place sur cette branche, part la sienne d'elle, et y retire la
+passation au premier commit, poussé aussitôt ; elle n'ouvre aucune pull
+request, et ne lance `prune-branches`, qu'après la fusion de l'autre :
+« Pour toi » demande à l'humain de la fusionner, avec son lien. La fusion
+par `gh api` reste refusée sur une tête que ce clone n'a pas poussée.
+Sans pull request ouverte sur l'autre branche, rien n'attend de fusion :
+la session ouvre la sienne, qui porte aussi les commits de l'autre
+branche, et lance `prune-branches` après sa fusion.
 
 ## Voir et arrêter
 
@@ -168,4 +184,5 @@ Un tour en échec ou un conteneur redémarré dans la session créée peut
 rendre un tour à celle qui l'a programmée. Elle le dit en une ligne et
 ne fait rien d'autre.
 
-Les réveils de `socle-resume` restent, dans les deux modes.
+Les réveils de `socle-resume` restent, dans les deux modes, tant qu'il
+reste du travail à reprendre.
