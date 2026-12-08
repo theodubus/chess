@@ -5,10 +5,10 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La mise à jour du socle du 8 déc.** (J-2026-12-08-A à C) : D-0062
-validée, `socle ci` vert ; Théo fusionne #365. Les cinq retours de la
-mise à jour, donnés en texte à copier. L'ordre de JA-0004 et JA-0009,
-recommandé (JA-0004 d'abord) : Théo pose le rang.
+**La mise à jour du socle du 8 déc.** (J-2026-12-08-A à D) : #365
+fusionnée ; le compte rendu donné à Théo. JA-0004 au rang 1, JA-0009 au
+rang 2 (D-0063). Une reprise de C4 au dernier point de sauvegarde,
+proposée à Théo s'il ne peut pas laisser sa carte 18 h 30 d'affilée.
 
 **T-0046, pour Théo** : la séance C4 sur sa carte, ~18 h 30. Au retour :
 la relève de N10r16h512 (skill `preparer-une-seance`, point 4), sa sonde

@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0063-l-ordre-des-jalons-ja-0004-d-abord-rang-1-ja-0009.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-08"
+canal = "conversation"
+citation = "Ok pour l'ordre des jalons"
+empreinte = "sha256:e23203cb4201c63155d6f27a92c83ee1a1e674ed4cbf5587156584807ec5b83a"
