@@ -10,9 +10,26 @@ socle qui le corrige quand elle arrive.
 ## À transmettre
 
 Version du socle en place : 0.2.0, mise à jour du 8 déc. 2026 (notes
-jusqu'à 2026-12-07-p). Rien de nouveau depuis : le bloc des seize
-constats du 5 déc. a été transmis pour cette mise à jour, et chacun est
-rangé ci-dessous avec la note qui le corrige.
+jusqu'à 2026-12-07-p). Les cinq constats de cette mise à jour, donnés à
+Théo en texte à copier le 8 déc. (J-2026-12-08-C) ; ils passent à
+« Transmis » à la mise à jour qui les reçoit. Le bloc ci-dessous se
+copie tel quel.
+
+```text
+Constats de chess sur le socle 0.2.0, mise à jour du 8 déc. 2026 (notes jusqu'à 2026-12-07-p).
+
+Les seize constats du 5 déc. sont corrigés par cette version, sauf le n° 11, toujours ouvert : au push d'un candidat suivi de sa révocation, `tests.attendus` compte comme supprimés des tests absents de la branche par défaut.
+
+1. (8 déc. 2026) Une demande qui approuve les fichiers protégés d'une mise à jour se remplit à la main. `socle new request` ne pré-remplit pas « Éléments cités », et `socle check` ne donne chaque chemin et son empreinte qu'au milieu d'une phrase (« une demande validée doit citer `<chemin>` et `sha256:…` »). Chez chess, il a fallu extraire les 38 lignes par grep et sed : une ligne oubliée ou mal recopiée ne se voit qu'au contrôle. Proposition : une option de `socle new request` (par exemple `--protected`) qui écrit dans « Éléments cités » une ligne `- <chemin> sha256:<empreinte>` par fichier protégé changé, ou un `socle check --protected` qui les imprime déjà dans cette forme.
+
+2. (8 déc. 2026) Le numéro de version ne distingue pas deux copies du moteur. L'installeur a écrit « mise à jour : moteur 0.2.0 → 0.2.0 » pour vingt-huit notes nouvelles, et le verrou ne porte que 0.2.0. Chez chess, le fichier des retours, la demande d'approbation et le journal doivent dire « 0.2.0 du 8 déc. » pour s'y retrouver, et le prompt de mise à jour situait la copie en place à 2026-11-30-a alors qu'elle avait déjà les notes jusqu'à 2026-11-30-d. Proposition : que l'installeur et `.socle/engine.lock` donnent avec la version l'identifiant de la dernière note de la copie (« 0.2.0 (2026-11-30-d) → 0.2.0 (2026-12-07-p) »), et que l'état l'imprime.
+
+3. (8 déc. 2026) Le hook avant push lance toutes les étapes de l'adaptateur, même quand la plage qui part ne touche que la mémoire. Chez chess, `verify --fast` y coûte environ 2 min 30 (`cargo test` ; 2 min 40 mesurées sur un push, 2 min 22 sur un `verify --fast` lancé seul). Cette mise à jour a poussé quatre fois : le retrait de la passation, la demande seule, les fichiers protégés, puis la réponse consignée. Trois de ces pushes ne changeaient que des fichiers de `memory/` : environ sept minutes d'attente, sans rien que la compilation ou les tests puissent juger. Proposition : quand la plage poussée ne contient que des fichiers de mémoire (ni code, ni tests, ni rien de ce que l'adaptateur déclare), sauter les étapes de l'adaptateur au push, en le disant, et garder les contrôles du socle.
+
+4. (8 déc. 2026) Au démarrage, l'état disait « passation : en attente sur origin/ccr-8ae5e9b2-l0t0m4 », une branche déjà supprimée par la fusion de sa pull request. La garde a ensuite accepté la passation depuis `origin/main`, ce qui était juste : seul l'affichage nommait la branche où elle avait été écrite. Gêne légère : on croit d'abord devoir aller chercher une branche qui n'existe plus. Proposition : que l'état nomme la référence où la garde trouvera la passation (« sur origin/main, portée par la fusion »), comme la garde le fait.
+
+5. (8 déc. 2026) L'étape 1 de « Et maintenant », à la fin de l'installeur, tient en un seul paragraphe d'environ 1 500 caractères, qui mêle trois cas : la session cloud ordinaire, la session qui a dû ajouter le dépôt du socle, et la branche par défaut sans CI du socle exigée. Le cas qui s'applique se trouve à la relecture, pas à la première lecture. Proposition : un sous-point par cas, ou seulement le cas que l'installeur détecte (session cloud ou non, CI du socle exigée ou non, dépôt du socle ajouté ou non).
+```
 
 ## Transmis
 

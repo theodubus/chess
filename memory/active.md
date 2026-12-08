@@ -5,10 +5,10 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La mise à jour du socle du 8 déc.** (J-2026-12-08-A) : 38 fichiers
-protégés, que D-0062 fait approuver à Théo ; la pull request les porte,
-et Théo la fusionne. Après sa réponse, consignée et poussée :
-`python3 .socle/socle ci`. L'ordre de JA-0004 et JA-0009, demandé à Théo.
+**La mise à jour du socle du 8 déc.** (J-2026-12-08-A à C) : D-0062
+validée, `socle ci` vert ; Théo fusionne #365. Les cinq retours de la
+mise à jour, donnés en texte à copier. L'ordre de JA-0004 et JA-0009,
+recommandé (JA-0004 d'abord) : Théo pose le rang.
 
 **T-0046, pour Théo** : la séance C4 sur sa carte, ~18 h 30. Au retour :
 la relève de N10r16h512 (skill `preparer-une-seance`, point 4), sa sonde
