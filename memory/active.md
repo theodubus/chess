@@ -5,14 +5,14 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à M) : la
-vague 1 relevée dans ses attendus (le débit de deux hôtes 9V74 à part),
-le registre b23-jobs.tsv sous tools créé ; la vague 2 (seize jobs, tous
-appris, `8eaf6b5`) tourne depuis 15 h 08, fin vers 20 h 40, ses attendus
-écrits avant (J-2026-12-08-L). Une session par vague : la relève, la
-suivante écrite et lancée, la passation à la fin de l'attente. La suite :
-T-0048 (vagues 3 à 10), T-0049 (la séance, après C4), T-0050 (le
-verdict, qui somme le parc de chaque moitié).
+**B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à N) : les
+vagues 1 et 2 relevées dans leurs attendus (le débit de deux hôtes 9V74,
+puis d'un 9V45, à part), le registre b23-jobs.tsv sous tools à trente-deux
+jobs ; les attendus de la vague 3 écrits avant (J-2026-12-08-N), la
+vague à lancer. Une session par vague : la relève, la suivante écrite et
+lancée, la passation à la fin de l'attente. La suite : T-0048 (vagues 3
+à 10), T-0049 (la séance, après C4), T-0050 (le verdict, qui somme le
+parc de chaque moitié).
 
 **T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30. Au
 retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
