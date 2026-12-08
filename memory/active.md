@@ -5,19 +5,23 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**B-0023 en génération** (J-2026-12-08-E à G) : L-0029 clos, la sonde
-dans ses attendus ; la vague 1 (seize jobs, 1 250 et 2 500 nœuds,
-étiqueteur N10r10h512, `8eaf6b5`) tourne, fin vers 14 h 45. La suite :
-T-0048 (sa relève, le registre, les vagues 2 à 10), T-0049 (la séance,
-après C4), T-0050 (le verdict).
+**B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à M) : la
+vague 1 relevée dans ses attendus (le débit de deux hôtes 9V74 à part),
+le registre b23-jobs.tsv sous tools créé ; la vague 2 (seize jobs, tous
+appris, `8eaf6b5`) tourne depuis 15 h 08, fin vers 20 h 40, ses attendus
+écrits avant (J-2026-12-08-L). Une session par vague : la relève, la
+suivante écrite et lancée, la passation à la fin de l'attente. La suite :
+T-0048 (vagues 3 à 10), T-0049 (la séance, après C4), T-0050 (le
+verdict, qui somme le parc de chaque moitié).
 
 **T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30. Au
 retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
 sa sonde des marges, son match (J-2026-12-04-AC), à douze jobs de
 génération au plus pendant ce match.
 
-**Le balayage d'après le `θ`** (J-2026-12-03-L) : plafonds 45
-(`search.rs`) et 70 (`eval.rs`) à retrouver ; il ferme l'issue #353.
+**L'issue #353, pour Théo** (T-0051) : le balayage du 8 déc. est vert
+aux plafonds 45 et 70 (J-2026-12-08-M) ; sa fermeture, refusée à
+l'agent par le hook, lui revient.
 
 ## Prochaines étapes
 
