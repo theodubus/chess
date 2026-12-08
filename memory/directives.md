@@ -19,14 +19,6 @@ l'humain, une demande qu'il a validée, lève une consigne.
 
 > D0020 avant de repondre ou de valider, est ce que ta proposition permet a l'agent de ne pas perdre de vue les infos importantes contenues dans ces fichiers (ex le journal est moins lu par ex que le chantier actif ou backlog) est ce que le découpage proposé separe correctement les choses en fonction de la nature de l'info et de comment on va en avoir besoin plus tard
 
-## C-0008 — Tant que le socle n'est pas corrigé pour les outils GitHub que Claude ne fournit plus, Théo fusionne les PR
-
-> statut : levée · source : J-2026-11-30-J · date : 2026-11-30 · levée-par : D-0041
-
-> Pour la PR non fusionnable :
->
-> Oui, c'est un changement du fonctionnement côté claude qui ne fournis plus les tools, je suis en train de travailler côté socle pour patcher ça, en attendant, je fusionne les PR
-
 ## C-0009 — Les lots se nomment par leur identifiant L-NNNN, jamais par une lettre
 
 > statut : en vigueur · source : J-2026-12-01-B · date : 2026-12-01

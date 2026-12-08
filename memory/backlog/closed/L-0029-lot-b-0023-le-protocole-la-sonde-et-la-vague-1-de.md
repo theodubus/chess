@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0029 — Lot B-0023 : le protocole, la sonde et la vague 1 de l'étiquetage à 1 250 nœuds
 
-> statut : en cours · origine : J-2026-12-08-E · après : T-0047 · lu : backlog@cd248838 · utilisation-début : 23 % @ 2026-12-08T11:50:00Z, 30 % @ 2026-12-14T14:00:00Z
+> statut : fait · origine : J-2026-12-08-E · après : T-0047 · lu : backlog@cd248838 · utilisation-début : 23 % @ 2026-12-08T11:50:00Z, 30 % @ 2026-12-14T14:00:00Z · ref : J-2026-12-08-G · utilisation-fin : 33 % @ 2026-12-08T11:50:00Z, 31 % @ 2026-12-14T14:00:00Z
 
 Le premier pas de B-0023, dans JA-0004, sans la carte de Théo : le
 protocole de la génération écrit avant, la sonde de vingt minutes aux

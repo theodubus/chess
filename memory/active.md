@@ -5,10 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0029 en cours** (T-0047, J-2026-12-08-E) : le protocole de B-0023
-écrit ; la sonde de vingt minutes aux deux budgets, puis la vague 1 de
-dix (1 250 et 2 500 nœuds, étiqueteur N10r10h512, `8eaf6b5`). La suite :
-T-0048 (les vagues), T-0049 (la séance, après C4), T-0050 (le verdict).
+**B-0023 en génération** (J-2026-12-08-E à G) : L-0029 clos, la sonde
+dans ses attendus ; la vague 1 (seize jobs, 1 250 et 2 500 nœuds,
+étiqueteur N10r10h512, `8eaf6b5`) tourne, fin vers 14 h 45. La suite :
+T-0048 (sa relève, le registre, les vagues 2 à 10), T-0049 (la séance,
+après C4), T-0050 (le verdict).
 
 **T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30. Au
 retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
@@ -25,5 +26,5 @@ génération au plus pendant ce match.
    découper ; B-0021 attend le verdict de C4.
 3. B-0101, au prochain lot de rangement : le pont Syzygy de T-0039,
    gardé avec sa raison ou retiré à l'attic (L-0028, J-2026-12-05-F).
-4. À la prochaine clôture de lot, `socle archive` range C-0008@f5cf7dd7,
-   ce que `docs.copie` ne refuse plus (J-2026-11-30-W, J-2026-12-08-A).
+4. C-0008@d4845778 rangée au journal à la clôture de L-0029,
+   sans refus de `docs.copie` (J-2026-11-30-W, J-2026-12-08-G).
