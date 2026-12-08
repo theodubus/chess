@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0064-la-seance-c4-se-fait-en-une-fois-sans-la-rendre-re.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-08"
+canal = "conversation"
+citation = "Ok on laisse en une fois,"
+empreinte = "sha256:e4f4375d6a378b285535c75fd6ba52bec8a3019ebe87a65c01b302a32349df9d"
