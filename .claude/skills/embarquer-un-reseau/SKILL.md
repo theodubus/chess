@@ -31,7 +31,8 @@ du n° 7 au n° 20, au journal. Ce skill appelle les skills `sonder-les-marges`,
   (`engine/src/search.rs`) si le candidat porte son facteur ; une
   référence plus ancienne que le code du jour se recommite sur lui. Une architecture neuve se mesure contre une
   base entraînée sur les mêmes données (skill `preparer-une-seance`).
-- Le commit, puis sa révocation aussitôt, fusionnés en `merge`.
+- Le commit, puis sa révocation aussitôt, poussés d'un seul push et
+  fusionnés en `merge` (skill `lancer-un-match`, J-2026-12-08-J).
 
 ## 2. Avant le match
 
