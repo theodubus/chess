@@ -1,6 +1,6 @@
 ---
 name: socle-handoff
-description: Hand over to a new session, at the end of a batch, near a usage limit or before a long wait — write the handoff in the memory, then schedule the next session or tell the human to ask for the resumption, depending on the mode, with the guard against duplicated work. Use it after the tidying up of socle-batch, when the human changes the mode, and when the first message of a new session asks to resume.
+description: Hand over to a new session, at the end of a batch, near a usage limit or before a long wait — write the handoff in the memory, then schedule the next session or tell the human to ask for the resumption, depending on the mode, with the guard against duplicated work. Use it after the tidying up of socle-batch, when the human changes the mode, and when the guard of a resumption refuses the handoff; accepted, the resumption follows its steps without this skill.
 ---
 
 # Handing over to a new session
@@ -40,8 +40,10 @@ at a bound.
 
 A session starts only if its batch's estimated cost fits in what
 remains of the five-hour window, the tidying-up margin included, and
-never on a week beyond 75%: otherwise, its time moves back to the reset
-of that window, plus five minutes. The command computes this time: with
+never on a week beyond 75% (the default of `[handoff] week_ceiling`,
+which the policy sets; at 100, the week sets no bound): otherwise, its
+time moves back to the reset of that window, plus five minutes. The
+command computes this time: with
 `--scheduled`, `--usage <five hours>@<reset>,<week>@<reset>`, the usage
 in % (each window's `utilization`, a fraction, times 100) and the reset
 in seconds since 1970 or as an ISO time, in UTC, read as for the
@@ -82,7 +84,7 @@ request: when the agent merges it itself, the handoff is its last commit,
 `--waiting` stating the merge to come. The merge carries it to the
 default branch, and the branch, which the host deletes, is not pushed
 again. Then the guard, without arguments, must find it waiting (its
-"First commit" line is for the new session); otherwise, nothing is
+steps are for the new session); otherwise, nothing is
 scheduled, and the recap says why:
 
 ```sh
@@ -126,18 +128,15 @@ On a first message that asks to resume or continue the work, whatever
 its form ("resume", "continue", "pick the work back up"), or on the
 scheduled task's, the agent runs `git fetch --prune origin`, then the
 guard without arguments. Refused, the session does nothing else but say
-so, with its reason, in its last message. Accepted, it places itself on
-the reference the guard names, and its first commit removes the
-handoff, pushed at once, then `python3 .socle/socle prune-branches`
-deletes the previous session's branch, which its own now contains, if
-it had another one; its chain is the handoff's plus one, woken by
-the scheduled task, 0 if the human asked. Without a handoff, it does
-what a new session does, and says so in its first message.
-
-When the state says at its top that the local head is behind the
-handoff, the session loaded the earlier instructions, skills and hooks:
-once placed, it reads what changes in them, by the command the state
-gives, before any other work, and keeps to it.
+so, with its reason, in its last message. Accepted, it follows the steps
+the guard prints, without loading this skill: it places itself on the
+reference the guard names, first reads what changes if its local head
+was behind, and its first commit removes the handoff, pushed at once,
+then `python3 .socle/socle prune-branches` deletes the previous
+session's branch, which its own now contains, if it had another one;
+its chain is the handoff's plus one, woken by the scheduled task, 0 if
+the human asked. Without a handoff, it does what a new session does,
+and says so in its first message.
 
 ## The open pull request
 
@@ -145,6 +144,23 @@ A session whose guard accepts the handoff, scheduled or asked for by the
 human, continues the open pull request of its branch without asking: it
 becomes its own. It merges it if the policy allows the agent to, under
 the conditions of `socle-batch`; otherwise the human merges it.
+
+Carried by another session's branch, where the new session does not push
+(a cloud session pushes only to its own), the pull request becomes its
+own all the same, without its pushing there. If the policy allows the
+agent to merge and the session's GitHub tool can, the session merges it
+first, under the conditions of `socle-batch`: CI green on its head, which
+it gives, the last batch's review done, no request pending on its
+content; then it reruns `git fetch --prune origin` and the guard, which
+finds the handoff on the default branch. Otherwise, it places itself on
+that branch, starts its own from it, and removes the handoff there in its
+first commit, pushed at once; it opens no pull request, and runs no
+`prune-branches`, until the other is merged: "For you" asks the human to
+merge it, with its link. Merging through `gh api` remains refused on a
+head this clone did not push. With no open pull request on the other
+branch, no merge is awaited: the session opens its own, which also
+carries the other branch's commits, and runs `prune-branches` after its
+merge.
 
 ## Seeing and stopping
 
@@ -164,4 +180,5 @@ A failed turn or a restarted container in the created session may give a
 turn back to the one that scheduled it. It says so in one line and does
 nothing else.
 
-The wake-ups of `socle-resume` remain, in both modes.
+The wake-ups of `socle-resume` remain, in both modes, as long as work
+remains to resume.

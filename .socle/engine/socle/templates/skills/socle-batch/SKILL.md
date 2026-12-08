@@ -17,8 +17,9 @@ les mêmes fichiers, garde-fous ou tests.
    comportement nomme le test qui affirme le contraire, sa demande posée
    aussitôt, avant le lot ; le reste va au prochain lot pas en cours dont la
    règle s'applique, et le récap dit chaque placement. Il se garde au
-   backlog (`python3 .socle/socle new batch "Lot …"`), son `après :` le lot
-   d'avant et ses tâches ; son corps dit ce qui les réunit. Un ensemble
+   backlog (`python3 .socle/socle new batch "Lot …"`), son `après :` ses
+   tâches, et un lot ouvert seulement s'il doit être clos avant lui ; son
+   corps dit ce qui les réunit. Un ensemble
    qu'une session ne mène pas se forme en jalon, ses lots dessous.
 2. Lire chaque tâche (`python3 .socle/socle show <ID>`) et estimer le
    coût du lot : s'il ne tient pas dans ce qui reste de la fenêtre, le
@@ -26,8 +27,8 @@ les mêmes fichiers, garde-fous ou tests.
    Annoncer le lot à l'humain (les tâches, leur taille, le jalon servi, le
    coût estimé), et le passer `en cours` : `python3 .socle/socle start
    <ID> --usage <cinq heures>,<semaine>`, l'utilisation de chaque fenêtre
-   en % (son `utilization`, une fraction, fois 100 ; skill
-   `socle-resume`), ou `unknown`.
+   en % (son `utilization` fois 100, skill `socle-resume`), chacune suivie de `@<remise à zéro>` quand elle est
+   connue, comme à la clôture ; ou `unknown`.
 3. En session cloud, armer les réveils (skill `socle-resume`).
 4. Partir d'une branche de travail propre et poussée.
 
@@ -64,8 +65,9 @@ Compte rendu : ton modèle, le commit, ce que les tests prouvent, les choix, ce 
 Skill `socle-review`, sur le lot commité, et son tri des constats. Un
 bloquant retourne à qui a implémenté, s'il répond encore. Un sous-agent
 arrêté (une vérification en arrière-plan dont il n'a pas repris le fil)
-se reprend depuis sa copie isolée, par l'agent qui orchestre. Un lot ne
-part qu'après la correction de ses bloquants.
+se reprend depuis sa copie isolée, par l'agent qui orchestre ; de même,
+sans le lui demander, celui qu'arrête une interruption de l'humain, sauf
+s'il dit d'arrêter. Un lot ne part qu'après la correction de ses bloquants.
 
 ## Intégrer, pousser, livrer
 
@@ -85,11 +87,13 @@ part qu'après la correction de ses bloquants.
    en attente sur son contenu ; par l'outil GitHub de sa session, sinon
    par `gh api` (le guide, « La fusion par l'agent »). Il attend de même
    les workflows que la fusion lance sur la branche par défaut ; le
-   récap dit s'ils ont réussi.
+   récap dit s'ils ont réussi. Le tour qui finit en attendant la fusion
+   par l'humain, le lot clos, retire ses réveils (skill `socle-resume`).
 5. Le chantier actif et le journal s'écrivent avant la fusion, dans le
    dernier commit de la pull request, avec la clôture du lot : ses tâches
    closes puis lui, chacun par `python3 .socle/socle close <ID>`, lui avec
-   `--usage`, dont la sortie donne le coût du lot, que le journal note, puis
+   `--usage`, chaque fenêtre avec sa remise à zéro comme au départ, dont la
+   sortie donne le coût du lot, noté au journal, puis
    `python3 .socle/socle archive` range les consignes levées ; la réserve
    se trie quand l'état le dit ; une tâche que sa revue ouvre rejoint le
    prochain lot dont la règle s'applique, sinon un lot neuf dans le jalon
@@ -105,19 +109,27 @@ part qu'après la correction de ses bloquants.
 
 - **La session est l'unité de budget.** À la fin d'un lot, elle enchaîne
   le suivant si son coût estimé tient dans ce qui reste de la fenêtre de
-  cinq heures et de la semaine, la marge du rangement comprise, et si sa
-  conversation reste sous 150 000 jetons de contexte, deux lots au plus
-  sans message de l'humain ; sinon, elle change de session.
+  cinq heures et de la semaine, la marge du rangement comprise, et si
+  changer de session ne paie pas encore : (C − B) × N reste sous
+  5 millions de jetons, deux lots au plus sans message de l'humain ;
+  sinon, elle change de session. C, le contexte : sous Claude Code, la
+  somme des jetons d'entrée, lus et écrits en cache, du dernier appel du
+  modèle dans la transcription de la session, hors des sous-agents ;
+  `get_session` retarde. B, le contexte où la session a commencé son
+  premier lot, lu de même. N, le nombre d'appels du modèle que le lot
+  suivant demandera à la conversation, estimé sur les clôtures passées,
+  sinon 40 par tâche de l'agent, 10 par sous-agent, 40 pour la revue et
+  la livraison.
 - Les coûts se mesurent : l'utilisation de chaque fenêtre, avant chaque
   lancement et à chaque compte rendu (skill `socle-resume`). La clôture note au journal le coût de chaque
-  sous-agent, du relecteur, de chaque demande et du rangement : celui
-  d'un lot s'estime sur ces mesures.
+  sous-agent, du relecteur, de chaque demande et du rangement, et les
+  appels de la conversation : celui d'un lot s'estime sur ces mesures.
 - Un sous-agent se lance si ce qui reste de chaque fenêtre couvre son coût mesuré et celui
   du rangement ; sans mesure, aucun au-delà de 85 % de la semaine ou de
   60 % de la fenêtre de cinq heures. Le rangement commence au plus tard à
   dix points d'une limite : finir le pas en cours, puis changer de session.
 - L'agent ne compacte pas lui-même : si l'humain garde la session
-  au-delà de ce seuil, il écrit la mémoire (chantier actif, journal), puis
+  quand changer paie, il écrit la mémoire (chantier actif, journal), puis
   lui demande `/compact`.
 - Une limite proche change l'ordre des tâches, jamais la profondeur du
   travail (une tâche qui demande plus de réflexion se commence quand même)

@@ -9,48 +9,69 @@ socle qui le corrige quand elle arrive.
 
 ## À transmettre
 
-Version du socle en place : 0.2.0. Le bloc ci-dessous se copie tel quel.
-
-```text
-Constats de chess sur le socle 0.2.0.
-
-1. (1er déc. 2026) `socle handoff check` a refusé une passation parce que la session qui l'avait écrite a ensuite commité sur la même branche (une mise à jour du socle demandée par l'humain) sans la réécrire. Le refus suit la règle, mais le message dit « une autre session travaille sur le projet », ce qui était faux : les trois commits descendaient du commit de passation, sur sa propre branche. Proposition : distinguer ce cas (« la session d'avant a continué après sa passation sans la réécrire ») d'un travail parallèle, et faire avertir le hook de fin de tour quand une session commite après sa passation sans la réécrire.
-
-2. (1er déc. 2026) `socle close --usage` sur un lot qui a couru sur plusieurs sessions, plusieurs comptes et plusieurs fenêtres de cinq heures rend un coût sans signification (L-0009 : « +57 points, 9 % → 66 % », entre deux fenêtres différentes). Proposition : signaler un coût dont le début et la fin ne tombent pas dans la même fenêtre, ou sommer les coûts session par session. Revu le 5 déc. : L-0028, « +26 points, 1 % → 27 % », pour un lot qui a couru sur deux sessions et deux fenêtres, ~+50 points en réalité.
-
-3. (1er déc. 2026) Le skill socle-batch dit de nommer « le lot d'avant » dans l'`après` d'un lot neuf, mais `socle close` refuse de clore un lot avant celui qu'il nomme. Un lot formé pendant que le précédent attend des runners (L-0012 pendant L-0011) ne se clôt donc pas sans réécrire son `après`. Proposition : que le skill dise « le dernier lot clos », ou que l'ordre des lots n'exige pas la clôture du précédent quand leurs tâches sont indépendantes.
-
-4. (2 déc. 2026) `socle handoff write --scheduled` recule le départ à la remise à zéro de la semaine dès que l'utilisation plus le coût estimé passent 75 % (`PLAFONDS` dans handoff.py), sans option. L'humain qui a plusieurs comptes et bascule lui-même sur un autre quand le quota manque n'en veut pas (consigne de chess C-0011) : la garde imprimait un départ cinq jours plus tard pour une suite de quelques minutes, et l'agent a dû programmer la tâche à une autre heure que celle qu'elle imprime. Proposition : un réglage de la politique (le plafond de la semaine, ou « la semaine ne borne pas ») que la garde lit, et que la passation note.
-
-5. (2 déc. 2026) Claude Code compacte désormais par défaut à 400 000 jetons au lieu de la fenêtre de 1M, pour éviter le sur-usage (réglage optionnel). Dans un projet équipé du socle, la conversation est déjà bornée : pas de lot nouveau au-delà de 150 000 jetons, changement de session à la fin d'un lot, avant une longue attente et près d'une limite. Atteindre 400 000 jetons y veut donc dire être au milieu d'un gros lot qui doit finir avant de changer de session, et c'est là qu'une compaction surprise coûte le plus : ce qui n'est pas encore écrit dans la mémoire (chiffres lus, constats de revue, sous-agents en cours) se perd dans le résumé, quand la procédure du socle fait l'inverse (écrire la mémoire, puis `/compact` à la demande de l'humain). Un lot qui atteint 400 000 jetons est mal dimensionné, mais cela se corrige à sa formation, pas par une compaction au milieu ; et l'événement est rare. Proposition : que l'installeur pose dans .claude/settings.json, qu'il gère déjà (il n'y réécrit que la clé `hooks`), `modelSettings.<modèle>.autoCompactWindow = 1000000` pour chaque modèle à 1M qu'emploient les sessions, modèles de repli compris (un modèle absent retombe au défaut sans le dire), et tienne cette liste à jour à chaque version. Les deux autres voies servent moins : la variable `CLAUDE_CODE_AUTO_COMPACT_WINDOW` d'un environnement cloud ne suit pas le dépôt d'un compte à l'autre ni en local, et `/autocompact` ne sert pas une session programmée. Ce qui est vérifié : les noms `autoCompactWindow`, `modelSettings` et `CLAUDE_CODE_AUTO_COMPACT_WINDOW` figurent dans le binaire de Claude Code 2.1.334 ; dans une session cloud de chess à cette version, le seuil était encore de 784 000 jetons (fenêtre de 980 000, source « model-default »), le défaut à 400 000 pas encore arrivé. Pas vérifié : l'ordre de priorité entre les trois voies, et l'écriture de la clé d'un modèle à suffixe `[1m]`.
-
-6. (3 déc. 2026) L'ordre des jalons ne s'écrit que par `après`, qui bloque, et ce que `après` ne tranche pas, le numéro le tranche sans le dire. Le seul moyen d'ordonner deux jalons est qu'un jalon en attende un autre (FORMAT.md, « L'ordre du travail ») : une priorité sur un jalon est refusée, et rien ne dit « celui-ci d'abord, l'autre en parallèle ». Des jalons qui n'attendent que le même se rangent par identifiant (`Graphe.dans_l_ordre`, memory.py), donc par date de création, et cet ordre ne fait pas que s'afficher : les tâches prêtes des besoins du « prochain jalon » passent d'abord, si bien qu'un ordre que personne n'a choisi oriente le travail de l'agent. Chez chess, JA-0004, JA-0008 et JA-0009 n'attendaient que JA-0003 : la feuille de route les montrait 4, 5, 8, 9 sous « Ensuite », l'humain l'a lue comme la suite décidée, alors que la tâche prête du moment, sous « Maintenant », venait de JA-0008 ; et faire passer JA-0008 avant JA-0004 par `après` aurait fermé un cycle réel (un besoin de JA-0008 attendait un réseau que produit JA-0004), sans que rien ne le signale, faute d'arête. Pour les lots, `alertes()` dit déjà « leur ordre n'est pas déduit, il est choisi par leur identifiant » ; rien de tel pour les jalons. Propositions : un rang des jalons qui ordonne sans bloquer (ou la priorité admise sur un jalon), que la feuille de route et le choix des tâches prêtes suivent ; à défaut, l'alerte des lots étendue aux jalons ; et que `socle new milestone` demande où ranger le jalon neuf parmi les jalons ouverts.
-
-7. (3 déc. 2026) Le contrôle de fin de tour qui exige la feuille de route collée telle quelle se déclenche sur un message qui discute l'ordre des jalons sans la donner. Deux fois de suite, une réponse qui recommandait un ordre à faire valider, et nommait donc JA-0003, JA-0004, JA-0005, JA-0008 et JA-0009, a été refusée comme « la feuille de route sous une autre forme que sa sortie », et l'agent a dû coller la sortie entière dans un message à part, qui n'apportait rien à la question posée. La recopie se juge au nombre d'étapes nommées (`recopie`, roadmap.py) : une discussion de l'ordre en nomme forcément plusieurs. Proposition : ne juger qu'un message qui reprend la forme de la sortie (ses rangs numérotés, ses comptes `[n/m]`), ou accepter la sortie collée dans le même message que la discussion, sans tour de plus.
-
-8. (3 déc. 2026) Un message de commit dont une ligne du corps commence par `#` fait refuser le push par `hooks.trace`, alors que les hooks ont tourné. Avec `git commit -F`, git garde ces lignes (le nettoyage n'y retire pas les commentaires), mais `prepare-commit-msg` les prend pour la section de commentaires et pose les trailers `Socle-Hooks` avant elles : le message finit sur la ligne en `#`, le bloc de trailers n'est plus le dernier paragraphe, et le contrôle ne le voit pas. Chez chess, une ligne de corps commençant par `#[ignore]` (un attribut Rust) l'a déclenché ; seule la réécriture du message l'a levé. Proposition : que `prepare-commit-msg` ne traite en commentaires que ce que le mode de nettoyage en vigueur retirera (`commit.cleanup`, et `-F` sans éditeur), ou que le contrôle cherche les trailers où qu'ils soient, et que le message d'échec dise la cause quand le trailer existe ailleurs que dans le dernier paragraphe.
-
-9. (4 déc. 2026) Rien ne nomme la langue de travail, et l'agent glisse vers l'anglais. Chez chess, tout est en français (instructions, mémoire, hooks, messages de l'humain), mais une session a écrit en anglais ses messages d'étape puis son récap de fin de tour ; l'humain l'a relevé. Ce qui y pousse : les instructions de Claude Code et ses relances pendant un tour (« say in a few words what you're doing ») sont en anglais, et la section du socle dans AGENTS.md ne dit pas la langue. chess l'a écrit en consigne (C-0012), mais une consigne se lit au démarrage et s'oublie au fil d'un long tour. Propositions : une clé de la politique pour la langue de travail (`langue = "fr"`), que la section du socle énonce en tête (« messages, récaps, demandes, mémoire : en <langue> ») ; et que le contrôle de fin de tour, qui lit déjà le dernier message (liens, feuille de route), juge sa langue — une heuristique sur les mots les plus fréquents suffit — et demande de le réécrire, comme il le fait pour un lien.
-
-10. (4 déc. 2026) Sous « Maintenant », la feuille de route ne nomme pas le besoin d'une tâche prête, alors qu'elle nomme celui d'un lot en cours. Un lot en cours s'affiche avec sa ligne « besoin : … » ; une tâche prête, par son seul titre (`rendu`, roadmap.py : `Forme.prete` est rendue en « prête : <titre> (T-NNNN) », sans le besoin que la branche du lot affiche). `socle state` fait de même (« tâche prête : T-NNNN — titre », memory.py). Et une seule tâche prête s'affiche (`Forme.prete`, une entrée) : les autres du même besoin ne se comptent pas. Quand ce besoin est en réserve, hors des jalons, rien d'autre dans la feuille de route ne le nomme (« En réserve : 29 besoins ») : l'humain voit une tâche sans savoir à quoi elle sert ni ce qui la suit, ce qui gêne le pilotage — c'est lui qui l'a relevé. Chez chess, avant le lot L-0024, « Maintenant » montrait « prête : Les tables des tests et le pont vers shakmaty-syzygy, sans la recherche (T-0039) », sans son besoin (« Sonder les tables de finale Syzygy », B-0058), quand T-0041, du même besoin, était prête aussi ; le lot formé, la ligne « besoin : … » est apparue. Proposition : sous une tâche prête, la même ligne « besoin : » que sous un lot en cours, et le nombre des autres tâches prêtes de ce besoin (« et 1 autre ») ; dans la ligne « tâche prête » de l'état, l'identifiant du besoin.
-
-11. (4 déc. 2026) Mesurer un changement sur un commit « fusionné puis révoqué aussitôt » se heurte à `tests.attendus` dès que le candidat est poussé seul avant sa révocation. Le hook avant push juge la plage qui part (`plage_poussee`, hooks.py : du commit distant au commit local), comme la CI d'un push : la révocation y supprime les tests que le candidat avait ajoutés, et le push est refusé sans validation humaine, alors qu'en net, contre la branche par défaut (la base de la CI de la pull request), aucun test ne disparaît, puisqu'ils n'y ont jamais été. Pousser le candidat et sa révocation ensemble évite le refus, mais prive le candidat de sa propre CI : chez chess, le 30 nov. 2026, deux tests cassés par un candidat ne se sont vus qu'après coup pour cette raison. Chez chess, le sondage Syzygy (T-0040) : 21 tests, et une demande à l'humain (D-0061) pour une suppression nette nulle ; chaque candidat poussé seul qui ajoute des tests posera la même. Proposition : que `tests.attendus` ne compte pas comme supprimé un test absent du point de départ (`Contexte.depart`, l'ancêtre commun avec la branche par défaut), ou qu'une révocation déclarée (un trailer `Révoque: <sha>` dont le diff est l'inverse exact des commits nommés) en soit dispensée.
-
-12. (4 déc. 2026) Le prochain jalon peut rester sans tâche prête ni attente humaine déclarée, et rien ne le signale : l'agent travaille alors ailleurs, et l'humain n'est jamais questionné. Chez chess, le jalon des réseaux (JA-0004) s'entraîne sur la carte graphique de l'humain ; ses besoins n'avaient pas de tâches, aucune tâche `pour : humain` ne disait « la carte est-elle libre ? », et l'état affichait « ce qui revient à l'humain : rien » et, sous « Maintenant », une tâche prête hors des jalons (le sondage des tables de finales). Les sessions programmées ont enchaîné quatre lots hors des jalons en une journée ; c'est l'humain qui a demandé pourquoi on ne lui avait pas posé la question. L'outil existait (FORMAT.md : « une condition hors de la mémoire devient une tâche `pour : humain` »), et le skill socle-batch veut que le besoin du prochain jalon reçoive d'abord ses tâches : la faute est d'abord celle de l'agent, mais rien ne la rendait visible. Propositions : que l'état et la feuille de route signalent un prochain jalon dont aucun besoin n'a de tâche prête ni d'attente `pour : humain` (« JA-NNNN : rien de prêt, rien d'attendu — découper ses besoins, ou demander ce qui manque ») et le placent avant une tâche prête hors des jalons sous « Maintenant » ; et que `handoff write --scheduled` refuse, ou avertisse, quand le prochain lot sort des jalons alors que le prochain jalon a des besoins à découper.
-
-13. (5 déc. 2026) Les réveils de reprise d'une session qui a passé la main lui survivent, et les sessions suivantes ne peuvent que les signaler. Le skill socle-batch (« Changer de session ») veut que la session qui passe la main retire ses réveils au rangement, mais rien ne le vérifie : `handoff write` ne sait rien des réveils, qui vivent dans l'API de la plateforme. Chez chess, une session programmée a passé la main le 4 déc. sans retirer les siens, puis a été archivée : celui de cinq heures a tiré sans objet le soir même, celui de la semaine, armé à la borne (maintenant plus sept jours et cinq minutes), attendait le 8 déc. Le skill socle-resume interdit ensuite à toute autre session d'y toucher sans l'humain (« Ceux d'une session archivée se disent à l'humain avec leurs heures, et ne se désactivent qu'à sa demande ») : trois sessions de suite l'ont relevé, jusqu'à ce que l'humain demande de le désactiver. Propositions : que `handoff write` demande les réveils retirés (leurs identifiants, ou leur absence déclarée), et que la passation le note ; que la session qui accepte une passation puisse désactiver les réveils de la session qui l'a écrite — la passation prouve qu'elle a fini —, identifiée par l'identifiant de session que la passation consignerait.
-
-14. (5 déc. 2026) Une session que l'humain ouvre pour reprendre une passation reçoit de la plateforme sa propre branche (`ccr-…`), et ne peut pousser que celle-là ; la garde lui dit pourtant de « se placer sur » la branche de la passation, et socle-handoff de continuer la pull request ouverte de cette branche (« elle devient la sienne »). Chez chess, le 5 déc., la passation était sur `ccr-14d410d0-ffhjtr`, avec sa pull request #363 ouverte ; la session neuve, sur `ccr-8ae5e9b2-l0t0m4`, ne pouvait pas pousser sur la première : elle a ouvert #364 depuis la sienne, qui contient tous les commits de #363, et deux pull requests du même lot sont restées ouvertes ensemble, contre « une seule ouverte à la fois ». Proposition : que la garde, quand la branche de la session diffère de celle de la passation, le dise et donne la marche — repartir de la référence de la passation sur sa propre branche, ouvrir la pull request de celle-ci en nommant celle qu'elle remplace, et fermer l'ancienne ou la laisser marquer fusionnée par l'hébergeur —, et que socle-handoff écrive ce cas.
-
-15. (5 déc. 2026) `socle verify --fast` et le hook avant push ne jugent pas `memoire.ajout-seul` contre la même référence : le premier contre la base (la branche par défaut), le second contre la plage qui part, depuis la branche distante. Une entrée du journal poussée sur la branche de travail, pas encore sur la branche par défaut, puis retouchée, passe `verify --fast` (« TOUT PASSE ») et fait refuser le push. Chez chess, deux étiquettes corrigées dans une entrée poussée une heure plus tôt : l'agent ne l'a appris qu'au push, et a dû défaire puis amender. La règle est juste (une entrée poussée est publiée) ; c'est l'écart entre les deux portes qui coûte. Proposition : que `verify --fast` juge aussi l'ajout seul contre la branche distante suivie quand elle existe, comme le hook, ou qu'il dise qu'il ne le fait pas.
-
-16. (5 déc. 2026) Le contrôle de fin de tour a exigé la feuille de route d'un lot « qui vient d'être clos » alors que la clôture avait été défaite avant la fin du tour (`socle close`, puis `git reset --soft` et le fichier du lot restauré, la revue n'ayant pas encore eu lieu) : il s'est fié à la clôture lancée pendant le tour, non au statut du lot dans l'arbre à la fin du tour. Gêne légère : un message de plus, qui annonçait une clôture qui n'avait pas eu lieu. Proposition : juger d'après le statut du lot dans l'arbre en fin de tour.
-
-```
+Version du socle en place : 0.2.0, mise à jour du 8 déc. 2026 (notes
+jusqu'à 2026-12-07-p). Rien de nouveau depuis : le bloc des seize
+constats du 5 déc. a été transmis pour cette mise à jour, et chacun est
+rangé ci-dessous avec la note qui le corrige.
 
 ## Transmis
 
+Les seize constats du bloc du 5 déc. 2026 (J-2026-12-05-H), transmis par
+Théo avec sa mise à jour du 8 déc. (J-2026-12-08-A) ; leur texte entier
+reste dans l'historique de ce fichier, au commit de cette mise à jour.
+
+1. La garde disait « une autre session travaille sur le projet » quand la
+   session d'avant avait continué après sa passation sans la réécrire :
+   corrigé par 2026-12-05-e (la garde le dit) et 2026-12-07-c (la fin de
+   tour avertit d'une passation caduque).
+2. Le coût d'un lot à cheval sur plusieurs fenêtres de cinq heures était
+   faux : corrigé par 2026-12-06-e (la remise à zéro notée avec chaque
+   pourcentage ; deux remises différentes font un coût inconnu).
+3. L'`après` d'un lot neuf nommait le lot d'avant, que la clôture
+   exigeait clos : corrigé par 2026-12-06-a.
+4. Le plafond de la semaine de la passation programmée, figé à 75 % :
+   corrigé par 2026-12-05-d (`[handoff] week_ceiling` dans la politique,
+   que Théo seul écrit).
+5. La fenêtre de compactage de Claude Code, à 400 000 jetons par défaut :
+   corrigé par 2026-12-07-p (l'installeur pose 1 000 000 pour six
+   modèles).
+6. L'ordre des jalons tranché par leur numéro sans le dire : corrigé par
+   2026-12-07-f (un rang que l'humain pose ; l'état dit deux jalons
+   rangés par leur numéro).
+7. La fin de tour prenait une discussion de l'ordre des jalons pour la
+   feuille de route recopiée : corrigé par 2026-12-07-d.
+8. Une ligne en `#` dans le corps d'un message donné par `-F` faisait
+   refuser le push : corrigé par 2026-12-05-b.
+9. Rien ne nommait la langue de travail : corrigé en partie par
+   2026-12-06-b (la section du socle d'`AGENTS.md` la dit en tête) ; le
+   contrôle de la langue du dernier message en fin de tour n'a pas été
+   pris. À ne redire que si l'anglais revient.
+10. La tâche prête ne disait pas son besoin : corrigé par 2026-12-07-e.
+11. `tests.attendus` compte comme supprimés, au push d'un candidat suivi
+    de sa révocation, des tests absents de la branche par défaut : **pas
+    corrigé à cette version**. À redire si une mesure sur un commit
+    révoqué le rencontre de nouveau.
+12. Un prochain jalon sans rien de prêt ni rien d'attendu ne se signalait
+    pas : corrigé par 2026-12-06-d (l'état et la feuille de route le
+    disent) ; le refus de `handoff write --scheduled` dans ce cas n'a pas
+    été pris.
+13. Les réveils de reprise survivaient à la session qui passait la main :
+    corrigé par 2026-12-05-g (un tour qui finit en attendant l'humain,
+    sans lot ni attente bornée, retire les siens ; ceux d'une session
+    archivée se désactivent sans demander).
+14. Une session reprise sur une autre branche que celle de la passation
+    ne pouvait continuer sa pull request : corrigé par 2026-12-05-h,
+    2026-12-07-a, 2026-12-07-b et 2026-12-07-i (la garde imprime les
+    étapes de la reprise selon la branche).
+15. `verify --fast` et le hook avant push jugeaient l'ajout seul contre
+    deux références : corrigé par 2026-12-07-j (`verify --fast` juge
+    aussi la plage que le push enverra).
+16. La fin de tour croyait clos un lot dont la clôture était défaite :
+    corrigé par 2026-12-05-c.
+
+Plus ancien :
+
 - `socle archive` range une consigne levée dans le journal avec son texte
   exact, ce que `docs.copie` refuse quand une entrée du journal le cite
-  déjà ; transmis par Théo le 30 nov. 2026, à corriger dans une version
-  suivante (J-2026-11-30-W).
+  déjà ; transmis par Théo le 30 nov. 2026 (J-2026-11-30-W) : corrigé par
+  2026-12-07-h.

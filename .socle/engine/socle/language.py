@@ -43,6 +43,8 @@ CHAMPS = {
     "sujet": {"fr": "sujet", "en": "about"},
     "apres": {"fr": "après", "en": "after"},
     "priorite": {"fr": "priorité", "en": "priority"},
+    # Le rang d'un jalon, que l'humain pose : il ordonne sans bloquer (D-0270).
+    "rang": {"fr": "rang", "en": "rank"},
     "besoin": {"fr": "besoin", "en": "need"},
     "ancien": {"fr": "ancien", "en": "former"},
     # Un besoin en réserve, d'aucun jalon ouvert (ADR-0118) : pourquoi il
@@ -58,6 +60,8 @@ CHAMPS = {
     "depart": {"fr": "départ", "en": "departure"},
     "utilisation": {"fr": "utilisation", "en": "usage"},
     "cout": {"fr": "coût", "en": "cost"},
+    # Le plafond de la semaine que la politique règle (B-0419).
+    "plafond-semaine": {"fr": "plafond-semaine", "en": "week-ceiling"},
     # L'utilisation de chaque fenêtre au début et à la fin d'une entrée du
     # backlog, que `socle start` et `socle close` écrivent (ADR-0120).
     "utilisation-debut": {"fr": "utilisation-début", "en": "usage-start"},
@@ -213,8 +217,8 @@ SQUELETTES = {
              "lu : backlog@{lu}\n\n<le livrable, en principe un commit>\n\n## Fait quand\n\n"
              "- [ ] <ce qu'un test vérifie>",
         "L": "> statut : ouvert · origine : <J-… ou commit:… où le lot est formé> · lu : backlog@{lu}\n\n"
-             "<ce qui réunit ses tâches, les fichiers qu'elles touchent ; son `après` nomme le lot d'avant, puis "
-             "ses tâches>",
+             "<ce qui réunit ses tâches, les fichiers qu'elles touchent ; son `après` nomme ses tâches, et un lot "
+             "ouvert seulement s'il doit être clos avant lui>",
         "JA": "> statut : ouvert · origine : <J-… ou commit:… où le jalon est posé> · lu : backlog@{lu}\n\n"
               "<le but que servent ses besoins ; son `après` nomme le jalon d'avant, puis ses besoins>",
         "J": "<ce qui s'est passé, avec ses références>",
@@ -232,8 +236,8 @@ SQUELETTES = {
              "read : backlog@{lu}\n\n<the deliverable, as a rule one commit>\n\n## Done when\n\n"
              "- [ ] <what a test checks>",
         "L": "> status : open · origin : <J-… or commit:… where the batch is formed> · read : backlog@{lu}\n\n"
-             "<what brings its tasks together, the files they touch; its `after` names the previous batch, then "
-             "its tasks>",
+             "<what brings its tasks together, the files they touch; its `after` names its tasks, and an open "
+             "batch only if it must be closed before it>",
         "JA": "> status : open · origin : <J-… or commit:… where the milestone is set> · read : backlog@{lu}\n\n"
               "<the goal its needs serve; its `after` names the previous milestone, then its needs>",
         "J": "<what happened, with its references>",

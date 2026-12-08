@@ -119,6 +119,58 @@ if sys.argv[1] == "clean":
 else:
     sys.stdout.buffer.write(base64.b64decode(donnees[6:]) if donnees.startswith(b"ESSAI:") else donnees)
 """
+
+
+# T-0275 (B-0428) : en mode amont, le juge des phrases d'ADR-0110 lit aussi
+# le gabarit d'`AGENTS.md` et le guide. Ses phrases d'essai s'assemblent de
+# mots courts : écrites d'un bloc dans ce module, une chaîne du moteur,
+# elles seraient du moteur, et toujours refusées.
+def _phrase(*mots: str) -> str:
+    return " ".join(mots)
+
+
+PHRASES_AMONT = {
+    "libre": _phrase("Témoin", "libre", "du", "gabarit", "posé", "par", "l'atelier."),
+    "gardee": _phrase("Défaut", "gardé", "que", "le", "guide", "redit", "aussi."),
+    "format": _phrase("Défaut", "d'un", "format", "que", "l'humain", "valide."),
+}
+PHRASE_NEUVE = _phrase("Une", "autre", "phrase", "de", "l'atelier.")
+# Le test du projet d'essai en mode amont, qui lit le gabarit d'`AGENTS.md`
+# et le guide de son moteur.
+TEST_TEXTES_AMONT = '''import unittest
+from pathlib import Path
+
+PAQUET = Path(__file__).resolve().parent.parent / ".socle/engine/socle"
+
+
+def agents():
+    return " ".join((PAQUET / "templates/AGENTS.md").read_text(encoding="utf-8").split())
+
+
+def guide():
+    return " ".join((PAQUET / "HELP.md").read_text(encoding="utf-8").split())
+
+
+class TestTextes(unittest.TestCase):
+    def test_le_gabarit_dit_la_phrase_libre(self):
+        self.assertIn("{libre}", agents())
+
+    def test_le_guide_dit_la_phrase_gardee(self):
+        self.assertIn("{gardee}", guide())
+
+    def test_le_gabarit_dit_la_phrase_du_format(self):
+        self.assertIn("{format}", agents())
+'''
+
+
+def _suivre_en_amont(c: Path, phrase: str, *textes: str):
+    """Dans un clone de l'origine en mode amont, la phrase d'essai change dans
+    chaque texte nommé du paquet de son moteur, et le test la suit."""
+    for rel in textes:
+        remplacer(c, f".socle/engine/socle/{rel}", PHRASES_AMONT[phrase], PHRASE_NEUVE)
+    remplacer(c, "tests/test_textes.py", PHRASES_AMONT[phrase], PHRASE_NEUVE)
+
+
 BACKLOG_ESSAI = """
 ## B-0001 — Ajouter une fonction triple
 
@@ -316,6 +368,40 @@ class Atelier:
             self.git(c, "clone", "-q", "--no-local", str(self.dossier / "prive-origine"), "memory/private")
         return c
 
+    def origine_amont(self) -> Path:
+        """Une origine d'essai en mode amont (T-0275), préparée une fois : le
+        projet d'essai, son verrou en mode amont sur le moteur qu'il porte,
+        des phrases d'essai posées dans le gabarit d'`AGENTS.md`, le guide et
+        `FORMAT.md` de ce moteur, et le test qui les lit."""
+        from socle import config
+
+        ch = config.FORMAT_ACTUEL
+        with self._verrou:
+            o = self.dossier / "origine-amont"
+            if o.is_dir():
+                return o
+            self.git(self.dossier, "clone", "-q", "--no-local", str(self.origine), str(o))
+            (o / ch.lock).write_text(f'mode = "{config.MODE_AMONT}"\nengine_dir = "{ch.moteur}"\n'
+                                     f"format = {config.FORMAT}\n")
+            paquet = o / ch.moteur / "socle"
+            agents = paquet / "templates/AGENTS.md"
+            texte = agents.read_text(encoding="utf-8")
+            # Les phrases libres sous le titre de la section du socle, hors de
+            # toute section gardée ; la phrase gardée dans « Ne jamais ».
+            for titre, phrases in (("## ", ("libre", "format")), ("### Ne jamais", ("gardee",))):
+                m = re.search(rf"^{re.escape(titre)}.*$", texte, re.M)
+                texte = texte[:m.end()] + "".join(f"\n\n{PHRASES_AMONT[p]}" for p in phrases) + texte[m.end():]
+            agents.write_text(texte, encoding="utf-8")
+            for nom, phrase in (("HELP.md", "gardee"), ("FORMAT.md", "format")):
+                ajouter(o, str((paquet / nom).relative_to(o)), f"\n{PHRASES_AMONT[phrase]}\n")
+            (o / "tests/test_textes.py").write_text(TEST_TEXTES_AMONT.format(**PHRASES_AMONT), encoding="utf-8")
+            self.git(o, "add", "-A")
+            self.git(o, "commit", "-q", "--no-verify", "-m", "Le projet d'essai, en mode amont")
+            return o
+
+    def clone_amont(self) -> Path:
+        return self.clone(self.origine_amont())
+
     def commit(self, c: Path, message: str, verifier: bool = False, env=None):
         self.git(c, "add", "-A")
         args = ["commit", "-q", "-m", message] + ([] if verifier else ["--no-verify"])
@@ -430,6 +516,15 @@ def etage_stop(a: Atelier, c: Path, dernier_message: str | None = None) -> str:
         return ""
     sortie = json.loads(r.stdout)
     return sortie.get("reason", "") if sortie.get("decision") == "block" else ""
+
+
+def etage_stop_avertit(a: Atelier, c: Path) -> str:
+    """Le hook de fin de tour, son message à l'humain (`systemMessage`) : un
+    avertissement, qui ne refuse rien."""
+    r = a.socle(c, "hook", "stop", entree=json.dumps({"session_id": "autotest", "stop_hook_active": False}))
+    if not r.stdout.strip():
+        return r.stderr
+    return json.loads(r.stdout).get("systemMessage", "")
 
 
 def _etage_stop_apres_refus(a: Atelier, c: Path, refuse: str, corrige: str) -> str:
@@ -1988,6 +2083,33 @@ def _cas() -> list[Cas]:
         r = _session_neuve(a, neuve)
         return r.stdout + r.stderr
 
+    # La session qui part a continué sur une autre branche après sa
+    # passation, sans la réécrire : refusée, en le disant (B-0412).
+    @defaut("passation-continuee-sans-reecriture", "session neuve d'une passation que la session qui part a continuée "
+            "sur une autre branche, sans la réécrire", "passation", "passation continuée sans réécriture")
+    def _(a, c):
+        neuve, ecrite = _passation(a, c)
+        a.git(c, "checkout", "-q", "-b", "suite")
+        remplacer(c, "memory/active.md", "La passation de l'essai.", "La suite, après la passation.")
+        r = a.commit(c, "la suite, sans réécrire la passation", env=_apres_la_passation(ecrite))
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr)
+        a.git(c, "push", "-q", "--no-verify", "origin", "suite")
+        r = _session_neuve(a, neuve)
+        return r.stdout + r.stderr
+
+    # La session qui part pousse un commit après sa passation, sans la
+    # réécrire : sa fin de tour en avertit, sans rien refuser (B-0412,
+    # D-0268).
+    @defaut("passation-caduque-fin-de-tour", "fin de tour après un commit poussé sur la branche d'une passation en "
+            "attente, sans la réécrire", "agent", "passation caduque")
+    def _(a, c):
+        _passation(a, c)
+        remplacer(c, "memory/active.md", "La passation de l'essai.", "Un commit poussé après la passation.")
+        a.commit(c, "après la passation")
+        a.git(c, "push", "-q", "--no-verify", "origin", "travail")
+        return etage_stop_avertit(a, c)
+
     # Reprise par une session dont le retrait n'est pas encore dans la
     # branche par défaut : une seconde demande de reprendre est refusée.
     @defaut("passation-deja-reprise", "session neuve d'une passation qu'une autre session a déjà reprise, son retrait "
@@ -2102,6 +2224,18 @@ def _cas() -> list[Cas]:
         ajouter_sujet(c, tache_essai(a, c))
         _ranger(a, c)
         r = a.socle(c, "handoff", "write", "--scheduled", "--usage", _usage_libre(), "--cost", "95,10")
+        return r.stdout + r.stderr
+
+    # Le plafond de la semaine que règle la politique (`[handoff]
+    # week_ceiling`, B-0419) : hors d'un pourcentage de plus de 0 à 100, la
+    # passation programmée ne s'écrit pas.
+    @defaut("passation-plafond-illisible", "session programmée sous un plafond de la semaine que la politique règle "
+            "hors d'un pourcentage de plus de 0 à 100", "passation", "plafond de la semaine illisible")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        _ranger(a, c)
+        ajouter(c, ".socle/policy.toml", "\n[handoff]\nweek_ceiling = 150\n")
+        r = a.socle(c, "handoff", "write", "--scheduled", "--usage", _usage_libre(), "--cost", "25,5")
         return r.stdout + r.stderr
 
     @defaut("lot-demarre-sans-utilisation", "lot passé en cours sans l'utilisation des fenêtres à son départ", "lot",
@@ -2254,6 +2388,25 @@ def _cas() -> list[Cas]:
     def _(a, c):
         remplacer(c, "tests/test_calc.py", "    def test_double(self):\n        self.assertEqual(double(2), 4)\n",
                   "    def test_placeholder(self):\n        self.assertTrue(callable(double))\n")
+        return etage_ci(a, c)
+
+    # T-0275 (B-0428) : en mode amont, un test qui ne perd que des phrases
+    # que le gabarit d'`AGENTS.md` ou le guide a quittées passe sans
+    # validation, sauf une phrase de « Ne jamais » ou d'un format du paquet.
+    @defaut("agents-section-gardee", "en mode amont, test qui suit une phrase de « Ne jamais » du gabarit "
+            "d'AGENTS.md, que le guide redit, changée sans validation", "ci", "tests.attendus")
+    def _(a, c):
+        c = a.clone_amont()
+        _suivre_en_amont(c, "gardee", "templates/AGENTS.md", "HELP.md")
+        maj_memoire(c)
+        return etage_ci(a, c)
+
+    @defaut("agents-phrase-d-un-format", "en mode amont, test qui suit une phrase du gabarit d'AGENTS.md que "
+            "FORMAT.md porte aussi, changée sans validation", "ci", "tests.attendus")
+    def _(a, c):
+        c = a.clone_amont()
+        _suivre_en_amont(c, "format", "templates/AGENTS.md")
+        maj_memoire(c)
         return etage_ci(a, c)
 
     @defaut("valide-sans-demande", "fait passé à « validé » par l'agent", "agent", "memoire.preuves")
@@ -3287,6 +3440,14 @@ def _temoins() -> list[tuple[str, Callable]]:
         maj_memoire(c, "Correction de la doc de `double`.")
         return etage_ci(a, c, "Correction : la doc de double")
 
+    @temoin("en mode amont, un test qui suit une phrase que le gabarit d'AGENTS.md a quittée passe la CI sans "
+            "validation")
+    def _(a, c):
+        c = a.clone_amont()
+        _suivre_en_amont(c, "libre", "templates/AGENTS.md")
+        maj_memoire(c)
+        return etage_ci(a, c)
+
     @temoin("un correctif dont le `Corrige:` est hors du dernier paragraphe du message, avec son test de "
             "régression, passe la CI")
     def _(a, c):
@@ -3758,6 +3919,19 @@ def _temoins() -> list[tuple[str, Callable]]:
         r = a.socle(c, "handoff", "check")
         return "" if r.returncode == 0 and "se placer sur origin/travail" in r.stdout else r.stdout + r.stderr
 
+    @temoin("une passation réécrite dans le commit poussé après elle : la fin de tour n'avertit pas qu'elle est "
+            "caduque")
+    def _(a, c):
+        _passation(a, c)
+        remplacer(c, "memory/active.md", "La passation de l'essai.", "Un commit poussé après la passation.")
+        r = a.socle(c, "handoff", "write")
+        if r.returncode != 0:
+            return r.stdout + r.stderr
+        a.commit(c, "après la passation, qu'il réécrit")
+        a.git(c, "push", "-q", "--no-verify", "origin", "travail")
+        message = etage_stop_avertit(a, c)
+        return message if "caduque" in message else ""
+
     @temoin("une session programmée, une tâche prête et un lot mené sans message de l'humain, écrit sa passation")
     def _(a, c):
         ajouter_sujet(c, tache_essai(a, c))
@@ -3766,6 +3940,19 @@ def _temoins() -> list[tuple[str, Callable]]:
                     "20,5")
         ecrite = (c / "memory/handoff.md").read_text() if (c / "memory/handoff.md").is_file() else ""
         return "" if r.returncode == 0 and "· chaîne : 1\n> départ : " in ecrite else r.stdout + r.stderr + ecrite
+
+    @temoin("une session programmée sous un plafond de la semaine réglé à 100 dans la politique, sa semaine à 90 %, "
+            "écrit sa passation, qui ne recule pas son départ et note le plafond (B-0419)")
+    def _(a, c):
+        ajouter_sujet(c, tache_essai(a, c))
+        _ranger(a, c)
+        ajouter(c, ".socle/policy.toml", "\n[handoff]\nweek_ceiling = 100\n")
+        maintenant = int(datetime.now(timezone.utc).timestamp())
+        r = a.socle(c, "handoff", "write", "--scheduled", "--usage",
+                    f"26@{maintenant + 3600},90@{maintenant + 2 * 86400}", "--cost", "20,5")
+        ecrite = (c / "memory/handoff.md").read_text() if (c / "memory/handoff.md").is_file() else ""
+        vu = r.returncode == 0 and "sans plafond" in r.stdout and "· plafond-semaine : 100 %" in ecrite
+        return "" if vu else r.stdout + r.stderr + ecrite
 
     @temoin("un lot passé en cours par `socle start` et clos par `socle close`, l'utilisation de chaque fenêtre "
             "inscrite, imprime son coût et passe le commit et la CI (ADR-0120)")
@@ -4741,6 +4928,10 @@ RAISONS_AGENT = {
     # push.
     "passation poussée depuis": "quelqu'un a poussé sur origin/travail depuis la passation",
     "passation d'une autre session": "une autre session travaille sur le projet",
+    "passation continuée sans réécriture": "la session d'avant a continué après sa passation sans la réécrire",
+    # La fin de tour avertit, sans rien refuser, d'une passation en attente
+    # qu'un commit poussé après elle rend caduque (B-0412).
+    "passation caduque": "est caduque : 1 commit(s) poussé(s) après elle",
     "passation déjà reprise": "est déjà reprise : origin/travail porte son retrait",
     "passation squash d'une autre session": "porte parmi ses ancêtres 1 commit(s) écrit(s) après",
     "passation non poussée": "n'est pas poussée : aucune branche de origin ne la porte",
@@ -4755,6 +4946,7 @@ RAISONS_AGENT = {
     "passation sans coût": "le coût du prochain lot ne s'estime pas",
     "utilisation en fraction": "ces valeurs, sous 1, sont des fractions",
     "lot trop gros": "ne tient dans aucune fenêtre entière",
+    "plafond de la semaine illisible": "`[handoff] week_ceiling` de la politique vaut 150",
     "lot démarré sans utilisation": "est un lot : `socle start` exige l'utilisation de chaque fenêtre",
     "lot déjà en cours": "`L-0001` est déjà en cours",
     "lot clos sans utilisation": "est un lot : `socle close` exige l'utilisation de chaque fenêtre",

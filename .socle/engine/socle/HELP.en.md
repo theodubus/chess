@@ -159,7 +159,8 @@ conversation: ask the agent for “the roadmap”.
 
 It has a single form, in four parts. **Now**: each batch in progress,
 marked ▶, then each need it carries, with its first open tasks; with no
-batch in progress, the first ready task. **Next**: the open milestones, in their order of execution,
+batch in progress, the first ready task, under its need, with the number of the need's other ready
+tasks. **Next**: the open milestones, in their order of execution,
 numbered, each with its needs closed out of their total, between
 brackets of equal width that align the titles; only the first, the next
 step, is unfolded into its needs: the closed ones counted on one ✓
@@ -202,8 +203,9 @@ how the conversation and the summary of each CI run give it, aligned, on
 a phone as elsewhere.
 The agent gives it to you as is, without your having to ask: the end of
 turn refuses a message that copies its steps in another form, without
-its title line (a `[1/4]` count next to an identifier, or three named
-steps), and, after a batch is closed by `socle close`, once, one that
+its title line (a `[1/4]` count next to an identifier, or three steps
+named on numbered lines; named in prose, to discuss their order, they
+pass), and, after a batch is closed by `socle close`, once, one that
 does not give it.
 
 **Specifications and test cases.** The project declares where its
@@ -219,7 +221,11 @@ test.
 need's. Telling the agent is enough, and it does not change a priority
 the human gave. The ready tasks are sorted by priority, and the
 low-priority ones stay apart: the agent takes them only
-when convenient, and says so when announcing the batch.
+when convenient, and says so when announcing the batch. A milestone
+carries a rank, `rank: 1`, that you set: between two milestones that no
+`after` orders, the smaller goes first, without blocking the other. Two
+milestones ranked by their number alone, the roadmap says so, and the
+agent asks you for their order.
 
 **Chaining.** As long as nothing is up to the human, the agent chains the
 ready tasks without waiting for a message. Before starting, it announces
@@ -289,16 +295,22 @@ Removing the line gives the merge back to the human.
 
 **Chaining sessions.** The session is the budget unit: at the end of a
 batch, the agent chains the next one if its estimated cost fits in what
-remains of the five-hour window and of the week, and if the conversation
-stays under 150,000 tokens of context, beyond which running a batch
-costs more than changing sessions; two batches at most without a message from you.
+remains of the five-hour window and of the week, and if changing
+sessions does not pay yet: a new session rereads less context at each
+call, but its resumption and the handover cost about 5 million reread
+tokens. The agent compares, on the estimated size of the next batch,
+what its conversation's context, read in the session's transcript,
+would make it reread in addition (the `socle-batch` skill,
+“Consumption”); two batches at most without a message from you.
 Otherwise, as near a usage limit or before a long wait, it tidies up,
 then hands over to a new session, in one of two modes. By default, in a Claude Code
 cloud session, the **scheduled session**: it creates the next session
 itself, which appears at once in your list of sessions with its title and
 start time, and schedules its prompt; never if its batch's cost does not
 fit in what remains of the five-hour window, nor on a week at 75%: it
-then waits for the reset. The command that writes the handoff computes
+then waits for the reset. This week ceiling is set in the policy
+(`[handoff] week_ceiling`); at 100, the week sets no bound, if you
+switch accounts yourself when the quota runs out. The command that writes the handoff computes
 this time itself, on the usage of the two windows that the agent reads
 in Claude Code and the measured cost of the last batches: the agent
 records the usage of each window at a batch's start and closure (`socle
@@ -821,7 +833,14 @@ off or refused removes nothing: that is what makes it resume. The
 wake-ups remain from one turn to the next: arming them at the start of
 every turn and removing them at its end cost about one tool call in ten
 of a sitting; a wake-up that fires with nothing to resume costs less, one
-check and one line, and the check on waking makes it harmless. On waking
+check and one line, and the check on waking makes it harmless. A turn
+that ends waiting for the human, with no batch in progress nor bounded
+wait, still removes its own: kept, they fired days later in a finished
+session, and the next session could only report them; and a turn arms
+them only when it leaves work to resume: a batch in progress, a subagent,
+a background command, an awaited CI. The wake-ups left
+by an archived session of the same repository, a session disables on its
+own, and says so. On waking
 from work the human had interrupted, the agent says in one line that the
 end-of-turn check refuses on failing checks, without touching it or
 re-arming: relaunched on the same tree, it lets the turn conclude. The

@@ -16,6 +16,11 @@ from pathlib import Path
 from socle import VERSION, config, hooks, language as langue, messages, utils as outils
 from socle.messages import a_traduire, trad
 
+# La marge que `socle new journal` garde à l'entrée qu'il pose, pour qu'elle
+# tienne une fois remplie : le budget d'une entrée du backlog (T-0244). Plus
+# petite, le refus de budget tombait après coup, sur l'entrée écrite.
+MARGE_JOURNAL = 8000
+
 
 def _projet(args) -> config.Projet:
     """Le projet ; ses messages, dès lors, dans la langue de sa mémoire."""
@@ -97,6 +102,16 @@ def cmd_verify(args) -> int:
         verification.executer_etapes(projet, False, rapport, flux=sys.stderr)
     etage = "git" if args.fast else "ci"
     rapport.fusionner(contexte.executer(contexte.Contexte(projet, etage=etage, base=base, rapide=args.fast)))
+    if args.fast:
+        # La plage que le hook avant push jugera, depuis la branche distante,
+        # sur l'arbre, sans redire ce qui est déjà dit (B-0407) ; même
+        # partie de la base de travail, l'étage de la CI y juge ce que
+        # l'étage git ne lance pas (ADR-0135).
+        from socle import hooks
+
+        for constat in hooks.plage_poussee(projet, hooks.push_de_la_branche(projet, None), arbre=True).constats:
+            if constat not in rapport.constats:
+                rapport.constats.append(constat)
     titre = (trad("socle {version} — vérification rapide", version=VERSION) if args.fast
              else trad("socle {version} — vérification complète", version=VERSION))
     rapport.afficher(titre + (f", base {base[:10]}" if base else ""))
@@ -283,7 +298,7 @@ def cmd_new(args) -> int:
         dossier = lieu(ch.journal)
         # Le squelette grandira : de la marge, pour que l'entrée remplie tienne.
         chemin = memoire.fichier_journal(dossier, jour[:7], projet.budget_octets(f"{ch.journal}/{jour[:7]}.md"),
-                                         len(bloc.encode("utf-8")) + 2000)
+                                         len(bloc.encode("utf-8")) + MARGE_JOURNAL)
         if not chemin.is_file():
             chemin.parent.mkdir(parents=True, exist_ok=True)
             chemin.write_text(f"{langue.entete_fichier('journal', zone, lg)}\n"
@@ -996,16 +1011,25 @@ def cmd_handoff(args) -> int:
     if depart:
         # L'heure que reçoit la tâche programmée, jamais dans le passé
         # (ADR-0120).
-        print(trad("départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout}",
-                   heure=depart.strftime(passation.FORMAT_HEURE), utilisation=p.utilisation, cout=p.cout))
+        if p.plafond:
+            print(trad("départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout} ; plafond de la "
+                       "semaine {plafond} ({cle})", heure=depart.strftime(passation.FORMAT_HEURE),
+                       utilisation=p.utilisation, cout=p.cout, plafond=p.plafond, cle=passation.CLE_DU_PLAFOND))
+        else:
+            print(trad("départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout}",
+                       heure=depart.strftime(passation.FORMAT_HEURE), utilisation=p.utilisation, cout=p.cout))
         if depart != p.depart:
             print(trad("  l'heure de départ écrite, {heure}, est passée : la minute qui suit",
                        heure=p.depart.strftime(passation.FORMAT_HEURE)))
     if p.attente:
         print(p.attente)
-    print(trad("Premier commit : retirer {chemin}, puis le pousser aussitôt. Chaîne : {suite} si la session est "
-               "réveillée par la tâche programmée, 0 si l'humain a demandé la reprise.",
-               chemin=projet.chemins.passation, suite=p.chaine + 1))
+    # Chaque étape de la reprise, numérotée : la session neuve les suit sans
+    # charger le skill `socle-handoff` (T-0267, D-0269).
+    from socle import hooks
+
+    print(trad("Étapes de la reprise :"))
+    for i, etape in enumerate(passation.etapes(projet, p, trouvee.verdict, hooks.fusion_permise(projet)), 1):
+        print(f"{i}. {etape}")
     return 0
 
 
@@ -1398,8 +1422,9 @@ def analyseur() -> tuple[argparse.ArgumentParser, dict[str, str]]:
     # backlog, qu'un lot exige (ADR-0120). Le `%` d'une aide s'échappe :
     # argparse 3.14 la formate dès sa déclaration, et un `%` seul y plante
     # toute commande, les hooks compris (CI de L-0059).
-    usage = trad("l'utilisation de chaque fenêtre, en %, les cinq heures puis la semaine (`26,40`), ou `unknown` ; "
-                 "exigée d'un lot, pour mesurer son coût").replace("%", "%%")
+    usage = trad("l'utilisation de chaque fenêtre, en %, les cinq heures puis la semaine (`26,40`), chacune avec sa "
+                 "remise à zéro si elle est connue (`26@1764370800,40@2026-12-01T08:00:00Z`), ou `unknown` ; exigée "
+                 "d'un lot, pour mesurer son coût").replace("%", "%%")
     s = sp.add_parser("start", help=trad("passe une entrée ouverte du backlog en cours ; un lot inscrit "
                                          "l'utilisation de chaque fenêtre à son départ"))
     s.add_argument("id")

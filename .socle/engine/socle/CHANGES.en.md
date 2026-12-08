@@ -14,6 +14,383 @@ asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
 
+## 2026-12-07-p — The installer sets the whole automatic compaction window of each 1M model
+
+Claude Code bounds a session's context to 400,000 tokens by default and
+compacts it before: in an equipped project, in the middle of a batch,
+where a summary loses what the memory has not received yet. The
+installer now sets in `.claude/settings.json`, for each 1M model that
+sessions use, fallback models included (Claude Fable 5.2, Opus 5.5 and
+5, Sonnet 5.5 and 5, Haiku 5.5),
+`modelSettings.<model>.autoCompactWindow = 1000000`, without touching
+the other settings. A window that the project chose itself is kept, and
+the installer names it. The file is no longer rewritten when its content
+does not change: its form stays the human's. The list of models follows
+each version of the socle.
+
+To do: `.claude/settings.json`, a protected file, changes at this
+update: count it among the protected files the human approves. If the
+installer says the project sets the compaction window itself, tell the
+human: a session compacts there before its model's whole window, and
+only they change this setting.
+
+## 2026-12-07-o — A subagent that an interruption by the human stopped is relaunched without asking them
+
+When the human interrupts a turn to answer, the subagents started in
+the background stop with it, and the agent asked whether to relaunch
+them. The `socle-batch` skill now says so: a subagent stopped this way
+is continued by a message, or relaunched, without asking, since
+interrupting to answer does not stop the work, which is still due;
+only a “stop” from the human abandons it.
+
+To do: nothing; the `socle-batch` skill the installer puts back says so.
+
+## 2026-12-07-n — `socle consumption` prints its refusals and closed windows at zero
+
+The command left out the “PreToolUse refusal” and “Stop refusal” lines
+of a day without refusals, and the table of five-hour windows closed by
+a refusal when none had been: a measurement that read them could not
+tell whether their absence meant zero. Each measure now reads, zero
+included: each day read carries one line per known kind of what the
+socle injects, its two refusals included, and its number of subagents at
+once; the table of closed windows is always printed, “None over the
+period read.” under its title when it is empty; the start hook's whole
+output, the review file and the messages typed during a limit also state
+their absence.
+
+To do: nothing.
+
+## 2026-12-07-m — `tests.attendus` no longer counts a test's documentation among its changed values
+
+The check warned that a value had changed outside the assertions, and
+that changing it required human validation, when only the
+documentation opening a test's body changed: the string alone on the
+first line of its body, when the adapter did not already remove it as a
+block comment (a string between `"`, for instance, or between triple
+quotes with a Python adapter without `block_comment`). That
+documentation asserts nothing: it no longer counts. Every other literal
+of the test counts as before.
+
+To do: nothing.
+
+## 2026-12-07-l — The socle's section of `AGENTS.md` refers a resumed handoff to its guard's steps
+
+The section said that a session started from a handoff its guard
+accepts continues on the previous session's open pull request, which
+becomes its own. On another session's branch, where it does not push,
+the guard says otherwise: merge that pull request first, or wait for its
+merge, or, with no open pull request, open its own. The section now
+refers to the guard's steps, which say which pull request becomes its
+own.
+
+To do: nothing; the installer updates the socle's section of `AGENTS.md`.
+
+## 2026-12-07-k — The session chains the next batch or tidies up according to its size, no longer under 150,000 tokens of context
+
+The `socle-batch` skill and the guide had the next batch chained as
+long as the conversation stayed under 150,000 tokens of context. The
+threshold ignored the batch's size: a small batch costs less to run in
+a long context than a new session's resumption, and a large batch,
+more. The session now chains as long as (C − B) × N stays under
+5 million tokens: C, its conversation's context, read under Claude Code
+in the session's transcript; B, the one at which it started its first
+batch; N, the estimated number of model calls of the next batch. A
+batch's closure notes that number, on which the next one is estimated.
+
+To do: nothing; the skill's protected copy is updated with the installer.
+
+## 2026-12-07-j — `verify --fast` also judges the range the push will send
+
+The pre-push hook judges, besides the work against the default branch,
+the outgoing range from the remote branch's commit. The fast check did
+not: a check that compares with a base (a journal entry pushed then
+retouched, a directive cited without its fingerprint in a commit already
+pushed) passed `verify --fast` and was refused at push time, after the
+commit. `verify --fast` now also judges that range, from the same-named
+branch on `origin` to the working tree: the refusal shows before the
+commit that would carry it.
+
+To do: nothing.
+
+## 2026-12-07-i — On another session's branch with no open pull request, the resumption opens its own
+
+When the handoff is carried by another session's branch, the accepted
+guard said to open no pull request before the merge of the other
+branch's, which “For you” asked of the human. With no open pull request
+on that branch, the session waited for an impossible merge. The guard's
+steps, and the `socle-handoff` skill, now say both paths: the other
+branch has an open pull request, the session waits for its merge; it has
+none, the session opens its own, which also carries the other branch's
+commits, and runs `prune-branches` after its merge.
+
+To do: nothing.
+
+## 2026-12-07-h — A directive filed in the journal no longer gets its copy refused
+
+`socle archive` files a lifted directive in the journal with its exact
+text. When that text, over 200 characters, came from an entry of
+another journal file, `docs.copie` refused the filing, with no way out:
+the journal is append-only. In the journal, the quoted lines (`>`) of a
+filed directive are no longer judged, as in the directives file; the
+rest of the directive and of the journal is judged as before.
+
+To do: nothing; a lifted directive left in the directives for this
+refusal is filed by the next `socle archive`, at a batch's closure.
+
+## 2026-12-07-g — `socle new journal` keeps the margin of a filled entry
+
+`socle new journal` placed the entry in the month's file as long as its
+skeleton and 2,000 bytes fit there: the filled entry went past it, and
+the budget refusal came at the commit, on an entry already written. The
+margin is now 8,000 bytes, the budget of a backlog entry: under the
+80,000-byte budget the installer sets, a journal file moves on to the
+next one a tenth from its end.
+
+To do: nothing.
+
+## 2026-12-07-f — A milestone carries a rank; two milestones ranked by their number are said
+
+Two milestones that no `after` ordered were ranked by their number,
+silently: the roadmap showed that order as decided, and it chose the
+next milestone. A milestone now carries a rank, `rank: 1`, that the
+human sets: between two milestones that no `after` orders, the smaller
+rank goes first, then a milestone that has one, without either blocking
+the other; the next milestone and the roadmap follow it. Two milestones
+that follow each other with no `after` or rank between them, the state
+and the roadmap say they are ranked by their number.
+
+To do: nothing; when the state says milestones are ranked by their
+number, the agent asks the human for their order.
+
+## 2026-12-07-e — The ready task says its need
+
+A ready task was shown by its title alone: what it served was not said.
+The state adds its open need to each “ready task” line (“(need B-NNNN)”,
+before a high priority). With no batch in progress, the roadmap shows it
+under “Now” like a task of a batch: a “need:” line then, indented,
+“ready:”, followed by the number of the need's other ready tasks.
+
+To do: nothing.
+
+## 2026-12-07-d — The end of turn lets milestones named in prose pass
+
+Without the roadmap's title line, the end of turn refused any last
+message that named three of its steps, including an answer that
+recommended an order of milestones. Only steps named on numbered rank
+lines (`1. …`, `2) …`), the form of the output, now count; a message
+that names them in prose passes. A `[1/4]` count next to an identifier
+is still refused.
+
+To do: nothing.
+
+## 2026-12-07-c — The end of turn warns of a handoff made stale
+
+A commit pushed after a handoff, without rewriting it, made it stale
+without a word, and the next session's guard refused it: a lost
+resumption. The end of turn now warns the human, without refusing
+anything, when the remote branch of a waiting handoff carries commits
+pushed after it, and states the way: rewrite the handoff (`python3
+.socle/socle handoff write`) in a pushed commit, then run the guard
+again (`python3 .socle/socle handoff check`).
+
+To do: nothing.
+
+## 2026-12-07-b — The resumption follows the guard without loading the socle-handoff skill
+
+On a request to resume, the agent loaded the whole `socle-handoff`
+skill, then read its session's events again and listed its wake-ups.
+The socle section of `AGENTS.md` now has it run `git fetch --prune
+origin` then `python3 .socle/socle handoff check`, and follow the steps
+the guard prints; the skill is loaded only on a refusal of the guard, or
+to write a handoff. A session woken by its scheduled handoff arms its
+resumption wake-ups on the times the guard prints, without reading the
+events again, and does not list the wake-ups at its first turn (skill
+`socle-resume`). Two sentences of “Delivering the work”, which the
+`socle-batch` and `socle-review` skills already state, leave the
+section.
+
+To do: nothing; the installer puts back the `AGENTS.md` section and the
+two skills.
+
+## 2026-12-07-a — The accepted guard prints each step of the resumption
+
+Accepted, `socle handoff check` printed only the first commit and the
+chain: the new session loaded the `socle-handoff` skill to learn the
+rest. It now prints, under “Resumption steps:”, each step, numbered:
+first read what changes in the instructions, skills and hooks when the
+local head is behind the handoff; what becomes of the pull request,
+depending on the branch the session is on (its own, the default branch,
+or another session's, where it does not push); the first commit;
+`python3 .socle/socle prune-branches`; the chain; and, for a scheduled
+handoff, the times of the resumption wake-ups, on the resets it
+carries that are still to come.
+
+To do: nothing; the resumption follows these steps.
+
+## 2026-12-06-e — The cost of a batch straddling two windows is said to be unknown
+
+`socle start` and `socle close --usage` took only the usage of each
+window: a batch run over several five-hour windows recorded the gap as
+its cost (“+57 points”), wrong in the journal and in the estimate of a
+scheduled session's start. Each percentage can now carry its window's
+reset, as for `handoff write` (`--usage
+26@1764370800,40@2026-12-01T08:00:00Z`), noted on the entry's line
+(`26% @ 2025-11-28T23:00:00Z`). Two noted resets that differ make that
+window's cost unknown, which closing says and the estimate leaves out;
+without a reset, nothing changes.
+
+To do: nothing; the `socle-batch` skill the installer puts back says to
+give the reset when starting and closing a batch.
+
+## 2026-12-06-d — A next milestone with nothing ready and nothing awaited is flagged
+
+When no need of the next milestone had a ready task nor anything awaited
+from the human, the state said “what falls to the human: nothing”, and the
+roadmap showed under “Now” a ready task of another need: the agent ran
+batches outside the milestones, and the human was not asked. The state now
+flags it, and so does the roadmap with no batch in progress, before the
+ready task: “JA-NNNN: nothing ready,
+nothing awaited — split its needs, or ask for what is missing”. A ready or
+in-progress task of one of its needs, a request it waits on, or an entry
+for the human or blocked silences it.
+
+To do: when the flag shows, split the milestone's needs into tasks, or
+make the request for what is missing.
+
+## 2026-12-06-c — With no batch in progress, the state says so and gives the commands that start one
+
+When no batch was in progress, the state said nothing about it, and the
+agent looked for how to form one. When a task is ready, `socle state` now
+says so under the backlog: “batch: none in progress”, with the command
+that starts the next batch if it is formed, otherwise those that form one
+and then start it (`socle new batch`, `socle start`).
+
+To do: nothing.
+
+## 2026-12-06-b — The socle section of AGENTS.md states the working language at its top
+
+In a project written entirely in French, a session wrote its step
+messages and recap in English, carried along by the tool's prompts, in
+English: nothing in the instructions named the language. The socle section
+of `AGENTS.md` now states at its top the language of messages, recaps,
+requests and memory, that of the project's memory. To make room for it
+under its budget, two sentences get lighter without losing anything: the
+derived state no longer details what it prints, and the rest of the memory
+is read “as soon as it is needed”.
+
+To do: nothing; the socle section, regenerated by the installer, says so.
+
+## 2026-12-06-a — The after of a new batch no longer names the previous batch by default
+
+The `socle-batch` skill had the `after:` of a new batch list “the previous
+batch and its tasks”; since closing refuses to close a batch before a
+batch it waits on, a batch formed while the previous one was still
+waiting (for a CI, for runners) could not be closed without rewriting its
+`after`. The skill, and the skeleton that `socle new batch` lays down, now
+say: its tasks, and an open batch only if it must be closed before it.
+
+To do: nothing; the `socle-batch` skill the installer puts back says so.
+
+## 2026-12-05-h — A handoff carried by another session's pull request has its way
+
+When the guard accepts a handoff carried by another session's branch,
+where the new session does not push (a cloud session pushes only to its
+own), nothing said what to do with the previous session's pull request.
+The `socle-handoff` skill says it: that pull request becomes its own;
+the session merges it if the policy allows the agent to and the
+session's GitHub tool can, under the conditions of `socle-batch` (CI
+green on its head, review done, no request pending on its content), then
+reruns the guard; otherwise, it starts its branch from that one, removes
+the handoff there, and opens its pull request, or runs `prune-branches`,
+only after the human merges the other one.
+
+To do: nothing; the `socle-handoff` skill the installer puts back says
+so.
+
+## 2026-12-05-g — The resume wake-ups are removed at the end of a turn that waits for the human with no batch in progress; those of an archived session are disabled without asking
+
+The two wake-ups of `socle-resume` remained from one turn to the next
+until a session that hands over tidied up: a session that ended waiting
+for the human kept its own, which fired days later in an archived
+session, and the next session could only report them. A turn that ends
+waiting for the human, with no batch in progress nor bounded wait, now
+removes its own, and a turn arms them only when it leaves work to
+resume (a batch in progress, a subagent or a background command, an
+awaited CI); on a wake-up that does not resume, the remaining wake-up is
+removed likewise; those of an archived session of the same repository,
+a session disables without
+asking, and its recap says so. A waiting scheduled handoff is still
+cancelled only at the human's request.
+
+To do: nothing; the `socle-resume` skill the installer puts back says so.
+
+## 2026-12-05-e — The handoff guard says when the previous session went on after its handoff without rewriting it
+
+When another remote branch carried, after the handoff's time, commits
+that touch the memory without being in its head, `socle handoff check`
+refused saying “another session is working on the project”, even when
+all those commits descended from the handoff's commit: the previous
+session had gone on, on another branch or in the default branch after
+the merge, without rewriting its handoff. The refusal of `socle handoff
+check` without arguments now says so; parallel work, and the guard of
+the resumption after a usage limit (`--ref`, `--head`), are still
+reported as before.
+
+To do: nothing.
+
+## 2026-12-05-d — The scheduled handoff's week ceiling is set in the policy, up to no bound at all
+
+`socle handoff write --scheduled` moved the next session's departure back
+to the week's reset as soon as the week's usage plus the batch's
+estimated cost passed 75%, with no setting: a departure five days later
+for a few minutes' continuation, for a human who switches accounts
+themselves when the quota runs out. The policy now sets this ceiling,
+`[handoff] week_ceiling` (a percentage, from more than 0 to 100; 75
+without the setting, as before); at 100, the week sets no bound. Any
+other value refuses the scheduled handoff, saying so. The handoff notes
+the ceiling the policy sets (`· week-ceiling : 100%`), `socle handoff
+check` repeats it, and the reason of a week that moves the departure back
+names the key. The policy templates carry it as a comment; the
+`socle-handoff` skill, the guide and `FORMAT.md` state it.
+
+To do: tell the human, in the update's recap, that the scheduled
+handoff's week ceiling is now set in the policy (`[handoff]
+week_ceiling`, 75 by default; 100: the week sets no bound), useful if
+they switch accounts themselves when the quota runs out. The policy is
+theirs alone: they write the line and approve it like any protected
+change; the policy diff, at this update, shows the template's commented
+lines.
+
+## 2026-12-05-c — The end of turn no longer requires the roadmap after a batch closure undone within the turn
+
+After `socle close` of a batch, the end of turn required the roadmap even
+when the closure had been undone before the end of the turn (the batch
+file restored, pending review). It now judges the batch's status in the
+tree: a batch no longer closed requires nothing.
+
+To do: nothing.
+
+## 2026-12-05-b — Lines starting with `#` in the body of a commit message given by `-m` or `-F` no longer get the push refused
+
+With `git commit -F` or `-m`, git keeps lines that start with `#`;
+prepare-commit-msg took them for comments and put the `Socle-Hooks`
+trailers before them, and `hooks.trace` refused the push for not finding
+them in the last paragraph. A given message now keeps its lines in place,
+trailers at the end; under the editor, only git's comments at the bottom
+stay below them.
+
+To do: nothing.
+
+## 2026-12-05-a — The review brief no longer calls changed, nor quotes as text, a binary file that an in-session decision approves
+
+`socle review` read the file an in-session decision approves as text in
+the tree, line endings translated, and untranslated at the batch's base:
+an identical binary (an image) was said to be changed by the batch,
+quoted as text, its size wrong. It now compares the bytes, and of a
+binary gives only the path and the size.
+
+To do: nothing.
+
 ## 2026-11-30-d — An equipped project replaces its adapted adapter through the installer, under a validated request that cites its fingerprint
 
 Run again on an equipped project with `--adapter <file.toml>`, the

@@ -17,6 +17,9 @@ message de l'humain.
   passe, en % (la fraction de la plateforme, fois 100), et le coût estimé du lot : le
   plus grand des trois derniers lots clos mesurés, que `socle start` et
   `socle close` inscrivent sur la ligne du lot, ou celui que l'agent donne.
+  Le plafond de la semaine se règle dans la politique (`[handoff]
+  week_ceiling`, 75 % sans réglage ; à 100, la semaine ne borne pas), que la
+  passation note alors.
 - `check`, sans argument : parmi les passations que l'origine connaît (à la
   tête d'une branche distante, ou qu'un commit d'une branche distante a
   retirées), la plus récente. Reprise par une session dont le retrait n'est
@@ -24,7 +27,9 @@ message de l'humain.
   fusionnée, aucune n'attend ; sinon, sa garde, ses trois arguments tirés du
   dépôt. La passation de ce clone que l'origine n'a pas, ou un changement
   non commité, la fait refuser : c'est la vérification de la session qui
-  part, après son push.
+  part, après son push. Quand les commits d'une autre branche qui la rendent
+  caduque descendent tous du commit de la passation, le refus dit que la
+  session d'avant a continué sans la réécrire.
 - `check --ref --head [--since]` : la garde seule, comme la reprise après
   une limite d'usage la donne. La session neuve ne travaille pas si
   quelqu'un a poussé sur sa branche depuis la passation, ou si une autre
@@ -40,7 +45,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from socle import config, language as langue, memory as memoire, messages, utils as outils
+from socle import config, language as langue, memory as memoire, messages, templates, utils as outils
 from socle.messages import a_traduire, trad
 
 DISTANT = "origin"
@@ -70,8 +75,15 @@ class PassationRefusee(Exception):
 # Les deux fenêtres, dans l'ordre des arguments `--usage` et `--cost`.
 FENETRES = (a_traduire("cinq heures"), a_traduire("semaine"))
 # Ce que chaque fenêtre laisse à un lot : la limite des cinq heures moins la
-# marge du rangement, dix points ; 75 % de la semaine.
+# marge du rangement, dix points ; 75 % de la semaine, que la politique
+# règle (`plafond_de_la_semaine`, B-0419).
 PLAFONDS = (90.0, 75.0)
+SEMAINE = 1
+# La clé de la politique qui règle le plafond de la semaine ; à 100, la
+# semaine ne borne pas : l'humain qui change lui-même de compte quand le
+# quota manque n'attend pas sa remise à zéro.
+CLE_DU_PLAFOND = "`[handoff] week_ceiling`"
+SANS_PLAFOND = 100.0
 # Le départ suit la remise à zéro de la fenêtre qui bloque de cinq minutes.
 APRES_LA_REMISE = timedelta(minutes=5)
 # Les lots clos les plus récents sur lesquels s'estime le prochain.
@@ -106,9 +118,14 @@ def note_fraction(erreur: ValueError) -> str:
                 "pour 54 %) : les multiplier par 100")
 
 
-def lire_pourcentages(texte: str) -> tuple[float, float] | None:
-    """Deux pourcentages, les cinq heures puis la semaine : `26,40`, ou tels
-    que la ligne d'une entrée les écrit, `26 %, 40 %` ; `unknown` (ou
+Mesure = tuple[tuple[float, datetime | None], tuple[float, datetime | None]]
+
+
+def lire_mesure(texte: str) -> Mesure | None:
+    """L'utilisation de chaque fenêtre, les cinq heures puis la semaine,
+    chacune avec sa remise à zéro quand elle est donnée (B-0417) : `26,40`,
+    `26@1764370800,40@2026-12-01T08:00:00Z`, ou telle que la ligne d'une
+    entrée l'écrit, `26 % @ 2026-12-06T17:30:00Z, 40 %` ; `unknown` (ou
     `inconnue`) rend `None`. `ValueError` sinon, `Fraction` pour deux
     valeurs sous 1 dont l'une décimale."""
     t = memoire.nettoyer(texte)
@@ -117,7 +134,22 @@ def lire_pourcentages(texte: str) -> tuple[float, float] | None:
     morceaux = t.split(",")
     if len(morceaux) != 2:
         raise ValueError(texte)
-    return _pas_une_fraction(morceaux, (_pourcentage(morceaux[0]), _pourcentage(morceaux[1])))
+    valeurs, res = [], []
+    for m in morceaux:
+        valeur, sep, remise = m.partition("@")
+        valeurs.append(valeur)
+        res.append((_pourcentage(valeur), _remise(remise) if sep else None))
+    _pas_une_fraction(valeurs, (res[0][0], res[1][0]))
+    return res[0], res[1]
+
+
+def lire_pourcentages(texte: str) -> tuple[float, float] | None:
+    """Deux pourcentages, les cinq heures puis la semaine : `26,40`, ou tels
+    que la ligne d'une entrée les écrit, `26 %, 40 %`, la remise à zéro de
+    chacun laissée ; `unknown` (ou `inconnue`) rend `None`. `ValueError`
+    sinon, `Fraction` pour deux valeurs sous 1 dont l'une décimale."""
+    m = lire_mesure(texte)
+    return None if m is None else (m[0][0], m[1][0])
 
 
 def _remise(texte: str) -> datetime:
@@ -161,28 +193,47 @@ def _pc(v: float, lg: str | None = None) -> str:
 
 def texte_pourcentages(valeurs: tuple[float, float] | None, lg: str) -> str:
     """La valeur de `utilisation-début` ou `utilisation-fin`, dans la langue
-    de la mémoire : `26 %, 40 %`, ou `inconnue`."""
-    if valeurs is None:
+    de la mémoire, sans remise à zéro : `26 %, 40 %`, ou `inconnue`."""
+    return texte_mesure(None if valeurs is None else ((valeurs[0], None), (valeurs[1], None)), lg)
+
+
+def texte_mesure(mesure: Mesure | None, lg: str) -> str:
+    """La valeur de `utilisation-début` ou `utilisation-fin`, dans la langue
+    de la mémoire, chaque remise à zéro donnée notée après son
+    pourcentage : `26 % @ 2026-12-06T17:30:00Z, 40 %`, ou `inconnue`."""
+    if mesure is None:
         return langue.mot(langue.VALEURS, "inconnue", lg)
-    return ", ".join(_pc(v, lg) for v in valeurs)
+    return ", ".join(_pc(v, lg) + (f" @ {r.strftime(FORMAT_HEURE)}" if r else "") for v, r in mesure)
 
 
-def _mesure(e: memoire.Entree, cle: str) -> tuple[float, float] | None:
+def _mesure(e: memoire.Entree, cle: str) -> Mesure | None:
     try:
-        return lire_pourcentages(e.meta.get(cle, ""))
+        return lire_mesure(e.meta.get(cle, ""))
     except ValueError:
         return None
+
+
+# Deux remises à zéro d'une fenêtre qui diffèrent de plus d'une minute
+# sont deux fenêtres.
+MEME_FENETRE = timedelta(minutes=1)
+
+
+def _deux_fenetres(d: tuple[float, datetime | None], f: tuple[float, datetime | None]) -> bool:
+    """Le début et la fin notent chacun sa remise à zéro, et elles
+    diffèrent : l'entrée court sur deux fenêtres (B-0417)."""
+    return d[1] is not None and f[1] is not None and abs(f[1] - d[1]) > MEME_FENETRE
 
 
 def cout_mesure(e: memoire.Entree) -> tuple[float | None, float | None]:
     """Le coût d'une entrée du backlog, fenêtre par fenêtre : son utilisation
     à la fin moins celle du début. `None` pour une fenêtre inconnue à l'un
-    des deux bouts, ou remise à zéro pendant l'entrée (un écart négatif) :
-    elle ne compte pas."""
+    des deux bouts, dont les deux remises à zéro notées diffèrent (B-0417),
+    ou remise à zéro pendant l'entrée (un écart négatif) : elle ne compte
+    pas."""
     debut, fin = _mesure(e, "utilisation-debut"), _mesure(e, "utilisation-fin")
     if debut is None or fin is None:
         return None, None
-    return tuple(f - d if f >= d else None for d, f in zip(debut, fin))
+    return tuple(None if _deux_fenetres(d, f) or f[0] < d[0] else f[0] - d[0] for d, f in zip(debut, fin))
 
 
 def ligne_du_cout(e: memoire.Entree) -> str:
@@ -194,12 +245,15 @@ def ligne_du_cout(e: memoire.Entree) -> str:
                     id=e.id)
     morceaux = []
     for nom, d, f in zip(FENETRES, debut, fin):
-        if f >= d:
+        if _deux_fenetres(d, f):
+            morceaux.append(trad("{fenetre} inconnu, le lot courant sur deux fenêtres ({debut} → {fin}), qui ne "
+                                 "compte pas", fenetre=trad(nom), debut=_pc(d[0]), fin=_pc(f[0])))
+        elif f[0] >= d[0]:
             morceaux.append(trad("{fenetre} +{ecart} points ({debut} → {fin})", fenetre=trad(nom),
-                                 ecart=_nombre(f - d), debut=_pc(d), fin=_pc(f)))
+                                 ecart=_nombre(f[0] - d[0]), debut=_pc(d[0]), fin=_pc(f[0])))
         else:
             morceaux.append(trad("{fenetre} remise à zéro pendant le lot ({debut} → {fin}), qui ne compte pas",
-                                 fenetre=trad(nom), debut=_pc(d), fin=_pc(f)))
+                                 fenetre=trad(nom), debut=_pc(d[0]), fin=_pc(f[0])))
     return trad("coût de `{id}` : {couts} — pour l'entrée du journal de la clôture", id=e.id,
                 couts=", ".join(morceaux))
 
@@ -242,24 +296,41 @@ class Depart:
     motifs: list[str]
 
 
+def plafond_de_la_semaine(projet: config.Projet) -> float | None:
+    """Le plafond de la semaine que règle la politique (`[handoff]
+    week_ceiling`), en % ; `None` sans réglage, celui de `PLAFONDS`. Refusé,
+    par `PassationRefusee`, hors d'un nombre de plus de 0 à 100."""
+    v = projet.pol("handoff", "week_ceiling")
+    if v is None:
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 < v <= SANS_PLAFOND:
+        raise PassationRefusee(trad("{cle} de la politique vaut {valeur} : un pourcentage, plus de 0 et au plus 100 "
+                                    "(100 : la semaine ne borne pas) ; l'humain le corrige dans `.socle/policy.toml`",
+                                    cle=CLE_DU_PLAFOND, valeur=repr(v)))
+    return float(v)
+
+
 def juger_depart(maintenant: datetime, utilisation: tuple[tuple[float, datetime], tuple[float, datetime]],
-                 cout: tuple[float, float]) -> Depart:
+                 cout: tuple[float, float], plafonds: tuple[float, float] = PLAFONDS) -> Depart:
     """L'heure de départ (ADR-0120) : la minute qui suit si l'utilisation
     plus le coût tient sous le plafond de chaque fenêtre, bornes comprises ;
     sinon la remise à zéro de la fenêtre qui bloque plus cinq minutes, à
     l'heure de laquelle chaque fenêtre se rejuge, celle dont la remise à
-    zéro est passée à zéro. Refusé, par `PassationRefusee`, pour un coût
-    qui ne tient dans aucune fenêtre entière."""
-    for nom, c, plafond in zip(FENETRES, cout, PLAFONDS):
-        if c > plafond:
+    zéro est passée à zéro. Une fenêtre au plafond de 100 ne bloque jamais
+    (B-0419). Refusé, par `PassationRefusee`, pour un coût qui ne tient
+    dans aucune fenêtre entière."""
+    for nom, c, plafond in zip(FENETRES, cout, plafonds):
+        if plafond < SANS_PLAFOND and c > plafond:
             raise PassationRefusee(trad("le coût estimé du lot ({fenetre} : {cout} points) ne tient dans aucune "
                                         "fenêtre entière, qui en laisse {plafond} au plus, la marge comprise : le "
                                         "découper en lots plus petits", fenetre=trad(nom), cout=_nombre(c),
                                         plafond=_nombre(plafond)))
 
     def tient(k: int, t: datetime) -> bool:
+        if plafonds[k] >= SANS_PLAFOND:
+            return True
         u, remise = utilisation[k]
-        return round((0.0 if remise <= t else u) + cout[k], 6) <= PLAFONDS[k]
+        return round((0.0 if remise <= t else u) + cout[k], 6) <= plafonds[k]
 
     t = minute_qui_suit(maintenant)
     while not all(tient(k, t) for k in range(len(FENETRES))):
@@ -268,11 +339,20 @@ def juger_depart(maintenant: datetime, utilisation: tuple[tuple[float, datetime]
         t = max(_a_la_minute(utilisation[k][1] + APRES_LA_REMISE) for k in range(len(FENETRES))
                 if not tient(k, t))
     motifs = []
-    for nom, (u, remise), c, plafond in zip(FENETRES, utilisation, cout, PLAFONDS):
+    for k, (nom, (u, remise), c, plafond) in enumerate(zip(FENETRES, utilisation, cout, plafonds)):
         total = round(u + c, 6)
-        if total <= plafond:
+        if plafond >= SANS_PLAFOND:
+            motifs.append(trad("{fenetre} : {u} + {c} = {total}, sans plafond : {cle} vaut 100 dans la politique",
+                               fenetre=trad(nom), u=_pc(u), c=_nombre(c), total=_pc(total), cle=CLE_DU_PLAFOND))
+        elif total <= plafond:
             motifs.append(trad("{fenetre} : {u} + {c} = {total}, sous {plafond}", fenetre=trad(nom),
                                u=_pc(u), c=_nombre(c), total=_pc(total), plafond=_pc(plafond)))
+        elif k == SEMAINE:
+            # Le départ qui recule sur la semaine nomme la clé qui le règle.
+            motifs.append(trad("{fenetre} : {u} + {c} = {total}, au-delà de {plafond}, le plafond de la semaine "
+                               "({cle} de la politique ; 100 : la semaine ne borne pas) : le départ suit sa remise à "
+                               "zéro, à {remise}", fenetre=trad(nom), u=_pc(u), c=_nombre(c), total=_pc(total),
+                               plafond=_pc(plafond), cle=CLE_DU_PLAFOND, remise=remise.strftime(FORMAT_HEURE)))
         else:
             motifs.append(trad("{fenetre} : {u} + {c} = {total}, au-delà de {plafond} : le départ suit sa remise à "
                                "zéro, à {remise}", fenetre=trad(nom), u=_pc(u), c=_nombre(c), total=_pc(total),
@@ -400,18 +480,23 @@ def ecrire(projet: config.Projet, chaine: int = 0, attente: str | None = None, p
         # Un lot privé ne se nomme pas dans la passation, publique.
         cout = tuple(e[0] for e in estime)
         sources = [langue.mot(langue.TEXTES, "lot-prive", lg) if e[1].prive else e[1].id for e in estime]
+    # Le plafond de la semaine que règle la politique : la passation le
+    # note, et seulement lui ; sans réglage, elle reste telle qu'avant.
+    semaine = plafond_de_la_semaine(projet) if programmee else None
     quand = (maintenant or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0)
     chemin = racine / projet.chemins.passation
     avant = memoire.lire_passation(chemin.read_text(encoding="utf-8"))[0] if chemin.is_file() else None
     if avant and avant.ecrite >= quand:
         quand = avant.ecrite + timedelta(seconds=1)
-    depart = juger_depart(quand, utilisation, cout) if programmee else None
+    depart = juger_depart(quand, utilisation, cout,
+                          PLAFONDS if semaine is None else (PLAFONDS[0], semaine)) if programmee else None
     attente = (attente or "").strip().rstrip(".") or langue.mot(langue.TEXTES, "rien", lg)
     chiffres = {}
     if depart:
         chiffres = {"depart": depart.heure, "motifs": tuple(depart.motifs),
                     "utilisation": ", ".join(f"{_pc(u, lg)} @ {r.strftime(FORMAT_HEURE)}" for u, r in utilisation),
-                    "cout": ", ".join(f"{_pc(c, lg)} ({s})" for c, s in zip(cout, sources))}
+                    "cout": ", ".join(f"{_pc(c, lg)} ({s})" for c, s in zip(cout, sources)),
+                    "plafond": "" if semaine is None else _pc(semaine, lg)}
     p = memoire.Passation(quand, branche, chaine,
                           langue.mot(langue.TEXTES, "attente-passation", lg).format(attente=attente), **chiffres)
     outils.ecrire(chemin, memoire.texte_passation(p, lg))
@@ -435,6 +520,13 @@ def _branches_distantes(racine: Path, contient: str | None = None) -> list[str]:
 
 def _ancetre(racine: Path, a: str, b: str) -> bool:
     return outils.git_reussit(racine, "merge-base", "--is-ancestor", a, b)
+
+
+def _descendent(racine: Path, tete: str, branche: str, shas: list[str]) -> bool:
+    """Si chacun de ces commits de `branche` descend de `tete` : sur le
+    chemin d'ascendance de l'une à l'autre (un appel git)."""
+    chemin = set(outils.git(racine, "rev-list", "--ancestry-path", f"{tete}..{branche}", check=False).split())
+    return bool(shas) and all(sha in chemin for sha in shas)
 
 
 def _retraits(racine: Path, chemin: str) -> list[tuple[str, int, str]]:
@@ -566,7 +658,7 @@ def trouver(projet: config.Projet) -> Trouvee:
                           "{defaut} : `git fetch {distant}` d'abord", heure=p.heure, ref=ref,
                           defaut=defaut or trad("la branche par défaut"), distant=DISTANT))
         return Trouvee(p, Verdict(refus))
-    verdict = juger(projet, ref, tete, p.ecrite, ancetres=ancetres)
+    verdict = juger(projet, ref, tete, p.ecrite, ancetres=ancetres, passation=True)
     if refus:
         verdict = Verdict(refus + verdict.refus)
     return Trouvee(p, verdict)
@@ -599,9 +691,14 @@ def retard(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue] | N
     cible = outils.resoudre(racine, ref)
     if tete == cible or not _ancetre(racine, tete, cible):
         return None
-    changes = [f for f in outils.fichiers_changes(racine, tete, cible)
-               if f in LUS_AU_DEMARRAGE or f.startswith(tuple(p for p in LUS_AU_DEMARRAGE if p.endswith("/")))]
-    return ref, tete, changes
+    return ref, tete, _lus_qui_changent(racine, tete, cible)
+
+
+def _lus_qui_changent(racine: Path, tete: str, cible: str) -> list[str]:
+    """Les fichiers d'instructions, de skills et de hooks chargés au
+    démarrage qui changent de `tete` à `cible`."""
+    dossiers = tuple(p for p in LUS_AU_DEMARRAGE if p.endswith("/"))
+    return [f for f in outils.fichiers_changes(racine, tete, cible) if f in LUS_AU_DEMARRAGE or f.startswith(dossiers)]
 
 
 def alerte_retard(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue] | None = None) -> str | None:
@@ -624,6 +721,41 @@ def alerte_retard(projet: config.Projet, toutes: dict[tuple[datetime, str], Conn
                 "(`socle handoff check`, après `git fetch`).", tete=tete[:10], ref=ref, lus=lus)
 
 
+def caduque(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue] | None = None
+            ) -> tuple[str, str, str] | None:
+    """La passation en attente que des commits poussés après elle, sans la
+    réécrire, rendent caduque, d'après le clone tel qu'il est (B-0412,
+    T-0269) : sa branche distante la porte encore, mais sa tête n'est plus le
+    commit qui l'a écrite, et la garde de la session suivante la refusera.
+    Rend cette branche, ce commit et la tête ; `None` quand aucune n'attend,
+    ou qu'elle est à jour."""
+    c = _derniere(connues(projet) if toutes is None else toutes)
+    if c is None or c.retraits:
+        return None
+    racine, ref = projet.racine, f"{DISTANT}/{c.passation.branche}"
+    if ref not in c.tetes:
+        return None
+    ecrite = _ecrite_par(racine, ref, c.passation, projet.chemins.passation)
+    actuelle = outils.resoudre(racine, ref)
+    if ecrite is None or ecrite == actuelle:
+        return None
+    return ref, ecrite, actuelle
+
+
+def alerte_caduque(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue] | None = None) -> str | None:
+    """L'avertissement de la fin de tour quand la passation en attente est
+    caduque (`caduque`) : il dit la voie, sans rien refuser (D-0268)."""
+    r = caduque(projet, toutes)
+    if r is None:
+        return None
+    ref, ecrite, actuelle = r
+    n = outils.git(projet.racine, "rev-list", "--count", f"{ecrite}..{actuelle}", check=False).strip() or "?"
+    return trad("La passation en attente sur {ref} est caduque : {n} commit(s) poussé(s) après elle (la tête : "
+                "{actuelle}) ne la réécrivent pas, et la garde de la session suivante la refusera. Réécrire la "
+                "passation (`python3 .socle/socle handoff write`) dans un commit poussé, puis relancer la garde "
+                "(`python3 .socle/socle handoff check`).", ref=ref, n=n, actuelle=actuelle[:10])
+
+
 def ligne_etat(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue] | None = None) -> str | None:
     """La ligne de l'état, d'après le clone tel qu'il est : la passation qui
     attend, la plus récente que l'origine connaît, sans retrait ; `None`
@@ -636,13 +768,15 @@ def ligne_etat(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue]
 
 
 def juger(projet: config.Projet, ref: str, tete: str, depuis: datetime | None = None,
-          ancetres: bool = False) -> Verdict:
+          ancetres: bool = False, passation: bool = False) -> Verdict:
     """La garde d'une passation, dans la session neuve après `git fetch` :
     refusée si la tête de `ref` n'est plus `tete` (quelqu'un a poussé
     depuis), ou si une autre branche distante porte un commit, hors des
     fusions, daté d'après `depuis` (par défaut, la date de `tete`), qui
     touche la mémoire sans être un ancêtre de `tete` (une autre session
-    travaille). Une pull request fusionnée par un commit de fusion pendant
+    travaille ; avec `passation`, quand `tete` est le commit d'une
+    passation et que tous descendent de lui, le refus dit que la session
+    d'avant a continué sans la réécrire, B-0412). Une pull request fusionnée par un commit de fusion pendant
     l'attente fait de `tete` un ancêtre de la branche par défaut : la
     session repart de celle-ci ; fusionnée par squash, son commit refuse.
     Avec `ancetres`, quand `tete` est le commit de la branche par défaut qui
@@ -677,7 +811,17 @@ def juger(projet: config.Projet, ref: str, tete: str, depuis: datetime | None = 
                             "--format=%H%x00%ct%x00%s", branche, f"^{tete}", "--", memoire_, check=False)
         commits = [c.split("\0") for c in sortie.splitlines() if c.count("\0") == 2]
         commits = [(sha, sujet) for sha, date, sujet in commits if int(date) > seuil]
-        if commits:
+        if commits and passation and _descendent(racine, tete, branche, [sha for sha, _ in commits]):
+            # Tous descendent du commit de la passation : la session d'avant
+            # a continué sans la réécrire (B-0412). La reprise (`--ref`,
+            # `--head`) juge une autre tête, et garde le refus d'une autre
+            # session (ADR-0130).
+            refus.append(trad("{branche} porte {n} commit(s) daté(s) d'après {heure} qui touche(nt) {memoire}/ et "
+                              "descend(ent) de {tete}, le commit de la passation (le dernier : {sha} {sujet}) : la "
+                              "session d'avant a continué après sa passation sans la réécrire, et celle-ci n'est plus "
+                              "à jour", branche=branche, n=len(commits), heure=quand, memoire=projet.chemins.memoire,
+                              tete=tete[:10], sha=commits[0][0][:10], sujet=commits[0][1]))
+        elif commits:
             refus.append(trad("{branche} porte {n} commit(s) daté(s) d'après {heure} qui touche(nt) {memoire}/ sans "
                               "être dans {tete} (le dernier : {sha} {sujet}) : une autre session travaille sur le "
                               "projet", branche=branche, n=len(commits), heure=quand, memoire=projet.chemins.memoire,
@@ -696,3 +840,96 @@ def juger(projet: config.Projet, ref: str, tete: str, depuis: datetime | None = 
         return Verdict(refus)
     place = defaut if fusionnee else ref
     return Verdict([], place, outils.resoudre(racine, place))
+
+
+def reveils_de_reprise(p: memoire.Passation, maintenant: datetime | None = None) -> list[tuple[str, datetime]]:
+    """Les réveils de reprise d'une session réveillée par sa passation
+    programmée (skill `socle-resume`, T-0267) : pour chaque fenêtre dont la
+    passation porte une remise à zéro encore à venir, son nom et l'heure du
+    réveil, cinq minutes après elle. Une remise passée se tait : la session
+    la relit sur la plateforme."""
+    try:
+        mesure = lire_mesure(p.utilisation) if p.utilisation else None
+    except ValueError:
+        return []
+    if mesure is None:
+        return []
+    maintenant = maintenant or datetime.now(timezone.utc)
+    return [(nom, remise + APRES_LA_REMISE) for nom, (_, remise) in zip(FENETRES, mesure)
+            if remise is not None and remise > maintenant]
+
+
+# Le gabarit du texte des étapes de la reprise (T-0275, B-0428) : une
+# section `## <clé>` par étape, que `etapes` choisit ; son texte dessous.
+GABARIT_DES_ETAPES = "handoff-steps.md"
+_SECTION_D_ETAPE = re.compile(r"^## +(\S+) *$", re.M)
+
+
+def textes_des_etapes(langue_: str | None = None) -> dict[str, str]:
+    """Le texte de chaque étape de la reprise, par sa clé, lu dans le gabarit
+    `handoff-steps.md`, dans la langue des messages (celle de la mémoire du
+    projet) sans `langue_` : une section `## <clé>` par étape, ses lignes
+    jointes par une espace, ses paramètres `{nom}` à remplir. Le texte vit
+    hors du code, et se change sans changer aucun test (B-0428) ; la clé
+    que la garde choisit dans un cas reste dans le code."""
+    texte = templates.gabarit(GABARIT_DES_ETAPES, langue_ or messages.langue())
+    morceaux = _SECTION_D_ETAPE.split(texte)
+    return {cle: " ".join(ligne.strip() for ligne in corps.splitlines() if ligne.strip())
+            for cle, corps in zip(morceaux[1::2], morceaux[2::2])}
+
+
+def etapes(projet: config.Projet, p: memoire.Passation, verdict: Verdict, fusion: bool = False,
+           maintenant: datetime | None = None) -> list[str]:
+    """Les étapes de la reprise, dans l'ordre, que la garde acceptée imprime
+    numérotées, pour que la session neuve les suive sans charger le skill
+    `socle-handoff` (T-0267, D-0269) : lire ce qui change des instructions
+    chargées au démarrage, quand la tête locale est en retard sur la
+    référence ; ce que devient la pull request ; le premier commit ;
+    `prune-branches` ; la chaîne ; les réveils de reprise d'une passation
+    programmée. La pull request suit la branche courante : celle de la
+    passation, la branche par défaut ou une tête détachée peuvent se placer
+    sur la référence, et la pull request ouverte devient celle de la
+    session ; une autre branche est celle de la session, qui ne pousse pas
+    sur la branche d'une autre (ADR-0129) : elle attend la fusion de la pull
+    request de l'autre, ou, sans pull request ouverte sur elle, ouvre la
+    sienne, qui en porte les commits (T-0271). `fusion` : la politique permet
+    à l'agent de fusionner sa pull request (ADR-0103). Le module choisit
+    chaque étape, par sa clé, et ses paramètres ; leur texte est celui du
+    gabarit (`textes_des_etapes`, T-0275)."""
+    racine = projet.racine
+    defaut = outils.branche_par_defaut(racine)
+    ref = f"{DISTANT}/{p.branche}"
+    choisies: list[tuple[str, dict]] = []
+    tete = outils.git(racine, "rev-parse", "--verify", "-q", "HEAD^{commit}", check=False).strip()
+    if tete and verdict.sha and tete != verdict.sha and _ancetre(racine, tete, verdict.sha):
+        changes = _lus_qui_changent(racine, tete, verdict.sha)
+        if changes:
+            liste = ", ".join(f"`{f}`" for f in changes[:NOMMES_AU_PLUS]) + (
+                " …" if len(changes) > NOMMES_AU_PLUS else "")
+            choisies.append(("retard", dict(liste=liste, tete=tete[:10], place=verdict.place,
+                                            chemins=" ".join(LUS_AU_DEMARRAGE))))
+    autre = False
+    if defaut and verdict.place == defaut:
+        choisies.append(("branche-par-defaut", dict(defaut=defaut)))
+    else:
+        courante = outils.branche_courante(racine)
+        suivie = outils.git(racine, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}",
+                            check=False).strip() if courante else ""
+        autre = bool(courante) and courante != p.branche and suivie != ref and f"{DISTANT}/{courante}" != defaut
+        if not autre:
+            choisies.append(("sa-pull-request", dict(branche=p.branche)))
+        elif fusion:
+            choisies.append(("autre-branche-fusion", dict(branche=p.branche, distant=DISTANT,
+                                                          defaut=defaut or trad("la branche par défaut"))))
+            choisies.append(("partir-de-la-reference", dict(ref=ref, branche=p.branche)))
+        else:
+            choisies.append(("autre-branche", dict(ref=ref, branche=p.branche)))
+    choisies.append(("premier-commit", dict(chemin=projet.chemins.passation)))
+    choisies.append(("prune-apres-fusion", dict(branche=p.branche)) if autre else ("prune", {}))
+    choisies.append(("chaine", dict(suite=p.chaine + 1)))
+    reveils = reveils_de_reprise(p, maintenant)
+    if reveils:
+        choisies.append(("reveils", dict(reveils=(" ; " if messages.langue() == "fr" else "; ").join(
+            trad("{fenetre} à {heure}", fenetre=trad(nom), heure=h.strftime(FORMAT_HEURE)) for nom, h in reveils))))
+    textes = textes_des_etapes()
+    return [messages.remplir(textes[cle], valeurs) for cle, valeurs in choisies]

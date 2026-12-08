@@ -217,14 +217,19 @@ calcule (ADR-0120) :
 
 Le `départ`, en UTC : la minute qui suit l'heure `écrite` si
 l'utilisation plus le coût tient sous 90 % de la fenêtre de cinq heures
-(la marge du rangement) et sous 75 % de la semaine ; sinon la remise à
-zéro de la fenêtre qui bloque, plus cinq minutes. L'`utilisation` de
-chaque fenêtre, les cinq heures puis la semaine, avec sa remise à zéro,
-telle que l'agent la passe (`--usage`) ; le `coût` estimé du lot, avec le
-lot clos qui le donne (un lot privé ne s'y nomme pas), ou `(--cost)`
-quand l'agent le donne. Un `départ` illisible est refusé. `socle handoff
-check` l'imprime, ou la minute qui suit s'il est passé : l'heure de la
-tâche programmée.
+(la marge du rangement) et sous le plafond de la semaine ; sinon la remise
+à zéro de la fenêtre qui bloque, plus cinq minutes. Le plafond de la
+semaine se règle dans la politique, `[handoff] week_ceiling` (un
+pourcentage, de plus de 0 à 100 ; 75 sans ce réglage) ; à 100, la semaine
+ne borne pas. Une autre valeur refuse la passation programmée.
+L'`utilisation` de chaque fenêtre, les cinq heures puis la semaine, avec
+sa remise à zéro, telle que l'agent la passe (`--usage`) ; le `coût`
+estimé du lot, avec le lot clos qui le donne (un lot privé ne s'y nomme
+pas), ou `(--cost)` quand l'agent le donne ; quand la politique règle le
+plafond de la semaine, et seulement alors, `plafond-semaine` le note en
+dernier (`· plafond-semaine : 100 %`). Un `départ` illisible est refusé.
+`socle handoff check` l'imprime, ou la minute qui suit s'il est passé :
+l'heure de la tâche programmée.
 
 ### Décisions — `ADR-`
 
@@ -303,9 +308,13 @@ sont refusées comme une fraction) ou `--usage unknown`, qu'ils exigent
 d'un lot, écrivent l'utilisation de chaque
 fenêtre sur la ligne de métadonnées, au départ et à la fin :
 `utilisation-début : 26 %, 40 %`, `utilisation-fin : 44 %, 45 %` (en
-anglais, `usage-start : 26%, 40%`), ou `inconnue`. Le coût d'un lot, que
+anglais, `usage-start : 26%, 40%`), ou `inconnue`. Chaque pourcentage
+peut porter la remise à zéro de sa fenêtre, comme pour `handoff write`
+(`--usage 26@1764370800,40@2026-12-01T08:00:00Z`), notée après lui en
+heure ISO : `26 % @ 2025-11-28T23:00:00Z`. Le coût d'un lot, que
 sa clôture imprime, est l'écart, fenêtre par fenêtre ; une fenêtre
-inconnue à un bout, ou remise à zéro pendant le lot, ne compte pas. Le
+inconnue à un bout, remise à zéro pendant le lot, ou dont les deux
+remises notées diffèrent (le lot court sur deux fenêtres), ne compte pas. Le
 plus grand coût des trois derniers lots clos mesurés, par fenêtre,
 estime celui du prochain (ADR-0120). Une action que seul
 l'humain peut faire porte `pour : humain` : elle figure dans « ce qui revient
@@ -385,14 +394,22 @@ jalon ne sont jamais prêts : seule une tâche se prend. Une priorité,
 `priorité : haute` ou `priorité : basse` (D-0062), se donne à un besoin ou
 à une tâche ; la normale ne s'écrit pas, et l'agent ne change pas celle
 que l'humain a donnée. Une tâche sans priorité prend celle de son besoin,
-et attend aussi ce qu'il attend.
+et attend aussi ce qu'il attend. Un jalon porte un rang, `rang : 1`, que
+l'humain pose et que l'agent ne change pas (D-0270) : entre deux jalons
+qu'aucun `après` n'ordonne, le plus petit rang passe d'abord, puis un
+jalon qui en a un avant celui qui n'en a pas, sans que l'un bloque
+l'autre ; à défaut, leur numéro les range.
 
 L'état en calcule ce qui vient ensuite : le prochain jalon, ouvert,
 qu'aucun jalon ouvert ne précède, avec ses besoins et ses demandes encore
-ouverts ; le prochain lot, ouvert, qu'aucun lot ouvert ne précède, celui
+ouverts ; deux jalons qui s'y suivent rangés par leur seul numéro, sans
+`après` ni rang entre eux, dont l'agent demande l'ordre à l'humain ; et, quand il n'a rien de prêt ni rien d'attendu (ni tâche prête
+ou en cours de ses besoins, ni demande que lui ou l'une d'elles attend, ni
+entrée pour l'humain ou bloquée), une ligne qui le signale, avant les
+tâches prêtes, que la feuille de route redit sans lot en cours ; le prochain lot, ouvert, qu'aucun lot ouvert ne précède, celui
 qui est en cours d'abord, et où en est chacune de ses tâches et de ses
 demandes ; les tâches prêtes, ouvertes et pas encore en cours, dont tout
-ce qu'elles attendent est clos ou répondu, celles des besoins du prochain
+ce qu'elles attendent est clos ou répondu, chacune avec son besoin ouvert, celles des besoins du prochain
 jalon d'abord, puis par priorité ; à part, les prêtes de priorité basse,
 que l'agent prend quand c'est commode ; les besoins à fermer, ceux que
 `socle close` accepterait (ADR-0119) ; les besoins à découper, sans
@@ -409,13 +426,15 @@ session.
 seule forme pour l'humain : les lots en cours, dans leur ordre
 d'exécution, chacun après les lots qu'il attend de proche en proche, l'en
 cours d'abord à choix égal, avec les besoins que mène chacun et leurs
-premières tâches ouvertes, ou à défaut la première tâche prête ; les jalons ouverts dans leur ordre,
+premières tâches ouvertes, ou à défaut la première tâche prête, sous son besoin ouvert, avec le nombre
+des autres prêtes de ce besoin ; les jalons ouverts dans leur ordre,
 chacun avec ses besoins clos sur le total, seul le premier déplié en ses
 besoins (clos, servi par un lot en cours, autre) ; les entrées `pour :
 humain` et les demandes en attente ; les besoins ouverts qu'aucun jalon
 n'attend, comptés, et combien sont à placer. Une entrée bloquée y est signalée, et deux lots qui
 attendent un même lot sans que l'un attende l'autre : leur ordre n'est
-pas déduit, il est choisi par leur identifiant. Les besoins à découper et
+pas déduit, il est choisi par leur identifiant ; de même deux jalons qui
+se suivent rangés par leur seul numéro. Les besoins à découper et
 à fermer restent à l'état.
 
 Une tâche est faite quand sa section `## Fait quand` est cochée ; un
@@ -801,6 +820,7 @@ interne, que `socle show` dit dans la langue du projet.
 | champ `sujet` | sujet | about |
 | champ `apres` | après | after |
 | champ `priorite` | priorité | priority |
+| champ `rang` | rang | rank |
 | champ `besoin` | besoin | need |
 | champ `ancien` | ancien | former |
 | champ `reserve` | réserve | reserve |
@@ -811,6 +831,7 @@ interne, que `socle show` dit dans la langue du projet.
 | champ `depart` | départ | departure |
 | champ `utilisation` | utilisation | usage |
 | champ `cout` | coût | cost |
+| champ `plafond-semaine` | plafond-semaine | week-ceiling |
 | champ `utilisation-debut` | utilisation-début | usage-start |
 | champ `utilisation-fin` | utilisation-fin | usage-end |
 | valeur `seance` | séance | session |

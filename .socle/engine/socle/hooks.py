@@ -2793,7 +2793,7 @@ def essentiel_des_echecs(rapport) -> str:
 
 
 def stop(projet: config.Projet, entree: dict) -> int:
-    from socle import context as contexte, verification
+    from socle import context as contexte, handoff as passation, verification
 
     racine = projet.racine
     tracer(racine, "Stop", entree.get("session_id", ""))
@@ -2812,8 +2812,11 @@ def stop(projet: config.Projet, entree: dict) -> int:
 
     # Le seuil des étapes rapides avertit et n'échoue jamais : il ne bloque
     # pas la fin de tour, qui le dit à l'humain, qu'elle passe ou qu'elle
-    # bloque pour un autre contrôle (B-0258).
-    duree = "\n".join(_avertissements(rapport, (verification.CONTROLE_DUREE,))) or None
+    # bloque pour un autre contrôle (B-0258). De même, une passation en
+    # attente que des commits poussés après elle rendent caduque (B-0412,
+    # D-0268).
+    duree = "\n\n".join(x for x in ("\n".join(_avertissements(rapport, (verification.CONTROLE_DUREE,))),
+                                    passation.alerte_caduque(projet)) if x) or None
     if rapport.reussi:
         compteur.unlink(missing_ok=True)
         return exiger_recap(projet, entree, avertissement=duree)
@@ -2999,6 +3002,13 @@ def exiger_recap(projet: config.Projet, entree: dict, avertissement: str | None 
     resumee = titre and not feuille.porte_la_sortie(message, charger)
     sans_feuille = not titre and cloture.is_file()
     lot = cloture.read_text(encoding="utf-8", errors="replace").strip() if sans_feuille else ""
+    # Le statut du lot dans l'arbre, non la commande lancée : une clôture
+    # défaite avant la fin du tour n'exige rien (relevé par chess,
+    # J-2026-12-05-A). Un lot introuvable garde l'exigence.
+    clos_dans_l_arbre = charger().entree(lot) if lot else None
+    if clos_dans_l_arbre is not None and clos_dans_l_arbre.statut not in memoire.BACKLOG_CLOS:
+        cloture.unlink(missing_ok=True)
+        sans_feuille, lot = False, ""
     if (titre and not resumee) or entree.get("stop_hook_active"):
         cloture.unlink(missing_ok=True)
     if not (manque or morts or sans_lien or absentes or recopiee or resumee or sans_feuille):
@@ -3446,10 +3456,16 @@ def _ecrire_les_trailers(projet: config.Projet, fichier: str, source: str, depui
         f"Socle-Hooks: {compter_session(projet.racine, os.environ.get('CLAUDE_CODE_SESSION_ID'))}",
         f"Socle-Hooks-Since-Commit: {depuis}",
     ]
-    # Les trailers vont dans le dernier paragraphe, avant les commentaires.
-    contenu, commentaires = [], []
-    for l in corps.rstrip("\n").splitlines():
-        (commentaires if l.startswith("#") else contenu).append(l)
+    # Les trailers vont dans le dernier paragraphe, avant les commentaires
+    # que git ajoute sous l'éditeur, en bas du message. Un message donné
+    # (`-m`, `-F`) n'en a pas : git garde ses lignes en `#`, du corps, et les
+    # trailers les suivent (relevé par chess, J-2026-12-05-A). Une ligne en
+    # `#` au milieu reste à sa place.
+    contenu = corps.rstrip("\n").splitlines()
+    commentaires = []
+    if source != "message":
+        while contenu and contenu[-1].startswith("#"):
+            commentaires.insert(0, contenu.pop())
     texte = "\n".join(contenu).rstrip()
     sep = "\n" if outils.trailers(texte) else "\n\n"
     nouveau = texte + sep + "\n".join(lignes) + "\n"
@@ -3700,7 +3716,7 @@ def _plages_qui_partent(projet: config.Projet, lignes: list[str]) -> list[tuple[
     return res
 
 
-def plage_poussee(projet: config.Projet, lignes: list[str]):
+def plage_poussee(projet: config.Projet, lignes: list[str], arbre: bool = False):
     """Les contrôles qui comparent à une base, sur la plage qui part : du
     commit distant au commit local de chaque référence déjà présente en
     face. C'est la plage que la CI d'un push jugera ; contre la branche par
@@ -3708,7 +3724,9 @@ def plage_poussee(projet: config.Projet, lignes: list[str]):
     couvraient ce qu'elle refusera. Une branche distante disparue sans
     fusion se juge depuis le dernier commit que ce clone y a poussé, comme
     si elle y était encore (ADR-0104). Une branche jetable n'a pas de CI aux
-    envois : rien à juger comme elle (D-0087)."""
+    envois : rien à juger comme elle (D-0087). `arbre` : la plage va
+    jusqu'à l'arbre de travail, et non jusqu'au commit local ; `verify
+    --fast` y voit, avant le commit, ce que le push refusera (B-0407)."""
     from socle import context as contexte
     from socle.report import Rapport
 
@@ -3716,9 +3734,28 @@ def plage_poussee(projet: config.Projet, lignes: list[str]):
     contexte.charger_controles()
     ids = [c.id for c in contexte.selectionner("ci", rapide=True) if c.base]
     for _, base, local, _ in _plages_qui_partent(projet, lignes):
-        ctx = contexte.Contexte(projet, etage="ci", base=base, tete=local, rapide=True, avant_push=True)
+        ctx = contexte.Contexte(projet, etage="ci", base=base, tete=None if arbre else local, rapide=True,
+                                avant_push=True)
         rapport.fusionner(contexte.executer(ctx, ids))
     return rapport
+
+
+def push_de_la_branche(projet: config.Projet, base: str | None) -> list[str]:
+    """La ligne que git donnerait au hook avant push pour la branche extraite
+    poussée vers son homonyme d'`origin` : son commit distant, des zéros
+    s'il n'y est pas. Aucune hors de toute branche, ni quand le commit
+    distant est `base`, si elle est donnée ; `verify --fast` ne la donne
+    pas, l'étage de la CI jugeant sur la plage ce que l'étage git ne lance
+    pas (ADR-0135)."""
+    branche = outils.branche_courante(projet.racine)
+    tete = outils.git(projet.racine, "rev-parse", "--verify", "-q", "HEAD", check=False).strip()
+    if not branche or not tete:
+        return []
+    distant = outils.git(projet.racine, "rev-parse", "--verify", "-q",
+                         f"refs/remotes/origin/{branche}^{{commit}}", check=False).strip()
+    if distant and distant == base:
+        return []
+    return [f"refs/heads/{branche} {tete} refs/heads/{branche} {distant or '0' * 40}"]
 
 
 def branches_envoyees(lignes: list[str]) -> list[str]:
