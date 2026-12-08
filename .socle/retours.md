@@ -10,10 +10,14 @@ socle qui le corrige quand elle arrive.
 ## À transmettre
 
 Version du socle en place : 0.2.0, mise à jour du 8 déc. 2026 (notes
-jusqu'à 2026-12-07-p). Les cinq constats de cette mise à jour, donnés à
-Théo en texte à copier le 8 déc. (J-2026-12-08-C) ; ils passent à
-« Transmis » à la mise à jour qui les reçoit. Le bloc ci-dessous se
-copie tel quel.
+jusqu'à 2026-12-07-p). Rien de nouveau depuis le compte rendu de cette
+mise à jour.
+
+## Transmis
+
+Les cinq constats de la mise à jour du 8 déc. 2026, transmis par Théo
+avec son compte rendu (J-2026-12-08-C, J-2026-12-08-D), en attente d'une
+version qui les corrige. Leur texte, tel que transmis :
 
 ```text
 Constats de chess sur le socle 0.2.0, mise à jour du 8 déc. 2026 (notes jusqu'à 2026-12-07-p).
@@ -30,8 +34,6 @@ Les seize constats du 5 déc. sont corrigés par cette version, sauf le n° 11, 
 
 5. (8 déc. 2026) L'étape 1 de « Et maintenant », à la fin de l'installeur, tient en un seul paragraphe d'environ 1 500 caractères, qui mêle trois cas : la session cloud ordinaire, la session qui a dû ajouter le dépôt du socle, et la branche par défaut sans CI du socle exigée. Le cas qui s'applique se trouve à la relecture, pas à la première lecture. Proposition : un sous-point par cas, ou seulement le cas que l'installeur détecte (session cloud ou non, CI du socle exigée ou non, dépôt du socle ajouté ou non).
 ```
-
-## Transmis
 
 Les seize constats du bloc du 5 déc. 2026 (J-2026-12-05-H), transmis par
 Théo avec sa mise à jour du 8 déc. (J-2026-12-08-A) ; leur texte entier
@@ -65,9 +67,12 @@ reste dans l'historique de ce fichier, au commit de cette mise à jour.
    pris. À ne redire que si l'anglais revient.
 10. La tâche prête ne disait pas son besoin : corrigé par 2026-12-07-e.
 11. `tests.attendus` compte comme supprimés, au push d'un candidat suivi
-    de sa révocation, des tests absents de la branche par défaut : **pas
-    corrigé à cette version**. À redire si une mesure sur un commit
-    révoqué le rencontre de nouveau.
+    de sa révocation, des tests absents de la branche par défaut :
+    **répondu par le socle le 8 déc., la garde est voulue** — un test
+    poussé ne se supprime ni ne s'affaiblit sans validation humaine. Le
+    candidat et sa révocation se poussent ensemble, ou une demande valide
+    la révocation (J-2026-12-08-J) ; les skills `lancer-un-match` et
+    `embarquer-un-reseau` le disent. Clos, à ne pas redire.
 12. Un prochain jalon sans rien de prêt ni rien d'attendu ne se signalait
     pas : corrigé par 2026-12-06-d (l'état et la feuille de route le
     disent) ; le refus de `handoff write --scheduled` dans ce cas n'a pas

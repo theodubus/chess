@@ -25,8 +25,11 @@ concurrence d'un match »). Ce skill en est la procédure.
   son embarquement suit le skill `embarquer-un-reseau`.
 - **Un commit révoqué aussitôt**, fusionné en `merge` pour que son SHA
   reste atteignable ; sa rustine à l'attic, sa ligne au registre de
-  `tools/attic/README.md` ; `tools/verify.sh` vert, son code de sortie lu
-  dans un fichier. Un candidat issu d'un écran suit d'abord le skill
+  `tools/attic/README.md` ; `tools/verify.sh` vert sur le candidat,
+  avant sa révocation, son code de sortie lu dans un fichier. **Le
+  candidat et sa révocation partent d'un seul push** : poussé seul, un
+  candidat qui ajoute des tests ne se révoque plus sans demande validée,
+  la garde de `tests.attendus` étant voulue (J-2026-12-08-J). Un candidat issu d'un écran suit d'abord le skill
   `passer-a-l-ecran`.
 - La référence : le commit dont le candidat ne diffère que par le
   changement mesuré, jamais une branche qui bouge.
