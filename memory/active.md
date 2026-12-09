@@ -5,15 +5,15 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à O) : les
-vagues 1 et 2 relevées dans leurs attendus, le registre b23-jobs.tsv sous
-tools à trente-deux jobs ; la vague 3 (`8eaf6b5`) tourne depuis 21 h 03,
-fin vers 2 h 33 le 9 déc., ses attendus écrits avant (J-2026-12-08-N).
-**La chaîne programmée est à sa borne** : sa relève attend que Théo
-demande la reprise. La suite : T-0048 (vagues 3 à 10), T-0049 (la
-séance, après C4), T-0050 (le verdict, qui somme le parc).
+**B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à O,
+J-2026-12-09-A) : les vagues 1 à 3 relevées dans leurs attendus, le
+registre b23-jobs.tsv sous tools à quarante-huit jobs ; la vague 4
+(`8eaf6b5`) lancée le 9 déc. vers midi, fin vers 17 h 30, ses attendus
+écrits avant (J-2026-12-09-A). La suite : T-0048 (vagues 4 à 10),
+T-0049 (la séance, après C4), T-0050 (le verdict, qui somme le parc).
 
-**T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30. Au
+**T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30,
+lancée par Théo le 10 déc. au matin, sans lui à la fin (J-2026-12-09-B). Au
 retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
 sa sonde des marges, son match (J-2026-12-04-AC), à douze jobs de
 génération au plus pendant ce match.
