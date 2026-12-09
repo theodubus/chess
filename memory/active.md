@@ -8,7 +8,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 **B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à O,
 J-2026-12-09-A à F) : les vagues 1 à 5 relevées dans leurs attendus, le
 registre b23-jobs.tsv sous tools à quatre-vingts jobs ; la vague 6
-(`8eaf6b5`), ses attendus écrits avant (J-2026-12-09-F). La suite :
+(`8eaf6b5`) lancée le 9 déc. vers 23 h 37, fin le 10 déc. vers 5 h 10,
+ses attendus écrits avant (J-2026-12-09-F) ; sa relève attend que Théo
+demande la reprise (J-2026-12-09-G, la borne de la chaîne). La suite :
 T-0048 (vagues 6 à 10), T-0049 (la séance, après C4), T-0050 (le
 verdict, qui somme le parc).
 
