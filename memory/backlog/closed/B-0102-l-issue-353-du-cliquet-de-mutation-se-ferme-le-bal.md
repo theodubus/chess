@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0102 — L'issue #353 du cliquet de mutation se ferme : le balayage du 8 déc. 2026 est vert
 
-> statut : ouvert · origine : J-2026-12-08-M · lu : backlog@9bc86121 · réserve : une action que le hook réserve à Théo, sans lot de l'agent · trié : L-0030
+> statut : fait · origine : J-2026-12-08-M · lu : backlog@9bc86121 · réserve : une action que le hook réserve à Théo, sans lot de l'agent · trié : L-0030 · ref : J-2026-12-09-H
 
 L'issue #353, ouverte par le job `Verdict` le 3 déc. quand `search.rs`
 dépassait son plafond (49 contre 46), n'a plus d'objet : le balayage
@@ -14,4 +14,4 @@ réserve à Théo.
 
 ## Satisfait quand
 
-- [ ] l'issue #353 est fermée
+- [x] l'issue #353 est fermée

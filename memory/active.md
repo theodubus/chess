@@ -20,10 +20,6 @@ retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
 sa sonde des marges, son match (J-2026-12-04-AC), à douze jobs de
 génération au plus pendant ce match.
 
-**L'issue #353, pour Théo** (T-0051) : le balayage du 8 déc. est vert
-aux plafonds 45 et 70 (J-2026-12-08-M) ; sa fermeture, refusée à
-l'agent par le hook, lui revient.
-
 ## Prochaines étapes
 
 1. Au retour de Théo : la relève de C4 et la suite de J-2026-12-04-AB.

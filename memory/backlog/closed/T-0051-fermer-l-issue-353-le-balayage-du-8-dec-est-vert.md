@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0051 — Fermer l'issue #353 : le balayage du 8 déc. est vert
 
-> statut : ouvert · origine : J-2026-12-08-M · besoin : B-0102 · pour : humain · lu : backlog@9bc86121
+> statut : fait · origine : J-2026-12-08-M · besoin : B-0102 · pour : humain · lu : backlog@9bc86121 · ref : J-2026-12-09-H
 
 Pour Théo, deux minutes, quand tu veux : rien n'en dépend. L'issue
 « Mutation : régression de couverture — 2026-12-03 » signalait un
@@ -15,4 +15,4 @@ dois voir : l'issue fermée, et aucune autre issue `Mutation` ouverte.
 
 ## Fait quand
 
-- [ ] l'issue #353 est fermée, constaté à l'API par l'agent
+- [x] l'issue #353 est fermée, constaté à l'API par l'agent
