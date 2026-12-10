@@ -1,7 +1,0 @@
-<!-- socle: couche=passation zone=publique -->
-# Passation
-
-> écrite : 2026-12-10T12:45:35Z · branche : claude/magical-goldberg-l1teda · chaîne : 1
-> départ : 2026-12-10T12:47:00Z · utilisation : 7 % @ 2026-12-10T17:30:00Z, 35 % @ 2026-12-15T20:00:00Z · coût : 65 % (L-0027), 9 % (L-0027)
-
-Ce qui attend : La vague 8 de B-0023 (seize jobs lancés le 10 déc. de 13 h 44 à 13 h 45, heure de Paris, runs listés en J-2026-12-10-F), fin le 10 déc. vers 19 h 16 : la relever contre les attendus de J-2026-12-10-E, tenir le registre b23-jobs.tsv sous tools, écrire puis lancer la vague 9 (T-0048, L-0030 en cours), au SHA entier de 8eaf6b5 ; à la chaîne 2, la borne, ne plus rien programmer : la relève de la vague 9 attend que Théo demande la reprise. La pull request #368 (branche ccr-109a8745-61iy29) reste ouverte jusqu'à la clôture de L-0030, où l'agent la fusionne (D-0041), puis ouvre celle de cette branche, qui porte aussi les commits de ccr-17cadabb-gmmbhq. T-0046 : la séance C4 lancée par Théo le 10 déc. vers 8 h 20, fin attendue le 11 déc. vers 3 h 10 (J-2026-12-10-D) ; trois vérifications programmées dans la session session_01BQMwmzPsVTRwi6U8DZ6urm, le 11 déc. à 4 h 15, 8 h 15 et 14 h 15, font sa relève si le réseau est sur reseau/c4 : une session de la chaîne ne la refait pas, et son match ne tournera qu'à douze jobs de génération au plus. Théo absent plusieurs jours, joignable par l'application : T-0049 attend son retour ; un constat sur la garde de reprise attend la prochaine mise à jour du socle (.socle/retours.md).
