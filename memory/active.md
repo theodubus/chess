@@ -6,19 +6,20 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 ## En cours
 
 **B-0023 en génération, L-0030 en cours** (J-2026-12-08-E à O,
-J-2026-12-09-A à G, J-2026-12-10-A et B) : les vagues 1 à 6 relevées
-dans leurs attendus, le registre b23-jobs.tsv sous tools à
-quatre-vingt-seize jobs ; la vague 7 (`8eaf6b5`) lancée le 10 déc. vers
-7 h 55, fin vers 13 h 27, ses attendus écrits avant (J-2026-12-10-A) ;
-sa relève par la session programmée à la fin de la vague (chaîne 0).
-Quatre vagues restent, la 7 comprise. La suite : T-0048 (vagues 7 à 10),
-T-0049 (la séance, après C4), T-0050 (le verdict, qui somme le parc).
+J-2026-12-09-A à G, J-2026-12-10-A à F) : les vagues 1 à 7 relevées
+dans leurs attendus, le registre b23-jobs.tsv sous tools à cent douze
+jobs ; la vague 8 (`8eaf6b5`) lancée le 10 déc. vers 13 h 44, fin vers
+19 h 16, ses attendus écrits avant (J-2026-12-10-E) ; sa relève par la
+session programmée à 19 h 25 (chaîne 2, la borne : elle lance la vague
+9 et ne programme plus rien). Trois vagues restent, la 8 comprise. La
+suite : T-0048 (vagues 8 à 10), T-0049 (la séance, après C4), T-0050
+(le verdict, qui somme le parc).
 
 **T-0046** : C4 lancée par Théo le 10 déc. vers 8 h 20, fin attendue le
-11 déc. vers 3 h 10 (J-2026-12-10-D) ; trois vérifications de cette
-session (4 h 15, 8 h 15, 14 h 15) font la relève si le réseau est sur
-`reseau/c4` ; sa sonde et son match suivent, à douze jobs de génération au
-plus. Théo absent plusieurs jours : T-0049 attend son retour.
+11 déc. vers 3 h 10 (J-2026-12-10-D) ; trois vérifications de la
+session qui l'a vue lancer, le 11 déc. (4 h 15, 8 h 15, 14 h 15), font
+la relève si le réseau est sur `reseau/c4` ; sa sonde et son match
+suivent, à douze jobs de génération au plus. Théo absent plusieurs jours : T-0049 attend son retour.
 
 ## Prochaines étapes
 
