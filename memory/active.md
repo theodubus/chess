@@ -15,9 +15,9 @@ Quatre vagues restent, la 7 comprise. La suite : T-0048 (vagues 7 à 10),
 T-0049 (la séance, après C4), T-0050 (le verdict, qui somme le parc).
 
 **T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30,
-lancée par Théo le 10 déc. au matin, sans lui à la fin (J-2026-12-09-B),
-les commandes redonnées le 10 déc. (J-2026-12-10-B). Au
-retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
+lancée par Théo le 10 déc. vers 9 h 20, l'essai réussi, sans lui à
+la fin (J-2026-12-09-B, J-2026-12-10-C) : fin attendue le 11 déc. vers
+4 h, réseau sur `reseau/c4`. Au retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
 sa sonde des marges, son match (J-2026-12-04-AC), à douze jobs de
 génération au plus pendant ce match.
 
