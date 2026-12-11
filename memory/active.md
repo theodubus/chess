@@ -9,7 +9,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 `8+0,08`, N10r16h512 au facteur 2,85 (A, `a61efa5`) passe,
 +2,81 ± 2,20 ; à 3,62 (B), non. A est embarqué, à 2,85, après son
 crible de mutation : run 48885820145, lancé le 11 déc. à 23 h 06,
-prédiction 128, fin vers 2 h 30 à 3 h. T-0054 attend l'embarquement.
+prédiction 128, fin vers 2 h 30 à 3 h. T-0054 attend l'embarquement :
+son arbre est prêt sur la branche, `9456eaa` révoquée, sans pull
+request avant le crible ; `tools/verify.sh` en cours dessus.
 
 **B-0023, générée** (J-2026-12-11-D), expiration du 8 au 11 mars 2027
 (F-0005). T-0049, les deux réseaux sur la carte de Théo, attend son
