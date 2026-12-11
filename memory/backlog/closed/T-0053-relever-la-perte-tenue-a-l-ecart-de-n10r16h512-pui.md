@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0053 — Relever la perte tenue à l'écart de N10r16h512, puis lancer son match contre N10r10h512, l'attendu, le critère et la puissance écrits avant
 
-> statut : ouvert · origine : J-2026-12-11-C · après : T-0052 · besoin : B-0020 · lu : backlog@3e0276a5
+> statut : fait · origine : J-2026-12-11-C · après : T-0052 · besoin : B-0020 · lu : backlog@3e0276a5 · ref : J-2026-12-11-L
 
 La perte tenue à l'écart de N10r16h512 (`nnue-validation.yml`, `ROI`
 16), contre son attendu de J-2026-12-04-AB (−0,00003 à −0,00015 sous
@@ -17,4 +17,4 @@ lancement, avec sa raison, et seize jobs au plus sur le compte
 
 - [x] la perte tenue à l'écart, son attendu et son relevé, sont au journal avant le premier job du match
 - [x] l'attendu, le critère, la puissance et la longueur du match sont au journal avant son premier job
-- [ ] les jobs sont lancés, leurs runs, leurs graines et la fin attendue au journal
+- [x] les jobs sont lancés, leurs runs, leurs graines et la fin attendue au journal
