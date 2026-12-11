@@ -15,6 +15,6 @@ lancement, avec sa raison, et seize jobs au plus sur le compte
 
 ## Fait quand
 
-- [ ] la perte tenue à l'écart, son attendu et son relevé, sont au journal avant le premier job du match
+- [x] la perte tenue à l'écart, son attendu et son relevé, sont au journal avant le premier job du match
 - [ ] l'attendu, le critère, la puissance et la longueur du match sont au journal avant son premier job
 - [ ] les jobs sont lancés, leurs runs, leurs graines et la fin attendue au journal
