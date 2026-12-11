@@ -11,5 +11,5 @@ hérite le rang.
 
 ## Fait quand
 
-- [ ] le match est relevé et son verdict écrit au journal, contre son critère écrit avant
+- [x] le match est relevé et son verdict écrit au journal, contre son critère écrit avant
 - [ ] N10r16h512 est embarqué sur main avec ses faits mis à jour, ou l'arrêt de l'axe est écrit dans B-0020
