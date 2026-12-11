@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0031 — Lot B-0020 : N10r16h512 candidat, sondé, mesuré contre le réseau qui joue
 
-> statut : ouvert · origine : J-2026-12-11-E · après : T-0052, T-0053, T-0054 · lu : backlog@3e0276a5
+> statut : en cours · origine : J-2026-12-11-E · après : T-0052, T-0053, T-0054 · lu : backlog@3e0276a5 · utilisation-début : 18 % @ 2026-12-11T11:00:00Z, 46 % @ 2026-12-14T14:00:00Z
 
 La suite de C4 dans JA-0004 (J-2026-12-11-C) : N10r16h512 devient un
 candidat, sa sonde des marges dit son facteur, sa perte tenue à l'écart
