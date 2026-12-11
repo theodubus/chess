@@ -5,26 +5,21 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**B-0023 en génération** (J-2026-12-08-E à G) : L-0029 clos, la sonde
-dans ses attendus ; la vague 1 (seize jobs, 1 250 et 2 500 nœuds,
-étiqueteur N10r10h512, `8eaf6b5`) tourne, fin vers 14 h 45. La suite :
-T-0048 (sa relève, le registre, les vagues 2 à 10), T-0049 (la séance,
-après C4), T-0050 (le verdict).
+**L-0031, formé, pas démarré** (J-2026-12-11-E) : B-0020, N10r16h512
+relevé en J-2026-12-11-C. T-0052, le candidat au code du jour et sa
+sonde des marges ; T-0053, la perte tenue à l'écart puis le match contre
+N10r10h512 à `8+0,08` (quatre jobs selon B-0020, huit proposés en
+J-2026-12-04-AC) ; T-0054, le verdict.
 
-**T-0046, pour Théo** : la séance C4 en une fois (D-0064), ~18 h 30. Au
-retour : la relève de N10r16h512 (skill `preparer-une-seance`, point 4),
-sa sonde des marges, son match (J-2026-12-04-AC), à douze jobs de
-génération au plus pendant ce match.
-
-**Le balayage d'après le `θ`** (J-2026-12-03-L) : plafonds 45
-(`search.rs`) et 70 (`eval.rs`) à retrouver ; il ferme l'issue #353.
+**B-0023, générée** (J-2026-12-11-D) : cent soixante jobs, 4 696 M et
+2 394 M positions gardées, le registre b23-jobs.tsv sous tools, expiration
+du 8 au 11 mars 2027 (F-0005). T-0049, les deux réseaux sur la carte de
+Théo, attend son retour ; T-0050, le verdict, ces réseaux.
 
 ## Prochaines étapes
 
-1. Au retour de Théo : la relève de C4 et la suite de J-2026-12-04-AB.
-2. JA-0004 (rang 1, D-0063) : B-0021, B-0022, B-0024 et B-0096 à
-   découper ; B-0021 attend le verdict de C4.
-3. B-0101, au prochain lot de rangement : le pont Syzygy de T-0039,
-   gardé avec sa raison ou retiré à l'attic (L-0028, J-2026-12-05-F).
-4. C-0008@d4845778 rangée au journal à la clôture de L-0029,
-   sans refus de `docs.copie` (J-2026-11-30-W, J-2026-12-08-G).
+1. La session programmée : L-0031.
+2. T-0049 au retour de Théo, puis T-0050.
+3. JA-0004 : B-0021, B-0022, B-0024 et B-0096 à découper ; B-0021
+   attend le verdict de C4.
+4. B-0101, au prochain lot de rangement (J-2026-12-05-F).

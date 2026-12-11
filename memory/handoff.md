@@ -1,7 +1,7 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-08T11:02:37Z · branche : ccr-109a8745-61iy29 · chaîne : 0
-> départ : 2026-12-08T11:55:00Z · utilisation : 77 % @ 2026-12-08T11:50:00Z, 37 % @ 2026-12-14T14:00:00Z · coût : 65 % (L-0027), 9 % (L-0027)
+> écrite : 2026-12-11T06:09:12Z · branche : claude/amazing-cori-ihnkeo · chaîne : 0
+> départ : 2026-12-11T06:11:00Z · utilisation : 10 % @ 2026-12-11T11:00:00Z, 45 % @ 2026-12-14T14:00:00Z · coût : 65 % (L-0027), 7 % (L-0030)
 
-Ce qui attend : La vague 1 de B-0023 (seize jobs lancés le 8 déc. de 9 h 08 à 9 h 10, heure de Paris, runs listés en J-2026-12-08-G), fin vers 14 h 45 : la relever contre les attendus de J-2026-12-08-F, créer le registre b23-jobs.tsv sous tools, écrire puis lancer la vague 2 (T-0048), au SHA entier de 8eaf6b5. La pull request #367 se fusionne par l'agent à CI verte, juste après cette passation (D-0041) : la session repart de main. T-0046 (C4) et T-0049 attendent la carte de Théo.
+Ce qui attend : La fusion de la pull request #368, puis de celle de la branche claude/amazing-cori-ihnkeo, par la session qui a écrit cette passation, à CI verte (D-0041) ; la session programmée part de main. Puis L-0031 (B-0020, N10r16h512 relevé en J-2026-12-11-C) : T-0052 prête, le candidat au code du jour et sa sonde des marges ; T-0053, la perte tenue à l'écart puis le match contre N10r10h512 à 8+0,08 (quatre jobs selon B-0020, huit proposés en J-2026-12-04-AC) ; T-0054, le verdict. Rien ne tourne sur les runners depuis la fin de la génération de B-0023 (J-2026-12-11-D). T-0049 attend le retour de Théo, absent plusieurs jours.

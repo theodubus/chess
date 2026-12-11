@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0046 — Lancer la séance C4, les seize seaux de roi, sur ta carte
 
-> statut : ouvert · origine : J-2026-12-04-AB · besoin : B-0020 · pour : humain · lu : backlog@c31dd8d5
+> statut : fait · origine : J-2026-12-04-AB · besoin : B-0020 · pour : humain · lu : backlog@c31dd8d5 · ref : J-2026-12-11-C
 
 Pour Théo, le dimanche 6 déc. après-midi, quand ta carte est libre
 (J-2026-12-04-Z). La séance entraîne UN réseau, N10r16h512 : le réseau
@@ -68,4 +68,4 @@ est libre dès la fin.
 
 ## Fait quand
 
-- [ ] la séance a tourné jusqu'à `FIN : ok` et le réseau est sur `reseau/c4`, ou Théo a envoyé le `resume.txt` d'un échec
+- [x] la séance a tourné jusqu'à `FIN : ok` et le réseau est sur `reseau/c4`, ou Théo a envoyé le `resume.txt` d'un échec
