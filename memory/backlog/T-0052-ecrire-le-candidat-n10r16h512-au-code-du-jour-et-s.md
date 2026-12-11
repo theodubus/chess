@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0052 — Écrire le candidat N10r16h512 au code du jour et sonder son facteur des marges
 
-> statut : ouvert · origine : J-2026-12-11-C · après : D-0065 · besoin : B-0020 · lu : backlog@3e0276a5
+> statut : ouvert · origine : J-2026-12-11-C · après : D-0065, D-0066 · besoin : B-0020 · lu : backlog@3e0276a5
 
 Le candidat de B-0020 (skill `embarquer-un-reseau`) : N10r16h512, relevé
 en J-2026-12-11-C, au code du jour, `ARCH` à seize seaux et le réseau de
