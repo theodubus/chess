@@ -317,10 +317,7 @@ reglage! {
 /// relancer la sonde (`tools/attic/b8-sonde-marges.patch`). Celui de N5l,
 /// mesuré le 14 oct. 2026 (n° 17) : delta × 2,9, aspiration × 2,80, sa
 /// moyenne géométrique 2,85 — hors de la plage où le facteur de N2 suffisait.
-/// Celui de N10r16h512, candidat, sondé le 11 déc. 2026 contre N10r10h512 dans
-/// les mêmes conditions : 1,269 fois sa moyenne géométrique (delta × 4,2
-/// contre × 2,9, aspiration × 2,00 contre × 1,80), d'où 2,85 × 1,269.
-const NETWORK_MARGIN_PERCENT: i32 = 362;
+const NETWORK_MARGIN_PERCENT: i32 = 285;
 
 /// Le facteur, en centièmes, qui ramène à la faite main une marge MESURÉE au
 /// réseau — voir [`Search::network_margin`]. Il vaut le facteur en place quand
@@ -6822,8 +6819,8 @@ mod tests {
         );
         assert_eq!(s.scaled_margin(1_000), 1_000, "faite main : intacte");
         s.set_network(Some(Arc::new(crate::nnue::testing::random_network(1))));
-        assert_eq!(s.scaled_margin(ASPIRATION_DELTA), 65, "réseau : 18 × 3,62");
-        assert_eq!(s.scaled_margin(1_000), 3_620, "réseau : 1 000 × 3,62");
+        assert_eq!(s.scaled_margin(ASPIRATION_DELTA), 51, "réseau : 18 × 2,85");
+        assert_eq!(s.scaled_margin(1_000), 2_850, "réseau : 1 000 × 2,85");
         s.set_network(None);
         assert_eq!(
             s.scaled_margin(ASPIRATION_DELTA),
