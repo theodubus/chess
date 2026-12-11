@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0065-le-candidat-n10r16h512-se-mesure-t-il-a-son-facteu.md, dont l'empreinte suit.
+reponse = "les-deux"
+texte = ""
+par = "Théo"
+date = "2026-12-11"
+canal = "conversation"
+citation = "Ok les deux"
+empreinte = "sha256:d4a2aeb623d7953fe33be31b6725fdd16de19486ee313f9414748181c8f25028"
