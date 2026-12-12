@@ -22,3 +22,17 @@ Commits : 32041a74..e5863ae3
 Relue par l'agent lui-même, sur le dossier court (aucun code ni test,
 l'état de départ de SPSA et la mémoire) : aucun constat.
 - Ouvre : rien
+
+### Passe 2 — 2026-12-12
+
+Commits : 3cbc76ef..567e490f
+
+Relue par l'agent lui-même, sur le dossier court (une rustine de
+sonde à l'attic, sa ligne au registre, la mémoire), contre la première
+case de T-0056 : la case tient, le `θ` et chaque déplacement au
+journal, comparés à la première campagne. Un écart de fait, écarté et
+corrigé par J-2026-12-12-L, le journal étant en ajout seul :
+J-2026-12-12-K comptait quatre positions à 1,000 sous le second `θ` à
+la profondeur 9, il y en a trois. Le registre de l'attic, vérifié par
+`engine/tests/rustines_attic.rs`.
+- Ouvre : rien

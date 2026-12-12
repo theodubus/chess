@@ -1,0 +1,68 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 22f314d6..3163956f 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -4001,6 +4001,63 @@ mod tests {
+         );
+     }
+ 
++    // Sonde de B-0100, jetable : la marge du test de l'extension négative et
++    // de son voisin, celui des extensions singulières, profondeur par
++    // profondeur, sur les réglages de la compilation.
++    #[test]
++    #[ignore]
++    fn sonde_b0100_marge_de_l_extension_negative() {
++        // Par position aussi : une marge sur six positions se borne en
++        // comptant celles qui raccourcissent, pas seulement par le total.
++        let noeuds = |depth: u32, make: fn() -> Search| -> Vec<u64> {
++            let limits = Limits {
++                depth: Some(depth as _),
++                ..Limits::default()
++            };
++            crate::bench::BENCH_FENS
++                .iter()
++                .map(|fen| {
++                    let position = Position::from_fen(fen).unwrap();
++                    let mut s = make();
++                    s.go(&position, &limits, |_| {});
++                    s.nodes()
++                })
++                .collect()
++        };
++        for depth in 9..=13 {
++            let (avec, sans) = (noeuds(depth, search), noeuds(depth, search_sans_neg));
++            let (ta, ts): (u64, u64) = (avec.iter().sum(), sans.iter().sum());
++            assert_eq!(ta, noeuds_du_banc(depth, search));
++            let plus_courtes = avec.iter().zip(&sans).filter(|(a, s)| a < s).count();
++            let rapports: Vec<String> = avec
++                .iter()
++                .zip(&sans)
++                .map(|(a, s)| format!("{:.3}", *a as f64 / *s as f64))
++                .collect();
++            println!(
++                "B0100 profondeur {depth} avec {ta} sans {ts} rapport {:.4} plus courtes {plus_courtes}/6 [{}]",
++                ta as f64 / ts as f64,
++                rapports.join(" ")
++            );
++            // Le voisin, `les_extensions_singulieres_allongent_l_arbre` :
++            // sans extension négative des deux côtés, avec contre sans
++            // extension singulière.
++            let sans_se = noeuds(depth, search_sans_se);
++            let tse: u64 = sans_se.iter().sum();
++            let plus_longues = sans.iter().zip(&sans_se).filter(|(a, s)| a > s).count();
++            let rapports: Vec<String> = sans
++                .iter()
++                .zip(&sans_se)
++                .map(|(a, s)| format!("{:.3}", *a as f64 / *s as f64))
++                .collect();
++            println!(
++                "SE profondeur {depth} avec {ts} sans {tse} rapport {:.4} plus longues {plus_longues}/6 [{}]",
++                ts as f64 / tse as f64,
++                rapports.join(" ")
++            );
++        }
++    }
++
+     #[test]
+     fn le_commutateur_coupe_toute_extension_negative() {
+         // `search_sans_neg` repose sur lui, et avec elle
