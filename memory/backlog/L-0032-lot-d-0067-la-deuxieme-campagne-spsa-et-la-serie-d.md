@@ -12,3 +12,13 @@ de départ change, F-0010 et F-0011. Les lancements d'abord (T-0055,
 T-0057), écrits avant leur premier job ; les relevés ensuite (T-0056,
 avec son match de douze jobs, et T-0058). Le lot court sur plusieurs
 sessions.
+
+## Revues
+
+### Passe 1 — 2026-12-12
+
+Commits : 32041a74..e5863ae3
+
+Relue par l'agent lui-même, sur le dossier court (aucun code ni test,
+l'état de départ de SPSA et la mémoire) : aucun constat.
+- Ouvre : rien
