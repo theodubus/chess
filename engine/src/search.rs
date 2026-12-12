@@ -2749,9 +2749,10 @@ fn see_prunable_main(board: &Board, mv: Move, depth: i32) -> bool {
 /// Vrai si une capture qui rend `see` à l'échange perd strictement plus que
 /// la marge de la profondeur restante `depth`. Une perte exactement à la
 /// marge se cherche. Extraite pour que sa borne se teste quelle que soit la
-/// marge : à 94, aucune perte d'un échange ordinaire n'en est un multiple
-/// (seuls des échanges entre pièces promues en rendent un), et une position
-/// simple ne peut plus la poser.
+/// marge, qui change à chaque campagne SPSA : à 94, aucune perte d'un échange
+/// ordinaire n'en était un multiple ; à 90, une tour qui prend un cavalier
+/// défendu par un pion perd 180, la marge de la profondeur 2 (exécuté sur
+/// `4k3/3p4/4n3/8/8/8/8/4RK2 w - - 0 1`, J-2026-12-12-W).
 fn loses_beyond_see_margin(see: i32, depth: i32) -> bool {
     see < -SEE_PRUNE_MARGIN * depth
 }
@@ -5539,12 +5540,12 @@ mod tests {
             promotion: None,
         };
         assert_eq!(see::see(&b, qxd7), -880);
-        // −880 est sous −94 × profondeur jusqu'à la profondeur 9 comprise.
+        // −880 est sous −90 × profondeur jusqu'à la profondeur 9 comprise.
         assert!(see_prunable_main(&b, qxd7, 1));
         assert!(see_prunable_main(&b, qxd7, 9));
         assert!(!see_prunable_main(&b, qxd7, 10));
-        // La tour prend le pion défendu : −400, sous −376 à la profondeur 4,
-        // au-dessus de −470 à la 5.
+        // La tour prend le pion défendu : −400, sous −360 à la profondeur 4,
+        // au-dessus de −450 à la 5.
         let b = board("4k3/3p4/8/8/8/8/8/3RK3 w - - 0 1");
         let rxd7 = Move {
             from: Square::D1,

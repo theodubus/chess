@@ -19,3 +19,8 @@ fusion, après la série de T-0058, qui tient encore des runners.
 ### Passe 1 — 2026-12-12
 
 Commits : dfcb45b..eb29a05
+
+Revue adversariale par un sous-agent sur Claude Opus 5.5 (le lot change
+plus de 150 lignes de code et de tests), J-2026-12-12-W.
+- Bloquant : les commentaires de la marge SEE restés à 94, dont un devenu faux à 90
+- Ouvre : B-0105, T-0060
