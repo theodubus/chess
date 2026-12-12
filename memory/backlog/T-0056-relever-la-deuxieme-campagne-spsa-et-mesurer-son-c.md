@@ -14,5 +14,5 @@ elle ; sinon, F-0010 porte la borne.
 ## Fait quand
 
 - [x] le `θ` et le déplacement de chaque paramètre sont au journal, comparés à la première campagne (J-2026-12-12-J)
-- [ ] le match est relevé et son verdict écrit contre son critère écrit avant
+- [x] le match est relevé et son verdict écrit contre son critère écrit avant (J-2026-12-12-N)
 - [ ] le `θ` gagnant a sa demande posée, B-0100 traité avec elle, ou F-0010 porte la borne
