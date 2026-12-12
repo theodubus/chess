@@ -5,30 +5,25 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**N10r16h512 joue sur `main`** depuis le 12 déc. (#373, J-2026-12-12-A),
-au facteur 2,85 ; les workflows de la fusion relus, verts. Le balayage
-d'après la fusion est celui du mardi 15 déc., prédiction 128.
+**N10r16h512 joue sur `main`** (J-2026-12-12-A), au facteur 2,85 ;
+balayage d'après la fusion le mardi 15 déc., prédiction 128.
 
 **L-0032 en cours** (D-0067), seize jobs lourds sur les runners :
-- **la deuxième campagne SPSA**, T-0055 close : écrite avant
-  (J-2026-12-12-C, deux planchers abaissés), chaîne lancée le 12 déc. à
-  4 h 35 sur `8d5c723`, run 48925910313 pour la manche 0, fin attendue
-  vers 11 h (J-2026-12-12-E) ;
-- **la série de force**, T-0057 : attendu écrit (J-2026-12-12-D), vague 1
-  lancée à 4 h 21, six jobs sur `32041a7`, fin de 7 h 20 à 10 h 15.
+- **le match du `θ`** de la deuxième campagne (T-0056, J-2026-12-12-J) :
+  douze jobs lancés à 11 h 08, **fin attendue de 16 h 00 à 16 h 50** ;
+- **la série**, T-0057 : vague 1 contrôlée sans anomalie, vague 2
+  (quatre jobs) **finie de 14 h 05 à 15 h 40** (J-2026-12-12-I) ;
+- **B-0100 sondé** (J-2026-12-12-K) : six tests tombent au `θ`, dont
+  les deux de mécanisme des extensions.
 
-**B-0023** (J-2026-12-11-D) : T-0049 attend Théo, pas avant le 13 ou
-le 14 déc. ; expiration des données du 8 au 11 mars 2027 (F-0005).
+**B-0023** : T-0049 attend Théo, pas avant le 13 ou le 14 déc.
+(J-2026-12-11-D) ; données expirées du 8 au 11 mars 2027 (F-0005).
 
 ## Prochaines étapes
 
-1. La vague 2 de la série, **quatre jobs** (Willow, akimbo, Texel,
-   Willow) dès la vague 1 finie, pour laisser douze places au match.
-2. T-0056 : la campagne relevée (le `θ` par manche, les déplacements en
-   c_fin contre la première), puis le match du `θ` écrit avant et lancé
-   sur douze jobs ; B-0100 sondé avec lui.
-3. Après le match : les deux jobs restants de la vague 2 et la vague 3
-   (un de chaque, puis Stockfish 19 trois fois), six à la fois ; puis
-   T-0058, le relevé de la série.
-4. B-0097, le classement de l'attic, sans runner ; T-0049 au retour de
-   Théo ; JA-0004 : B-0021, B-0022, B-0024 à découper.
+1. Le relevé du match (`rendre-un-verdict`) : gagnant, la demande sur
+   les six tests, B-0100 avec elle ; perdant, la borne dans F-0010 et
+   B-0100 seul.
+2. La série : akimbo et Texel (vague 2), puis la vague 3 (Willow,
+   akimbo, Texel, Stockfish 19 trois fois) ; T-0058, le relevé.
+3. B-0097, l'attic sans runner ; T-0049 au retour de Théo ; JA-0004.
