@@ -36,3 +36,21 @@ J-2026-12-12-K comptait quatre positions à 1,000 sous le second `θ` à
 la profondeur 9, il y en a trois. Le registre de l'attic, vérifié par
 `engine/tests/rustines_attic.rs`.
 - Ouvre : rien
+
+### Passe 3 — 2026-12-12
+
+Commits : b721732b..b3a3b0ed
+
+Revue adversariale par un sous-agent sur Opus 5.5 (le script de séance
+dépasse 150 lignes) : la sonde élargie rejouée sous θ1 et θ2, ses
+colonnes retrouvées au chiffre près ; la mise en commun du verdict
+recalculée ; `tools/seance-b23.sh` confronté à celui de C4, au registre
+et aux sorties de l'entraîneur. Aucun bloquant, rien pour le backlog ;
+six écartés, raisons reprises par l'agent : `fetch` sans `--prune` et
+le contrôle de place sur un seul disque, cas imaginés et code de C4
+inchangé qui a tourné sans faute ; l'arbre vérifié aux seuls seaux, la
+taille du fichier arrêtant l'essai court ; pas de sonde des marges et
+400 superlots, choix écrits avant (J-2026-12-12-R, J-2026-12-08-E) ; la
+demande sur les tests différée le temps de la sonde, dite avant et
+posée depuis (D-0070).
+- Ouvre : rien
