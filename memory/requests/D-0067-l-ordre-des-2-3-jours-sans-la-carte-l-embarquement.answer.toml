@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0067-l-ordre-des-2-3-jours-sans-la-carte-l-embarquement.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-11"
+canal = "conversation"
+citation = "Ok, vas-y comme ça"
+empreinte = "sha256:f961950b95db0470eae2422b6ee1edac1579cd1ff3ee1032b2f93206af5a5090"
