@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0068-le-nom-des-sessions-le-format-a-avec-le-jeu-de-qua.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-12"
+canal = "conversation"
+citation = "Partons sur la A, mais pas encore, pour l'instant juste réponds moi et propose moi le nouveau set s'il change\n\nOk, vas-y avec ce jeu de quatre statuts\n\nEt tu peux faire la suggestion de ce set dans les retours du socle"
+empreinte = "sha256:5b587ec3b4954decd09c578eb238a9332de15cd08de308a36efd18c033efc567"
