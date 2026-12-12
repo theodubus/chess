@@ -627,8 +627,8 @@ Games: 400, Wins: 130, Losses: 110, Draws: 160, Points: 210.0 (52.50 %)
         let engine = reglages(&source);
         // Le lecteur lit bien les réglages : un défaut écrit avec `_`, un
         // type large, et les trois de la phase 4.
-        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&5_960));
-        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&88));
+        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&5_699));
+        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&81));
         assert_eq!(engine.get("LMP_BASE"), Some(&5));
         let mut etats: Vec<PathBuf> = std::fs::read_dir(racine.join("spsa"))
             .unwrap()

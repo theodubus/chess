@@ -2,8 +2,9 @@
 # embarqué (B-0017, sa règle de reprise). La première partait des défauts
 # d'avant, au réseau N10r10h512, ses règles, sa cadence, son budget et son
 # attendu écrits avant le lancement (J-2026-12-02-I) ; son θ, adopté
-# (J-2026-12-03-B), est le défaut d'aujourd'hui, d'où part la deuxième, au
-# réseau N10r16h512 (B-0104, J-2026-12-12-C). Le défaut de chaque
+# (J-2026-12-03-B), est le départ de la deuxième, au réseau N10r16h512
+# (B-0104, J-2026-12-12-C), dont le θ, adopté (J-2026-12-12-N), est le
+# défaut d'aujourd'hui, d'où partira la suivante. Le défaut de chaque
 # paramètre est celui du moteur, ce qu'un test du pilote vérifie
 # (`tools/src/bin/spsa.rs`) ; la plage et la perturbation de fin, celles
 # écrites avant le premier réglage, sauf deux planchers abaissés avant la
@@ -18,16 +19,16 @@ gamma 0.101
 a_frac 0.1
 r_fin 0.002
 # param NOM valeur min max c_fin
-param RFP_MARGIN 99 40 220 10               # 100 → 99 à la première campagne
-param FP_BASE 135 60 280 12                 # 140 → 135
-param FP_PER_DEPTH 19 4 50 3                # 20 → 19
-param SEE_PRUNE_MARGIN 94 40 220 10         # 100 → 94
-param SINGULAR_MARGIN 5 0 30 2              # 10 → 5 ; plancher 3 → 0, la borne de sa définition
-param ASPIRATION_DELTA 18 4 60 4            # 25 → 18 ; × 2,85 au réseau ; plancher 8 → 4
-param DELTA_MARGIN 199 80 400 20            # 200 → 199 ; × 2,85 au réseau
-param LMR_BASE 76 0 200 12                  # centièmes de pli ; 75 → 76
-param LMR_DIVISEUR 232 120 400 15           # centièmes ; 225 → 232
-param LMP_BASE 5 2 14 1                     # 6 → 5 ; la plage la plus étroite admise
-param LMR_HISTORY_DIVISOR 5960 3000 12000 500 # 6 000 → 5 960
-param CORRECTION_WEIGHT 88 30 200 10        # 100 → 88
-param HISTORY_BONUS_PERCENT 103 40 250 10   # 100 → 103
+param RFP_MARGIN 97 40 220 10               # 100 → 99 → 97, aux deux campagnes
+param FP_BASE 137 60 280 12                 # 140 → 135 → 137
+param FP_PER_DEPTH 19 4 50 3                # 20 → 19 → 19
+param SEE_PRUNE_MARGIN 90 40 220 10         # 100 → 94 → 90
+param SINGULAR_MARGIN 4 0 30 2              # 10 → 5 → 4 ; plancher 3 → 0, la borne de sa définition
+param ASPIRATION_DELTA 14 4 60 4            # 25 → 18 → 14 ; × 2,85 au réseau ; plancher 8 → 4
+param DELTA_MARGIN 194 80 400 20            # 200 → 199 → 194 ; × 2,85 au réseau
+param LMR_BASE 78 0 200 12                  # centièmes de pli ; 75 → 76 → 78
+param LMR_DIVISEUR 225 120 400 15           # centièmes ; 225 → 232 → 225
+param LMP_BASE 5 2 14 1                     # 6 → 5 → 5 ; la plage la plus étroite admise
+param LMR_HISTORY_DIVISOR 5699 3000 12000 500 # 6 000 → 5 960 → 5 699
+param CORRECTION_WEIGHT 81 30 200 10        # 100 → 88 → 81
+param HISTORY_BONUS_PERCENT 103 40 250 10   # 100 → 103 → 103
