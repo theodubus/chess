@@ -48,3 +48,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Parfois, éléments de chat pendant travail (moins grave) et parfois recap (comme ici) en anglais, qui n'est pas la langue de travail
 >
 > Retour à noter au socle ?
+
+## C-0013 — Les sessions se renomment : ordre, statut et sujet ; aucun archivage en attendant le socle
+
+> statut : en vigueur · source : J-2026-12-12-G · date : 2026-12-12
+
+> En attendant que ce soit pris en compte, on va pas gérer d'archivage mais on va s'occuper du renommage, propose quelque chose qui me permette rapidement de voir l'ordre des sessions, leur statut et vite fait leur sujet
