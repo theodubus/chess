@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0032 — Lot D-0067 : la deuxième campagne SPSA et la série de force de N10r16h512, côte à côte sur les runners
 
-> statut : ouvert · origine : J-2026-12-12-B · après : T-0055, T-0057, T-0056, T-0058 · lu : backlog@526a1a03
+> statut : en cours · origine : J-2026-12-12-B · après : T-0055, T-0057, T-0056, T-0058 · lu : backlog@526a1a03 · utilisation-début : 2 % @ 2026-12-12T08:00:00Z, 63 % @ 2026-12-14T14:00:00Z
 
 D-0067 : pendant les jours sans la carte de Théo, les runners portent
 la deuxième campagne SPSA (B-0104, dix jobs) et la série de force de

@@ -1,11 +1,15 @@
 # réglage SPSA — n° 19, l'état de départ d'une campagne sur le réseau
-# N10r10h512 (B-0017). La première partait des défauts d'avant, ses
-# règles, sa cadence, son budget et son attendu écrits avant le lancement
-# (J-2026-12-02-I) ; son θ, adopté (J-2026-12-03-B), est le défaut
-# d'aujourd'hui, d'où part la suivante. Le défaut de chaque paramètre est
-# celui du moteur, ce qu'un test du pilote vérifie
+# embarqué (B-0017, sa règle de reprise). La première partait des défauts
+# d'avant, au réseau N10r10h512, ses règles, sa cadence, son budget et son
+# attendu écrits avant le lancement (J-2026-12-02-I) ; son θ, adopté
+# (J-2026-12-03-B), est le défaut d'aujourd'hui, d'où part la deuxième, au
+# réseau N10r16h512 (B-0104, J-2026-12-12-C). Le défaut de chaque
+# paramètre est celui du moteur, ce qu'un test du pilote vérifie
 # (`tools/src/bin/spsa.rs`) ; la plage et la perturbation de fin, celles
-# écrites avant le premier réglage.
+# écrites avant le premier réglage, sauf deux planchers abaissés avant la
+# deuxième, chacun parce que son départ tenait à moins de la perturbation
+# de départ (2,66 × c_fin) du plancher, qui aurait borné le camp « moins »
+# (J-2026-12-12-C).
 paires_prevues 16000
 paires_faites 0
 manche 0
@@ -18,8 +22,8 @@ param RFP_MARGIN 99 40 220 10               # 100 → 99 à la première campagn
 param FP_BASE 135 60 280 12                 # 140 → 135
 param FP_PER_DEPTH 19 4 50 3                # 20 → 19
 param SEE_PRUNE_MARGIN 94 40 220 10         # 100 → 94
-param SINGULAR_MARGIN 5 3 30 2              # 10 → 5 ; à une perturbation du plancher
-param ASPIRATION_DELTA 18 8 60 4            # 25 → 18 ; × 2,85 au réseau
+param SINGULAR_MARGIN 5 0 30 2              # 10 → 5 ; plancher 3 → 0, la borne de sa définition
+param ASPIRATION_DELTA 18 4 60 4            # 25 → 18 ; × 2,85 au réseau ; plancher 8 → 4
 param DELTA_MARGIN 199 80 400 20            # 200 → 199 ; × 2,85 au réseau
 param LMR_BASE 76 0 200 12                  # centièmes de pli ; 75 → 76
 param LMR_DIVISEUR 232 120 400 15           # centièmes ; 225 → 232
