@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0059 — Faire entrer le θ de la deuxième campagne dans les défauts selon la réponse à D-0070
 
-> statut : ouvert · origine : J-2026-12-12-N · besoin : B-0104 · après : D-0070 · lu : backlog@58e95ddb
+> statut : fait · origine : J-2026-12-12-N · besoin : B-0104 · après : D-0070 · lu : backlog@58e95ddb · ref : J-2026-12-12-X
 
 Le `θ` gagnant de la deuxième campagne SPSA (+2,11 ± 1,73 à `8+0,08`,
 J-2026-12-12-N), selon la réponse de Théo à D-0070. Validée : la
@@ -16,6 +16,6 @@ seul.
 
 ## Fait quand
 
-- [ ] validée : le `θ` est dans les défauts, `tools/verify.sh` passe en entier, la pull request est fusionnée à CI verte ; ou refusée : F-0010 porte le verdict comme une borne
-- [ ] F-0010 dit la valeur, la mesure qui la borne et le prochain test
-- [ ] validée : le balayage de mutation est lancé, ce qu'il doit rendre écrit avant ; B-0100 est clos
+- [x] validée : le `θ` est dans les défauts, `tools/verify.sh` passe en entier, la pull request est fusionnée à CI verte ; ou refusée : F-0010 porte le verdict comme une borne
+- [x] F-0010 dit la valeur, la mesure qui la borne et le prochain test
+- [x] validée : le balayage de mutation est lancé, ce qu'il doit rendre écrit avant ; B-0100 est clos
