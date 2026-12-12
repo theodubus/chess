@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0072-la-session-suivante-part-le-lundi-14-dec-apres-15.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-12"
+canal = "conversation"
+citation = "+ est ce que faudrait pas lancer la nouvelles session plutot lundi apres 15h ? On est à 94% de la semaine hebdo\nEt dans tous les cas ma carte sera pas dispo avant lundi"
+empreinte = "sha256:ef668ef993e0f8151972f560a8542f50ad2ac9ed2e0345b503cd0c3ca9c54a14"

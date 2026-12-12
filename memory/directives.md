@@ -67,3 +67,17 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Parfois c'est normal vu que tu travaille et il vaut mieux que ma question arrive après 
 >
 > Mais parfois l'interface m'affiche juste que tu attends la CI et il garde le message en attente (alors que c'est long et que tu pourrais repondre pendant ce temps non ?)
+
+## C-0015 — « Pour toi » ne porte que ce que Théo doit faire ou décider ; une session ne rend pas compte à sa créatrice
+
+> statut : en vigueur · source : J-2026-12-12-AA, D-0071 · date : 2026-12-12
+
+> Pourquoi mettre la proposition de supression de session dans le "pour toi" en mode c'est une tâche a faire alors que non ? Erreur de toi ou retour au socle ?
+>
+> ---
+> Et donc de problème va s'arrêter ? Car ça fait plusieurs fois
+>
+> Aussi, ça fait quelques sessions que chaque session fait un compte rendu à la session précédente, pourquoi ? À quoi ça sert ?
+>
+> ---
+> Je valide les 3 points
