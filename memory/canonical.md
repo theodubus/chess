@@ -99,20 +99,24 @@ preuves.
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |
 | bonus de profondeur d'un verdict de table | 6, comme Stockfish | aucune mesure | inconnue | après T-0043 |
 
-## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : de 3 416 à 3 485 contre trois adversaires à moins de ~100, en désaccord, au 2 déc. 2026
+## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : 3 455 ± 18, quatre adversaires d'accord, au 12 déc. 2026
 
-> statut : mesuré · preuve : J-2026-12-03-G, J-2026-12-02-F, J-2026-12-02-A, J-2026-12-01-U, J-2026-12-01-R, J-2026-12-01-H, J-2026-12-01-A, J-2026-11-30-P, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, seize jobs à l'équivalent 40/15 et trois étalonnages, du 1er au 3 déc. ; `force.yml`, run 46491850378 · date : 2026-12-03
+> statut : mesuré · preuve : J-2026-12-12-Y, J-2026-12-12-D, J-2026-12-03-G, J-2026-12-01-U, J-2026-12-01-R, J-2026-12-01-H, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, dix-huit jobs du 12 déc., l'étalonnage du 3 ; `force.yml`, run 46491850378 · date : 2026-12-12
 
-Liste 40/15 de la CCRL, 1 CPU, N10r10h512 (`db60b1d`), en AVX2 ;
-trois adversaires de sa force, **séparés faute d'accord** : Willow
-**3 452 ± 34** (78 parties), akimbo **3 416 ± 37** (80), Texel
-**3 485 ± 30** (64). **La règle** (D-0051) : un chiffre absolu ne vaut
-qu'à moins de ~100 de l'estimation. **Jouées sur `tools/book.epd`,
-qui comprimait les écarts** : Mr Bob contre Demolito
-y rendait 0,64 ± 0,19 fois l'écart de la liste, 1,20 ± 0,26 sur
-`8moves_v3`, son livre depuis le 2 déc. (biais +32 ± 40) : chacune
-est tirée vers la note de son adversaire ; rien de retranché.
-Stockfish 19 (3 478 ± 55) et la première série (~3 414 ± 38) bornent. Stockfish 16 bridé à 3190 : ~3 250 ± 18 (F-0012).
+Liste 40/15 de la CCRL, 1 CPU, N10r16h512 au premier `θ` (`32041a7`),
+en AVX2, banc vérifié (D-0054) : livre `8moves_v3`, tables aux
+adversaires. Quatre adversaires **d'accord** (p =
+0,56) : Willow **3 448 ± 32** (74 parties), akimbo **3 464 ± 39**
+(76), Texel **3 445 ± 29** (80), Stockfish 19 **3 483 ± 49** (48) ;
+combinés, **3 455 ± 18**. **La règle** (D-0051) : un chiffre absolu ne
+vaut qu'à moins de ~100 de l'estimation. Le banc retrouve la liste
+(biais +32 ± 40) : rien de retranché. **Les séries
+d'avant**, sur `tools/book.epd`, qui tassait les écarts (× 0,64),
+ne se comparent qu'en le disant (D-0053) : celle du 1er déc.
+(N10r10h512) rendait 3 452, 3 416, 3 485 et 3 478, en désaccord ;
+seul Texel s'en sépare, à la limite. Le second `θ` n'y est pas.
+Stockfish 16 bridé à 3190 : ~3 250 ± 18 (F-0012).
+
 ## F-0012 — L'échelle de Stockfish bridé écrase les écarts : elle situe le moteur, elle ne mesure aucun changement
 
 > statut : mesuré · preuve : J-2026-12-01-A, J-2026-11-18-AE · source : les séries de `force.yml` du 29 sept. 2026 au 1er déc. 2026 (C13), et `src/search.cpp` de Stockfish 16 au tag `sf_16` · date : 2026-12-01
