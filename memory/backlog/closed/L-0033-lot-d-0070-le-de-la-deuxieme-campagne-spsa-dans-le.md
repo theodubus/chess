@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0033 — Lot D-0070 : le θ de la deuxième campagne SPSA dans les défauts du moteur
 
-> statut : en cours · origine : J-2026-12-12-V · après : T-0059 · lu : backlog@73048521 · utilisation-début : 10 % @ 2026-12-13T01:50:00Z, 87 % @ 2026-12-14T14:00:00Z
+> statut : fait · origine : J-2026-12-12-V · après : T-0059 · lu : backlog@73048521 · utilisation-début : 10 % @ 2026-12-13T01:50:00Z, 87 % @ 2026-12-14T14:00:00Z · ref : J-2026-12-12-X · utilisation-fin : 37 % @ 2026-12-13T01:50:00Z, 90 % @ 2026-12-14T14:00:00Z
 
 T-0059 seule : le `θ` de la deuxième campagne SPSA écrit dans les
 défauts des `reglage!` d'`engine/src/search.rs`, par la rustine éprouvée

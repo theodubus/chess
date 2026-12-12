@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0100 — Le test de l'extension négative tient sa marge d'un réglage à l'autre
 
-> statut : ouvert · origine : J-2026-12-03-F · lu : backlog@f95e890b · après : B-0104
+> statut : fait · origine : J-2026-12-03-F · lu : backlog@f95e890b · après : B-0104 · ref : J-2026-12-12-X
 
 **Le constat** (la revue de L-0019, mesuré par le relecteur sur le banc
 à la profondeur 9) : `l_extension_negative_raccourcit_l_arbre`
@@ -24,4 +24,4 @@ fait tomber.
 
 ## Satisfait quand
 
-- [ ] le test de l'extension négative garde une marge mesurée sur les défauts du moment et ceux d'avant, sur un échantillon choisi par une sonde, ou la raison de le laisser tel quel est écrite
+- [x] le test de l'extension négative garde une marge mesurée sur les défauts du moment et ceux d'avant, sur un échantillon choisi par une sonde, ou la raison de le laisser tel quel est écrite
