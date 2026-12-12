@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0069-remplacer-la-tache-programmee-passation-chess-de-1.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-12"
+canal = "conversation"
+citation = "Remplace la tache programmée  oui"
+empreinte = "sha256:dadc8eb96cdef40f90f741a59d72e0c246334ff818a10a91506dfc41cdbd3ac9"
