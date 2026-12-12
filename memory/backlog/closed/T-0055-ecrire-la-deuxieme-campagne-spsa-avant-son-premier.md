@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0055 — Écrire la deuxième campagne SPSA avant son premier job, puis la lancer
 
-> statut : ouvert · origine : J-2026-12-12-A · besoin : B-0104 · lu : backlog@526a1a03
+> statut : fait · origine : J-2026-12-12-A · besoin : B-0104 · lu : backlog@526a1a03 · ref : J-2026-12-12-E
 
 Une entrée de journal, sur le modèle de J-2026-12-02-I, écrite avant le
 premier job : le moteur réglé (`main`, N10r16h512, 2,85), l'état de
@@ -14,5 +14,5 @@ Pas un mardi entre 1 h et 5 h 30, heure de Paris (le balayage).
 
 ## Fait quand
 
-- [ ] la forme, le budget, la règle de fin et l'attendu de la campagne sont au journal avant son premier job
-- [ ] la chaîne est lancée, ses runs et sa fin attendue au journal
+- [x] la forme, le budget, la règle de fin et l'attendu de la campagne sont au journal avant son premier job
+- [x] la chaîne est lancée, ses runs et sa fin attendue au journal
