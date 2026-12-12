@@ -13,3 +13,9 @@ défauts des `reglage!` d'`engine/src/search.rs`, par la rustine éprouvée
 avec elle : formée à la reprise, une tâche ouverte après un lot en cours
 n'y entrant pas (skill `socle-batch`). Le balayage de mutation suit la
 fusion, après la série de T-0058, qui tient encore des runners.
+
+## Revues
+
+### Passe 1 — 2026-12-12
+
+Commits : dfcb45b..eb29a05
