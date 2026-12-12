@@ -726,6 +726,7 @@ recette exacte d'une séance passée :
 | `tools/seance-n22.sh` | n° 22 : le budget de l'étiqueteur et le tour de boucle | `reseau/n22` |
 | `tools/seance-c3.sh` | C3 : les architectures, chacune contre une base aux mêmes données, ses données lues dans `tools/c3-donnees.tsv` | `reseau/c3` |
 | `tools/seance-c4.sh` | C4 : seize seaux de roi (`KING_BUCKETS_16`), un seul réseau, N10r10h512 à ce levier près — mêmes données, relues dans `tools/c3-donnees.tsv` et confrontées à ses comptes, même recette ; le script tourne sur une copie de lui-même, et l'essai court annonce la durée | `reseau/c4` |
+| `tools/seance-b23.sh` | B-0023 (T-0049) : le budget de l'étiqueteur à 1 250 contre 2 500 nœuds, deux réseaux à l'architecture qui joue, sans une ligne changée, à la recette du n° 22 — `e125t` et `e25n`, chacun sur les jobs appris de son budget, relus dans `tools/b23-jobs.tsv` et confrontés aux comptes du relevé ; un seul essai court relit les 158 jobs | `reseau/b23` |
 
 ## Vérifier, et mesurer un temps
 

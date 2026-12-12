@@ -54,3 +54,16 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-12-G · date : 2026-12-12
 
 > En attendant que ce soit pris en compte, on va pas gérer d'archivage mais on va s'occuper du renommage, propose quelque chose qui me permette rapidement de voir l'ordre des sessions, leur statut et vite fait leur sujet
+
+## C-0014 — Une CI, un run ou un match s'attend en arrière-plan : un message de Théo n'attend pas une attente
+
+> statut : en vigueur · source : J-2026-12-12-M · date : 2026-12-12
+
+> Parfois mes messages qui s'envoient sont en attente 
+>
+> ---
+> Aussi
+>
+> Parfois c'est normal vu que tu travaille et il vaut mieux que ma question arrive après 
+>
+> Mais parfois l'interface m'affiche juste que tu attends la CI et il garde le message en attente (alors que c'est long et que tu pourrais repondre pendant ce temps non ?)

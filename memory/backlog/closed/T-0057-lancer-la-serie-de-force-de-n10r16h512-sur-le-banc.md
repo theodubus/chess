@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0057 — Lancer la série de force de N10r16h512 sur le banc vérifié, l'attendu, les adversaires et les heures de runner écrits avant
 
-> statut : ouvert · origine : J-2026-12-12-A · besoin : B-0096 · lu : backlog@526a1a03
+> statut : fait · origine : J-2026-12-12-A · besoin : B-0096 · lu : backlog@526a1a03 · ref : J-2026-12-12-O
 
 La série de `classes.yml` (skill `situer-le-moteur`) du réseau embarqué
 après N10r10h512, sur le banc que B-0095 et B-0093 ont vérifié : `main`
@@ -15,5 +15,5 @@ comparent aux séries d'avant, sur `tools/book.epd`, qu'en le disant
 
 ## Fait quand
 
-- [ ] l'attendu, les adversaires, le livre, le nombre de parties et les heures de runner sont au journal avant le premier job
-- [ ] les jobs sont lancés, leurs runs au journal
+- [x] l'attendu, les adversaires, le livre, le nombre de parties et les heures de runner sont au journal avant le premier job (J-2026-12-12-D)
+- [x] les jobs sont lancés, leurs runs au journal (J-2026-12-12-E, J-2026-12-12-I, J-2026-12-12-O)

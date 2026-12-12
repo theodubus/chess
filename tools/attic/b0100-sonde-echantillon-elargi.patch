@@ -1,0 +1,110 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 22f314d6..0f065a6a 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -4001,6 +4001,54 @@ mod tests {
+         );
+     }
+ 
++    // Sonde élargie de B-0100, jetable : les nœuds avec et sans chaque
++    // extension, position par position, sur les six du banc et 96 positions
++    // du livre (une ligne sur 156 de `tools/book.epd`, depuis la première),
++    // aux profondeurs 9 à 12, sur les réglages de la compilation. Le
++    // lecteur somme et compte hors de l'arbre.
++    #[test]
++    #[ignore]
++    fn sonde_b0100_echantillon_elargi() {
++        let livre = std::fs::read_to_string(concat!(
++            env!("CARGO_MANIFEST_DIR"),
++            "/../tools/book.epd"
++        ))
++        .unwrap();
++        let mut fens: Vec<String> = crate::bench::BENCH_FENS
++            .iter()
++            .map(|f| (*f).to_owned())
++            .collect();
++        fens.extend(
++            livre
++                .lines()
++                .step_by(156)
++                .take(96)
++                .map(|l| format!("{} 0 1", l.trim())),
++        );
++        assert_eq!(fens.len(), 102);
++        let variantes: [(&str, fn() -> Search); 3] = [
++            ("avec", search),
++            ("sans_neg", search_sans_neg),
++            ("sans_se", search_sans_se),
++        ];
++        for depth in 9..=12u32 {
++            let limits = Limits {
++                depth: Some(depth as _),
++                ..Limits::default()
++            };
++            for (i, fen) in fens.iter().enumerate() {
++                let position = Position::from_fen(fen).unwrap();
++                let mut ligne = format!("SONDE {depth} {i}");
++                for (nom, make) in variantes {
++                    let mut s = make();
++                    s.go(&position, &limits, |_| {});
++                    ligne.push_str(&format!(" {nom}={}", s.nodes()));
++                }
++                println!("{ligne}");
++            }
++        }
++    }
++
+     #[test]
+     fn le_commutateur_coupe_toute_extension_negative() {
+         // `search_sans_neg` repose sur lui, et avec elle
+diff --git a/tools/sonde-b0100-lire.py b/tools/sonde-b0100-lire.py
+new file mode 100644
+index 00000000..76e4d11e
+--- /dev/null
++++ b/tools/sonde-b0100-lire.py
+@@ -0,0 +1,45 @@
++#!/usr/bin/env python3
++# Lecteur de la sonde élargie de B-0100 (jetable, à l'attic avec elle) :
++#   python3 tools/sonde-b0100-lire.py <sortie θ0> <sortie θ1> <sortie θ2>
++# Par profondeur et par réglage : le rapport des totaux, le nombre de
++# positions dans le sens du test parmi celles où le mécanisme change le
++# compte, et le test des signes unilatéral (binomial exact, p = ½).
++import sys
++from math import comb
++
++def lire(chemin):
++    d = {}
++    for ligne in open(chemin):
++        if not ligne.startswith("SONDE "):
++            continue
++        champs = ligne.split()
++        prof, i = int(champs[1]), int(champs[2])
++        v = dict(c.split("=") for c in champs[3:])
++        d[(prof, i)] = {k: int(x) for k, x in v.items()}
++    return d
++
++def signe(k, n):  # P(X >= k), X ~ B(n, 1/2)
++    return sum(comb(n, j) for j in range(k, n + 1)) / 2 ** n if n else 1.0
++
++def ligne(d, prof, idx, num, den, sens):
++    tn = sum(d[(prof, i)][num] for i in idx)
++    td = sum(d[(prof, i)][den] for i in idx)
++    r = [d[(prof, i)][num] / d[(prof, i)][den] for i in idx]
++    bouge = [x for x in r if x != 1.0]
++    bons = sum(1 for x in bouge if (x < 1) == (sens < 0))
++    return tn / td, bons, len(bouge), signe(bons, len(bouge))
++
++sorties = [lire(c) for c in sys.argv[1:]]
++for titre, num, den, sens in [("extension négative : avec / sans_neg, attendu < 1", "avec", "sans_neg", -1),
++                              ("extensions singulières : sans_neg / sans_se, attendu > 1", "sans_neg", "sans_se", +1)]:
++    print(titre)
++    for nom, idx in [("banc", range(0, 6)), ("livre", range(6, 102)), ("tout", range(0, 102))]:
++        for prof in range(9, 13):
++            cases = []
++            for t, d in enumerate(sorties):
++                if all((prof, i) in d for i in idx):
++                    rap, bons, n, p = ligne(d, prof, idx, num, den, sens)
++                    cases.append(f"θ{t} {rap:.4f} {bons}/{n} p={p:.3g}")
++                else:
++                    cases.append(f"θ{t} —")
++            print(f"  {nom:5} prof {prof:2}  " + "  |  ".join(cases))

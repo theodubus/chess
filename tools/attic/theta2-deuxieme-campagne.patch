@@ -1,0 +1,460 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index a3fe70e3..a83d22f6 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -636,7 +636,7 @@ atteinte en 250 ms se lit d'une version à l'autre.
+ aux règles du jeu et aux invariants de recherche ; noter le reste dans le
+ plafond, avec sa raison, jamais dans une liste de tâches.
+ 
+-Référence à la profondeur 7 : 85 436 nœuds.
++Référence à la profondeur 7 : 87 283 nœuds.
+ 
+ Ce chiffre est **vérifié par la CI**, ici comme dans `README.md`, par
+ `engine/tests/bench_reference.rs`. Le laisser périmé casse le build autant
+diff --git a/README.md b/README.md
+index cdb5a45b..f2cfddd8 100644
+--- a/README.md
++++ b/README.md
+@@ -186,7 +186,7 @@ sortie se termine par `Nodes/second` et deux commits se comparent par un `diff`.
+ Le **nombre de nœuds** est la mesure utile, parce qu'il est déterministe : il ne
+ dépend ni de la machine ni de sa charge.
+ 
+-Référence à la profondeur 7 : **85 436** nœuds.
++Référence à la profondeur 7 : **87 283** nœuds.
+ 
+ Ce chiffre est vérifié par la CI — voir
+ [`engine/tests/bench_reference.rs`](engine/tests/bench_reference.rs).
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 22f314d6..32b7c64b 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -135,7 +135,7 @@ reglage! {
+     /// la marge est faible. 100 par profondeur, la valeur conventionnelle, a
+     /// tenu jusqu'au θ de la première campagne SPSA (J-2026-12-03-B), qui la
+     /// porte à 99.
+-    RFP_MARGIN: i32 = 99
++    RFP_MARGIN: i32 = 97
+ }
+ 
+ /// Profondeur maximale de la futilité aux nœuds frontières (C39) — celle
+@@ -152,7 +152,7 @@ reglage! {
+     /// retire 29 % de l'arbre à la profondeur 12. Cette droite valait 140 et
+     /// 20 ; le θ de la première campagne SPSA (J-2026-12-03-B) la porte à 135
+     /// et 19.
+-    FP_BASE: i32 = 135
++    FP_BASE: i32 = 137
+ }
+ 
+ reglage! {
+@@ -185,7 +185,7 @@ const SEE_PRUNE_MAX_DEPTH: i32 = 6;
+ reglage! {
+     /// Ce qu'une capture peut perdre au compte de l'échange statique, par pli de
+     /// profondeur restante, avant d'être sautée — voir [`see_prunable_main`].
+-    SEE_PRUNE_MARGIN: i32 = 94
++    SEE_PRUNE_MARGIN: i32 = 90
+ }
+ 
+ /// Profondeur restante minimale des extensions singulières — voir
+@@ -195,7 +195,7 @@ const SINGULAR_MIN_DEPTH: i32 = 8;
+ reglage! {
+     /// La marge des extensions singulières, par pli de profondeur restante, en
+     /// unités du réseau — voir [`singular_beta`].
+-    SINGULAR_MARGIN: i32 = 5
++    SINGULAR_MARGIN: i32 = 4
+ }
+ 
+ /// Profondeur minimale pour réduire un coup tardif.
+@@ -255,7 +255,7 @@ reglage! {
+     /// Trop étroite, la fenêtre échoue sans cesse et chaque échec coûte une
+     /// recherche complète ; trop large, elle ne coupe plus rien. Valeur
+     /// conventionnelle, à régler par SPRT comme le reste.
+-    ASPIRATION_DELTA: i32 = 18
++    ASPIRATION_DELTA: i32 = 14
+ }
+ 
+ /// Taille du tampon de coups d'un nœud.
+@@ -297,7 +297,7 @@ reglage! {
+     /// elle n'élague plus rien. La portée de l'élagage s'est mesurée à 200, la
+     /// valeur conventionnelle, avant de l'écrire ; le θ de la première campagne
+     /// SPSA (J-2026-12-03-B) la porte à 199.
+-    DELTA_MARGIN: i32 = 199
++    DELTA_MARGIN: i32 = 194
+ }
+ 
+ /// Le facteur, en centièmes, des marges d'aspiration et d'élagage delta quand
+@@ -2882,14 +2882,14 @@ reglage! {
+     /// Le terme constant de la réduction des coups tardifs, en centièmes de
+     /// pli — voir [`build_lmr_table`] : 76, soit 0,76, le θ de la première
+     /// campagne SPSA (J-2026-12-03-B) ; 75 avant elle.
+-    LMR_BASE: i32 = 76
++    LMR_BASE: i32 = 78
+ }
+ 
+ reglage! {
+     /// Le diviseur du produit des logarithmes de la réduction des coups
+     /// tardifs, en centièmes — voir [`build_lmr_table`] : 232, soit 2,32, le
+     /// θ de la première campagne SPSA (J-2026-12-03-B) ; 225 avant elle.
+-    LMR_DIVISEUR: i32 = 232
++    LMR_DIVISEUR: i32 = 225
+ }
+ 
+ /// Précalcule les réductions.
+@@ -3040,7 +3040,7 @@ reglage! {
+     /// choisi au rejeu, où il change un tiers des réductions à arbre égal
+     /// (n° 23) ; 5 960 depuis le θ de la première campagne SPSA
+     /// (J-2026-12-03-B).
+-    LMR_HISTORY_DIVISOR: i32 = 5_960
++    LMR_HISTORY_DIVISOR: i32 = 5_699
+ }
+ 
+ // Un diviseur nul ou négatif ne se règle pas : il arrête la compilation.
+@@ -3061,7 +3061,7 @@ const CORRECTION_LIMIT: i32 = 1_024;
+ 
+ reglage! {
+     /// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
+-    CORRECTION_WEIGHT: i64 = 88
++    CORRECTION_WEIGHT: i64 = 81
+ }
+ 
+ /// Les clés des tables de correction : la structure de pions ; les
+@@ -3568,27 +3568,27 @@ mod tests {
+     #[test]
+     fn sans_variable_les_reglages_valent_leur_defaut() {
+         let defauts: [(Option<&str>, i64, i64); 10] = [
+-            (option_env!("SR_RFP_MARGIN"), i64::from(RFP_MARGIN), 99),
+-            (option_env!("SR_FP_BASE"), i64::from(FP_BASE), 135),
++            (option_env!("SR_RFP_MARGIN"), i64::from(RFP_MARGIN), 97),
++            (option_env!("SR_FP_BASE"), i64::from(FP_BASE), 137),
+             (option_env!("SR_FP_PER_DEPTH"), i64::from(FP_PER_DEPTH), 19),
+             (
+                 option_env!("SR_SEE_PRUNE_MARGIN"),
+                 i64::from(SEE_PRUNE_MARGIN),
+-                94,
++                90,
+             ),
+             (
+                 option_env!("SR_SINGULAR_MARGIN"),
+                 i64::from(SINGULAR_MARGIN),
+-                5,
++                4,
+             ),
+             (
+                 option_env!("SR_ASPIRATION_DELTA"),
+                 i64::from(ASPIRATION_DELTA),
+-                18,
++                14,
+             ),
+-            (option_env!("SR_DELTA_MARGIN"), i64::from(DELTA_MARGIN), 199),
+-            (option_env!("SR_LMR_BASE"), i64::from(LMR_BASE), 76),
+-            (option_env!("SR_LMR_DIVISEUR"), i64::from(LMR_DIVISEUR), 232),
++            (option_env!("SR_DELTA_MARGIN"), i64::from(DELTA_MARGIN), 194),
++            (option_env!("SR_LMR_BASE"), i64::from(LMR_BASE), 78),
++            (option_env!("SR_LMR_DIVISEUR"), i64::from(LMR_DIVISEUR), 225),
+             (option_env!("SR_LMP_BASE"), LMP_BASE as i64, 5),
+         ];
+         for (variable, valeur, defaut) in defauts {
+@@ -3781,8 +3781,8 @@ mod tests {
+     #[test]
+     fn la_marge_de_futilite_croit_avec_la_profondeur() {
+         // Valeurs relevées sur la formule, pas recopiées d'une intention.
+-        assert_eq!(futility_margin(1), 154);
+-        assert_eq!(futility_margin(FP_MAX_DEPTH), 249);
++        assert_eq!(futility_margin(1), 156);
++        assert_eq!(futility_margin(FP_MAX_DEPTH), 251);
+         for d in 1..FP_MAX_DEPTH {
+             assert!(futility_margin(d) < futility_margin(d + 1));
+         }
+@@ -3968,36 +3968,185 @@ mod tests {
+             .sum()
+     }
+ 
++    /// Les 96 positions du livre de l'échantillon élargi de B-0100 : une ligne
++    /// sur 156 de `tools/book.epd`, depuis la première, au commit `4e3faa4`,
++    /// recopiées ici pour qu'une régénération du livre ne change pas en
++    /// silence ce que mesurent les deux tests de mécanisme des extensions.
++    /// Exécutées par la sonde de J-2026-12-12-Q avant d'entrer.
++    const ECHANTILLON_DU_LIVRE: [&str; 96] = [
++        "r1bqkbnr/ppp1ppp1/3p3p/2n5/3P4/N3B3/PPP1PPPP/R2QKBNR w KQkq - 0 1",
++        "rnbqkbnr/1ppppp2/p7/7p/5Pp1/5N2/PPPPP1PP/RNBQKB1R w KQkq - 0 1",
++        "rnbq1bnr/pppkppp1/7p/3p3P/P4P2/8/1PPPP1P1/RNBQKBNR w KQ - 0 1",
++        "rn1qkbnr/pbppp1pp/8/1p3p2/1P1P1P2/8/P1P1P1PP/RNBQKBNR w KQkq - 0 1",
++        "rnbqkbnr/p1pppppp/8/1p6/5P2/P1N4P/1PPPP1P1/R1BQKBNR w KQkq - 0 1",
++        "rn1qkbnr/1pp1ppp1/3p4/p4b1p/2P1P3/PP6/3P1PPP/RNBQKBNR w KQkq - 0 1",
++        "rnbqk1nr/pp1p1pbp/2p1p3/2B3p1/4P3/1P6/P1PP1PPP/RN1QKBNR w KQkq - 0 1",
++        "rnbqk1nr/p1pp1pbp/1p4p1/4p3/6P1/5P1P/PPPPP1B1/RNBQK1NR w KQkq e6 0 1",
++        "rnbqkb1r/p2pppp1/1p3n1p/1Pp5/2P1P3/8/P2P1PPP/RNBQKBNR w KQkq c6 0 1",
++        "r1bqkbnr/pppppp2/6Pp/2n5/6P1/8/PPPPP2P/RNBQKBNR w KQkq - 0 1",
++        "r1bqkbnr/pppn2pp/3p4/4pp2/2B5/2P1P3/PP1P1PPP/RNBQK1NR w KQkq - 0 1",
++        "r1bqkb1r/pp2pppp/n4n2/2pp4/8/3N2P1/PPPPPP1P/RNBQKB1R w KQkq - 0 1",
++        "r2qkbnr/pp2pppp/n1p5/3p4/5Pb1/2NP4/PPP1P1PP/1RBQKBNR w Kkq - 0 1",
++        "r2qkbnr/ppp1ppp1/n3b2p/3p4/3P2P1/1P6/PBP1PP1P/RN1QKBNR w KQkq - 0 1",
++        "rnbqkbnr/p1pp1pp1/1p5p/4p3/P1P4P/2N5/1P1PPPP1/R1BQKBNR w KQkq - 0 1",
++        "rnbqkbnr/pp1ppp1p/6p1/2p5/1P5P/4P3/P1PP1PPR/RNBQKBN1 w Qkq c6 0 1",
++        "r1bqkbnr/p1ppppp1/7p/1p6/P2n2P1/3P3N/1PP1PP1P/RNBQKB1R w KQkq - 0 1",
++        "rnbqkbnr/p1pp2p1/1p2p3/5p1p/P7/NP4P1/2PPPP1P/R1BQKBNR w KQkq - 0 1",
++        "rnbqkbnr/p1pp1p2/1p4p1/4p2p/1P6/5N2/P1PPPPPP/RNBQKB1R w KQkq - 0 1",
++        "r1bqkb1r/pp1p1ppp/2n4n/2p1p3/4P3/N6N/PPPP1PPP/1RBQKB1R w Kkq - 0 1",
++        "rnb1kbnr/pp1pp1pp/5p2/2p5/q3P3/6PP/PPPP1PB1/RNBQK1NR w KQkq - 0 1",
++        "rnbqkbnr/p1p1pppp/1p1p4/8/4P3/6PP/PPPPBP2/RNBQK1NR w KQkq - 0 1",
++        "rnbqkbnr/pp1p2pp/5p2/4p3/P1p1P3/R2P4/1PP2PPP/1NBQKBNR w Kkq - 0 1",
++        "rnbqkb1r/pp1pppp1/7p/2p4n/1P6/P3P3/1BPP1PPP/RN1QKBNR w KQkq - 0 1",
++        "rnbqkbnr/1p3ppp/p2pp3/2p3N1/8/3P4/PPPQPPPP/RNB1KB1R w KQkq - 0 1",
++        "r1bqkb1r/ppp1p1pp/2np3n/5pN1/6P1/2P5/PP1PPP1P/RNBQKB1R w KQkq - 0 1",
++        "1rbqkbnr/ppppp1p1/n4p2/7p/7N/P5P1/1PPPPP1P/RNBQKB1R w KQk - 0 1",
++        "rn1qkbnr/1bppppp1/8/pp5p/2PP4/6PP/PP2PP2/RNBQKBNR w KQkq h6 0 1",
++        "rnbqkb1r/1p2pppp/p2p3n/2p5/P7/4PP1N/1PPP2PP/RNBQKB1R w KQkq - 0 1",
++        "rnbqkbnr/ppppp3/6p1/5p1p/8/4P2N/PPPP1PPP/RNBQKB1R w KQkq - 0 1",
++        "rn1qkbnr/p1p1ppp1/b6p/1p1p4/P3P1P1/8/1PPP1PBP/RNBQK1NR w KQkq - 0 1",
++        "rnbqkb1r/1p1pp1pp/2p2n2/p4p2/5P2/P2P3N/1PP1P1PP/RNBQKB1R w KQkq - 0 1",
++        "r1bqkbnr/pppnpp1p/6p1/8/P2p3P/R3P3/1PPP1PP1/1NBQKBNR w Kkq - 0 1",
++        "rnbqkb1r/ppppnppp/4p3/8/1P1P4/B4P2/P1P1P1PP/RN1QKBNR w KQkq - 0 1",
++        "r1bqkbnr/ppppp1p1/7p/4nP2/5P2/7P/PPPPP3/RNBQKBNR w KQkq - 0 1",
++        "rnbqkbnr/1pp3pp/3ppp2/p7/8/2PP4/PPQ1PPPP/RNB1KBNR w KQkq - 0 1",
++        "rnb1kb1r/ppp2ppp/4p2n/3p2q1/P2P4/5P1N/1PP1P1PP/RNBQKB1R w KQkq d6 0 1",
++        "1nbqkbr1/rppppppp/5n2/p7/1PP4P/4P3/P2P1PP1/RNBQKBNR w KQ - 0 1",
++        "rnb1kbnr/1pppqpp1/p7/1N2p2p/8/1P5P/P1PPPPP1/R1BQKBNR w KQkq - 0 1",
++        "rnb1kbnr/pp1pp2p/1q4p1/2p2p2/3P4/1P6/P1PQPPPP/RNB1KBNR w KQkq - 0 1",
++        "rn1qkbnr/pp2pppp/2ppb3/8/6P1/1PN4P/P1PPPP2/R1BQKBNR w KQkq - 0 1",
++        "rnbqkbnr/1p2pp1p/p2p4/2p3p1/1P2P3/5P2/P1PPN1PP/RNBQKB1R w KQkq - 0 1",
++        "rnbqkbnr/ppp1pp2/8/6pp/2Pp4/4P1P1/PP1P1P1P/RNBQKBNR w KQkq g6 0 1",
++        "rnbqkbnr/p4ppp/1pppp3/8/7P/3P4/PPPBPPP1/RN1QKBNR w KQkq - 0 1",
++        "rnb1kbnr/1p1pqppp/p1p5/4p3/Q1P5/P4P2/1P1PP1PP/RNB1KBNR w KQkq - 0 1",
++        "r1bqkbnr/p2ppppp/n6B/1p6/2p5/2PPP3/PP3PPP/RN1QKBNR w KQkq b6 0 1",
++        "rnbqkbnr/pp2p2p/5pp1/2pp4/P4P2/R1P5/1P1PP1PP/1NBQKBNR w Kkq c6 0 1",
++        "rnb1kbnr/p2ppppp/1p6/q7/P1p5/2PP4/1PQ1PPPP/RNB1KBNR w KQkq - 0 1",
++        "rn1qkb1r/p2ppppp/bpp2n2/8/4P3/P2B1P2/1PPP2PP/RNBQK1NR w KQkq - 0 1",
++        "r1bqk1nr/pppppp1p/7b/2n3p1/QPP3P1/8/P2PPP1P/RNB1KBNR w KQkq - 0 1",
++        "rnbqkbr1/ppppp1pp/5p2/5n2/8/3BP2P/PPPP1PPR/RNBQK1N1 w Qq - 0 1",
++        "rnb1kbnr/p1qpp1pp/1p6/2p2p2/8/P1N3P1/RPPPPP1P/2BQKBNR w Kkq f6 0 1",
++        "rnbq1bnr/pppk1pp1/7p/3pp3/3P1B2/N2Q4/PPP1PPPP/R3KBNR w KQ e6 0 1",
++        "r2qkbnr/ppp1pp1p/n2p4/6p1/P5bP/3P4/1PP1PPPR/RNBQKBN1 w Qkq - 0 1",
++        "rn1qkbnr/1bppppp1/7p/pp6/P7/R1N4N/1PPPPPPP/2BQKB1R w Kkq - 0 1",
++        "1rbqkb1r/ppppppp1/2n2n2/7p/P7/2N4P/1PPPPPP1/1RBQKBNR w Kk h6 0 1",
++        "r1bqkbnr/ppp2ppp/3p4/n3p3/2P5/1Q2P3/PP1PNPPP/RNB1KB1R w KQkq - 0 1",
++        "rnb1kbnr/ppp3pp/3pp3/5pq1/3PP1P1/P7/1PP2P1P/RNBQKBNR w KQkq - 0 1",
++        "rnbqk1nr/pp1pppbp/8/1Pp3p1/2P5/3P4/P3PPPP/RNBQKBNR w KQkq - 0 1",
++        "rnbqkb1r/1pp1p1pp/p2p1p1n/8/5P2/N2P2P1/PPP1P2P/R1BQKBNR w KQkq - 0 1",
++        "rnbqkb1r/pp1ppppp/8/8/2p1P1nP/5P2/PPPP2P1/RNBQKBNR w KQkq - 0 1",
++        "rnbqkbnr/pp1pp1p1/7p/2p2p2/6P1/4P3/PPPP1P1P/RNBQKBNR w kq - 0 1",
++        "r1bq1bnr/1ppppkpp/p1n5/5p2/P7/4P1P1/1PPP1P1P/RNBQKBNR w KQ - 0 1",
++        "rnbq1bnr/1pppkpp1/p2N4/4p2p/6P1/8/PPPPPP1P/R1BQKBNR w KQ h6 0 1",
++        "rnbqkb1r/pppp1pp1/4pn2/7p/1P4PP/5N2/P1PPPP2/RNBQKB1R w KQkq - 0 1",
++        "1rbqkbnr/p1pppppp/1p6/8/1n2P3/2N4N/PPPPKPPP/R1BQ1B1R w k - 0 1",
++        "rnbqkbnr/1pp3pp/p2p1p2/4p3/3P4/NQP5/PP2PPPP/R1B1KBNR w KQkq - 0 1",
++        "rnbqkb1r/1p2pppp/p6n/2pp4/5P2/7P/PPPPP1P1/RNBQKBNR w KQkq c6 0 1",
++        "rnbqkbnr/1p1pppp1/8/p1p4p/P4P2/5N2/RPPPP1PP/1NBQKB1R w Kkq c6 0 1",
++        "r2qkbnr/p1pbpppp/2n5/1B1p4/P3P2P/8/1PPP1PP1/RNBQK1NR w KQkq - 0 1",
++        "1nbqk1nr/1pppbppp/r7/p3p3/P2PP1P1/8/1PP2P1P/RNBQKBNR w KQk - 0 1",
++        "rnbqkbnr/1p1ppNpp/p7/2p5/1P3p2/8/P1PPPPPP/RNBQKB1R w KQkq c6 0 1",
++        "rnbqkb1r/3ppppp/p6n/1pp5/8/5N1P/PPPPPPP1/RNBQKB1R w KQkq b6 0 1",
++        "rnbqkb1r/ppppp2p/6p1/2B2p2/6n1/1P6/P1PPPPPP/RN1QKBNR w KQkq - 0 1",
++        "r1bqkbnr/pp2pppp/3p4/2pNn1B1/3P4/8/PPP1PPPP/R2QKBNR w KQkq - 0 1",
++        "r1bqkbnr/p1pp2pp/n4p2/1p2p3/6P1/5P1B/PPPPP2P/RNBQ1KNR w kq b6 0 1",
++        "rn1qkb1r/ppp1pp1p/6pn/3p2N1/6bP/4P3/PPPP1PP1/RNBQKB1R w KQkq - 0 1",
++        "rnbq1bnr/1ppkpppp/3p4/8/p2P4/N7/PPPKPPPP/R1BQ1BNR w - - 0 1",
++        "rn1qkbnr/pp2ppp1/7p/2pp4/4PPb1/1P1P4/P1P3PP/RNBQKBNR w KQkq - 0 1",
++        "rnbqkbnr/p1pppp2/Bp6/6p1/6p1/4P3/PPPP1P1P/RNBQK1NR w KQkq g6 0 1",
++        "r1bqkbnr/pp1ppppp/n7/2p5/7P/1P4PN/P1PPPP2/RNBQKB1R w KQk c6 0 1",
++        "rnbqkbnr/1pppp1p1/p4p2/8/P6p/N4P2/1PPPPKPP/R1BQ1BNR w kq - 0 1",
++        "rnb1kb1r/pp1p1ppp/1q3n2/2p1p3/1PP1P3/8/P2PBPPP/RNBQK1NR w KQkq e6 0 1",
++        "rnb1kbr1/pp1ppppp/1q5n/2p5/5P1P/2PP4/PP2P1P1/RNBQKBNR w KQq - 0 1",
++        "r2qkbnr/pp1npppp/3p4/2p5/3N1Pb1/4P3/PPPP2PP/RNBQKB1R w KQkq - 0 1",
++        "rnbqkbnr/pp1p2pp/2p5/4pp2/1P5P/5N2/P1PPPPP1/RNBQKBR1 w Qkq e6 0 1",
++        "rnbqkbnr/p3ppp1/3p4/1pp4p/5P1P/1PP5/P2PP1P1/RNBQKBNR w KQkq - 0 1",
++        "rnbqkb1r/2ppnppp/8/pp2p3/8/1PN5/P1PPPPPP/R1BQKBNR w KQkq - 0 1",
++        "rnbq1b1r/ppppp1pp/4kn2/5p2/8/3N4/PPPPPPPP/RNBQKBR1 w Q - 0 1",
++        "rnbqkbnr/2p1pp1p/1p1p4/p5p1/3P1P2/P3P3/1PP3PP/RNBQKBNR w KQkq - 0 1",
++        "rnbqk1nr/p1ppbpp1/1p2p2p/8/1P6/P1N4N/2PPPPPP/R1BQKB1R w KQkq - 0 1",
++        "rnbqkbnr/2p1pp1p/3p4/pp4p1/N6P/P7/1PPPPPP1/R1BQKBNR w KQkq g6 0 1",
++        "rn1q1bnr/pp1kpppp/2p5/3p1b2/7P/2NP4/PPP1PPP1/1RBQKBNR w K - 0 1",
++        "rnbqkb1r/p1pp1p1p/1p2pn2/6p1/1P6/4P3/PBPP1PPP/RNQ1KBNR w KQkq - 0 1",
++        "rnbqkbnr/p1ppppp1/6N1/7p/1p6/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1",
++        "rnbqk2r/pppp1pp1/4pn1p/8/4P3/b2B4/PPPPNPPP/RNBQKR2 w Qkq - 0 1",
++    ];
++
++    /// Les nœuds à la profondeur `depth`, au TOTAL sur l'échantillon élargi :
++    /// les six positions du banc puis les 96 du livre.
++    fn noeuds_de_l_echantillon(depth: u32, make: fn() -> Search) -> u64 {
++        let limits = Limits {
++            depth: Some(depth as _),
++            ..Limits::default()
++        };
++        crate::bench::BENCH_FENS
++            .iter()
++            .chain(ECHANTILLON_DU_LIVRE.iter())
++            .map(|fen| {
++                let position = Position::from_fen(fen).unwrap();
++                let mut s = make();
++                s.go(&position, &limits, |_| {});
++                s.nodes()
++            })
++            .sum()
++    }
++
+     #[test]
++    #[ignore = "~5 M nœuds : critère d'acceptation, à exécuter en release"]
+     fn les_extensions_singulieres_allongent_l_arbre() {
+         // Sans l'extension négative, qui raccourcit l'arbre en sens inverse
+-        // (C47) : chaque mécanisme se juge à son propre sens. À la
+-        // profondeur 11 et non 9, selon la règle écrite le 3 nov. 2026 avant
+-        // tout verdict (J-2026-11-18-EF) : à la 9, la marge tient de ce que
+-        // les réglages déplacent, et le θ de la première campagne SPSA la
+-        // renverse (0,959) ; à la 11, avec contre sans vaut 1,152 sur les
+-        // défauts d'avant et 1,417 sous le θ (J-2026-12-03-B).
++        // (C47) : chaque mécanisme se juge à son propre sens. Sur 102
++        // positions et non sur les six du banc, où le signe tenait de ce que
++        // les réglages déplacent (J-2026-12-12-K) : sur cet échantillon, à la
++        // profondeur 9, avec contre sans vaut 1,082 sur les défauts d'avant la
++        // première campagne SPSA, 1,131 et 1,157 sous ses deux θ, la majorité
++        // des positions dans le même sens à chaque fois (J-2026-12-12-Q).
+         let (avec, sans) = (
+-            noeuds_du_banc(11, search_sans_neg),
+-            noeuds_du_banc(11, search_sans_se),
++            noeuds_de_l_echantillon(9, search_sans_neg),
++            noeuds_de_l_echantillon(9, search_sans_se),
+         );
+         assert!(
+             avec > sans,
+-            "les extensions singulières n'étendent rien : {avec} avec, {sans} sans, sur le banc"
++            "les extensions singulières n'étendent rien : {avec} avec, {sans} sans, sur l'échantillon"
+         );
+     }
+ 
+     #[test]
++    #[ignore = "~10 M nœuds : critère d'acceptation, à exécuter en release"]
+     fn l_extension_negative_raccourcit_l_arbre() {
+         // Le coup de la table qui n'est pas seul à tenir, quand la table
+-        // promet la coupure, se cherche un pli plus court (C47).
++        // promet la coupure, se cherche un pli plus court (C47). Sur 102
++        // positions, à la profondeur 10 : avec contre sans vaut 0,941, 0,965
++        // et 0,928 sur les trois jeux de réglages, quand à la 9 la marge
++        // tombe à 1,5 % (J-2026-12-12-Q).
+         let (avec, sans) = (
+-            noeuds_du_banc(9, search),
+-            noeuds_du_banc(9, search_sans_neg),
++            noeuds_de_l_echantillon(10, search),
++            noeuds_de_l_echantillon(10, search_sans_neg),
+         );
+         assert!(
+             avec < sans,
+-            "l'extension négative ne raccourcit rien : {avec} avec, {sans} sans, sur le banc"
++            "l'extension négative ne raccourcit rien : {avec} avec, {sans} sans, sur l'échantillon"
++        );
++    }
++
++    #[test]
++    fn chaque_extension_change_l_arbre_du_banc() {
++        // Le pendant des deux critères d'acceptation dans la suite de debug,
++        // la seule que lance le balayage de mutation : à la profondeur 9, la
++        // moins chère qui atteigne des nœuds de profondeur 8, où les
++        // extensions s'appliquent, chacune change le compte du banc. Un
++        // mécanisme débranché le laisserait égal ; son sens, ce test ne le
++        // garde pas, les deux d'au-dessus si.
++        let sans_neg = noeuds_du_banc(9, search_sans_neg);
++        assert_ne!(
++            noeuds_du_banc(9, search),
++            sans_neg,
++            "l'extension négative ne change rien au banc"
++        );
++        assert_ne!(
++            sans_neg,
++            noeuds_du_banc(9, search_sans_se),
++            "les extensions singulières ne changent rien au banc"
+         );
+     }
+ 
+@@ -6814,17 +6963,17 @@ mod tests {
+         let mut s = search();
+         assert_eq!(
+             s.scaled_margin(ASPIRATION_DELTA),
+-            18,
++            14,
+             "faite main : intacte"
+         );
+         assert_eq!(s.scaled_margin(1_000), 1_000, "faite main : intacte");
+         s.set_network(Some(Arc::new(crate::nnue::testing::random_network(1))));
+-        assert_eq!(s.scaled_margin(ASPIRATION_DELTA), 51, "réseau : 18 × 2,85");
++        assert_eq!(s.scaled_margin(ASPIRATION_DELTA), 39, "réseau : 14 × 2,85");
+         assert_eq!(s.scaled_margin(1_000), 2_850, "réseau : 1 000 × 2,85");
+         s.set_network(None);
+         assert_eq!(
+             s.scaled_margin(ASPIRATION_DELTA),
+-            18,
++            14,
+             "retour à la faite main"
+         );
+     }
+diff --git a/engine/tests/bench_reference.rs b/engine/tests/bench_reference.rs
+index f99d9630..f1618fd2 100644
+--- a/engine/tests/bench_reference.rs
++++ b/engine/tests/bench_reference.rs
+@@ -380,7 +380,7 @@ fn les_milliers_se_regroupent_comme_dans_le_document() {
+ #[test]
+ fn larbre_de_recherche_ne_bouge_pas_en_silence() {
+     const PROFONDEUR: u32 = 6;
+-    const NOEUDS: u64 = 41_521;
++    const NOEUDS: u64 = 41_380;
+ 
+     let noeuds = shallowred::bench::run(PROFONDEUR).unwrap();
+     assert_eq!(
+diff --git a/tools/spsa/n19.txt b/tools/spsa/n19.txt
+index 958fe770..b0012ced 100644
+--- a/tools/spsa/n19.txt
++++ b/tools/spsa/n19.txt
+@@ -2,8 +2,9 @@
+ # embarqué (B-0017, sa règle de reprise). La première partait des défauts
+ # d'avant, au réseau N10r10h512, ses règles, sa cadence, son budget et son
+ # attendu écrits avant le lancement (J-2026-12-02-I) ; son θ, adopté
+-# (J-2026-12-03-B), est le défaut d'aujourd'hui, d'où part la deuxième, au
+-# réseau N10r16h512 (B-0104, J-2026-12-12-C). Le défaut de chaque
++# (J-2026-12-03-B), est le départ de la deuxième, au réseau N10r16h512
++# (B-0104, J-2026-12-12-C), dont le θ, adopté (J-2026-12-12-N), est le
++# défaut d'aujourd'hui, d'où partira la suivante. Le défaut de chaque
+ # paramètre est celui du moteur, ce qu'un test du pilote vérifie
+ # (`tools/src/bin/spsa.rs`) ; la plage et la perturbation de fin, celles
+ # écrites avant le premier réglage, sauf deux planchers abaissés avant la
+@@ -18,16 +19,16 @@ gamma 0.101
+ a_frac 0.1
+ r_fin 0.002
+ # param NOM valeur min max c_fin
+-param RFP_MARGIN 99 40 220 10               # 100 → 99 à la première campagne
+-param FP_BASE 135 60 280 12                 # 140 → 135
+-param FP_PER_DEPTH 19 4 50 3                # 20 → 19
+-param SEE_PRUNE_MARGIN 94 40 220 10         # 100 → 94
+-param SINGULAR_MARGIN 5 0 30 2              # 10 → 5 ; plancher 3 → 0, la borne de sa définition
+-param ASPIRATION_DELTA 18 4 60 4            # 25 → 18 ; × 2,85 au réseau ; plancher 8 → 4
+-param DELTA_MARGIN 199 80 400 20            # 200 → 199 ; × 2,85 au réseau
+-param LMR_BASE 76 0 200 12                  # centièmes de pli ; 75 → 76
+-param LMR_DIVISEUR 232 120 400 15           # centièmes ; 225 → 232
+-param LMP_BASE 5 2 14 1                     # 6 → 5 ; la plage la plus étroite admise
+-param LMR_HISTORY_DIVISOR 5960 3000 12000 500 # 6 000 → 5 960
+-param CORRECTION_WEIGHT 88 30 200 10        # 100 → 88
+-param HISTORY_BONUS_PERCENT 103 40 250 10   # 100 → 103
++param RFP_MARGIN 97 40 220 10               # 100 → 99 → 97, aux deux campagnes
++param FP_BASE 137 60 280 12                 # 140 → 135 → 137
++param FP_PER_DEPTH 19 4 50 3                # 20 → 19 → 19
++param SEE_PRUNE_MARGIN 90 40 220 10         # 100 → 94 → 90
++param SINGULAR_MARGIN 4 0 30 2              # 10 → 5 → 4 ; plancher 3 → 0, la borne de sa définition
++param ASPIRATION_DELTA 14 4 60 4            # 25 → 18 → 14 ; × 2,85 au réseau ; plancher 8 → 4
++param DELTA_MARGIN 194 80 400 20            # 200 → 199 → 194 ; × 2,85 au réseau
++param LMR_BASE 78 0 200 12                  # centièmes de pli ; 75 → 76 → 78
++param LMR_DIVISEUR 225 120 400 15           # centièmes ; 225 → 232 → 225
++param LMP_BASE 5 2 14 1                     # 6 → 5 → 5 ; la plage la plus étroite admise
++param LMR_HISTORY_DIVISOR 5699 3000 12000 500 # 6 000 → 5 960 → 5 699
++param CORRECTION_WEIGHT 81 30 200 10        # 100 → 88 → 81
++param HISTORY_BONUS_PERCENT 103 40 250 10   # 100 → 103 → 103
+diff --git a/tools/src/bin/spsa.rs b/tools/src/bin/spsa.rs
+index 7b422f9b..4d67e2ba 100644
+--- a/tools/src/bin/spsa.rs
++++ b/tools/src/bin/spsa.rs
+@@ -627,8 +627,8 @@ Games: 400, Wins: 130, Losses: 110, Draws: 160, Points: 210.0 (52.50 %)
+         let engine = reglages(&source);
+         // Le lecteur lit bien les réglages : un défaut écrit avec `_`, un
+         // type large, et les trois de la phase 4.
+-        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&5_960));
+-        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&88));
++        assert_eq!(engine.get("LMR_HISTORY_DIVISOR"), Some(&5_699));
++        assert_eq!(engine.get("CORRECTION_WEIGHT"), Some(&81));
+         assert_eq!(engine.get("LMP_BASE"), Some(&5));
+         let mut etats: Vec<PathBuf> = std::fs::read_dir(racine.join("spsa"))
+             .unwrap()
