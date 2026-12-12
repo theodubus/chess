@@ -13,10 +13,13 @@ clos.
 
 **Le balayage d'après le `θ`**, run 49030555530 sur `f428aa9`, lancé à
 22 h 48, fin vers 3 h à 3 h 30 ; prédit 124 à 137 (J-2026-12-12-V et
-W).
+W). Relevé lundi par la session suivante.
 
-**B-0023** : la séance de T-0049 prête (J-2026-12-12-R), pour le retour
-de Théo ; données expirées du 8 au 11 mars 2027 (F-0005).
+**La session suivante part le lundi 14 déc. à 15 h 05** (D-0072) ;
+C-0015 posée (J-2026-12-12-AA).
+
+**B-0023** : la séance de T-0049 prête (J-2026-12-12-R), la carte de
+Théo pas avant lundi ; données expirées du 8 au 11 mars 2027 (F-0005).
 
 ## Prochaines étapes
 

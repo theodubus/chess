@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0071-faire-les-trois-points-proposes-les-deux-constats.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-12"
+canal = "conversation"
+citation = "Je valide les 3 points"
+empreinte = "sha256:a4673f8cb41d8afc58bb1fd909a01f1740f942119668ca46e33a039bc77a7003"
