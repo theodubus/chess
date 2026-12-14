@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0074-ajouter-un-hook-qui-refuse-une-attente-au-premier.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-14"
+canal = "conversation"
+citation = "Valider D0074"
+empreinte = "sha256:fb4336e13e2116aea6b6a50f6057779dc092e29215133428918f97326c741c17"
