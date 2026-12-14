@@ -23,9 +23,11 @@ prompt à copier.
 
 1. Le verdict de T-0050 (skill `rendre-un-verdict`), F-0009 dit le
    budget des tranches suivantes ; L-0034 clos.
-2. Le lot de T-0062, le hook de D-0074 et D-0075, relu sans contexte.
-3. Le lot de T-0060, le skill d'une campagne SPSA (B-0105).
-4. Découper B-0108, la table dans la quiescence, en tâches : le premier
+2. Le lot de T-0064 : d'autres moteurs de tête, la recherche de Leela
+   et la littérature, le lot ouvert avant la première lecture.
+3. Le lot de T-0062, le hook de D-0074 et D-0075, relu sans contexte.
+4. Le lot de T-0060, le skill d'une campagne SPSA (B-0105).
+5. Découper B-0108, la table dans la quiescence, en tâches : le premier
    écran du relevé (JA-0009).
-5. Le balayage du 15 déc. (prédit 48, 75, total 136) ; vert, l'issue
+6. Le balayage du 15 déc. (prédit 48, 75, total 136) ; vert, l'issue
    #385 en tâche pour Théo. T-0061 : les branches supprimées.
