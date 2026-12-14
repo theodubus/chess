@@ -81,3 +81,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 >
 > ---
 > Je valide les 3 points
+
+## C-0016 — Le but : faire in fine le meilleur moteur, pas aller le plus vite ; on ne code pas n'importe comment
+
+> statut : en vigueur · source : J-2026-12-14-G · date : 2026-12-14
+
+> Le but n'est pas d'aller le plus vite possible, c'est surtout de in fine faire le meilleur moteur (on code pas n'importe comment pour aller plus vite initialement) (mais bon ça normalement tu le sais déjà), si la roadmap actuelle est le processus de développement souhaitable alors on laisse comme ça

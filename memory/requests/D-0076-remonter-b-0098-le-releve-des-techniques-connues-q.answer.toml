@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0076-remonter-b-0098-le-releve-des-techniques-connues-q.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-14"
+canal = "conversation"
+citation = "Oui, remonte B-0098 dans JA-0009"
+empreinte = "sha256:f3b064686163016a28fd3af698a53e6abb84610a647e0ce986bbaed2fa597ff2"
