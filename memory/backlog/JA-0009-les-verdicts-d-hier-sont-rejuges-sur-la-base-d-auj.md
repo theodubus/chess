@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # JA-0009 — Les verdicts d'hier sont rejugés sur la base d'aujourd'hui
 
-> statut : ouvert · rang : 2 · origine : J-2026-12-02-Q · lu : backlog@8ef7e294 · après : JA-0003, B-0097, B-0098, B-0108, B-0109, B-0110, B-0111, B-0112, B-0113, B-0114
+> statut : ouvert · rang : 2 · origine : J-2026-12-02-Q · lu : backlog@8ef7e294 · après : JA-0003, B-0097, B-0098, B-0108, B-0109, B-0110, B-0111, B-0112, B-0113, B-0114, B-0119
 
 Un verdict appartient à sa base autant qu'à sa cadence (`AGENTS.md`,
 « Ce qui compte comme preuve ») : PVS, un néant en septembre, rendait
