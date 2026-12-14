@@ -11,3 +11,9 @@ puissance écrits avant (J-2026-12-08-E, J-2026-12-12-R), puis en rend le
 verdict et le budget des tranches suivantes dans F-0009. Ils touchent
 `reseaux/`, deux candidats révoqués d'`engine/src/nnue.rs`, le journal
 et F-0009. Le match dure ~5 h 30 : le lot court sur deux sessions.
+
+## Revues
+
+### Passe 1 — 2026-12-14
+
+Commits : 47eaae65..2c12d1e8
