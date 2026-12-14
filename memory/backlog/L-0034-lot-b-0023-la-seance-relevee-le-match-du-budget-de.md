@@ -17,3 +17,8 @@ et F-0009. Le match dure ~5 h 30 : le lot court sur deux sessions.
 ### Passe 1 — 2026-12-14
 
 Commits : 47eaae65..2c12d1e8
+
+Revue adversariale par un sous-agent sur Claude Opus 5.5 (le lot relève
+deux plafonds du cliquet de mutation), J-2026-12-14-C.
+- Bloquant : `AGENTS.md` résumait D-0073 au seul relevé, sans ses deux autres conditions
+- Ouvre : B-0106, T-0061
