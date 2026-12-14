@@ -54,7 +54,8 @@ pièges déjà payés. Il ne dit pas **où on en est**.
 - **Le socle est installé** (J-2026-11-11-B). Là où sa section contredit
   ce fichier, D-0002 vaut : **l'agent fusionne ses pull requests à CI
   verte** ; **`ui/` est tiers** ; **le balayage de mutation reste celui de
-  chess** ; **les branches de réseaux et des autres agents se gardent** ;
+  chess** ; **les branches des autres agents se gardent**, une de réseau
+  jusqu'à son relevé (D-0073) ;
   **ce fichier ne garde que les règles de travail**. L'adaptateur
   (`.socle/adapter.toml`) est propre à chess : `socle verify --fast` lance
   `tools/verify.sh --rapide`, sans `--fast` le job « Moteur » de la CI.
