@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0075-le-hook-de-d-0074-refuse-t-il-aussi-au-premier-pla.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-14"
+canal = "conversation"
+citation = "Oui ok pour refuser aussi for avec sleep"
+empreinte = "sha256:10363d1010f390e0b68074c216332993632ee66d8687686f777fdc1db179471c"
