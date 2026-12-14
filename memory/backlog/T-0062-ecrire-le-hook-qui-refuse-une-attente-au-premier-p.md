@@ -3,7 +3,7 @@
 
 > statut : ouvert · origine : J-2026-12-14-D · besoin : B-0107 · lu : backlog@78eb503d
 
-Un commit, sous D-0074@64d4d832 validée : le script du hook à côté de
+Un commit, sous D-0074@64d4d832 et D-0075@f8815274 validées : le script du hook à côté de
 `.claude/hooks/no-fabricated-sha.sh`, sur son modèle (sa trace de
 déclenchement, sa garde d'auto-test) ; ses cas dans
 `tools/verify-hooks.sh`, le compte des cas attendus relevé ; le
@@ -17,5 +17,5 @@ T-0060 ; relu par un relecteur sans contexte (il pose un garde-fou).
 
 ## Fait quand
 
-- [ ] l'auto-test refuse les huit attentes du 14 déc., recopiées de J-2026-12-14-E, et passe les mêmes en arrière-plan et une boucle de lecture sans `sleep` ; le sort d'une boucle `for` avec `sleep` suit la réponse de Théo sur la faute de D-0074 (B-0107)
+- [ ] l'auto-test refuse les huit attentes du 14 déc., recopiées de J-2026-12-14-E, `for` compris (D-0075@f8815274), et passe les mêmes en arrière-plan et une boucle de lecture sans `sleep`
 - [ ] `tools/verify.sh` passe, et le dispositif est nommé dans `AGENTS.md`

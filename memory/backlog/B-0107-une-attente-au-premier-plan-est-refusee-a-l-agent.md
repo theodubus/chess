@@ -19,17 +19,18 @@ Celui de D-0074@64d4d832, validé tel quel :
   --watch`) ; le refus dit de la relancer en arrière-plan ou par
   `Monitor`, puis de rendre la main ;
 - **il laisse passer** la même commande en arrière-plan, `Monitor`, une
-  boucle sans `sleep`, une boucle `for` de quelques essais, un `sleep`
-  seul ;
+  boucle sans `sleep`, un `sleep` seul (D-0075 retire de cette liste la
+  boucle `for` de quelques essais) ;
 - **hors de son modèle** : une commande longue qui travaille sans
   attendre, un script qui attend à l'intérieur, une boucle écrite dans
   un fichier puis lancée.
 
-**Une faute à corriger avant le code** (J-2026-12-14-E) : quatre des
-huit boucles du 14 déc. étaient des `for` avec `sleep`, que ce modèle
-laisse passer. La correction proposée à Théo : refuser au premier plan
-toute boucle dont le corps fait `sleep`, `for` compris, les tentatives
-d'un push passant en arrière-plan. T-0062 attend sa réponse.
+**Corrigé par D-0075@f8815274** (J-2026-12-14-E, J-2026-12-14-F) :
+quatre des huit boucles du 14 déc. étaient des `for` avec `sleep`, que
+ce modèle laissait passer. Théo a validé de les refuser aussi : **toute
+boucle `while`, `until` ou `for` dont le corps fait `sleep`** est
+refusée au premier plan ; les tentatives d'un push passent en
+arrière-plan.
 
 ## Satisfait quand
 
