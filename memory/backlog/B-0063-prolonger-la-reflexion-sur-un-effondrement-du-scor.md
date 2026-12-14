@@ -10,6 +10,9 @@ Prolonger la réflexion quand le score s'effondre d'une itération à
 l'autre. Écran passé, jamais écrit : majoré par 2,7 à 3,0 % des coups,
 signe inconnu.
 
+**Complément de T-0064** (J-2026-12-14-P) : Viridithas prolonge de
+34 % par échec par le bas de l'aspiration, deux au plus.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

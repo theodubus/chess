@@ -22,6 +22,13 @@ courante. **Coût** : ~10 à 40 lignes chacun ; un écran, puis un match
 par forme désignée. L'invariant du zugzwang (« le coup nul est interdit
 sans pièce autre que pions et roi ») reste tel quel.
 
+**Complément de T-0064** (J-2026-12-14-P) : pas de coup nul quand la
+table propose une prise d'au moins un cavalier (Reckless `845f49d`,
+« 3.43 +- 2.31 ») ; la réduction +1 quand l'adversaire n'a aucune prise
+facile (Berserk `386da56`, « 3.84 +- 3.57 » à 10+0,1, « 2.52 +- 2.02 » à
+60+0,6). En réserve : le coup nul contre le score de la table, et
+seulement si les deux camps ont des pièces.
+
 ## Satisfait quand
 
 - [ ] les trois formes du coup nul : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0061 — Supprimer reseau/c3, reseau/c4, reseau/n22 et reseau/n20d, puis reseau/b23 après la fusion de L-0034
 
-> statut : ouvert · origine : J-2026-12-14-C · besoin : B-0106 · pour : humain · lu : backlog@8c23395a
+> statut : fait · origine : J-2026-12-14-C · besoin : B-0106 · pour : humain · lu : backlog@8c23395a · ref : J-2026-12-14-Q
 
 Pour Théo, deux minutes, quand tu veux : rien n'en dépend. Ces branches
 portent les réseaux de séances déjà relevées ; chacun de leurs fichiers
@@ -21,4 +21,4 @@ plus.
 
 ## Fait quand
 
-- [ ] les cinq branches sont absentes de l'origine, constaté à `git ls-remote` par l'agent
+- [x] les cinq branches sont absentes de l'origine, constaté à `git ls-remote` par l'agent

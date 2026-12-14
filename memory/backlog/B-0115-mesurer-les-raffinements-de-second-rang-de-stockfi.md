@@ -34,6 +34,17 @@ faible), chacun de quelques lignes :
 Un écran peut en désigner un : il remonte alors dans JA-0009, à son
 rang.
 
+**Complément de T-0064** (J-2026-12-14-P), de second rang lui aussi :
+l'aspiration resserrée par la stabilité (Reckless `4192617`) ; la
+futilité inverse bloquée par un coup de table mal noté (Berserk) ; les
+élagages de la boucle coupés en finale de pions (Obsidian) ; trois coups
+au plus en quiescence (Obsidian `e0c2b3a`) ; la futilité des mauvaises
+captures (Reckless `43c3fec`) ; la coupure par la table sur les enfants
+(ETC, Plaat et al.) ; les coups de la racine classés par leur résultat
+de l'itération précédente ; deux coups nuls de suite interdits ; trois
+corrections de l'évaluation (par seau des cinquante coups, signée, par
+les pièces majeures).
+
 ## Satisfait quand
 
 - [ ] chacun des huit raffinements de second rang : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

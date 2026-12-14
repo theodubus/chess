@@ -29,6 +29,14 @@ tardif se rattrape toujours » — la re-recherche moins profonde (1)
 rattrape à un pli de moins que la profondeur pleine ; si elle passe,
 l'invariant se récrit dans le même lot, sa raison mesurée.
 
+**Complément de T-0064** (J-2026-12-14-P) : la LMR selon la place du
+nœud, sa latéralité et sa chaîne critique (Reckless `6463dd3`, « 6.13
++- 3.24 » à `8.0+0.08s`) ; réduite aux nœuds PV d'autant plus que la
+fenêtre est large (Reckless `ec4ec41`, « 5.26 +- 3.43 », forme que
+Stockfish 19 porte aussi) ; −1 pli quand l'entrée de table est au moins
+aussi profonde (Berserk, Obsidian, jamais démontrée). En réserve :
+l'optimisme de réduction et une recherche réduite qui peut prolonger.
+
 ## Satisfait quand
 
 - [ ] chacun des huit rattrapages de la LMR : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
