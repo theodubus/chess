@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0073-une-branche-reseau-se-signale-a-supprimer-une-fois.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-14"
+canal = "conversation"
+citation = "Mais donc tel qu'on est maintenant on garderai ces branches ad vitam eternam ? Même si c'est tres peu utile ?\n\nEst ce que ce serait mieux de modifier la politique et de les supprimer lorsque plus utiles ?\n---\nOui je veux la règle, la consigne sera à appliquer par la session suivante"
+empreinte = "sha256:8729cf67f52ed55acb52ef79370e93f4401bf66f262bf1b3a0bf0be34d2deffe"
