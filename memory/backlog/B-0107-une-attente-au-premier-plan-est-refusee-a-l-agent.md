@@ -1,0 +1,37 @@
+<!-- socle: couche=backlog zone=publique -->
+# B-0107 — Une attente au premier plan est refusée à l'agent par un hook (D-0074)
+
+> statut : ouvert · origine : J-2026-12-14-D · lu : backlog@78eb503d
+
+L'agent bloque les messages de Théo en attendant au premier plan, par
+une boucle `until … ; do sleep … ; done` sur une CI, un run ou un
+fichier : une demi-douzaine le 12 déc., d'où C-0014@50061edf, puis huit
+le 14 déc. malgré elle (J-2026-12-14-D). Théo a validé le 14 déc. un
+hook de chess qui les refuse (D-0074@64d4d832), et un constat au socle
+(n° 7 de `.socle/retours.md`).
+
+## Modèle de menace
+
+Celui de D-0074@64d4d832, validé tel quel :
+- **il arrête** une commande Bash au premier plan qui contient une
+  boucle d'attente — `while` ou `until` dont le corps fait `sleep` — ou
+  qui suit un run jusqu'à sa fin (`gh run watch`, `gh pr checks
+  --watch`) ; le refus dit de la relancer en arrière-plan ou par
+  `Monitor`, puis de rendre la main ;
+- **il laisse passer** la même commande en arrière-plan, `Monitor`, une
+  boucle sans `sleep`, une boucle `for` de quelques essais, un `sleep`
+  seul ;
+- **hors de son modèle** : une commande longue qui travaille sans
+  attendre, un script qui attend à l'intérieur, une boucle écrite dans
+  un fichier puis lancée.
+
+**Une faute à corriger avant le code** (J-2026-12-14-E) : quatre des
+huit boucles du 14 déc. étaient des `for` avec `sleep`, que ce modèle
+laisse passer. La correction proposée à Théo : refuser au premier plan
+toute boucle dont le corps fait `sleep`, `for` compris, les tentatives
+d'un push passant en arrière-plan. T-0062 attend sa réponse.
+
+## Satisfait quand
+
+- [ ] le hook refuse, dans son auto-test, les huit boucles du 14 déc. et laisse passer les cas que D-0074 nomme
+- [ ] il est déclaré dans les réglages de Claude Code par Théo, et l'auto-test des hooks vérifie sa déclaration et sa trace de déclenchement
