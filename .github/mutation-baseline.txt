@@ -32,8 +32,8 @@ perft.rs 1
 bench.rs 2
 see.rs 2
 nnue.rs 2
-search.rs 45
-eval.rs 70
+search.rs 48
+eval.rs 75
 syzygy.rs 0
 
 # syzygy.rs — 0, mesuré le 4 déc. 2026 à sa naissance (T-0039), depuis
@@ -57,6 +57,44 @@ syzygy.rs 0
 # porte sur LA FORCE DE JEU. Le SPRT juge la seconde catégorie, et aucun test
 # unitaire ne peut trancher à sa place — pire, un test qui fige une valeur
 # d'évaluation empêche le SPRT de la déplacer.
+#
+# search.rs — 48 et eval.rs — 75, RELEVÉS le 14 déc. 2026 : le balayage
+#   de `main` à `f428aa9` (run 49030555530), après le θ de la deuxième
+#   campagne SPSA (D-0070), a cassé le cliquet, search.rs à 48 contre 45
+#   (861 attrapés, 53 expirés ; issue #385), eval.rs à 75 contre 70 (335
+#   attrapés, 1 expiré) ; les autres fichiers à leur plafond, total 136.
+#   LA PRÉDICTION ÉCRITE AVANT (J-2026-12-12-V et W) : search.rs 45 à 50,
+#   eval.rs 66 à 74, total 124 à 137 — tenue sauf eval.rs, manqué d'un.
+#
+#   search.rs — les 45 d'avant un pour un, et trois neufs, tous notés :
+#     · `extension = -1` en `extension = 1` (l'extension négative devient
+#       positive), et `depth - 1 + extension` en `- extension` (le sens de
+#       toute extension inversé), dans `search_node`. D-0070 a sorti le
+#       SENS des extensions du balayage : les deux tests de sens sont
+#       devenus des critères d'acceptation sur 102 positions, et le test
+#       `chaque_extension_change_l_arbre_du_banc`, qui les remplace sous le
+#       balayage, ne garde que l'existence de chaque mécanisme. Rejoués à
+#       la main sur `3df4f1a` (même `search.rs` que `f428aa9`), en release
+#       avec `--include-ignored` : le premier fait tomber
+#       `l_extension_negative_raccourcit_l_arbre`, le second elle et
+#       `les_extensions_singulieres_allongent_l_arbre` ; le test n° 8 passe
+#       sur les deux. La garde existe, hors du balayage, par décision.
+#     · `7 * i` en `7 + i` dans `correction_keys`, noté le 5 nov., tué le
+#       3 déc. par le test de la profondeur 7 (85 449 nœuds contre
+#       85 436) : sous le θ, le banc à 7 rend 87 283 nœuds avec et sans
+#       lui, rejoué de même. Une autre rotation par table, un mélange aussi
+#       bon ; un hachage, pas une règle.
+#
+#   eval.rs — 75 : le fichier inchangé ; neuf survivants venus et quatre
+#   partis, tous des `delete -` dans les tables de valeurs des pièces de
+#   la faite main (lignes 175 à 236), que les nombres de nœuds du banc
+#   attrapaient et que l'arbre du θ lit autrement (ADR-0035). Des valeurs,
+#   pas des règles.
+#
+#   Prédiction au prochain balayage, celui du mardi 15 déc. : search.rs
+#   48, eval.rs 75, les autres fichiers à leur plafond, total 136 ; moins
+#   si un mutant expire, plus jamais, le crible étant déterministe — un
+#   de plus se lit d'abord comme un survivant qui clignote.
 #
 # search.rs — 45 et eval.rs — 70, le 3 déc. 2026 : le balayage de `main`
 #   à `75b7379` (run 47072192667), après le θ de la première campagne
