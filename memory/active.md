@@ -11,18 +11,22 @@ second `θ` SPSA depuis la pull request 382 (J-2026-12-12-X), banc
 quatre adversaires d'accord (F-0011, J-2026-12-12-Y).
 
 **L-0034 en cours** (B-0023, J-2026-12-14-C) : la séance de Théo
-relevée, e125t et e25n intégrés sous `reseaux/`, T-0049 close ; le
-match de T-0050, E1.25t contre E2.5n à `8+0,08`, quatre jobs, écrit
-avant de le lancer, et la perte tenue à l'écart.
+relevée, e125t et e25n sous `reseaux/`, T-0049 close ; **le match de
+T-0050**, E1.25t (`31eccb4`) contre E2.5n (`477d377`) à `8+0,08`,
+runs 49309290580, 49309296083, 49309301135 et 49309307521, lancés à
+15 h 28, fin vers 20 h 35 ; son critère : 1 250 remplace 2 500 si la
+borne basse commune passe zéro. La perte tenue à l'écart relevée.
 
-**Le balayage d'après le `θ`, relevé** : `search.rs` 48, `eval.rs` 75,
-total 136 ; plafonds relevés avec leur raison (ADR-0035) ; l'issue #385
-à fermer par Théo une fois un balayage vert à ces plafonds.
+**Le balayage d'après le `θ`, relevé** : plafonds 48 et 75, avec leur
+raison (ADR-0035) ; prédit au balayage du mardi 15 déc. : 48, 75, total
+136. L'issue #385 se ferme par Théo une fois ce balayage vert.
+
+**La session suivante part à 21 h 10** (J-2026-12-14-C).
 
 ## Prochaines étapes
 
 1. Le verdict de T-0050 (skill `rendre-un-verdict`), F-0009 dit le
    budget des tranches suivantes ; L-0034 clos.
-2. Le balayage du mardi 15 déc. à ces plafonds ; vert, l'issue #385 à
-   Théo.
-3. T-0060, le skill d'une campagne SPSA (B-0105), pendant le match.
+2. Le lot de T-0060, le skill d'une campagne SPSA (B-0105).
+3. Le balayage du 15 déc. relevé ; vert, l'issue #385 en tâche pour
+   Théo. T-0061 : constater les branches supprimées.
