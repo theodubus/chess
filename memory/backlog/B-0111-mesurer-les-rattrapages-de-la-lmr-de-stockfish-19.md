@@ -1,0 +1,35 @@
+<!-- socle: couche=backlog zone=publique -->
+# B-0111 — Mesurer les rattrapages de la LMR de Stockfish 19
+
+> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
+
+Relevé de T-0063 (J-2026-12-14-J), rang 4. La réduction du moteur vient
+de sa table, de deux plis aux nœuds de coupure (C63) et de la note du
+tranquille (n° 23) ; sa re-recherche se fait à profondeur pleine. Stockfish 19 (`sf_19`, commit `edb0d9db6731`),
+`src/search.cpp`, étapes 18, 19 et 22, y ajoute :
+
+1. **la re-recherche plus ou moins profonde** selon le résultat de la
+   recherche réduite (`doDeeperSearch`, `doShallowerSearch`) ;
+2. **plus de réduction quand l'enfant a souvent coupé** (`cutoffCnt`) ;
+3. **plus de réduction quand le coup de la table est une capture**
+   (`ttCapture`) ;
+4. **moins de réduction quand la correction de l'évaluation est
+   grande** (`|correctionValue|`) ;
+5. **la réduction selon `alpha − eval`** ;
+6. **les nœuds « tout », ni PV ni coupure, réduits davantage**
+   (`allNode`) ;
+7. **la profondeur des coups suivants abaissée de trois plis** dès qu'un
+   coup relève alpha, entre les profondeurs 4 et 11 ;
+8. **la continuation mise à jour après une re-recherche** de LMR.
+
+**Attendu**, inférence de confiance faible : +1 à +4 Elo chacun.
+**Coût** : ~10 à 40 lignes chacun ; un écran commun, puis un match par
+forme désignée. **Un invariant à lire avant** : « une réduction de coup
+tardif se rattrape toujours » — la re-recherche moins profonde (1)
+rattrape à un pli de moins que la profondeur pleine ; si elle passe,
+l'invariant se récrit dans le même lot, sa raison mesurée.
+
+## Satisfait quand
+
+- [ ] chacun des huit rattrapages de la LMR : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [ ] ce que l'écran désigne parmi chacun des huit rattrapages de la LMR : son verdict à `8+0,08`, au journal

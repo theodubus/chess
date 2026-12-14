@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0098 — Relever les techniques connues que le moteur n'a jamais essayées
 
-> statut : ouvert · origine : J-2026-12-02-Q · lu : backlog@8ef7e294 · ref : D-0076
+> statut : fait · origine : J-2026-12-02-Q · lu : backlog@8ef7e294 · ref : D-0076, ce commit
 
 Un relevé, pas un essai : les techniques de recherche, d'évaluation ou
 de gestion du temps que portent les moteurs de tête ou que la
@@ -12,5 +12,5 @@ idée triée par B-0065. Théo, D-0055.
 
 ## Satisfait quand
 
-- [ ] le relevé est écrit, chaque technique avec ce qui la décrit, sa marge estimée et son coût
-- [ ] celles qui valent le coup sont au backlog à leur rang, les autres écartées avec leur raison
+- [x] le relevé est écrit, chaque technique avec ce qui la décrit, sa marge estimée et son coût
+- [x] celles qui valent le coup sont au backlog à leur rang, les autres écartées avec leur raison
