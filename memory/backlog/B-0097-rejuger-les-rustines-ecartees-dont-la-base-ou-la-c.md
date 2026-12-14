@@ -18,6 +18,16 @@ marge d'alors ; repasser les mieux placées à l'écran (skill
 `lancer-un-match`), ou le rejeu de temps pour une optimisation pure, que
 pour celles qui y passent, l'attendu écrit avant.
 
+**Complément de T-0064** (J-2026-12-14-P) : des techniques déjà
+écartées ici ont gagné ailleurs sous une autre forme, de quoi rouvrir
+avec un fait neuf, pas un ordre. ProbCut adaptatif (Reckless `08adcff`,
+« 5.06 +- 2.93 » à `8.0+0.08s` ; Berserk `4dc442f`, « 1.45 +- 1.16 » à
+60+0,6) ; l'échange statique des tranquilles (Reckless `d445b8b`,
+« 6.68 +- 3.89 ») ; l'élagage par l'historique (Reckless `de645e1`,
+« 5.49 +- 3.10 ») ; l'historique dans l'échange de la quiescence
+(Reckless `d660304`, « 4.53 +- 2.72 ») ; la triple extension (Berserk
+`0e42746`, « 6.73 +- 3.90 » à 10+0,1, « 1.43 +- 1.58 » à 60+0,6).
+
 ## Satisfait quand
 
 - [ ] chaque rustine écartée de l'attic est classée par ce qui a changé depuis son verdict, le classement écrit

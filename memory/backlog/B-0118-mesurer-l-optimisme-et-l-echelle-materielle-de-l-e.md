@@ -19,6 +19,11 @@ l'entraîneur reste telle quelle ; mais l'échelle de l'évaluation change,
 donc son facteur des marges (F-0008) : la sonde (skill
 `sonder-les-marges`) se relance avant le match.
 
+**Complément de T-0064** (J-2026-12-14-P) : Obsidian (`v·(230+φ)/330`,
+φ = 2P+3C+3F+5T+12D) et Berserk (`v·(128+φ)/128`, sans les pions) ont
+l'échelle matérielle sans l'optimisme ; leurs mesures se contredisent
+selon la cadence (Obsidian `9603d25`, « 0.75 +- 1.96 » à 30+0,3).
+
 ## Satisfait quand
 
 - [ ] l'optimisme et l'échelle matérielle, après la sonde des marges : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

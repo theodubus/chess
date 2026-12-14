@@ -23,6 +23,11 @@ l'évaluation statique corrigée, jamais la valeur de la table. Stockfish 19 (`s
 que reçoit la table, donc l'arbre ; un écran, puis un match par forme
 désignée. La part de (4) dans la quiescence attend B-0108.
 
+**Complément de T-0064** (J-2026-12-14-P) : la futilité inverse de
+Reckless, marge quadratique sans plafond plus un terme de correction
+(`3b50b02`, « 2.07 +- 1.60 »), et sans coupure quand le coup de la table
+est tranquille (`ad2a326`, « 2.56 +- 2.05 »), les deux à `8.0+0.08s`.
+
 ## Satisfait quand
 
 - [ ] chaque retour amorti et la valeur de la table comme évaluation : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

@@ -28,6 +28,13 @@ tests (une profondeur de quiescence dans `tt.rs`, distincte de toute
 profondeur de la recherche ; le coup de la table dans le sélecteur de la
 quiescence) ; l'écran au rejeu, arbre et temps ; un match de quatre jobs.
 
+**Complément de T-0064** (J-2026-12-14-P) : en échec, la quiescence
+d'Obsidian et de Berserk ne cherche plus aucune esquive tranquille dès
+qu'un coup a rendu un score au-dessus des pertes (Obsidian `19554e1`,
+« 1.55 +- 1.66 » à `8.0+0.08s` ; Berserk `d81bf31`, « 2.88 +- 2.32 » à
+10+0,1). Le mat reste vu par le compte des coups légaux, fait avant
+l'élagage. Il passe au même écran que la table dans la quiescence.
+
 ## Satisfait quand
 
 - [ ] la sonde, l'écriture et la valeur de la table en quiescence : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

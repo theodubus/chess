@@ -25,6 +25,14 @@ l'écran au rejeu (l'étage du coupeur, l'arbre), un match par variante.
 celle de la LMR (`statScore`) ; ajouter les menaces à la note commune
 déplacerait aussi les réductions : elles s'ajoutent à l'ordre seul.
 
+**Complément de T-0064** (J-2026-12-14-P), sur la même carte des
+attaques adverses : un bonus au coup qui va, sur une case sûre, attaquer
+une pièce plus chère ou non défendue (Reckless `fd0a3d1`, « 2.45 +-
+1.78 ») ; un papillon indexé par les menaces, `[camp][départ
+attaqué][arrivée attaquée][de][à]` (Berserk `716b009`, « 3.34 +- 3.24 »
+à `8.0+0.08s` ; Reckless et Viridithas de même). En réserve : le malus
+aux pions-bouclier du roi (Reckless `b14be1f`).
+
 ## Satisfait quand
 
 - [ ] les menaces et le bonus d'échec de l'étage des tranquilles : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

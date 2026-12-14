@@ -23,6 +23,11 @@ CCRL. Un portable peut brider sa fréquence sous une charge longue :
 symétrique pour les deux moteurs, à surveiller contre une échelle
 extérieure.
 
+**Complément de T-0064** (J-2026-12-14-P) : Reckless écrit en table à
+chaque montée d'α, bruite la LMR par le compte de nœuds et fait voter
+l'arrêt entre fils (`12d4beb`, `0bf14a3`, `b427f0c`) : rien à un fil,
+à mesurer avec plusieurs.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

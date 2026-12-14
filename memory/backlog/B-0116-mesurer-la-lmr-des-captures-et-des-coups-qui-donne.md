@@ -18,6 +18,11 @@ ADR le récrit s'il tombe ; la forme de Stockfish attend un historique des
 captures (B-0056), la forme sans lui (la victime seule) peut se mesurer
 d'abord.
 
+**Complément de T-0064** (J-2026-12-14-P) : hors LMR, la recherche
+pleine réduite d'un ou deux plis quand la réduction attendue est forte
+(Reckless `c50b0e8`, « 2.76 +- 2.00 » à `8.0+0.08s`), forme que
+Stockfish 19 porte aussi ; elle touche le même invariant.
+
 ## Satisfait quand
 
 - [ ] la LMR des captures, puis celle des échecs : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

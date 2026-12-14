@@ -27,6 +27,10 @@ asserte une nulle à zéro** changerait de valeur attendue : la politique
 (point 2) le soumet à une demande validée, ou la variante se borne aux
 nœuds intérieurs, que ces tests ne lisent pas.
 
+**Complément de T-0064** (J-2026-12-14-P), en réserve : la correction
+de l'évaluation qui apprend des répétitions à venir (Viridithas), qui
+attend les tables coucou de ce besoin.
+
 ## Satisfait quand
 
 - [ ] la répétition à venir et la nulle à ±1 : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

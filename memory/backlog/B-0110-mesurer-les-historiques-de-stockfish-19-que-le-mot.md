@@ -35,6 +35,14 @@ lignes chacun ; un écran commun, chaque forme derrière une variable
 d'environnement (la méthode des sondes du n° 23), puis un match par
 forme désignée ; les gagnants composés ensuite, comme C71.
 
+**Complément de T-0064** (J-2026-12-14-P) : la continuation séparée
+selon que le coup était une capture (Berserk `f2aaf92`, « 2.24 +- 1.80 »
+à 10+0,1, « 2.15 +- 1.73 » à 60+0,6) ; pas de bonus au coupeur trivial,
+le premier tranquille à faible profondeur (Berserk `3e475ed`, « 2.05 +-
+1.85 », « 8.11 +- 4.49 » à 60+0,6) ; un pli de bonus en plus quand la
+coupure dépasse β d'une marge. En réserve : deux papillons moyennés et
+la gravité calculée sur la somme des continuations (Viridithas).
+
 ## Satisfait quand
 
 - [ ] chacun des huit historiques : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
