@@ -1,0 +1,29 @@
+<!-- socle: couche=backlog zone=publique -->
+# B-0112 — Mesurer les retours amortis et l'évaluation corrigée par la table
+
+> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
+
+Relevé de T-0063 (J-2026-12-14-J), rang 5. Le moteur rend ses scores
+bruts (« fail-soft ») : la futilité inverse rend l'évaluation, le stand
+pat aussi, une coupure bêta son meilleur score ; et ses élagages lisent
+l'évaluation statique corrigée, jamais la valeur de la table. Stockfish 19 (`sf_19`, commit `edb0d9db6731`),
+`src/search.cpp` :
+
+1. **la futilité inverse rend `(661·β + 363·eval) / 1024`** (étape 9) ;
+2. **le stand pat rend `(441·best + 583·β) / 1024`**, et la quiescence,
+   au-delà de β, `(462·best + 562·β) / 1024` (étapes 4 et 10) ;
+3. **une coupure bêta rend `(best·depth + β) / (depth + 1)`** (étape
+   23) ;
+4. **l'évaluation du nœud remplacée par la valeur de la table** quand sa
+   borne le permet (étape 5, « ttValue can be used as a better position
+   evaluation »), pour la futilité, le coup nul et les autres élagages.
+
+**Attendu**, inférence de confiance faible : +1 à +4 Elo chacun, +2 à
++8 ensemble. **Coût** : quelques lignes chacun, mais chacun change ce
+que reçoit la table, donc l'arbre ; un écran, puis un match par forme
+désignée. La part de (4) dans la quiescence attend B-0108.
+
+## Satisfait quand
+
+- [ ] chaque retour amorti et la valeur de la table comme évaluation : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [ ] ce que l'écran désigne parmi chaque retour amorti et la valeur de la table comme évaluation : son verdict à `8+0,08`, au journal

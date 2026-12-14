@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0034 — Lot B-0023 : la séance relevée, le match du budget de l'étiqueteur et son verdict
 
-> statut : en cours · origine : J-2026-12-14-C · après : T-0049, T-0050 · lu : backlog@57ce8aff · utilisation-début : 32 % @ 2026-12-14T14:40:00Z, 1 % @ 2026-12-21T14:00:00Z
+> statut : fait · origine : J-2026-12-14-C · après : T-0049, T-0050 · lu : backlog@57ce8aff · utilisation-début : 32 % @ 2026-12-14T14:40:00Z, 1 % @ 2026-12-21T14:00:00Z · ref : J-2026-12-14-N · utilisation-fin : 3 % @ 2026-12-15T00:40:00Z, 17 % @ 2026-12-21T14:00:00Z
 
 Les deux tâches de B-0023 qui restent, sur les deux réseaux que Théo a
 entraînés du 13 au 14 déc. (`reseau/b23`) : T-0049 se clôt par le

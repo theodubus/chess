@@ -82,8 +82,8 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > ---
 > Je valide les 3 points
 
-## C-0016 — Le but : faire in fine le meilleur moteur, pas aller le plus vite ; on ne code pas n'importe comment
+## C-0017 — Une décision passée n'écarte pas une technique : on la teste, puis on arbitre sur la mesure
 
-> statut : en vigueur · source : J-2026-12-14-G · date : 2026-12-14
+> statut : en vigueur · source : J-2026-12-14-M · date : 2026-12-14
 
-> Le but n'est pas d'aller le plus vite possible, c'est surtout de in fine faire le meilleur moteur (on code pas n'importe comment pour aller plus vite initialement) (mais bon ça normalement tu le sais déjà), si la roadmap actuelle est le processus de développement souhaitable alors on laisse comme ça
+> Le préchargement de la table : vaut vraiment d'être écarté et pas en reserve ? La perf long terme passe avant les décisions passées, si l'implémentation d'une nouvelle fonctionnalités suppose de remettre en cause des décisions, alors on peut tester si c'est mieux pour la perf et ensuite arbitrer

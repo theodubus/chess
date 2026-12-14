@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0063 — Écrire le relevé des techniques connues que le moteur n'a jamais essayées, chacune avec sa marge et son coût
 
-> statut : ouvert · origine : J-2026-12-14-G · besoin : B-0098 · lu : backlog@7e5f3242
+> statut : fait · origine : J-2026-12-14-G · besoin : B-0098 · lu : backlog@7e5f3242 · ref : ce commit
 
 Un document, sans carte ni runner : les techniques de recherche,
 d'évaluation, de gestion du temps et d'entraînement que portent les
@@ -19,5 +19,5 @@ avancer pendant que la carte de Théo ou les runners travaillent
 
 ## Fait quand
 
-- [ ] le relevé est écrit, chaque technique avec sa source lue, sa marge estimée et son coût
-- [ ] celles qui valent le coup sont au backlog à leur rang, les autres écartées avec leur raison
+- [x] le relevé est écrit, chaque technique avec sa source lue, sa marge estimée et son coût
+- [x] celles qui valent le coup sont au backlog à leur rang, les autres écartées avec leur raison
