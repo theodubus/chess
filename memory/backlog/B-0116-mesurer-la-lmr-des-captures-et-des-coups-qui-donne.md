@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0116 — Mesurer la LMR des captures et des coups qui donnent échec
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · réserve : relevé T-0063 (J-2026-12-14-J) : touche un invariant écrit d'AGENTS.md (on ne réduit jamais les captures ni les échecs), et la forme de Stockfish note les captures par un historique des captures que le moteur n'a pas (B-0056) ; après B-0111 · trié : L-0034
+> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · après : B-0111
 
 Relevé de T-0063 (J-2026-12-14-J). Le moteur ne réduit jamais une
 capture ni un coup qui donne échec — un invariant écrit d'`AGENTS.md`

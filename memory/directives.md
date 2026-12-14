@@ -81,3 +81,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 >
 > ---
 > Je valide les 3 points
+
+## C-0017 — Une décision passée n'écarte pas une technique : on la teste, puis on arbitre sur la mesure
+
+> statut : en vigueur · source : J-2026-12-14-M · date : 2026-12-14
+
+> Le préchargement de la table : vaut vraiment d'être écarté et pas en reserve ? La perf long terme passe avant les décisions passées, si l'implémentation d'une nouvelle fonctionnalités suppose de remettre en cause des décisions, alors on peut tester si c'est mieux pour la perf et ensuite arbitrer
