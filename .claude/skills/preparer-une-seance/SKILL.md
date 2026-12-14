@@ -117,6 +117,19 @@ F-0020 ; les récits des séances, depuis septembre 2026, au journal.
 - Les réseaux, leur courbe de perte et la sortie du programme sont sous
   `reseaux/`, intégrés depuis la branche de Théo ; un réseau appris sur les
   données de Leela entre aux « Remerciements » du `README.md` (ADR-0030).
+- **La branche `reseau/<nom>` se signale à Théo pour suppression**
+  (D-0073) quand trois conditions tiennent : le relevé est fait ; chacun
+  des fichiers qu'elle ajoute depuis sa base est sur `main` à l'identique,
+  confronté objet par objet (`git rev-parse <branche>:<chemin>` contre
+  `origin/main:<chemin>`), donc **après la fusion** de la pull request
+  qui les intègre ; sa provenance est au journal — chaque commit, le
+  `main` que porte son message (à défaut, la base de la branche) et le
+  script de la séance. Une branche `reseau/<nom>-points`, dont les
+  fichiers ne vont jamais sur `main`, se garde. Le socle ne la propose
+  pas, ses commits n'étant pas dans `main` : **une tâche `pour : humain`
+  la porte au backlog**, que l'état redit à chaque démarrage jusqu'à ce
+  que l'agent constate la branche supprimée (ADR-0033). Les branches
+  d'interface ne sont pas touchées.
 - **La perte tenue à l'écart** (`nnue-validation.yml`) : le contrôle des
   positions gardées du registre au chiffre près, des écarts appariés à une
   référence, des attendus écrits par étiqueteur du job tenu, et les biais
