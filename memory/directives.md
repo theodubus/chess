@@ -87,3 +87,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-14-M · date : 2026-12-14
 
 > Le préchargement de la table : vaut vraiment d'être écarté et pas en reserve ? La perf long terme passe avant les décisions passées, si l'implémentation d'une nouvelle fonctionnalités suppose de remettre en cause des décisions, alors on peut tester si c'est mieux pour la perf et ensuite arbitrer
+
+## C-0018 — L'objectif est le meilleur Elo possible, sans plancher à atteindre
+
+> statut : en vigueur · source : J-2026-12-15-AA · date : 2026-12-15
+
+> « J'ai pas d'elo plancher a atteindre, je veux juste le meilleur elo possible »
