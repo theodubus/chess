@@ -1,0 +1,10 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0037 — Lot du hook qui refuse une attente au premier plan (T-0062)
+
+> statut : en cours · origine : J-2026-12-15-B · lu : backlog@8bdfe0d4 · après : T-0062 · utilisation-début : 10 % @ 2026-12-15T12:00:00Z, 31 % @ 2026-12-21T14:00:00Z
+
+Le hook de D-0074@64d4d832 et D-0075@f8815274 : son script dans
+`.claude/hooks/`, ses cas dans `tools/verify-hooks.sh`, le dispositif
+nommé dans `AGENTS.md`. Il pose un garde-fou : relu par un relecteur
+sans contexte avant le push. Sa déclaration dans `.claude/settings.json`,
+fichier protégé, est à Théo : une tâche `pour : humain` suit le lot.
