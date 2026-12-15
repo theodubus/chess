@@ -831,8 +831,8 @@ par `.github/mutation-verdict.sh`, que `.github/mutation-verdict-test.sh`
 éprouve. `workflow_dispatch` accepte deux entrées : `simuler_une_alerte`,
 qui force l'échec pour éprouver l'issue, et `commit`, qui balaie un SHA au
 lieu de la tête de la branche — le crible d'un candidat révoqué — sans
-jamais ouvrir d'issue, le cliquet gardant `main`. Le reste de l'outillage automatique — le hook de chess,
-`.claude/hooks/no-fabricated-sha.sh`, et l'auto-test des hooks,
+jamais ouvrir d'issue, le cliquet gardant `main`. Le reste de l'outillage automatique — les hooks de chess,
+`.claude/hooks/no-fabricated-sha.sh` et `.claude/hooks/no-foreground-wait.sh`, et l'auto-test des hooks,
 `tools/verify-hooks.sh` — est décrit dans `AGENTS.md`, section « Les
 dispositifs de chess ».
 
