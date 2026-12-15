@@ -8,3 +8,9 @@ Le hook de D-0074@64d4d832 et D-0075@f8815274 : son script dans
 nommé dans `AGENTS.md`. Il pose un garde-fou : relu par un relecteur
 sans contexte avant le push. Sa déclaration dans `.claude/settings.json`,
 fichier protégé, est à Théo : une tâche `pour : humain` suit le lot.
+
+## Revues
+
+### Passe 1 — 2026-12-15
+
+Commits : 0a9cbcc..677e8b3
