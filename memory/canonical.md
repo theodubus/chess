@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 14 déc. · date : 2026-12-14
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 15 déc. · date : 2026-12-15
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -72,7 +72,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | couches cachées | aucune | jamais | inconnue | B-0021 |
 | ouvertures du générateur | 8 à 11 demi-coups au hasard | jamais | inconnue | B-0059 |
 | seuil des ouvertures | 1 000 (`OPENING_MAX_SCORE`) | jamais en force ; son taux suit l'étiqueteur, 21 % sous N9w50s800 | inconnue | avec B-0059 ; jamais en cours de tranche |
-| adjudication du générateur | gain à 2 000 tenu huit demi-coups (`WIN_ADJ_SCORE`), nulle à 400 demi-coups | au réseau N0 seulement : 0,50 % des adjugées finissaient autrement, jouées au bout (n° 7) ; l'échelle a changé depuis (F-0008) | inconnue | à resonder avant la génération suivante (B-0024) |
+| adjudication du générateur | gain à 2 000 tenu huit demi-coups (`WIN_ADJ_SCORE`), nulle à 400 demi-coups | N10r16h512 à 1 250 nœuds : 0,16 % des adjugées finies autrement, borne haute 0,36 % ; N0 à 5 000 : 0,50 % (n° 7) | inconnue | à resonder à chaque étiqueteur ou budget neuf |
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 

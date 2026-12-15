@@ -42,19 +42,21 @@ index 0000000..8e05e68
 +    print(f"   longueur moyenne des adjugées : {la_moy:.1f} demi-coups avec, {lb_moy:.1f} sans")
 diff --git a/tools/sonde-n7/rejouer.sh b/tools/sonde-n7/rejouer.sh
 new file mode 100755
-index 0000000..dabb757
+index 0000000..d01bafb
 --- /dev/null
 +++ b/tools/sonde-n7/rejouer.sh
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,24 @@
 +#!/bin/bash
 +# Sonde n° 7 — l'adjudication de gain à l'échelle du réseau (tools/README.md,
 +# section « N° 7 — un meilleur réseau »). Les mêmes parties jouées deux fois,
 +# avec l'adjudication puis sans (SONDE_ADJ hors d'atteinte), au réseau puis à
 +# la faite main pour témoin. Chaque partie étant une fonction pure de (graine,
 +# numéro, nœuds), les deux passes jouent les mêmes coups jusqu'à l'adjudication.
-+# À lancer depuis la racine du dépôt, la rustine appliquée.
++# À lancer depuis la racine du dépôt, la rustine appliquée. NOEUDS : le budget
++# par coup, 5 000 au n° 7 ; celui de la tranche à sonder (B-0024 : 1 250).
 +set -euo pipefail
 +N=${N:-3000}
++NOEUDS=${NOEUDS:-5000}
 +GRAINE=${GRAINE:-20260929}
 +OUT=${1:-/tmp/sonde-n7}
 +cargo build --release -q -p shallowred-tools --bin nnue-datagen
@@ -62,14 +64,14 @@ index 0000000..dabb757
 +  for mode in avec sans; do
 +    rm -rf "$OUT/d-$ev-$mode"; mkdir -p "$OUT/d-$ev-$mode"
 +    if [ "$mode" = sans ]; then export SONDE_ADJ=1000000; else unset SONDE_ADJ; fi
-+    ./target/release/nnue-datagen --out "$OUT/d-$ev-$mode" --threads 4 --nodes 5000 \
++    ./target/release/nnue-datagen --out "$OUT/d-$ev-$mode" --threads 4 --nodes "$NOEUDS" \
 +      --seed "$GRAINE" --games "$N" --eval "<$ev>" \
 +      > "$OUT/stats-$ev-$mode.txt" 2> "$OUT/parties-$ev-$mode.txt"
 +  done
 +done
 +python3 tools/sonde-n7/lire.py "$OUT" embedded none
 diff --git a/tools/src/bin/nnue_datagen.rs b/tools/src/bin/nnue_datagen.rs
-index 8c0bc93..8853c9e 100644
+index f0a8375..4ecb19e 100644
 --- a/tools/src/bin/nnue_datagen.rs
 +++ b/tools/src/bin/nnue_datagen.rs
 @@ -97,6 +97,21 @@ const OPENING_MAX_SCORE: i32 = 1_000;
