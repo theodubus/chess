@@ -15,5 +15,5 @@ registre gain-coût (B-0134). Il manque ce qui les réunit.
 
 ## Satisfait quand
 
-- [ ] une commande de chess imprime le dossier de fond : la trajectoire d'Elo datée (chaque gain mesuré entré dans `main`, et la force absolue relevée), l'Elo par semaine et par lot, le calibrage des attendus, les chantiers ouverts rangés par Elo espéré par unité de coût, ceux dont le coût a doublé
+- [ ] une commande de chess imprime le dossier de fond : la trajectoire d'Elo datée, par cadence (chaque gain mesuré entré dans `main`, à la cadence de son verdict, et la force absolue relevée), C-0019 visant toutes les cadences, l'Elo par semaine et par lot, le calibrage des attendus, les chantiers ouverts rangés par Elo espéré par unité de coût, ceux dont le coût a doublé
 - [ ] la revue de cap du socle la lit par l'adaptateur de chess, ou, tant que le socle ne la porte pas, une revue de chess la lit tous les dix lots

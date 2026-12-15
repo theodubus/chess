@@ -6,7 +6,9 @@
 Théo, le 15 déc., au retour des premières parties sur Lichess (B-0103,
 J-2026-12-15-A) : en blitz 3+2 et 5+3, le moteur dépense son temps plus
 tôt que ses adversaires, « 55 s contre 141 s au coup 33 », à une cadence
-où sa pendule n'a jamais été mesurée.
+où sa pendule n'a jamais été mesurée. Théo, le 15 déc. au soir
+(C-0019) : jouer différemment selon le temps fait partie des
+améliorations nécessaires pour bien jouer à toutes les cadences.
 
 **Notre pendule est sans échelle** (`engine/src/search.rs`,
 `time_budget_ms` et `deadlines_ms`) : un budget de `restant / 12 +
