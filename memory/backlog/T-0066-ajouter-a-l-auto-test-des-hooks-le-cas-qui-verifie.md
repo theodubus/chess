@@ -14,5 +14,5 @@ déclenchements. Avant, le cas rougirait l'auto-test en attendant Théo
 
 ## Fait quand
 
-- [ ] l'auto-test exige la déclaration du hook d'attente et passe sur la branche qui porte le commit de Théo, et `tools/verify.sh` passe
-- [ ] une ligne « PreToolUse attente » est dans `.claude/hooks-fired.log` d'une session qui a tourné après la déclaration, relevée au journal
+- [x] l'auto-test exige la déclaration du hook d'attente et passe sur la branche qui porte le commit de Théo, et `tools/verify.sh` passe
+- [x] une ligne « PreToolUse attente » est dans `.claude/hooks-fired.log` d'une session qui a tourné après la déclaration, relevée au journal
