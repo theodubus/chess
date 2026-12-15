@@ -5,31 +5,25 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**N10r16h512 joue sur `main`** (F-0007), facteur 2,85, second `θ`
-SPSA, banc 87 283 ; 3 455 ± 18 sur la liste 40/15 (F-0011).
+**N10r16h512 joue sur `main`** (F-0007), facteur 2,85 ; 3 455 ± 18 sur
+la liste 40/15 (F-0011).
 
-**La tranche de B-0024** (J-2026-12-15-S) : 192 jobs en douze vagues,
-1 250 nœuds, étiquetés par N10r16h512 à `f3e58f3` ; l'adjudication
-resondée, elle tient (J-2026-12-15-R). **La vague 1 tourne**, seize
-jobs lancés le 15 déc. à 18 h 36, le premier tenu à l'écart, fin vers
-0 h 10 (J-2026-12-15-T) ; sa relève et les suivantes : T-0074.
+**B-0024** : la vague 1 tourne, fin vers 0 h 10 (J-2026-12-15-T) ; sa
+relève et les suivantes : T-0074.
 
-**La séance C5** (J-2026-12-15-M) : les couches denses 16 et 32 contre
-le réseau embarqué, puis la recette en étapes contre e125t ; L-0041
-l'écrit, Théo la lance (T-0070).
+**La séance C5** (J-2026-12-15-M) : L-0043 l'écrit (T-0069), Théo la
+lance (T-0070). En inférence dense, les couches coûtent +169 % par nœud,
+de −142 à −166 Elo (T-0068, J-2026-12-15-W) : le produit creux de T-0071
+est une condition du match.
 
-**Lichess** (B-0103) : le moteur y a joué ; en pause à la demande de
-Théo (J-2026-12-15-D). La pendule selon la cadence : B-0131, JA-0005.
+**Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-D-0080 (J-2026-12-15-P) : JA-0004 et JA-0009 de front.
-
-1. L-0041 : T-0068, puis T-0069 ; l'attendu de la séance dit le lot de
-   l'exemple (131 072) ou le passe (J-2026-12-15-O).
-2. T-0074 : chaque vague relevée contre ses attendus, la suivante
-   écrite avant de partir ; le registre au relevé de la vague 1.
-3. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, le classement
-   de B-0097, la demande de B-0124.
-4. Le balayage du 15 déc. (prédit 48, 75, total 136), pas parti à
-   18 h 39 ; vert, l'issue #385 en tâche pour Théo.
+1. La pull request de L-0041 fusionnée à CI verte (D-0002) ; puis
+   L-0043 (T-0069), dont l'attendu porte le coût de T-0068 et dit le
+   lot de 131 072 positions ou le passe (J-2026-12-15-O).
+2. T-0074 : la vague 1 relevée, la suivante écrite avant de partir.
+3. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, B-0097, B-0124.
+4. Le balayage du 15 déc. (run 49618860779), parti à 19 h 45 ; vert,
+   l'issue #385 en tâche pour Théo.
