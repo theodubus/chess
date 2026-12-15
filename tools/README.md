@@ -669,6 +669,20 @@ ne suffit pas. Au pas plein, il ré-entraîne plus qu'il n'affine ; `--pas`
 réduit le pas de départ. **Les dossiers de sortie se gardent** sur la
 machine.
 
+**La recette en étapes** (`--etape SUPERLOTS:PAS_DEBUT:PAS_FIN:WDL_DEBUT:WDL_FIN`,
+répétée, B-0123) : celle de l'exemple avancé de bullet au commit épinglé
+(`examples/advanced/main.rs`), le pas et le poids du résultat en ligne
+droite dans chaque étape, comme les `LinearDecayLR` et `LinearWDL` de
+bullet — la chauffe, qui monte puis redescend, en deux étapes. Elle
+remplace la décroissance en cosinus : `--superlots`, `--pas`,
+`--pas-final`, `--wdl` et `--wdl-final` se refusent avec elle, et le
+nombre de superlots est la somme des étapes. La recette de l'exemple
+s'écrit `--etape 50:1e-4:5e-3:0.2:0.2 --etape 50:5e-3:1e-4:0.2:0.2
+--etape 800:1e-3:1e-6:0.2:0.5 --etape 200:1e-5:1e-7:1:1`, à son lot
+près : l'exemple prend 131 072 positions par lot, que `--lot` donnerait,
+et ses pas sont réglés pour lui ; sans `--lot`, huit fois plus de pas
+d'AdamW par superlot aux mêmes pas d'apprentissage (J-2026-12-15-N).
+
 **Les superlots et les passes.** Un superlot compte 100 007 936 positions
 vues (16 384 × 6 104), quel que soit `--lot` : un nombre de superlots se
 lit en passes, sur les positions que le filtre GARDE — la colonne `gardees`

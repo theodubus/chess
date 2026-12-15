@@ -1,0 +1,13 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0041 — Lot de la séance C5 : le coût au rejeu du réseau à couches et le script de la séance
+
+> statut : ouvert · origine : J-2026-12-15-M · après : L-0040, T-0068, T-0069 · lu : backlog@b72ce88b
+
+Ce qui précède encore la séance C5 sur la carte de Théo (JA-0004),
+après la recette en étapes de L-0040 : le coût d'inférence d'un réseau
+à couches denses mesuré au rejeu avant de demander la carte (T-0068),
+puis le script de la séance, ses attendus et sa suite (T-0069). Ils
+touchent un arbre de travail du moteur à `ARCH` multicouche,
+le script tools/seance-c5.sh, à écrire, et `tools/README.md`. T-0070, le lancement par
+Théo, et T-0071, le produit creux mesuré sur le réseau rendu, le
+suivent hors du lot.

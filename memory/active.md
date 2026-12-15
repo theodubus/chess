@@ -9,22 +9,23 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 SPSA, banc 87 283 ; 3 455 ± 18 sur la liste 40/15 (F-0011). Les
 tranches suivantes s'étiquettent à 1 250 nœuds (F-0009).
 
-**L-0038 clos** (J-2026-12-15-I) : le hook qui refuse une attente au
-premier plan, déclaré par Théo (D-0079), tire, et l'auto-test exige sa
-déclaration ; B-0107 clos. **L-0039 clos** (J-2026-12-15-K) : le skill
-`mener-une-campagne-spsa` ; B-0105 clos, la décision sur les deux
-plages trop étroites revenant à la troisième campagne. **Aucun lot en
-cours** ; pull request 397, à fusionner à CI verte.
+**L-0040 clos** (J-2026-12-15-O) : `--etape`, la recette en étapes
+de bullet (B-0123). **La séance C5** (J-2026-12-15-M) : les couches
+denses 16 et 32 contre le réseau embarqué, puis la recette en étapes
+contre e125t ; L-0041 l'écrit, Théo la lance (T-0070).
 
 **Lichess** (B-0103) : le moteur y a joué ; en pause à la demande de
 Théo (J-2026-12-15-D). La pendule selon la cadence : B-0131, JA-0005.
 
 ## Prochaines étapes
 
-1. La fusion de la pull request 397 à CI verte (D-0002), puis les
-   workflows de `main` relevés.
-2. Découper B-0108 et B-0124 en tâches : les premiers écrans et
-   matchs de JA-0009 ; B-0124 demande d'abord à Théo de valider le
-   changement d'un test de `tt.rs`.
-3. Le balayage du 15 déc. (prédit 48, 75, total 136) ; vert, l'issue
-   #385 en tâche pour Théo.
+D-0080 (J-2026-12-15-P) : JA-0004 et JA-0009 de front.
+
+1. B-0024 découpé, sa tranche lancée d'abord (1 250 nœuds, par
+   N10r16h512, l'adjudication resondée avant).
+2. L-0041 : T-0068, puis T-0069 ; l'attendu de la séance dit le lot de
+   l'exemple (131 072) ou le passe (J-2026-12-15-O).
+3. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, le classement
+   de B-0097, la demande de B-0124.
+4. Le balayage du 15 déc. (prédit 48, 75, total 136), pas parti à
+   15 h 48 ; vert, l'issue #385 en tâche pour Théo.
