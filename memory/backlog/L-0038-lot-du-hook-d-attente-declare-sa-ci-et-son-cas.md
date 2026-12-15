@@ -10,3 +10,9 @@ branche qui porte son commit passe ; T-0066 ajoute à
 relit qu'avec elle. Il durcit un garde-fou sans en poser : relu par
 l'agent lui-même (`socle-review`), le changement tenant en quelques
 lignes.
+
+## Revues
+
+### Passe 1 — 2026-12-15
+
+Commits : 5ff3739..1faf383
