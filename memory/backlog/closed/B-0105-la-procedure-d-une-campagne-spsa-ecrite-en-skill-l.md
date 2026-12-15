@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0105 — La procédure d'une campagne SPSA écrite en skill, les plages contrôlées contre la perturbation de départ
 
-> statut : ouvert · origine : J-2026-12-12-W · lu : backlog@d0e26282
+> statut : fait · origine : J-2026-12-12-W · lu : backlog@d0e26282 · ref : J-2026-12-15-K
 
 **Le constat** (la revue de L-0033, J-2026-12-12-W) : `tools/README.md`,
 « SPSA », annonce que la procédure d'une campagne « deviendra un skill à
@@ -27,5 +27,5 @@ SPSA »).
 
 ## Satisfait quand
 
-- [ ] une campagne SPSA se mène par un skill, que `tools/README.md` nomme à la place de sa promesse
-- [ ] avant son premier job, chaque plage d'un état de départ est confrontée à sa perturbation de départ, et un paramètre trop près d'une borne y reçoit une décision écrite
+- [x] une campagne SPSA se mène par un skill, que `tools/README.md` nomme à la place de sa promesse
+- [x] avant son premier job, chaque plage d'un état de départ est confrontée à sa perturbation de départ, et un paramètre trop près d'une borne y reçoit une décision écrite

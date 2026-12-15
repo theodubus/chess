@@ -792,8 +792,11 @@ qu'aucun des trois ne dit.
   tient sans la session, chaque manche recevant l'état de la précédente
   par `etat_run` et le moteur par un SHA figé à la première.
 - **La campagne** — le choix des paramètres et de leurs plages, la
-  cadence, le budget, le verdict — se règle dans sa spécification,
-  B-0017 ; elle deviendra un skill à la deuxième.
+  cadence, le budget, le verdict — a ses règles dans B-0017, sa reprise
+  à chaque réseau comprise, et se mène par le skill
+  `.claude/skills/mener-une-campagne-spsa/SKILL.md`, écrit après la
+  deuxième : chaque plage s'y confronte, avant le premier job, à la
+  perturbation de départ, 2,66 × `c_fin`.
 - **Le verdict d'un `θ` se joue par `match.yml`, entrée
   `reglages_candidat`** (ADR-0043), pas par un commit révoqué : le même
   commit des deux côtés, le candidat compilé avec les variables

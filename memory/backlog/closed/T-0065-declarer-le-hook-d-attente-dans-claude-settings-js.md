@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0065 — Déclarer le hook d'attente dans .claude/settings.json et l'approuver (D-0074)
 
-> statut : ouvert · origine : J-2026-12-15-C · besoin : B-0107 · pour : humain · après : T-0062 · lu : backlog@dbc97f89
+> statut : fait · origine : J-2026-12-15-C · besoin : B-0107 · pour : humain · après : T-0062 · lu : backlog@dbc97f89 · ref : J-2026-12-15-H
 
 Pour Théo, deux minutes. Le hook que tu as validé (D-0074, D-0075) est
 écrit et éprouvé, `.claude/hooks/no-foreground-wait.sh` (T-0062) : il
@@ -68,4 +68,4 @@ déclaration (T-0066).
 
 ## Fait quand
 
-- [ ] le commit de Théo qui déclare le hook est sur la branche, et la CI du socle passe
+- [x] le commit de Théo qui déclare le hook est sur la branche, et la CI du socle passe

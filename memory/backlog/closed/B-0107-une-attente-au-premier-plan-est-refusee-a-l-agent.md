@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0107 — Une attente au premier plan est refusée à l'agent par un hook (D-0074)
 
-> statut : ouvert · origine : J-2026-12-14-D · lu : backlog@78eb503d
+> statut : fait · origine : J-2026-12-14-D · lu : backlog@78eb503d · ref : J-2026-12-15-I
 
 L'agent bloque les messages de Théo en attendant au premier plan, par
 une boucle `until … ; do sleep … ; done` sur une CI, un run ou un
@@ -34,5 +34,5 @@ arrière-plan.
 
 ## Satisfait quand
 
-- [ ] le hook refuse, dans son auto-test, les huit boucles du 14 déc. et laisse passer les cas que D-0074 nomme
-- [ ] il est déclaré dans les réglages de Claude Code par Théo, et l'auto-test des hooks vérifie sa déclaration et sa trace de déclenchement
+- [x] le hook refuse, dans son auto-test, les huit boucles du 14 déc. et laisse passer les cas que D-0074 nomme
+- [x] il est déclaré dans les réglages de Claude Code par Théo, et l'auto-test des hooks vérifie sa déclaration et sa trace de déclenchement

@@ -41,7 +41,7 @@ LANCES=0
 # Nombre de cas attendus. Un cas qui disparaît doit faire échouer le script :
 # c'est arrivé une fois, un `>/dev/null` mal placé ayant redirigé le `printf`
 # de cette fonction en même temps que la commande, et trois cas se sont tus.
-ATTENDUS=46
+ATTENDUS=47
 
 cas() {
   local nom="$1"; shift
@@ -106,9 +106,14 @@ cas "la fin de tour n'a plus l'ancien hook"   bash -c '! jq -re ".hooks.Stop[].h
 cas "tools/etat.sh rend un état non vide"     bash -c 'tools/etat.sh | grep -q "non fusionné dans main"'
 cas "le script du hook est exécutable"       bash -c '[[ -x .claude/hooks/no-fabricated-sha.sh ]]'
 cas "sa syntaxe est correcte"                 bash -c 'bash -n .claude/hooks/no-fabricated-sha.sh'
-# Le hook d'attente n'est pas encore déclaré : sa déclaration est à Théo,
-# `.claude/settings.json` étant protégé, et le cas qui la vérifie vient avec
-# elle (D-0074, T-0062). Ses deux cas de forme tiennent sans elle.
+# Le hook d'attente, déclaré par Théo le 15 déc. 2026 (T-0065, D-0079). Sa
+# commande se cherche dans toute la liste, comme celle du SHA, mais dans les
+# seuls blocs dont le motif accepte l'outil Bash : déclaré sur un autre outil,
+# le hook ne verrait jamais une commande, et ne refuserait rien sans que rien
+# ne casse. Le motif se lit en expression ancrée, plus strict que Claude Code :
+# un motif vide ou « * », qu'il lit comme « tous les outils », ferait échouer
+# ce cas — un rouge visible, jamais un faux vert.
+cas "avant chaque outil Bash, le refus d'une attente" bash -c 'jq -re ".hooks.PreToolUse[] | select((.matcher // \".*\") as \$m | \"Bash\" | test(\"^(?:\" + \$m + \")\$\")) | .hooks[].command" .claude/settings.json | grep -q "no-foreground-wait.sh"'
 cas "le script d'attente est exécutable"     bash -c '[[ -x .claude/hooks/no-foreground-wait.sh ]]'
 cas "la syntaxe du script d'attente"          bash -c 'bash -n .claude/hooks/no-foreground-wait.sh'
 
@@ -185,7 +190,8 @@ fi
 if [[ -n "$ATTENTE_VUS" ]]; then
   echo "    hook d'attente : $(grep -c '' <<< "$ATTENTE_VUS") déclenchement(s), dernier : $(tail -1 <<< "$ATTENTE_VUS")"
 else
-  echo "    hook d'attente : aucune trace — il ne tire qu'une fois déclaré par Théo (T-0065)."
+  echo "    hook d'attente : aucune trace — déclaré, il trace chaque appel de Bash :"
+  echo "    Claude Code ne l'a pas chargé, ou aucun appel de Bash n'a eu lieu depuis."
 fi
 
 echo
