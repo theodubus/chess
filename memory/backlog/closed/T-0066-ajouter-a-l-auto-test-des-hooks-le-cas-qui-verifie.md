@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0066 — Ajouter à l'auto-test des hooks le cas qui vérifie la déclaration du hook d'attente
 
-> statut : ouvert · origine : J-2026-12-15-C · besoin : B-0107 · après : T-0065 · lu : backlog@dbc97f89
+> statut : fait · origine : J-2026-12-15-C · besoin : B-0107 · après : T-0065 · lu : backlog@dbc97f89 · ref : J-2026-12-15-H
 
 Un commit, après celui de Théo (T-0065) : dans `tools/verify-hooks.sh`,
 le cas « avant chaque outil Bash, le refus d'une attente », sur le

@@ -108,9 +108,11 @@ cas "le script du hook est exécutable"       bash -c '[[ -x .claude/hooks/no-fa
 cas "sa syntaxe est correcte"                 bash -c 'bash -n .claude/hooks/no-fabricated-sha.sh'
 # Le hook d'attente, déclaré par Théo le 15 déc. 2026 (T-0065, D-0079). Sa
 # commande se cherche dans toute la liste, comme celle du SHA, mais dans les
-# seuls blocs dont le motif accepte l'outil Bash, lu comme Claude Code le
-# lit, une expression ancrée : déclaré sur un autre outil, le hook ne
-# verrait jamais une commande, et ne refuserait rien sans que rien ne casse.
+# seuls blocs dont le motif accepte l'outil Bash : déclaré sur un autre outil,
+# le hook ne verrait jamais une commande, et ne refuserait rien sans que rien
+# ne casse. Le motif se lit en expression ancrée, plus strict que Claude Code :
+# un motif vide ou « * », qu'il lit comme « tous les outils », ferait échouer
+# ce cas — un rouge visible, jamais un faux vert.
 cas "avant chaque outil Bash, le refus d'une attente" bash -c 'jq -re ".hooks.PreToolUse[] | select((.matcher // \".*\") as \$m | \"Bash\" | test(\"^(?:\" + \$m + \")\$\")) | .hooks[].command" .claude/settings.json | grep -q "no-foreground-wait.sh"'
 cas "le script d'attente est exécutable"     bash -c '[[ -x .claude/hooks/no-foreground-wait.sh ]]'
 cas "la syntaxe du script d'attente"          bash -c 'bash -n .claude/hooks/no-foreground-wait.sh'
