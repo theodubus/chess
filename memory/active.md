@@ -18,10 +18,10 @@ Théo (J-2026-12-15-D). La pendule selon la cadence : B-0131, JA-0005.
 
 ## Prochaines étapes
 
-1. La pull request de L-0037, fusionnée à CI verte ; puis T-0065.
-2. Le lot de T-0060, le skill d'une campagne SPSA (B-0105).
-3. Découper B-0108 et B-0124 en tâches : les premiers écrans et
+1. Le lot de T-0060, le skill d'une campagne SPSA (B-0105), dans la
+   session programmée (J-2026-12-15-F). T-0065 attend Théo.
+2. Découper B-0108 et B-0124 en tâches : les premiers écrans et
    matchs de JA-0009 ; B-0124 demande d'abord à Théo de valider le
    changement d'un test de `tt.rs`.
-4. Le balayage du 15 déc. (prédit 48, 75, total 136) ; vert, l'issue
+3. Le balayage du 15 déc. (prédit 48, 75, total 136) ; vert, l'issue
    #385 en tâche pour Théo.
