@@ -682,6 +682,10 @@ s'écrit `--etape 50:1e-4:5e-3:0.2:0.2 --etape 50:5e-3:1e-4:0.2:0.2
 près : l'exemple prend 131 072 positions par lot, que `--lot` donnerait,
 et ses pas sont réglés pour lui ; sans `--lot`, huit fois plus de pas
 d'AdamW par superlot aux mêmes pas d'apprentissage (J-2026-12-15-N).
+**Une ligne de recette se relève sur le programme compilé en release**,
+comme sur la carte : en debug, `0.3f32.powi(5)` fait imprimer le pas
+final 2.4300002e-6 au lieu du 2.4300007e-6 de toutes nos séances
+(J-2026-12-15-AD).
 
 **Les superlots et les passes.** Un superlot compte 100 007 936 positions
 vues (16 384 × 6 104), quel que soit `--lot` : un nombre de superlots se
@@ -741,6 +745,7 @@ recette exacte d'une séance passée :
 | `tools/seance-c3.sh` | C3 : les architectures, chacune contre une base aux mêmes données, ses données lues dans `tools/c3-donnees.tsv` | `reseau/c3` |
 | `tools/seance-c4.sh` | C4 : seize seaux de roi (`KING_BUCKETS_16`), un seul réseau, N10r10h512 à ce levier près — mêmes données, relues dans `tools/c3-donnees.tsv` et confrontées à ses comptes, même recette ; le script tourne sur une copie de lui-même, et l'essai court annonce la durée | `reseau/c4` |
 | `tools/seance-b23.sh` | B-0023 (T-0049) : le budget de l'étiqueteur à 1 250 contre 2 500 nœuds, deux réseaux à l'architecture qui joue, sans une ligne changée, à la recette du n° 22 — `e125t` et `e25n`, chacun sur les jobs appris de son budget, relus dans `tools/b23-jobs.tsv` et confrontés aux comptes du relevé ; un seul essai court relit les 158 jobs | `reseau/b23` |
+| `tools/seance-c5.sh` | C5 (T-0069) : deux réseaux, chacun à un levier de sa base — `n10r16h512l`, N10r16h512 avec les couches denses 16 et 32 (`layers` d'`ARCH`, la seule ligne changée), sur les données et à la recette de C4 ; puis `e125te`, e125t refait à la recette en étapes (18 + 18 de chauffe, 291, 73), sur ses données et à son lot. Chaque réseau a son arbre, son dossier de compilation et son essai court, qui vérifie la taille et la recette imprimée | `reseau/c5` |
 
 ## Vérifier, et mesurer un temps
 
