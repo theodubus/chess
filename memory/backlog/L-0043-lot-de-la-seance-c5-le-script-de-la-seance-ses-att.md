@@ -9,3 +9,9 @@ script tools/seance-c5.sh, à écrire, éprouvé au bac à sable, ses
 attendus et sa suite, qui porteront le coût mesuré par T-0068. Il touche
 ce script, un arbre de travail du moteur à `ARCH` multicouche et
 `tools/README.md`. T-0070, le lancement par Théo, le suit hors du lot.
+
+## Revues
+
+### Passe 1 — 2026-12-15
+
+Commits : 7ffb67d6..9fe94258
