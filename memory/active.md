@@ -15,16 +15,17 @@ de C4) puis e125te (recette en étapes, données de e125t). Théo la lance
 réseau à couches : T-0071 (le produit creux), T-0075
 (`tools/candidat-reseau.py` et les couches), la sonde des marges.
 
-**B-0024** (L-0044, T-0074) : la vague 1 relevée, dans tous ses
-attendus, le registre `tools/b24-jobs.tsv` créé (J-2026-12-15-AH) ; la
-vague 2 écrite avant de partir. 176 jobs restent, onze vagues.
+**B-0024** (L-0044 en cours, T-0074) : la vague 1 relevée, dans tous
+ses attendus, le registre `tools/b24-jobs.tsv` créé (J-2026-12-15-AH) ;
+**la vague 2 tourne**, seize jobs lancés à 0 h 16 le 16 déc., fin vers
+5 h 47 (J-2026-12-15-AI). 160 jobs restent à lancer, dix vagues.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-1. Les workflows de `main` après la fusion de la PR 401 relevés.
-2. T-0074 : chaque vague relevée à sa fin, la suivante écrite avant de
-   partir, jusqu'à 192 jobs lancés.
-3. T-0071 pendant la séance ; JA-0009 pendant que JA-0004 attend :
+1. L-0044 : la vague 2 relevée à sa fin contre les attendus de
+   J-2026-12-15-AH, le registre tenu, la vague 3 écrite avant de partir ;
+   ainsi jusqu'à 192 jobs lancés (T-0074).
+2. T-0071 pendant la séance ; JA-0009 pendant que JA-0004 attend :
    B-0120, B-0121, B-0097, B-0124.
