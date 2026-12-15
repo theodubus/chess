@@ -1,0 +1,11 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0043 — Lot de la séance C5 : le script de la séance, ses attendus et sa suite
+
+> statut : ouvert · origine : J-2026-12-15-W · après : L-0041, T-0069 · lu : backlog@4f0fa932
+
+Le script de la séance C5, détaché de L-0041 quand la fenêtre de cinq
+heures n'a plus tenu les deux tâches (J-2026-12-15-W) : T-0069, le
+script tools/seance-c5.sh, à écrire, éprouvé au bac à sable, ses
+attendus et sa suite, qui porteront le coût mesuré par T-0068. Il touche
+ce script, un arbre de travail du moteur à `ARCH` multicouche et
+`tools/README.md`. T-0070, le lancement par Théo, le suit hors du lot.

@@ -9,6 +9,14 @@ exact, l'arbre ne change pas. Confronté en test au produit dense, sur
 des réseaux tirés et sur des positions variées ; mesuré au rejeu sur le
 réseau que la séance C5 rendra, avant son match (B-0021).
 
+**D'abord, le partage** (J-2026-12-15-W) : le passage avant dense coûte
+~1,5 µs par évaluation, +169 % par nœud ; la part de la première couche
+et celle des deux couches flottantes n'y sont pas séparées. Une variante
+de `tools/attic/c5-sonde-couches.patch` qui s'arrête après la première
+couche les sépare au rejeu ; si les couches flottantes portent une part
+notable, leur vectorisation, en un ordre fixe pour tous les binaires,
+rejoint ce chantier.
+
 ## Fait quand
 
 - [ ] un test confronte le produit creux au produit dense, évaluation par évaluation, au bit près
