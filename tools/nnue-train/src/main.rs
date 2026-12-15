@@ -31,7 +31,11 @@
 //!    droite jusqu'à cette valeur, `--perte` l'exposant de l'écart (2, 2.5 ou
 //!    3), `--lot` les positions d'un lot — un superlot garde les siennes —,
 //!    `--ply-min` le premier demi-coup gardé de nos données (16). Sans eux,
-//!    la recette de tous nos réseaux au bit près.
+//!    la recette de tous nos réseaux au bit près. `--etape
+//!    SUPERLOTS:PAS:PAS:WDL:WDL`, répétée, écrit la recette en étapes de
+//!    l'exemple avancé de bullet (B-0123) : le pas et le poids du résultat
+//!    en ligne droite dans chaque étape ; elle remplace `--superlots`,
+//!    `--pas`, `--pas-final`, `--wdl` et `--wdl-final` ([`Stages`]).
 //! 3. **Confronter** le réseau quantifié, rechargé par le chargeur du moteur,
 //!    à ce que l'entraîneur lui-même en dit, position par position. C'est la
 //!    seule vérification de bout en bout que les entrées du moteur sont
@@ -43,6 +47,7 @@
 //!     [--sortie checkpoints] [--memoire 1024] [--fils 4] [--depuis DOSSIER]
 //!     [--pas 0.001] [--wdl 0.75] [--melange PART] [--pas-final 0.00243]
 //!     [--wdl-final W] [--perte 2] [--lot 16384] [--ply-min 16]
+//!     [--etape SUPERLOTS:PAS_DEBUT:PAS_FIN:WDL_DEBUT:WDL_FIN]...
 //!     DOSSIER_OU_FICHIER...
 //! ```
 //!
@@ -65,6 +70,8 @@ use bullet_lib::game::outputs::MaterialCount;
 use bullet_lib::nn::optimiser::{AdamW, AdamWParams};
 use bullet_lib::nn::{InitSettings, ModelNode, Shape};
 use bullet_lib::trainer::save::SavedFormat;
+use bullet_lib::trainer::schedule::lr::LrScheduler;
+use bullet_lib::trainer::schedule::wdl::WdlScheduler;
 use bullet_lib::trainer::schedule::{TrainingSchedule, TrainingSteps, lr, wdl};
 use bullet_lib::trainer::settings::LocalSettings;
 use bullet_lib::value::ValueTrainerBuilder;
@@ -387,6 +394,11 @@ struct Options {
     min_ply: u32,
     /// `--melange` : la part de Leela, si les deux formats se mêlent.
     leela_share: Option<f64>,
+    /// `--etape`, dans l'ordre : vide, la recette en cosinus.
+    stages: Vec<Stage>,
+    /// Les options de la recette en cosinus données, que les étapes
+    /// remplacent : les deux ensemble se refusent.
+    cosine_options: Vec<&'static str>,
     files: Vec<PathBuf>,
     format: Format,
 }
@@ -407,6 +419,8 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
         batch_size: BATCH_SIZE,
         min_ply: Filter::default().min_ply,
         leela_share: None,
+        stages: Vec::new(),
+        cosine_options: Vec::new(),
         files: Vec::new(),
         format: Format::Viri,
     };
@@ -417,7 +431,20 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
                 .cloned()
                 .ok_or_else(|| format!("{name} attend une valeur"))
         };
+        if let Some(name) = [
+            "--superlots",
+            "--pas",
+            "--pas-final",
+            "--wdl",
+            "--wdl-final",
+        ]
+        .into_iter()
+        .find(|name| arg == name)
+        {
+            options.cosine_options.push(name);
+        }
         match arg.as_str() {
+            "--etape" => options.stages.push(Stage::parse(&value("--etape")?)?),
             "--attendu" => {
                 let text = value("--attendu")?;
                 let (games, positions) = text
@@ -526,6 +553,15 @@ fn parse_options(args: &[String]) -> Result<Options, String> {
             }
             path => options.files.extend(data_files(Path::new(path))?),
         }
+    }
+    if !options.stages.is_empty() {
+        if !options.cosine_options.is_empty() {
+            return Err(format!(
+                "--etape remplace {} : les étapes disent seules le pas, le poids du résultat et les superlots",
+                options.cosine_options.join(", ")
+            ));
+        }
+        options.superbatches = options.stages.iter().map(|stage| stage.superbatches).sum();
     }
     options.format = data_format(&options.files, options.leela_share)?;
     if options.format == Format::Binpack && options.expected.is_some() {
@@ -826,12 +862,7 @@ fn schedule(options: &Options) -> TrainingSchedule<lr::CosineDecayLR, wdl::Linea
     TrainingSchedule {
         net_id: net_id(),
         eval_scale: options.format.eval_scale(),
-        steps: TrainingSteps {
-            batch_size: options.batch_size,
-            batches_per_superbatch: BATCH_SIZE * BATCHES_PER_SUPERBATCH / options.batch_size,
-            start_superbatch: 1,
-            end_superbatch: options.superbatches,
-        },
+        steps: steps(options),
         wdl_scheduler: wdl::LinearWDL {
             start: options.wdl,
             end: options.wdl_end.unwrap_or(options.wdl),
@@ -841,6 +872,173 @@ fn schedule(options: &Options) -> TrainingSchedule<lr::CosineDecayLR, wdl::Linea
             final_lr: options.initial_lr * options.final_lr_ratio,
             final_superbatch: options.superbatches,
         },
+        save_rate: 10,
+    }
+}
+
+/// Les lots d'un entraînement, `--superlots` superlots — la somme des
+/// étapes s'il y en a —, chacun de `BATCH_SIZE × BATCHES_PER_SUPERBATCH`
+/// positions quel que soit `--lot`.
+fn steps(options: &Options) -> TrainingSteps {
+    TrainingSteps {
+        batch_size: options.batch_size,
+        batches_per_superbatch: BATCH_SIZE * BATCHES_PER_SUPERBATCH / options.batch_size,
+        start_superbatch: 1,
+        end_superbatch: options.superbatches,
+    }
+}
+
+/// Une étape de la recette en étapes (B-0123) : `superbatches` superlots,
+/// le pas en ligne droite de `lr.0` à `lr.1`, le poids du résultat de
+/// `wdl.0` à `wdl.1`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Stage {
+    superbatches: usize,
+    lr: (f32, f32),
+    wdl: (f32, f32),
+}
+
+impl Stage {
+    /// Lit `SUPERLOTS:PAS_DEBUT:PAS_FIN:WDL_DEBUT:WDL_FIN`, aux bornes de
+    /// `--pas` et de `--wdl`.
+    fn parse(text: &str) -> Result<Self, String> {
+        let fields: Vec<&str> = text.split(':').collect();
+        let [superbatches, lr_start, lr_end, wdl_start, wdl_end] = fields[..] else {
+            return Err(format!(
+                "--etape {text} : SUPERLOTS:PAS_DEBUT:PAS_FIN:WDL_DEBUT:WDL_FIN"
+            ));
+        };
+        let superbatches: usize = superbatches
+            .parse()
+            .map_err(|_| format!("--etape {text} : des superlots entiers"))?;
+        if superbatches == 0 {
+            return Err(format!("--etape {text} : une étape d'au moins un superlot"));
+        }
+        let number = |field: &str| -> Result<f32, String> {
+            field
+                .parse()
+                .map_err(|_| format!("--etape {text} : {field} n'est pas un nombre"))
+        };
+        let lr = (number(lr_start)?, number(lr_end)?);
+        let wdl = (number(wdl_start)?, number(wdl_end)?);
+        // Les bornes de `--pas` et de `--wdl` ; un NaN échoue à la comparaison.
+        for pas in [lr.0, lr.1] {
+            if !(pas > 0.0 && pas <= 10.0 * INITIAL_LR) {
+                return Err(format!(
+                    "--etape {text} : le pas {pas} hors de ]0 ; {}]",
+                    10.0 * INITIAL_LR
+                ));
+            }
+        }
+        for poids in [wdl.0, wdl.1] {
+            if !(0.0..=1.0).contains(&poids) {
+                return Err(format!(
+                    "--etape {text} : le poids du résultat {poids} hors de [0 ; 1]"
+                ));
+            }
+        }
+        Ok(Self {
+            superbatches,
+            lr,
+            wdl,
+        })
+    }
+}
+
+/// La recette en étapes de l'exemple avancé de bullet
+/// (`examples/advanced/main.rs` au commit épinglé, B-0123). L'exemple
+/// appelle `train` une fois par étape, l'optimiseur gardé, le superlot
+/// repartant de 1 : un `LinearDecayLR` pour le pas — deux à la suite, par
+/// `lr::Sequence`, pour la chauffe qui monte puis redescend —, un
+/// `ConstantWDL` ou un `LinearWDL` pour le poids du résultat, à la
+/// longueur de l'étape. Un seul `run` les enchaîne ici : chaque superlot
+/// est ramené à son rang dans son étape, et l'étape délègue aux
+/// ordonnanceurs de bullet eux-mêmes, pour en garder les formules au bit
+/// près ; un `ConstantWDL` est un `LinearWDL` aux deux bouts égaux. Ce qui
+/// ne passe pas : le chargeur, que l'exemple recrée à chaque étape et
+/// qu'un seul `run` garde.
+#[derive(Clone, Debug)]
+struct Stages(Vec<Stage>);
+
+impl Stages {
+    /// L'étape du superlot `superbatch`, compté de 1, et son rang dans
+    /// l'étape, de 1 à sa longueur ; au-delà de la dernière, la dernière à
+    /// son dernier superlot. `None` sans étape.
+    fn locate(&self, superbatch: usize) -> Option<(Stage, usize)> {
+        let mut before = 0;
+        for stage in &self.0 {
+            if superbatch <= before + stage.superbatches {
+                return Some((*stage, superbatch.saturating_sub(before)));
+            }
+            before += stage.superbatches;
+        }
+        self.0.last().map(|stage| (*stage, stage.superbatches))
+    }
+
+    /// Chaque étape sur une ligne, pour la sortie gardée de l'entraînement.
+    fn describe(&self) -> String {
+        self.0
+            .iter()
+            .enumerate()
+            .map(|(rank, stage)| {
+                format!(
+                    "  étape {} : {} superlots, pas {:e} → {:e}, wdl {} → {}",
+                    rank + 1,
+                    stage.superbatches,
+                    stage.lr.0,
+                    stage.lr.1,
+                    stage.wdl.0,
+                    stage.wdl.1
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+impl LrScheduler for Stages {
+    fn lr(&self, batch: usize, superbatch: usize) -> f32 {
+        self.locate(superbatch).map_or(0.0, |(stage, rank)| {
+            lr::LinearDecayLR {
+                initial_lr: stage.lr.0,
+                final_lr: stage.lr.1,
+                final_superbatch: stage.superbatches,
+            }
+            .lr(batch, rank)
+        })
+    }
+
+    fn colourful(&self) -> String {
+        format!("{} étapes\n{}", self.0.len(), self.describe())
+    }
+}
+
+impl WdlScheduler for Stages {
+    fn blend(&self, batch: usize, superbatch: usize, _max: usize) -> f32 {
+        self.locate(superbatch).map_or(0.0, |(stage, rank)| {
+            wdl::LinearWDL {
+                start: stage.wdl.0,
+                end: stage.wdl.1,
+            }
+            .blend(batch, rank, stage.superbatches)
+        })
+    }
+
+    fn colourful(&self) -> String {
+        format!("{} étapes\n{}", self.0.len(), self.describe())
+    }
+}
+
+/// La recette en étapes : les lots de [`schedule`], le pas et le poids du
+/// résultat des étapes.
+fn staged_schedule(options: &Options) -> TrainingSchedule<Stages, Stages> {
+    let stages = Stages(options.stages.clone());
+    TrainingSchedule {
+        net_id: net_id(),
+        eval_scale: options.format.eval_scale(),
+        steps: steps(options),
+        wdl_scheduler: stages.clone(),
+        lr_scheduler: stages,
         save_rate: 10,
     }
 }
@@ -990,25 +1188,49 @@ where
         trainer.load_from_checkpoint(path);
     }
 
+    // Imprimés pour que la sortie gardée de chaque entraînement dise sa
+    // recette ; sans étapes, la ligne de toujours, que les séances relisent.
     let schedule = schedule(options);
-    // Imprimés pour que la sortie gardée de chaque entraînement dise sa recette.
-    println!(
-        "  {} superlots, pas {} → {:e}, wdl {} → {}, perte ^{}, lot {}, ply ≥ {}",
-        options.superbatches,
-        schedule.lr_scheduler.initial_lr,
-        schedule.lr_scheduler.final_lr,
-        schedule.wdl_scheduler.start,
-        schedule.wdl_scheduler.end,
-        options.loss.value(),
-        schedule.steps.batch_size,
-        options.min_ply
-    );
+    let staged = staged_schedule(options);
+    if options.stages.is_empty() {
+        println!(
+            "  {} superlots, pas {} → {:e}, wdl {} → {}, perte ^{}, lot {}, ply ≥ {}",
+            options.superbatches,
+            schedule.lr_scheduler.initial_lr,
+            schedule.lr_scheduler.final_lr,
+            schedule.wdl_scheduler.start,
+            schedule.wdl_scheduler.end,
+            options.loss.value(),
+            schedule.steps.batch_size,
+            options.min_ply
+        );
+    } else {
+        println!(
+            "  {} superlots en {} étapes, perte ^{}, lot {}, ply ≥ {}\n{}",
+            options.superbatches,
+            options.stages.len(),
+            options.loss.value(),
+            staged.steps.batch_size,
+            options.min_ply,
+            staged.lr_scheduler.describe()
+        );
+    }
     let settings = LocalSettings {
         threads: options.threads,
         test_set: None,
         output_directory: &options.output,
         batch_queue_size: 32,
     };
+    // Une recette ou l'autre, de types différents pour `run`.
+    macro_rules! run {
+        ($loader:expr) => {
+            if options.stages.is_empty() {
+                trainer.run(&schedule, &settings, $loader)
+            } else {
+                trainer.run(&staged, &settings, $loader)
+            }
+        };
+    }
     let paths: Vec<&str> = options
         .files
         .iter()
@@ -1022,7 +1244,7 @@ where
                 options.threads,
                 ViriFilter::Builtin(viri_filter(options)),
             );
-            trainer.run(&schedule, &settings, &loader);
+            run!(&loader);
         }
         Format::Binpack => {
             let loader = SfBinpackLoader::new_concat_multiple(
@@ -1031,7 +1253,7 @@ where
                 options.threads,
                 keep_binpack,
             );
-            trainer.run(&schedule, &settings, &loader);
+            run!(&loader);
         }
         Format::Mixed => {
             let leela_share = options.leela_share.ok_or("un mélange sans --melange")?;
@@ -1059,7 +1281,7 @@ where
                 leela_share,
                 slice: MIXED_SLICE,
             };
-            trainer.run(&schedule, &settings, &reader);
+            run!(&reader);
         }
     }
 
@@ -1517,6 +1739,163 @@ mod tests {
 
     /// Des résultats tirés, en proportions exactes, d'une sigmoïde d'échelle
     /// connue : l'ajustement doit la retrouver.
+    /// La recette de l'exemple avancé de bullet (B-0123), écrite en étapes,
+    /// contre ses ordonnanceurs tels que l'exemple les construit au commit
+    /// épinglé — un appel de `train` par étape, le superlot repartant de 1,
+    /// le poids du résultat à la longueur de l'étape —, superlot par
+    /// superlot, au bit près.
+    #[test]
+    fn la_recette_en_etapes_rend_celle_de_l_exemple_avance() {
+        let args = |list: &[&str]| list.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
+        let options = parse_options(&args(&[
+            "--etape",
+            "50:1e-4:5e-3:0.2:0.2",
+            "--etape",
+            "50:5e-3:1e-4:0.2:0.2",
+            "--etape",
+            "800:1e-3:1e-6:0.2:0.5",
+            "--etape",
+            "200:1e-5:1e-7:1:1",
+            "x.vf",
+        ]))
+        .unwrap();
+        assert_eq!(options.superbatches, 1100);
+        let recette = staged_schedule(&options);
+        assert_eq!(recette.steps.end_superbatch, 1100);
+        assert_eq!(
+            (
+                recette.steps.batch_size,
+                recette.steps.batches_per_superbatch
+            ),
+            (16_384, 6104)
+        );
+        // L'exemple, ses trois appels de `train` : la chauffe (deux pentes
+        // par `lr::Sequence`, le poids constant), le gros de l'entraînement,
+        // la fin au seul résultat.
+        let chauffe = lr::Sequence {
+            first: lr::LinearDecayLR {
+                initial_lr: 1e-4,
+                final_lr: 5e-3,
+                final_superbatch: 50,
+            },
+            second: lr::LinearDecayLR {
+                initial_lr: 5e-3,
+                final_lr: 1e-4,
+                final_superbatch: 50,
+            },
+            first_scheduler_final_superbatch: 50,
+        };
+        let milieu = lr::LinearDecayLR {
+            initial_lr: 1e-3,
+            final_lr: 1e-6,
+            final_superbatch: 800,
+        };
+        let fin = lr::LinearDecayLR {
+            initial_lr: 1e-5,
+            final_lr: 1e-7,
+            final_superbatch: 200,
+        };
+        let (poids_chauffe, poids_milieu, poids_fin) = (
+            wdl::ConstantWDL { value: 0.2 },
+            wdl::LinearWDL {
+                start: 0.2,
+                end: 0.5,
+            },
+            wdl::ConstantWDL { value: 1.0 },
+        );
+        for superlot in 1..=1100 {
+            let (pas, poids) = match superlot {
+                1..=100 => (
+                    chauffe.lr(0, superlot),
+                    poids_chauffe.blend(0, superlot, 100),
+                ),
+                101..=900 => (
+                    milieu.lr(0, superlot - 100),
+                    poids_milieu.blend(0, superlot - 100, 800),
+                ),
+                _ => (
+                    fin.lr(0, superlot - 900),
+                    poids_fin.blend(0, superlot - 900, 200),
+                ),
+            };
+            assert_eq!(
+                recette.lr(0, superlot).to_bits(),
+                pas.to_bits(),
+                "le pas au superlot {superlot}"
+            );
+            assert_eq!(
+                recette.wdl(0, superlot).to_bits(),
+                poids.to_bits(),
+                "le poids du résultat au superlot {superlot}"
+            );
+        }
+        // Témoins des bornes d'étape : un décalage d'un superlot les ferait
+        // tomber, la boucle aussi.
+        assert_eq!(recette.lr(0, 50), 5e-3);
+        assert_eq!(recette.lr(0, 100), 1e-4);
+        assert_eq!(recette.lr(0, 900), 1e-6);
+        assert_eq!(recette.lr(0, 1100), 1e-7);
+        assert_eq!(recette.wdl(0, 101), 0.2);
+        assert_eq!(recette.wdl(0, 900), 0.5);
+        assert_eq!(recette.wdl(0, 901), 1.0);
+    }
+
+    /// Une étape mal écrite, hors des bornes de `--pas` ou de `--wdl`, ou
+    /// mêlée à une option de la recette en cosinus, se refuse.
+    #[test]
+    fn une_etape_mal_ecrite_ou_melee_au_cosinus_se_refuse() {
+        let args = |list: &[&str]| list.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
+        let etape = "10:1e-3:1e-4:0.5:0.5";
+        let accepte = parse_options(&args(&["--etape", etape, "--perte", "2.5", "x.vf"])).unwrap();
+        assert_eq!(accepte.superbatches, 10);
+        assert_eq!(
+            accepte.stages,
+            vec![Stage {
+                superbatches: 10,
+                lr: (1e-3, 1e-4),
+                wdl: (0.5, 0.5)
+            }]
+        );
+        // Les bornes elles-mêmes passent.
+        assert!(parse_options(&args(&["--etape", "1:0.01:1e-9:0:1", "x.vf"])).is_ok());
+        for refus in [
+            "10:1e-3:1e-4:0.5",
+            "10:1e-3:1e-4:0.5:0.5:0.5",
+            "0:1e-3:1e-4:0.5:0.5",
+            "-1:1e-3:1e-4:0.5:0.5",
+            "dix:1e-3:1e-4:0.5:0.5",
+            "10:0:1e-4:0.5:0.5",
+            "10:1e-3:0.0101:0.5:0.5",
+            "10:NaN:1e-4:0.5:0.5",
+            "10:1e-3:1e-4:-0.01:0.5",
+            "10:1e-3:1e-4:0.5:1.01",
+            "10:1e-3:1e-4:0.5:NaN",
+        ] {
+            assert!(
+                parse_options(&args(&["--etape", refus, "x.vf"])).is_err(),
+                "{refus} devait se refuser"
+            );
+        }
+        for option in [
+            ["--superlots", "10"],
+            ["--pas", "0.001"],
+            ["--pas-final", "0.5"],
+            ["--wdl", "0.5"],
+            ["--wdl-final", "0.5"],
+        ] {
+            let mut list = vec!["--etape", etape];
+            list.extend(option);
+            list.push("x.vf");
+            assert!(
+                parse_options(&args(&list)).is_err(),
+                "--etape et {} devaient se refuser",
+                option[0]
+            );
+            // Seule, l'option passe : c'est le mélange qui se refuse.
+            assert!(parse_options(&args(&[option[0], option[1], "x.vf"])).is_ok());
+        }
+    }
+
     fn sample_at_scale(scale: f64) -> Vec<(i16, f32)> {
         let mut sample = Vec::new();
         for score in (-1_000..=1_000).step_by(20) {
