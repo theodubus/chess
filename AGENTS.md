@@ -580,11 +580,12 @@ au journal (J-2026-11-17-Q).
 
 | où | quoi |
 |---|---|
-| `.claude/settings.json` | déclare les hooks : ceux du socle (sa section, plus bas) et celui de chess avant chaque outil, ci-dessous. `tools/etat.sh` n'est plus lancé au démarrage (D-0009) et l'ancien hook de fin de tour de chess est retiré (D-0012) : `tools/verify-hooks.sh` exige leur absence |
+| `.claude/settings.json` | déclare les hooks du socle (sa section) et de chess (ci-dessous) ; `tools/verify-hooks.sh` y exige l'absence de `tools/etat.sh` (D-0009) et de l'ancien hook de fin de tour (D-0012) |
 | `.claude/hooks/no-fabricated-sha.sh` | refuse un SHA de 40 caractères qui n'est pas un objet du dépôt alors que son préfixe de 7 en est un — la signature d'un SHA complété de tête |
+| `.claude/hooks/no-foreground-wait.sh` | refuse au premier plan une boucle `while`, `until` ou `for` qui fait `sleep`, et `gh run watch` : à relancer en arrière-plan (D-0074) |
 | `tools/mettre-en-commun-test.sh` | éprouve `tools/mettre-en-commun.sh`, dans `verify.sh` : la formule pentanomiale doit retomber sur ce que fastchess a imprimé, et le script doit **refuser** de réunir des matchs qui se contredisent, la branche qui ne sert qu'en cas de problème |
-| `tools/ref-test.sh` | éprouve `tools/ref.sh` sur des dépôts fabriqués, dans `verify.sh`, sans compiler : surtout son **refus** de construire sur une référence git périmée, qui ne s'exécute qu'en cas de catastrophe et ne serait sinon jamais vérifié |
-| `tools/verify-hooks.sh` | vérifie que les scripts de hook font ce qu'ils annoncent, que chacun est déclaré au bon moment, et, par `.claude/hooks-fired.log`, que celui de chess est **réellement chargé** ; ceux du socle tracent dans `.git/socle/hooks.log`, que `socle state` compte. Un script correct mais non chargé ne protège de rien |
+| `tools/ref-test.sh` | éprouve `tools/ref.sh` sur des dépôts fabriqués, dans `verify.sh`, sans compiler : surtout son **refus** de construire sur une référence git périmée, qu'aucun usage normal n'exécute |
+| `tools/verify-hooks.sh` | vérifie que les scripts de hook font ce qu'ils annoncent, que chacun est déclaré au bon moment, et, par `.claude/hooks-fired.log`, que ceux de chess sont **réellement chargés** ; ceux du socle tracent dans `.git/socle/hooks.log`. Un script correct mais non chargé ne protège de rien |
 | `.github/workflows/ci.yml` | à chaque push : fmt, clippy, tests debug et release, les critères d'acceptation, le bench |
 | `engine/tests/rustines_attic.rs` | critère d'acceptation : confronte la colonne « s'applique sur `main` ? » de `tools/attic/README.md` au vrai `git apply --check`, **dans les deux sens** — une rustine non déclarée et une déclaration sans rustine échouent autant qu'un verdict faux. `#[ignore]` parce qu'il lance `git` : aucun mutant d'`engine/src/` ne peut changer si une rustine s'applique |
 | `engine/tests/pieges_fermes.rs` | confronte `tools/pieges-fermes.md` au dépôt : **chaque piège archivé doit nommer un dispositif qui existe**, et l'archive doit rester nommée dans `AGENTS.md`. Sans lui, un piège dont le dispositif disparaît resterait archivé comme « tenu » |
