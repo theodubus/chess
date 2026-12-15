@@ -41,7 +41,7 @@ LANCES=0
 # Nombre de cas attendus. Un cas qui disparaît doit faire échouer le script :
 # c'est arrivé une fois, un `>/dev/null` mal placé ayant redirigé le `printf`
 # de cette fonction en même temps que la commande, et trois cas se sont tus.
-ATTENDUS=45
+ATTENDUS=46
 
 cas() {
   local nom="$1"; shift
@@ -110,7 +110,7 @@ cas "sa syntaxe est correcte"                 bash -c 'bash -n .claude/hooks/no-
 # `.claude/settings.json` étant protégé, et le cas qui la vérifie vient avec
 # elle (D-0074, T-0062). Ses deux cas de forme tiennent sans elle.
 cas "le script d'attente est exécutable"     bash -c '[[ -x .claude/hooks/no-foreground-wait.sh ]]'
-cas "sa syntaxe est correcte"                 bash -c 'bash -n .claude/hooks/no-foreground-wait.sh'
+cas "la syntaxe du script d'attente"          bash -c 'bash -n .claude/hooks/no-foreground-wait.sh'
 
 echo
 echo "  hook « SHA fabriqué »"
@@ -150,6 +150,7 @@ for n in "${!ATTENTES[@]}"; do
 done
 cas "une boucle while sur sleep est refusée"  attente_refuse 'while sleep 5; do test -f x && break; done'
 cas "une boucle sur plusieurs lignes aussi"   attente_refuse "$(printf 'while true\ndo\n  sleep 2\ndone')"
+cas "même précédée d'un commentaire"          attente_refuse "$(printf "# l'attente de la CI\nuntil test -f x; do\n  sleep 5\ndone")"
 cas "un sleep après une boucle imbriquée"     attente_refuse 'for i in 1 2; do for j in 3; do echo; done; sleep 1; done'
 cas "gh run watch est refusé"                 attente_refuse 'gh run watch 123'
 cas "gh pr checks --watch est refusé"         attente_refuse 'gh pr checks 5 --watch'
@@ -184,7 +185,7 @@ fi
 if [[ -n "$ATTENTE_VUS" ]]; then
   echo "    hook d'attente : $(grep -c '' <<< "$ATTENTE_VUS") déclenchement(s), dernier : $(tail -1 <<< "$ATTENTE_VUS")"
 else
-  echo "    hook d'attente : aucune trace — il ne tire qu'une fois déclaré par Théo (T-0062)."
+  echo "    hook d'attente : aucune trace — il ne tire qu'une fois déclaré par Théo (T-0065)."
 fi
 
 echo

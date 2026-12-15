@@ -74,7 +74,10 @@ def mots(commande):
         m = re.search(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2", ligne)
         if m:
             fin = (m.group(3), m.group(1) == "-")
-    texte = "\n".join(gardees).replace("\n", " ; ")
+    # Une fin de ligne sépare deux commandes : un `;` la suit. Elle reste,
+    # parce qu'elle seule clôt un commentaire `#` ; sans elle, un commentaire
+    # en tête rendait invisible toute la boucle qui le suit (revue de L-0037).
+    texte = "\n".join(gardees).replace("\n", "\n ; ")
     lexer = shlex.shlex(texte, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     return list(lexer)

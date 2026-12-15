@@ -18,17 +18,19 @@ clone de chess, hors de toute session de Claude : `socle approve` refuse
 de tourner sous un agent. Une fois la pull request de L-0037 fusionnée,
 qui porte le script : sur la branche de travail de l'agent si elle existe
 encore, sinon sur une branche neuve du même nom partie de `main` (la
-seconde ligne choisit) ; l'agent prend ton commit dans sa pull request.
+seconde ligne choisit, sans jamais suivre `main`) ; `git push -u origin
+HEAD` pousse sur cette branche, jamais ailleurs ; l'agent prend ton
+commit dans sa pull request.
 
 ```sh
 git fetch --prune origin
-git switch -C claude/magical-carson-rog1kc origin/claude/magical-carson-rog1kc || git switch -C claude/magical-carson-rog1kc origin/main
+git switch -C claude/magical-carson-rog1kc origin/claude/magical-carson-rog1kc || git switch --no-track -C claude/magical-carson-rog1kc origin/main
 python3 -c 'import json, pathlib; p = pathlib.Path(".claude/settings.json"); s = json.loads(p.read_text(encoding="utf-8")); s["hooks"]["PreToolUse"].append({"matcher": "Bash", "hooks": [{"type": "command", "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/no-foreground-wait.sh", "timeout": 10}]}); p.write_text(json.dumps(s, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")'
 git diff --stat .claude/settings.json
 python3 .socle/socle approve --files .claude/settings.json --text "D-0074 : déclarer le hook qui refuse une attente au premier plan"
 git add .claude/settings.json memory/requests/
 git commit -m "Déclarer le hook qui refuse une attente au premier plan (D-0074)"
-git push
+git push -u origin HEAD
 ```
 
 ## Ce qui est attendu

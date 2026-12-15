@@ -9,19 +9,16 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 SPSA, banc 87 283 ; 3 455 ± 18 sur la liste 40/15 (F-0011). Les
 tranches suivantes s'étiquettent à 1 250 nœuds (F-0009).
 
-**Aucun lot en cours.** L-0036 clos : le relevé complété
-(J-2026-12-14-P), quatre besoins neufs dans JA-0009 (B-0124 à
-B-0127), B-0128 en réserve. Passation par le prompt à copier
-(J-2026-12-14-Q).
+**Aucun lot en cours.** L-0037 clos (J-2026-12-15-E) : le hook qui
+refuse une attente au premier plan, écrit et relu ; sa déclaration
+attend Théo (T-0065), puis son cas d'auto-test (T-0066).
 
-**Le moteur joue sur Lichess** depuis la machine de Théo (B-0103,
-J-2026-12-15-A) ; en pause à sa demande (J-2026-12-15-D), les PGN plus
-tard. La pendule en blitz avec incrément :
-B-0131, dans JA-0005.
+**Lichess** (B-0103) : le moteur y a joué ; en pause à la demande de
+Théo (J-2026-12-15-D). La pendule selon la cadence : B-0131, JA-0005.
 
 ## Prochaines étapes
 
-1. Le lot de T-0062, le hook de D-0074 et D-0075, relu sans contexte.
+1. La pull request de L-0037, fusionnée à CI verte ; puis T-0065.
 2. Le lot de T-0060, le skill d'une campagne SPSA (B-0105).
 3. Découper B-0108 et B-0124 en tâches : les premiers écrans et
    matchs de JA-0009 ; B-0124 demande d'abord à Théo de valider le
