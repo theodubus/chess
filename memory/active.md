@@ -14,6 +14,11 @@ tranches suivantes s'étiquettent à 1 250 nœuds (F-0009).
 B-0127), B-0128 en réserve. Passation par le prompt à copier
 (J-2026-12-14-Q).
 
+**Le moteur joue sur Lichess** depuis la machine de Théo (B-0103,
+J-2026-12-15-A) ; reste ce que montrent les parties, d'après les PGN et
+journaux que Théo fournira. La pendule en blitz avec incrément :
+B-0131, dans JA-0005.
+
 ## Prochaines étapes
 
 1. Le lot de T-0062, le hook de D-0074 et D-0075, relu sans contexte.

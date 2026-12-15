@@ -31,8 +31,15 @@ du compte ne s'écrit nulle part dans le dépôt ; la configuration vit sur
 la machine de Théo. Le compte et le jeton sont à lui (`pour : humain`
 pour ces gestes) ; l'agent prépare la configuration.
 
+**Le 15 déc.** (J-2026-12-15-A) : le moteur joue sous un compte BOT au
+nom neutre, depuis la machine de Théo ; la marge de latence est portée
+par lichess-bot (`move_overhead`), et la pendule en blitz avec
+incrément est partie à B-0131. Les conditions de Lichess, lues par
+Théo, n'ont pas de résumé au journal, lichess.org ne se résolvant pas
+depuis le conteneur.
+
 ## Satisfait quand
 
 - [ ] les conditions de Lichess sur les comptes BOT sont lues et résumées au journal avant l'ouverture du compte
-- [ ] le moteur a joué des parties sur Lichess sous un compte BOT dont le nom n'apparaît pas dans le dépôt, depuis la machine de Théo
+- [x] le moteur a joué des parties sur Lichess sous un compte BOT dont le nom n'apparaît pas dans le dépôt, depuis la machine de Théo
 - [ ] ce qu'elles ont montré (pertes au temps, fautes de protocole, plantages) est au journal, et chaque défaut trouvé a son besoin
