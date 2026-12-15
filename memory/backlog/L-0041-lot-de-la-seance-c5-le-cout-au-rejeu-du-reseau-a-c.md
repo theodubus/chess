@@ -15,3 +15,9 @@ suivent hors du lot.
 **Réduit à T-0068** (J-2026-12-15-W) : la fenêtre de cinq heures,
 montée de 23 % à 38 % dans les vingt premières minutes, ne tenait pas le
 script de la séance avant sa remise à zéro ; T-0069 passe à L-0043.
+
+## Revues
+
+### Passe 1 — 2026-12-15
+
+Commits : a10d8f12..eb45e314
