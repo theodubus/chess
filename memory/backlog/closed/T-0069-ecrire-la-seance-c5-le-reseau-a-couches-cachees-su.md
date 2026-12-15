@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0069 — Écrire la séance C5 : le réseau à couches cachées sur les données de C4, puis la recette en étapes sur celles de e125t
 
-> statut : ouvert · origine : J-2026-12-15-M · besoin : B-0021 · après : T-0067, T-0068 · lu : backlog@b72ce88b
+> statut : fait · origine : J-2026-12-15-M · besoin : B-0021 · après : T-0067, T-0068 · lu : backlog@b72ce88b · ref : ce commit
 
 Le script tools/seance-c5.sh, à écrire, sur le modèle de `tools/seance-c4.sh` et de
 `tools/seance-b23.sh`, éprouvé au bac à sable (skill
@@ -30,8 +30,8 @@ bullet écrit.
 
 ## Fait quand
 
-- [ ] le script passe le bac à sable : l'essai, la séance entière, une panne simulée et la relance, une relance qui ne refait rien, un téléchargement interrompu, `gh` déconnecté, un mode inconnu ; le faux entraîneur imprime la sortie du jour
-- [ ] `tools/nnue-train` compile `--locked` à l'architecture à couches, contre le runtime factice, dans l'arbre de travail du script
-- [ ] les attendus au journal, avant : la durée de chaque réseau par C4 et B-0023, la confrontation sous son critère, ce que les pertes pourront dire
-- [ ] la suite au journal, avant : la sonde des marges de chaque réseau, le produit creux et son temps au rejeu (T-0071) avant le match du réseau à couches, chaque match, son critère et sa puissance
-- [ ] `tools/README.md` nomme le script ; le mode d'emploi de Théo dans T-0070
+- [x] le script passe le bac à sable : l'essai, la séance entière, une panne simulée et la relance, une relance qui ne refait rien, un téléchargement interrompu, `gh` déconnecté, un mode inconnu ; le faux entraîneur imprime la sortie du jour
+- [x] `tools/nnue-train` compile `--locked` à l'architecture à couches, contre le runtime factice, dans l'arbre de travail du script
+- [x] les attendus au journal, avant : la durée de chaque réseau par C4 et B-0023, la confrontation sous son critère, ce que les pertes pourront dire
+- [x] la suite au journal, avant : la sonde des marges de chaque réseau, le produit creux et son temps au rejeu (T-0071) avant le match du réseau à couches, chaque match, son critère et sa puissance
+- [x] `tools/README.md` nomme le script ; le mode d'emploi de Théo dans T-0070
