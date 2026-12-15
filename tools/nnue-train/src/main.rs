@@ -1737,8 +1737,6 @@ mod tests {
         assert!(parse_options(&args(&["--ply-min", "16", "x.binpack"])).is_ok());
     }
 
-    /// Des résultats tirés, en proportions exactes, d'une sigmoïde d'échelle
-    /// connue : l'ajustement doit la retrouver.
     /// La recette de l'exemple avancé de bullet (B-0123), écrite en étapes,
     /// contre ses ordonnanceurs tels que l'exemple les construit au commit
     /// épinglé — un appel de `train` par étape, le superlot repartant de 1,
@@ -1829,8 +1827,7 @@ mod tests {
                 "le poids du résultat au superlot {superlot}"
             );
         }
-        // Témoins des bornes d'étape : un décalage d'un superlot les ferait
-        // tomber, la boucle aussi.
+        // Témoins des bornes d'étape, en plus de la boucle.
         assert_eq!(recette.lr(0, 50), 5e-3);
         assert_eq!(recette.lr(0, 100), 1e-4);
         assert_eq!(recette.lr(0, 900), 1e-6);
@@ -1896,6 +1893,8 @@ mod tests {
         }
     }
 
+    /// Des résultats tirés, en proportions exactes, d'une sigmoïde d'échelle
+    /// connue : l'ajustement doit la retrouver.
     fn sample_at_scale(scale: f64) -> Vec<(i16, f32)> {
         let mut sample = Vec::new();
         for score in (-1_000..=1_000).step_by(20) {

@@ -678,7 +678,10 @@ remplace la décroissance en cosinus : `--superlots`, `--pas`,
 `--pas-final`, `--wdl` et `--wdl-final` se refusent avec elle, et le
 nombre de superlots est la somme des étapes. La recette de l'exemple
 s'écrit `--etape 50:1e-4:5e-3:0.2:0.2 --etape 50:5e-3:1e-4:0.2:0.2
---etape 800:1e-3:1e-6:0.2:0.5 --etape 200:1e-5:1e-7:1:1`.
+--etape 800:1e-3:1e-6:0.2:0.5 --etape 200:1e-5:1e-7:1:1`, à son lot
+près : l'exemple prend 131 072 positions par lot, que `--lot` donnerait,
+et ses pas sont réglés pour lui ; sans `--lot`, huit fois plus de pas
+d'AdamW par superlot aux mêmes pas d'apprentissage (J-2026-12-15-N).
 
 **Les superlots et les passes.** Un superlot compte 100 007 936 positions
 vues (16 384 × 6 104), quel que soit `--lot` : un nombre de superlots se

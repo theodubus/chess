@@ -18,7 +18,7 @@ Théo (F-0020) ; `--lot` reste à part.
 
 ## Fait quand
 
-- [x] la recette de l'exemple relue au commit épinglé, ses quatre appels de `run` et leurs ordonnanceurs, au journal
+- [x] la recette de l'exemple relue au commit épinglé, ses trois appels de `train` et leurs ordonnanceurs, au journal
 - [x] un test confronte le pas et le poids de chaque superlot de la recette à l'exemple, ses 1 100 superlots, aux formules de `LinearDecayLR` et `LinearWDL` du commit épinglé, dont la première étape d'une montée et le dernier superlot de chaque étape
 - [x] les refus testés : une étape mal écrite, un pas hors de ]0 ; 10 × le pas par défaut], un poids hors de [0 ; 1], des étapes avec une option qu'elles remplacent
 - [x] la ligne de recette imprimée dit chaque étape ; `tools/README.md` nomme l'option
