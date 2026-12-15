@@ -1,0 +1,245 @@
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index 598f006f..cca9ed36 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -346,6 +346,96 @@ const QA_I16: i16 = {
+     QA as i16
+ };
+ 
++// Sonde de T-0068 : le coût d'inférence d'un réseau à couches denses 16 et 32,
++// à arbre identique — la méthode du doublement de la sonde du n° 15. Fixées à
++// la compilation : sans les variables, le code est celui de `main`.
++// `SONDE_C5_COUCHES` ajoute à chaque évaluation le passage avant de couches
++// denses aux poids tirés, sur les accumulateurs du réseau qui joue ;
++// `SONDE_C5_SORTIE` refait le produit de sortie, que ces couches
++// remplaceraient ; `SONDE_C5_NULS` compte les activations nulles de la
++// première couche dense et imprime ses comptes sur la sortie d'erreur.
++const SONDE_COUCHES: bool = option_env!("SONDE_C5_COUCHES").is_some();
++const SONDE_SORTIE: bool = option_env!("SONDE_C5_SORTIE").is_some();
++const SONDE_NULS: bool = option_env!("SONDE_C5_NULS").is_some();
++
++/// Les couches de la séance C5 : celles de l'exemple de bullet.
++const SONDE_LAYERS: Layers = Layers { l1: 16, l2: 32 };
++
++/// Des couches denses aux poids tirés d'une graine fixe, dans les bornes du
++/// chargeur : les poids `i8` de la première dans `[-127, 127]`, les flottants
++/// dans `[-1, 1]` au millième, comme `random_dense_file` des tests.
++fn sonde_dense(buckets: usize) -> Dense {
++    let mut state: u64 = 0x5EED_C5C5_0068_0001;
++    let mut next = move |spread: i64| -> i64 {
++        state ^= state << 13;
++        state ^= state >> 7;
++        state ^= state << 17;
++        (state % (2 * spread as u64 + 1)) as i64 - spread
++    };
++    let Layers { l1, l2 } = SONDE_LAYERS;
++    let mut floats = |n: usize| -> Box<[f32]> {
++        (0..n).map(|_| next(1_000) as f32 / 1_000.0).collect()
++    };
++    let l1_bias = floats(buckets * l1);
++    let l2_weights = floats(buckets * l2 * l1);
++    let l2_bias = floats(buckets * l2);
++    let l3_weights = floats(buckets * l2);
++    let l3_bias = floats(buckets);
++    let mut state: u64 = 0x5EED_C5C5_0068_0002;
++    let l1_weights = (0..buckets * l1 * HIDDEN)
++        .map(|_| {
++            state ^= state << 13;
++            state ^= state >> 7;
++            state ^= state << 17;
++            ((state % 255) as i64 - 127) as i8
++        })
++        .collect();
++    Dense {
++        layers: SONDE_LAYERS,
++        l1_weights,
++        l1_bias,
++        l2_weights,
++        l2_bias,
++        l3_weights,
++        l3_bias,
++    }
++}
++
++/// Les comptes de `SONDE_C5_NULS` : évaluations, activations, activations
++/// nulles, blocs de quatre activations tous nuls (le grain du produit creux de
++/// Stockfish, `nnz_helper.h`), blocs de quatre.
++static SONDE_COMPTES: [std::sync::atomic::AtomicU64; 5] =
++    [const { std::sync::atomic::AtomicU64::new(0) }; 5];
++
++/// Compte les activations nulles de la première couche dense : le produit des
++/// deux moitiés `CReLU` de chaque accumulateur, comme [`Dense::forward`].
++fn sonde_nuls(us: &Accumulator, them: &Accumulator) {
++    use std::sync::atomic::Ordering::Relaxed;
++    const HALF: usize = HIDDEN / 2;
++    let crelu = |v: i16| i32::from(v.clamp(0, QA_I16));
++    let mut activations = [0i32; HIDDEN];
++    for (side, accumulator) in [us, them].into_iter().enumerate() {
++        let (low, high) = accumulator.0.split_at(HALF);
++        for (j, (&a, &b)) in low.iter().zip(high).enumerate() {
++            activations[side * HALF + j] = crelu(a) * crelu(b);
++        }
++    }
++    let nuls = activations.iter().filter(|&&a| a == 0).count() as u64;
++    let blocs = activations.chunks(4).filter(|c| c.iter().all(|&a| a == 0)).count() as u64;
++    let evals = SONDE_COMPTES[0].fetch_add(1, Relaxed) + 1;
++    SONDE_COMPTES[1].fetch_add(HIDDEN as u64, Relaxed);
++    SONDE_COMPTES[2].fetch_add(nuls, Relaxed);
++    SONDE_COMPTES[3].fetch_add(blocs, Relaxed);
++    SONDE_COMPTES[4].fetch_add((HIDDEN / 4) as u64, Relaxed);
++    if evals.is_multiple_of(1 << 16) {
++        let c: Vec<u64> = SONDE_COMPTES.iter().map(|c| c.load(Relaxed)).collect();
++        eprintln!(
++            "sonde C5 : {} évaluations, {} activations dont {} nulles, {} blocs de quatre dont {} nuls",
++            c[0], c[1], c[2], c[4], c[3]
++        );
++    }
++}
++
+ // Les recalculs d'un camp dans `apply_move`, comptés par fil pour les tests :
+ // un recalcul fait à la place d'une mise à jour rend le même accumulateur, et
+ // seul ce compte distingue l'un de l'autre.
+@@ -715,6 +805,8 @@ pub struct Network {
+     /// Les couches denses d'un réseau multicouche ; `None`, la sortie lit
+     /// les accumulateurs.
+     dense: Option<Dense>,
++    /// Les couches tirées de la sonde de T-0068.
++    sonde: Option<Dense>,
+ }
+ 
+ /// Les poids des couches denses, seau par seau, sortie par sortie : le
+@@ -916,6 +1008,7 @@ impl Network {
+             output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
+             output_bias: Box::from(output_bias),
+             dense,
++            sonde: SONDE_COUCHES.then(|| sonde_dense(arch.output_buckets)),
+         };
+         network.check_bounds()?;
+         Ok(network)
+@@ -1162,6 +1255,25 @@ impl Network {
+         let (ours, theirs) = weights.split_at(HIDDEN);
+         let sum = dot(&accumulators[side_to_move as usize].0, ours)
+             + dot(&accumulators[!side_to_move as usize].0, theirs);
++        if let Some(sonde) = &self.sonde {
++            let out = sonde.forward(
++                std::hint::black_box(&accumulators[side_to_move as usize]),
++                std::hint::black_box(&accumulators[!side_to_move as usize]),
++                bucket,
++            );
++            std::hint::black_box(out);
++        }
++        if SONDE_SORTIE {
++            let again = dot(std::hint::black_box(&accumulators[side_to_move as usize].0), ours)
++                + dot(std::hint::black_box(&accumulators[!side_to_move as usize].0), theirs);
++            std::hint::black_box(again);
++        }
++        if SONDE_NULS {
++            sonde_nuls(
++                &accumulators[side_to_move as usize],
++                &accumulators[!side_to_move as usize],
++            );
++        }
+         // Les étapes et les troncatures de l'inférence de bullet, en `i64` :
+         // `× SCALE` sortirait d'un `i32` bien avant que le produit scalaire ne
+         // le fasse.
+diff --git a/tools/sonde-couches/lire.py b/tools/sonde-couches/lire.py
+new file mode 100644
+index 00000000..28bb124a
+--- /dev/null
++++ b/tools/sonde-couches/lire.py
+@@ -0,0 +1,95 @@
++"""Lecteur de la sonde de T-0068 : le coût d'un passage avant des couches
++denses 16 et 32, à arbre identique, lu dans la sortie de
++`tools/sonde-inference/rejeu.py` (rustine du n° 15).
++
++    python3 lire.py rejeu.log [nuls.log]
++
++`rejeu.log` : la sortie du rejeu de trois binaires, `base`, `couches`
++(`SONDE_C5_COUCHES`) et `sortie` (`SONDE_C5_SORTIE`), dans cet ordre de
++noms. `nuls.log` : la sortie d'erreur d'une passe du binaire
++`SONDE_C5_NULS` sur le même corpus à la même profondeur, dont la dernière
++ligne `sonde C5` donne les évaluations d'une passe et les activations
++nulles.
++
++Rend, par variante, le surcoût moyen par tour apparié et son intervalle à
++95 % (loi de Student), la médiane et le test des signes ; puis le surcoût
++NET des couches, `couches − sortie` apparié par tour, ce que coûterait le
++réseau à couches à la place du produit de sortie qu'il remplace, son temps
++par évaluation et sa conversion en Elo par l'étalon de F-0015 (+107,7 Elo
++par doublement du temps à 8+0,08), dont l'incertitude, ± 8,2, s'ajoute.
++"""
++import math
++import re
++import statistics
++import sys
++from statistics import NormalDist
++
++ETALON = 107.7
++
++
++def student(n, niveau=0.975):
++    """Quantile de Student à `n` degrés de liberté, par le développement de
++    Cornish-Fisher : à 1e-3 près dès dix degrés."""
++    z = NormalDist().inv_cdf(niveau)
++    return (z + (z**3 + z) / (4 * n) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2)
++            + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3))
++
++
++def signes(gagnes, n):
++    k = max(gagnes, n - gagnes)
++    return min(1.0, 2 * sum(math.comb(n, j) for j in range(k, n + 1)) / 2**n)
++
++
++def resume(nom, r):
++    n = len(r)
++    m, s = statistics.fmean(r), statistics.stdev(r)
++    demi = student(n - 1) * s / math.sqrt(n)
++    plus = sum(x > 0 for x in r)
++    print(f"{nom:8s} : {100 * m:+.2f} %, IC {100 * (m - demi):+.2f} à {100 * (m + demi):+.2f} "
++          f"(médiane {100 * statistics.median(r):+.2f}, dispersion {100 * s:.2f} % par tour), "
++          f"plus lent sur {plus}/{n} tours, p = {signes(plus, n):.2g}")
++    return m, demi
++
++
++def elo(r):
++    return -ETALON * math.log2(1 + r)
++
++
++def main():
++    tours = {}
++    for ligne in open(sys.argv[1], encoding="utf-8"):
++        t = re.match(r"tour\s+(\d+) : (.*)", ligne)
++        if t:
++            tours[int(t.group(1))] = {n: float(v) for n, v in
++                                      re.findall(r"(\S+) ([0-9.]+) s", t.group(2))}
++        if ligne.startswith("REFUS"):
++            sys.exit(f"le rejeu a refusé : {ligne.strip()}")
++    noeuds = re.search(r"base base : (\d+) nœuds", open(sys.argv[1], encoding="utf-8").read())
++    lignes = [tours[k] for k in sorted(tours)]
++    print(f"{len(lignes)} tours appariés" + (f", {noeuds.group(1)} nœuds par passe" if noeuds else ""))
++    r = {v: [l[v] / l["base"] - 1 for l in lignes] for v in ("couches", "sortie")}
++    for v in r:
++        resume(v, r[v])
++    net = [c - s for c, s in zip(r["couches"], r["sortie"])]
++    m, demi = resume("net", net)
++    print(f"en Elo par l'étalon : {elo(m):+.1f}, de {elo(m + demi):+.1f} à {elo(m - demi):+.1f}, "
++          f"± {8.2 / ETALON * 100:.1f} % de l'étalon en plus")
++    if len(sys.argv) > 2:
++        c = None
++        for ligne in open(sys.argv[2], encoding="utf-8"):
++            if ligne.startswith("sonde C5"):
++                c = [int(x) for x in re.findall(r"\d+", ligne.replace("C5", ""))]
++        if c:
++            evals, act, nuls, blocs, blocs_nuls = c
++            base = statistics.fmean(l["base"] for l in lignes)
++            dt = [(l["couches"] - l["sortie"]) for l in lignes]
++            md, sd = statistics.fmean(dt), statistics.stdev(dt)
++            d = student(len(dt) - 1) * sd / math.sqrt(len(dt))
++            print(f"{evals} évaluations par passe (à 2^16 près), {base:.2f} s de base par passe")
++            print(f"par évaluation : {1e9 * md / evals:.0f} ns, de {1e9 * (md - d) / evals:.0f} "
++                  f"à {1e9 * (md + d) / evals:.0f} ns")
++            print(f"activations nulles : {100 * nuls / act:.1f} % ; blocs de quatre tous nuls : "
++                  f"{100 * blocs_nuls / blocs:.1f} %")
++
++
++main()

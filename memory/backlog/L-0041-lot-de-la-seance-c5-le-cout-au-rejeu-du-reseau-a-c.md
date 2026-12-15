@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0041 — Lot de la séance C5 : le coût au rejeu du réseau à couches et le script de la séance
 
-> statut : ouvert · origine : J-2026-12-15-M · après : L-0040, T-0068, T-0069 · lu : backlog@b72ce88b
+> statut : en cours · origine : J-2026-12-15-M · après : L-0040, T-0068, T-0069 · lu : backlog@b72ce88b · utilisation-début : 27 % @ 2026-12-15T22:00:00Z, 51 % @ 2026-12-21T14:00:00Z
 
 Ce qui précède encore la séance C5 sur la carte de Théo (JA-0004),
 après la recette en étapes de L-0040 : le coût d'inférence d'un réseau
