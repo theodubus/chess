@@ -1,0 +1,11 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0039 — Lot du skill d'une campagne SPSA (T-0060)
+
+> statut : ouvert · origine : J-2026-12-15-H · lu : backlog@6a69a93c · après : T-0060, L-0038
+
+Le skill d'une campagne SPSA (B-0105), écrit depuis les deux campagnes
+jouées au journal : `.claude/skills/`, la phrase de `tools/README.md`
+qui le promettait, une entrée au journal. De la documentation de
+procédure, sans code ni garde-fou : relu par l'agent qui orchestre
+(`socle-review`), le sous-agent qui l'écrit lisant seul les deux
+campagnes. Après L-0038, qui se clôt sur la même pull request.
