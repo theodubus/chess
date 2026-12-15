@@ -37,11 +37,11 @@ l'arithmétique seule ne dit pas laquelle joue mieux.
 
 1. le mécanisme, avant l'Elo : la pendule restante et le temps dépensé
    par numéro de coup, les nôtres et ceux de l'adversaire, à 3+2 et 5+3
-   — d'abord sur les PGN de Lichess (leurs commentaires `%clk`, que
-   Théo fournira pour B-0103), sans rien coûter ; puis contre notre
+   — contre notre
    jumeau, par `match.yml` avec `sonde : oui` (journaux de cutechess) et
    le lecteur de `tools/attic/c26-sonde-controle.patch`, qui s'applique
-   sur `main` ;
+   sur `main` ; et sur les PGN de Lichess (leurs commentaires `%clk`)
+   quand B-0103, en pause depuis le 15 déc., les aura donnés ;
 2. la partie longue à mort subite avec incrément, quand il reste peu de
    temps : la profondeur atteinte, coup par coup, quand la pendule est
    tombée vers six incréments ;
@@ -68,6 +68,6 @@ aucun, l'arithmétique ne le donne pas, et le signe se mesure.
 
 ## Satisfait quand
 
-- [ ] le temps dépensé et la pendule restante par numéro de coup, à 3+2 ou 5+3, mesurés contre les adversaires de Lichess et contre notre jumeau : au journal
+- [ ] le temps dépensé et la pendule restante par numéro de coup, à 3+2 ou 5+3, mesurés contre notre jumeau, et contre les adversaires de Lichess si les PGN de B-0103 sont là : au journal
 - [ ] ce que fait la pendule en partie longue à mort subite quand il reste peu de temps : mesuré, au journal
 - [ ] si une allocation selon la cadence ou le temps restant est écrite : son verdict à la cadence qu'elle vise, au journal ; sinon, la raison de n'en écrire aucune

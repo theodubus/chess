@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0103 — Faire jouer le moteur sur Lichess sous un compte BOT au nom neutre, depuis la machine de Théo
 
-> statut : ouvert · origine : J-2026-12-10-J · priorité : basse · lu : backlog@9bc86121 · réserve : priorité basse, demandée par Théo le 10 déc. : un test en conditions réelles, sans effet sur la force mesurée ; le compte et le jeton sont à lui, après son retour · trié : L-0030
+> statut : ouvert · origine : J-2026-12-10-J · priorité : basse · lu : backlog@9bc86121 · réserve : priorité basse, demandée par Théo le 10 déc. : un test en conditions réelles, sans effet sur la force mesurée ; en pause depuis le 15 déc. à sa demande, non terminé, les PGN plus tard (J-2026-12-15-D) · trié : L-0030
 
 Théo, 10 déc. : tester le moteur sur Lichess, sans son vrai nom pour
 l'instant, pour ne pas se faire remarquer. Ce n'est pas une mesure de
@@ -35,11 +35,13 @@ pour ces gestes) ; l'agent prépare la configuration.
 nom neutre, depuis la machine de Théo ; la marge de latence est portée
 par lichess-bot (`move_overhead`), et la pendule en blitz avec
 incrément est partie à B-0131. Les conditions de Lichess, lues par
-Théo, n'ont pas de résumé au journal, lichess.org ne se résolvant pas
-depuis le conteneur.
+Théo, sont résumées au journal après l'ouverture du compte, depuis la
+spécification de l'API, lichess.org refusant les lectures automatiques
+(J-2026-12-15-D). Puis **en pause** à la demande de Théo : les PGN et
+les journaux de lichess-bot plus tard.
 
 ## Satisfait quand
 
-- [ ] les conditions de Lichess sur les comptes BOT sont lues et résumées au journal avant l'ouverture du compte
+- [x] les conditions de Lichess sur les comptes BOT sont lues et résumées au journal avant l'ouverture du compte
 - [x] le moteur a joué des parties sur Lichess sous un compte BOT dont le nom n'apparaît pas dans le dépôt, depuis la machine de Théo
 - [ ] ce qu'elles ont montré (pertes au temps, fautes de protocole, plantages) est au journal, et chaque défaut trouvé a son besoin
