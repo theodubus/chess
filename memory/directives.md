@@ -101,3 +101,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > « Oui, je veux être le plus fort possible dans tous les modes de chess classiques, dans toutes les cadences (jouer différemment selon le temps fait partie des améliorations nécessaires pour jouer bien a toutes les cadences)
 >
 > Je ne vise pas particulièrement les variantes des echecs ou autre »
+
+## C-0020 — La chaîne compte un message de Théo dans la session d'avant ; la suite se programme jusqu'à ses bornes
+
+> statut : en vigueur · source : J-2026-12-16-A · date : 2026-12-16
+
+> Et pourquoi ne pas avoir lancé/programmé toi même la session suivante ? On est pas au bout des 8 sessions de claude code ni aux 2 sans message (j'ai envoyé un message dans la session précédente)

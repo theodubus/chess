@@ -14,6 +14,8 @@ https://github.com/theodubus/chess/actions/runs/49618860779. Ou, en
 ligne de commande : `gh issue close 385 --reason completed`. Ce que tu
 dois voir : l'issue fermée, et aucune autre issue `Mutation` ouverte.
 
+L'issue : [#385](https://github.com/theodubus/chess/issues/385).
+
 ## Fait quand
 
 - [ ] l'issue #385 est fermée, constaté à l'API par l'agent
