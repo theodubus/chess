@@ -6,29 +6,81 @@ transmet tel quel. Un retour bloquant, ou assez gênant pour demander une
 mise à jour urgente, ne passe pas par ici : il se donne aussitôt à Théo,
 en prompt. Un constat transmis passe à « Transmis », avec la version du
 socle qui le corrige quand elle arrive.
+Ne s'y écrit que ce qui reste à corriger (C-0021) : un constat corrigé sort
+du bloc à la mise à jour qui le corrige, et une gêne rare ou insignifiante
+ne s'y écrit pas.
 
 ## À transmettre
 
 Version du socle en place : 0.2.0, mise à jour du 16 déc. 2026 (notes
-jusqu'à 2026-12-15-e). Elle corrige les constats 1, 2, 3 et 5 ci-dessous,
-en partie le 4 et le 6 : chacun réduit à sa ligne, son texte entier
-dans l'historique de ce fichier, au commit de cette mise à jour
-(J-2026-12-16-E).
+jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
+(J-2026-12-16-K).
+
+20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
+    retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à
+    voir au prochain réveil d'un tel clone » : vu). La session
+    programmée du 16 déc. à 21 h 50 a démarré sur `a2b5a4b`, 58 commits
+    derrière `origin/claude/cool-ritchie-majn7m`, sans travail local.
+    Ce vieux commit portait une passation du 15 déc., reprise depuis.
+    Le hook de démarrage disait bien « la reprise se place sur la
+    référence que la garde nomme », mais la garde a refusé : « la
+    passation de ce clone, écrite à 2026-12-15T14:04:31Z, n'est pas
+    poussée : aucune branche de origin ne la porte ; pousser, puis
+    relancer ». Elle avait été poussée, puis retirée ; pousser n'y
+    pouvait rien. `git merge --ff-only` de la branche distante, puis la
+    garde l'a acceptée. `_locale` juge la passation du clone avant de
+    voir que sa tête est un ancêtre strict de la branche qui porte la
+    passation en attente ; celle du clone n'est sans doute pas trouvée
+    parmi les retraits que `connues` lit.
+
+21. (16 déc. 2026) Les sessions programmées ne comptent pas la
+    profondeur de lignée de la plateforme. `get_session` la donne
+    (`lineage` : `depth` 6, `limit` 8 pour la session du 16 déc. à
+    21 h 50) ; chaque session créée par `create_session` l'augmente
+    d'un. Une tranche qui passe la main à chaque attente (chez chess,
+    une génération en douze vagues de 5 h 31, une session par vague)
+    atteint la borne en quelques vagues, et rien ne le dit avant que la
+    plateforme refuse la session. Proposé : que la garde ou `handoff
+    write --scheduled` lise la profondeur, et dise à l'humain, une
+    session à l'avance, qu'il devra lancer lui-même la suivante.
+    (Le reste du constat d'abord écrit ici, que la règle « changer de
+    session avant une attente » ne pèserait pas ce que la session neuve
+    relit, était faux : la règle de consommation le pèse, et son
+    contrôle de fin de tour l'a montré à chess le soir même,
+    J-2026-12-16-V.)
+
+## Corrigés
+
+Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du
+bloc à transmettre ; le texte entier de chaque constat est dans
+l'historique de ce fichier, au commit de la mise à jour (J-2026-12-16-E).
+
+- 1, la garde qui refusait la reprise d'un clone en retard sur sa
+  branche : 2026-12-14-d, à voir au prochain réveil d'un tel clone.
+- 2, les sessions finies qui s'accumulent : 2026-12-14-k et 2026-12-15-d.
+- 3, le nom des sessions : 2026-12-14-h et 2026-12-15-c.
+- 4, en partie : la façon d'arrêter la session programmée sous
+  « Ensuite », 2026-12-14-j.
+- 5, le compte rendu à la session créatrice : 2026-12-14-i.
+- 6, en partie : la branche dont chaque fichier est déjà dans la branche
+  par défaut, 2026-12-14-c.
+
+Retirés le 16 déc., gênes rares ou voulues (C-0021) : 14, le lot du nom
+de session ; 15, les lignes d'attente imprimées à chaque commit d'une
+mise à jour ; 18, la lecture d'un fichier protégé par un script en ligne.
+
+## Transmis
+
+Les douze constats ouverts au 16 déc. 2026, transmis par Théo le 16 déc.
+vers 13 h 25 (J-2026-12-16-K), une mise à jour du socle en préparation.
+Leur texte, tel que transmis :
 
 ```text
-Constats de chess sur le socle 0.2.0, écrits depuis la mise à jour du 8 déc. 2026 (notes jusqu'à 2026-12-07-p) ; la mise à jour du 16 déc. (notes jusqu'à 2026-12-15-e) en corrige une part, dite à chacun.
+Constats de chess sur le socle 0.2.0 (notes jusqu'à 2026-12-15-e), ouverts au 16 déc. 2026 : chacun reste à corriger.
 
-1. (8 déc. 2026) La garde refusait la reprise d'un clone resté sur un commit ancien de sa branche, sa passation réécrite depuis sur l'origine : corrigé par 2026-12-14-d. Une septième fois le 16 déc. à 09:40Z, avec le moteur d'avant, sur a2b5a4b ; `git merge --ff-only origin/<branche>`, puis la garde a accepté. La correction reste à voir au prochain réveil d'un clone en retard.
+4. (12 déc. 2026) Le contrôle de fin de tour ne confronte pas « Pour toi » à ce qui revient à l'humain : il ne juge que la présence de la ligne. Des récaps de chess y ont rangé, plusieurs fois, ce qui ne revenait pas à l'humain, comme une tâche à faire ; Théo : « Pourquoi mettre la proposition de supression de session dans le "pour toi" en mode c'est une tâche a faire alors que non ? Erreur de toi ou retour au socle ? ». Le cas de l'arrêt de la session programmée est corrigé par 2026-12-14-j ; le contrôle manque. Proposition : que le contrôle de fin de tour confronte « Pour toi » à ce qu'il calcule, et signale un point qui n'y est pas ni n'est une décision posée dans le tour (les mots « arrêter », « annuler », « si tu veux » en sont l'indice).
 
-2. (12 déc. 2026) Les sessions finies s'accumulaient dans la liste de l'humain : corrigé par 2026-12-14-k (la session réveillée par sa passation programmée archive les sessions finies de sa chaîne) et 2026-12-15-d (les sessions finies du projet passent à ✅).
-
-3. (12 déc. 2026) Le nom d'une session ne disait ni son ordre, ni son statut, ni son sujet : corrigé par 2026-12-14-h et 2026-12-15-c (`socle session-title`, au format que chess appliquait).
-
-4. (12 déc. 2026) « Pour toi » portait ce qui ne revient pas à l'humain : corrigé en partie par 2026-12-14-j (le skill `socle-handoff` range sous « Ensuite » la façon d'arrêter la session programmée). Reste ouvert : que le contrôle de fin de tour confronte « Pour toi » à ce qu'il calcule, et signale un point qui n'y est pas ni n'est une décision posée dans le tour (les mots « arrêter », « annuler », « si tu veux » en sont l'indice).
-
-5. (12 déc. 2026) Une session créée par une passation réveillait sa créatrice pour rien : corrigé par 2026-12-14-i (la garde donne la consigne de ne pas rendre compte).
-
-6. (14 déc. 2026) `keep_branches` garde une branche par son nom seul, et ne sépare pas celles d'un autre agent de celles de nos propres sessions quand la plateforme leur donne le même préfixe. Chez chess, la politique garde `ccr-*`, le préfixe des sessions dédiées à `ui/` (une décision de Théo) ; mais des sessions de chess elles-mêmes ont poussé sur des branches `ccr-…` (`ccr-17cadabb-gmmbhq`, `ccr-5f6205e9-xuhqxj` : mémoire, `tools/`, `.github/`, rien sous `ui/`), entièrement contenues dans la branche par défaut, et `branches_a_supprimer` ne les dit jamais à l'humain. Théo : « Et le fait de pas avoir dit les branches a supprimer, defaut du socle ? ». Proposition : qu'une branche gardée par motif mais contenue dans la branche par défaut, dont aucun commit ne touche les chemins tiers (`[thirdparty] paths`) ou dont les commits portent la marque de l'agent (`markers`), soit quand même signalée ; ou que `keep_branches` accepte une condition sur les chemins touchés plutôt qu'un nom. Le second cas du même jour, une branche dont chaque fichier est déjà dans la branche par défaut sans ses commits (les branches de réseaux de chess), est corrigé par 2026-12-14-c : l'état la donne à supprimer.
+6. (14 déc. 2026) `keep_branches` garde une branche par son nom seul, et ne sépare pas celles d'un autre agent de celles de nos propres sessions quand la plateforme leur donne le même préfixe. Chez chess, la politique garde `ccr-*`, le préfixe des sessions dédiées à `ui/` (une décision de Théo) ; mais des sessions de chess elles-mêmes ont poussé sur des branches `ccr-…` (`ccr-17cadabb-gmmbhq`, `ccr-5f6205e9-xuhqxj` : mémoire, `tools/`, `.github/`, rien sous `ui/`), entièrement contenues dans la branche par défaut, et `branches_a_supprimer` ne les dit jamais à l'humain. Théo : « Et le fait de pas avoir dit les branches a supprimer, defaut du socle ? ». Proposition : qu'une branche gardée par motif mais contenue dans la branche par défaut, dont aucun commit ne touche les chemins tiers (`[thirdparty] paths`) ou dont les commits portent la marque de l'agent (`markers`), soit quand même signalée ; ou que `keep_branches` accepte une condition sur les chemins touchés plutôt qu'un nom.
 
 7. (14 déc. 2026) L'agent bloque les messages de l'humain en attendant au premier plan. Pour enchaîner l'étape suivante dans le même tour, il écrit une boucle d'attente (`until … ; do sleep … ; done`, jusqu'à dix minutes) sur une CI, un run ou un fichier, au lieu de lancer l'attente en arrière-plan et de rendre la main ; un message de l'humain reste en file pendant tout ce temps. Claude Code refuse une suite de `sleep` au premier plan, pas une boucle qui en contient un. Chez chess : une demi-douzaine de boucles le 12 déc., une consigne posée le même jour (« une CI, un run ou un match s'attend en arrière-plan »), puis huit boucles le 14 déc. malgré elle. Théo : « Actuellement la seule tâche en cours est le wait du merge et pourtant si j'envoie un message il se queue, on avait pas deja eu la discussion ou y'avait ce problème et ou tu avais dit avoir fait quelque chose pour ne plus avoir ce blocage inutile ? ». Les skills `socle-batch` (« Attendre la CI du commit poussé ») et `socle-handoff` disent d'attendre sans dire comment. Proposition : que le hook `PreToolUse` du socle refuse une commande shell au premier plan qui contient une boucle d'attente (une boucle `while`, `until` ou `for` dont le corps fait `sleep` — quatre des huit boucles de chess étaient des `for` —, `gh run watch`, `gh pr checks --watch`), en disant de la relancer en arrière-plan ou par `Monitor` et de rendre la main ; et que ces skills disent la manière. Chess pose en attendant son propre hook, validé par Théo le 14 déc. (D-0074).
 
@@ -44,20 +96,12 @@ Constats de chess sur le socle 0.2.0, écrits depuis la mise à jour du 8 déc. 
 
 13. (16 déc. 2026) La chaîne d'une session programmée ne voit pas un message de l'humain arrivé par une autre session. La garde imprime au réveil « chaîne 1 si la session est réveillée par la tâche programmée » ; pendant le premier lot de cette session, l'humain a répondu dans la session qui l'avait programmée (l'ordre des jalons), et celle-ci a relayé sa réponse, mot pour mot, par `send_message`. L'agent, comptant la borne sur sa propre session (« 0 si l'humain a écrit dans la session »), a jugé deux lots menés sans message et n'a pas programmé la suite : la génération en cours a attendu sa relève six heures. Théo, mot pour mot : « Et pourquoi ne pas avoir lancé/programmé toi même la session suivante ? On est pas au bout des 8 sessions de claude code ni aux 2 sans message (j'ai envoyé un message dans la session précédente) » ; chess en tient une consigne. Proposition : que la règle de la chaîne compte un message de l'humain dans la session d'avant, ou relayé par elle, comme un message dans la session ; et que `handoff write` prenne une option qui le dise (`--human-relayed <session>`), plutôt que de laisser l'agent le décider.
 
-14. (16 déc. 2026) `socle session-title` prend pour lot le lot en cours de l'état, même quand la session travaille hors de lui : la mise à jour du socle, faite avant L-0044 dans la même session, se nommait « · L-0044 · » ; `--batch` n'accepte qu'un `L-NNNN`. Proposition : que `--batch` accepte une étiquette libre (« socle »), ou que le nom ne porte le lot que si la session a travaillé dessus depuis son départ.
-
-15. (16 déc. 2026) Pendant une mise à jour, chaque commit et chaque push impriment une ligne par fichier protégé en attente de la demande (« modification en attente de D-0082 : elle se commite et se pousse … »), 41 lignes à chaque fois, avant le vrai constat. Chez chess, cinq commits et quatre pushes ; un constat qui refusait le commit (`memoire.lectures`, `memoire.budgets`) se lisait sous ces 41 lignes. Proposition : une ligne qui les compte et nomme la demande, le détail sur `socle check`.
-
 16. (16 déc. 2026) `memoire.lectures` exige l'empreinte à chaque mention d'une consigne, titres compris : le titre d'une demande et celui d'une entrée du journal portent « C-0013@f6ac3013 et C-0015@da31dc9b », et l'état les imprime tels quels sous « ce qui revient à l'humain ». Trois commits refusés pour cela pendant la mise à jour. Proposition : l'empreinte une fois par entrée, à la première mention, ou les titres exemptés.
 
 17. (16 déc. 2026) Le contrat des demandes se juge à chaque écriture du fichier, en entier : remplir une demande section par section est refusé tant qu'une autre garde son texte de gabarit, et la demande s'écrit d'un seul bloc. Dans le texte, des chevrons (« <le lot en cours> ») sont pris pour du gabarit, et un `L-NNNN` cité en exemple pour un identifiant à décrire : trois écritures refusées, sur deux demandes de 6 et 7 Ko. Proposition : juger le contrat au commit, l'écriture n'avertissant que ; ne prendre pour gabarit que les textes exacts du squelette.
 
-18. (16 déc. 2026) Gêne légère, voulue par le hook : lire un fichier protégé par un script Python en ligne (`python3 - <<'EOF'`, pour extraire seize notes de `CHANGES.md`) est refusé comme une écriture possible ; l'outil de lecture le fait. Un appel perdu ; le message du refus dit déjà quoi faire. Rien à proposer, sinon de le dire dans le skill `socle-update`, qui fait lire les notes.
-
 19. (16 déc. 2026) La fin de tour prend pour une feuille de route résumée un message qui cite des jalons dans un autre but : le texte à copier des retours sur le socle, dont les constats 11 et 12 nomment JA-0004, JA-0009 et JA-0010, a été refusé (« Ton dernier message donne la feuille de route sous une autre forme que sa sortie »), et il a fallu coller la feuille de route, un tour de 320 000 jetons relus. Même famille que le constat 8. Proposition : ne juger que la prose hors des blocs de code, et seulement quand le message range des jalons dans un ordre (« ensuite », « puis », une liste numérotée), pas quand il les cite.
 ```
-
-## Transmis
 
 Les cinq constats de la mise à jour du 8 déc. 2026, transmis par Théo
 avec son compte rendu (J-2026-12-08-C, J-2026-12-08-D), en attente d'une
