@@ -1,0 +1,219 @@
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index 02ac7056..d9461f10 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -346,6 +346,51 @@ const QA_I16: i16 = {
+     QA as i16
+ };
+ 
++// Sonde de T-0071 : le passage avant de couches denses 16 et 32, partagé
++// entre la première couche et les deux flottantes, dense puis creux, à arbre
++// identique — la méthode du doublement de T-0068 (`c5-sonde-couches.patch`).
++// Fixées à la compilation, une variable par binaire : sans elles, le code est
++// celui de la branche. `SONDE_C5_COUCHES` ajoute à chaque évaluation le
++// passage avant dense entier ; `SONDE_C5_PREMIERE`, la première couche dense
++// seule, activations comprises ; `SONDE_C5_CREUX`, le passage avant creux
++// entier ; `SONDE_C5_CREUX_PREMIERE`, la première couche creuse seule.
++const SONDE_COUCHES: bool = option_env!("SONDE_C5_COUCHES").is_some();
++const SONDE_PREMIERE: bool = option_env!("SONDE_C5_PREMIERE").is_some();
++const SONDE_CREUX: bool = option_env!("SONDE_C5_CREUX").is_some();
++const SONDE_CREUX_PREMIERE: bool = option_env!("SONDE_C5_CREUX_PREMIERE").is_some();
++
++/// Les couches de la séance C5 : celles de l'exemple de bullet.
++const SONDE_LAYERS: Layers = Layers { l1: 16, l2: 32 };
++
++/// Les couches tirées de la sonde de T-0068, aux mêmes graines et dans le
++/// même ordre, passées par le chargeur : les poids `i8` de la première dans
++/// `[-127, 127]`, les flottants dans `[-1, 1]` au millième.
++fn sonde_dense(buckets: usize) -> Option<Dense> {
++    let mut state: u64 = 0x5EED_C5C5_0068_0001;
++    let mut next = move |spread: i64| -> i64 {
++        state ^= state << 13;
++        state ^= state >> 7;
++        state ^= state << 17;
++        (state % (2 * spread as u64 + 1)) as i64 - spread
++    };
++    let Layers { l1, l2 } = SONDE_LAYERS;
++    let floats = buckets * (l1 + l2 * l1 + 2 * l2 + 1);
++    let floats: Vec<u8> = (0..floats)
++        .flat_map(|_| (next(1_000) as f32 / 1_000.0).to_le_bytes())
++        .collect();
++    let mut state: u64 = 0x5EED_C5C5_0068_0002;
++    let mut bytes: Vec<u8> = (0..buckets * l1 * HIDDEN)
++        .map(|_| {
++            state ^= state << 13;
++            state ^= state >> 7;
++            state ^= state << 17;
++            (((state % 255) as i64 - 127) as i8).cast_unsigned()
++        })
++        .collect();
++    bytes.extend(floats);
++    Dense::read(&bytes, SONDE_LAYERS, buckets).ok()
++}
++
+ // Les recalculs d'un camp dans `apply_move`, comptés par fil pour les tests :
+ // un recalcul fait à la place d'une mise à jour rend le même accumulateur, et
+ // seul ce compte distingue l'un de l'autre.
+@@ -715,6 +760,8 @@ pub struct Network {
+     /// Les couches denses d'un réseau multicouche ; `None`, la sortie lit
+     /// les accumulateurs.
+     dense: Option<Dense>,
++    /// Les couches tirées de la sonde de T-0071.
++    sonde: Option<Dense>,
+ }
+ 
+ /// Les poids des couches denses, seau par seau, sortie par sortie : le
+@@ -724,7 +771,6 @@ struct Dense {
+     layers: Layers,
+     /// `[seau][l1][HIDDEN]`, quantifiés par [`QL1`] : le format de bullet,
+     /// que lit le produit dense des tests, la référence du produit creux.
+-    #[cfg(test)]
+     l1_weights: Box<[i8]>,
+     /// La même matrice en colonnes, `[seau][HIDDEN][width]` : pour chaque
+     /// activation, les poids de ses `l1` sorties côte à côte, complétés de
+@@ -787,7 +833,6 @@ impl Dense {
+         }
+         Ok(Self {
+             layers,
+-            #[cfg(test)]
+             l1_weights: l1.iter().map(|&b| b.cast_signed()).collect(),
+             l1_columns,
+             width,
+@@ -837,7 +882,6 @@ impl Dense {
+ 
+     /// Le produit dense de la première couche, ligne par ligne au format de
+     /// bullet : la référence du produit creux, confrontée en test.
+-    #[cfg(test)]
+     fn first_layer_dense(&self, activations: &[i32; HIDDEN], bucket: usize) -> [i64; MAX_L1] {
+         let l1 = self.layers.l1;
+         let mut sums = [0i64; MAX_L1];
+@@ -857,7 +901,6 @@ impl Dense {
+     }
+ 
+     /// Le passage avant du produit dense, pour les tests.
+-    #[cfg(test)]
+     fn forward_dense(&self, us: &Accumulator, them: &Accumulator, bucket: usize) -> f32 {
+         self.hidden_layers(
+             &self.first_layer_dense(&activations(us, them), bucket),
+@@ -1056,6 +1099,11 @@ impl Network {
+             output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
+             output_bias: Box::from(output_bias),
+             dense,
++            sonde: if SONDE_COUCHES || SONDE_PREMIERE || SONDE_CREUX || SONDE_CREUX_PREMIERE {
++                sonde_dense(arch.output_buckets)
++            } else {
++                None
++            },
+         };
+         network.check_bounds()?;
+         Ok(network)
+@@ -1302,6 +1350,19 @@ impl Network {
+         let (ours, theirs) = weights.split_at(HIDDEN);
+         let sum = dot(&accumulators[side_to_move as usize].0, ours)
+             + dot(&accumulators[!side_to_move as usize].0, theirs);
++        if let Some(sonde) = &self.sonde {
++            let us = std::hint::black_box(&accumulators[side_to_move as usize]);
++            let them = std::hint::black_box(&accumulators[!side_to_move as usize]);
++            if SONDE_COUCHES {
++                std::hint::black_box(sonde.forward_dense(us, them, bucket));
++            } else if SONDE_PREMIERE {
++                std::hint::black_box(sonde.first_layer_dense(&activations(us, them), bucket));
++            } else if SONDE_CREUX {
++                std::hint::black_box(sonde.forward(us, them, bucket));
++            } else {
++                std::hint::black_box(sonde.first_layer(&activations(us, them), bucket));
++            }
++        }
+         // Les étapes et les troncatures de l'inférence de bullet, en `i64` :
+         // `× SCALE` sortirait d'un `i32` bien avant que le produit scalaire ne
+         // le fasse.
+diff --git a/tools/sonde-creux/lire.py b/tools/sonde-creux/lire.py
+new file mode 100644
+index 00000000..f37f9d1a
+--- /dev/null
++++ b/tools/sonde-creux/lire.py
+@@ -0,0 +1,84 @@
++"""Lecteur de la sonde de T-0071 : le passage avant de couches denses 16 et
++32, partagé entre la première couche et les deux flottantes, dense puis
++creux, à arbre identique, lu dans la sortie de
++`tools/sonde-inference/rejeu.py` (rustine du n° 15).
++
++    python3 lire.py rejeu.log [évaluations par passe]
++
++`rejeu.log` : la sortie du rejeu de cinq binaires nommés `base`,
++`couches` (`SONDE_C5_COUCHES`), `premiere` (`SONDE_C5_PREMIERE`), `creux`
++(`SONDE_C5_CREUX`) et `creux1` (`SONDE_C5_CREUX_PREMIERE`). Le nombre
++d'évaluations d'une passe, s'il est donné (celui de T-0068, compté par
++`SONDE_C5_NULS` de `c5-sonde-couches.patch` : 24 969 216), rend chaque
++part en nanosecondes par évaluation.
++
++Rend, par binaire, le surcoût moyen par tour apparié et son intervalle à
++95 % (loi de Student), la médiane et le test des signes ; puis les
++couches flottantes, `couches − premiere` et `creux − creux1`, appariées
++par tour, et leur part de chaque passage avant.
++"""
++import math
++import re
++import statistics
++import sys
++from statistics import NormalDist
++
++
++def student(n, niveau=0.975):
++    """Quantile de Student à `n` degrés de liberté, par le développement de
++    Cornish-Fisher : à 1e-3 près dès dix degrés."""
++    z = NormalDist().inv_cdf(niveau)
++    return (z + (z**3 + z) / (4 * n) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2)
++            + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3))
++
++
++def signes(gagnes, n):
++    k = max(gagnes, n - gagnes)
++    return min(1.0, 2 * sum(math.comb(n, j) for j in range(k, n + 1)) / 2**n)
++
++
++def resume(nom, r, base, evals):
++    n = len(r)
++    m, s = statistics.fmean(r), statistics.stdev(r)
++    demi = student(n - 1) * s / math.sqrt(n)
++    plus = sum(x > 0 for x in r)
++    ligne = (f"{nom:18s} : {100 * m:+.1f} %, IC {100 * (m - demi):+.1f} à {100 * (m + demi):+.1f} "
++             f"(médiane {100 * statistics.median(r):+.1f}, dispersion {100 * s:.1f} % par tour), "
++             f"plus lent sur {plus}/{n}, p = {signes(plus, n):.2g}")
++    if evals:
++        ns = lambda x: 1e9 * x * base / evals
++        ligne += f" ; {ns(m):.0f} ns par évaluation, de {ns(m - demi):.0f} à {ns(m + demi):.0f}"
++    print(ligne)
++    return m
++
++
++def main():
++    tours = {}
++    texte = open(sys.argv[1], encoding="utf-8").read()
++    for ligne in texte.splitlines():
++        t = re.match(r"tour\s+(\d+) : (.*)", ligne)
++        if t:
++            tours[int(t.group(1))] = {n: float(v) for n, v in
++                                      re.findall(r"(\S+) ([0-9.]+) s", t.group(2))}
++        if ligne.startswith("REFUS"):
++            sys.exit(f"le rejeu a refusé : {ligne.strip()}")
++    evals = int(sys.argv[2]) if len(sys.argv) > 2 else None
++    noeuds = re.search(r"base base : (\d+) nœuds", texte)
++    lignes = [tours[k] for k in sorted(tours)]
++    base = statistics.fmean(l["base"] for l in lignes)
++    print(f"{len(lignes)} tours appariés"
++          + (f", {noeuds.group(1)} nœuds par passe" if noeuds else "")
++          + f", {base:.2f} s de base par passe")
++    r = {v: [l[v] / l["base"] - 1 for l in lignes]
++         for v in ("couches", "premiere", "creux", "creux1")}
++    m = {v: resume(v, r[v], base, evals) for v in r}
++    fd = [c - p for c, p in zip(r["couches"], r["premiere"])]
++    fc = [c - p for c, p in zip(r["creux"], r["creux1"])]
++    m["flottantes dense"] = resume("flottantes, dense", fd, base, evals)
++    m["flottantes creux"] = resume("flottantes, creux", fc, base, evals)
++    print(f"part des flottantes : {100 * m['flottantes dense'] / m['couches']:.0f} % du passage "
++          f"dense, {100 * m['flottantes creux'] / m['creux']:.0f} % du passage creux")
++    print(f"le passage creux coûte {100 * m['creux'] / m['couches']:.0f} % du passage dense")
++
++
++main()
