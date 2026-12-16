@@ -87,3 +87,13 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-16-A · date : 2026-12-16
 
 > Et pourquoi ne pas avoir lancé/programmé toi même la session suivante ? On est pas au bout des 8 sessions de claude code ni aux 2 sans message (j'ai envoyé un message dans la session précédente)
+
+## C-0021 — Les retours au socle ne portent que ce qui reste à corriger : ni constat corrigé, ni gêne rare ou insignifiante
+
+> statut : en vigueur · source : J-2026-12-16-J · date : 2026-12-16
+
+> C'est pas ça c'est juste que le but même du fichier est de transmettre facilement des choses a corriger au socle 
+>
+> Si la moitié sont soit des gênes rares/insignifiantes ou des choses déjà corrigées on perd l'intérêt du fichier 
+>
+> Tout le but quand je te demande ces retours c'est de les transmettre au socle en vue d'une mise a jour qui traitera ces points
