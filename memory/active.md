@@ -13,20 +13,17 @@ n10r16h512l puis e125te, lancée par Théo le 16 déc. au matin (T-0070),
 ~26 à 30 h de carte. Avant le match du réseau à couches : T-0071, T-0075,
 la sonde des marges.
 
-**B-0024** (L-0044, T-0074) : vagues 1 et 2 relevées (J-2026-12-16-B),
-la 3 en cours ; le registre `tools/b24-jobs.tsv`. 162 jobs avec données
-restent.
-
-**La mise à jour du socle** (J-2026-12-16-E à -I) : la pull request
-#402, D-0082 et D-0083 validées ; Théo la fusionne lui-même.
+**B-0024** (L-0044, T-0074) : vagues 1 à 3 relevées (J-2026-12-16-L),
+toutes dans leurs attendus ; la 4 lancée à 16 h 13, fin vers 21 h 45
+(J-2026-12-16-M) ; le registre `tools/b24-jobs.tsv`. 146 jobs avec
+données restent, la vague 4 comprise.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-0. La pull request #402 fusionnée par Théo à CI verte.
-1. L-0044, à 16 h 05 : la vague 3 relevée, la 4 lancée, et ainsi de
-   suite jusqu'à 192 jobs avec données (T-0074).
+1. L-0044, vers 21 h 45 : la vague 4 relevée contre J-2026-12-16-L, la
+   5 lancée, et ainsi de suite jusqu'à 192 jobs avec données (T-0074).
 2. Les réseaux de C5 relevés à leur arrivée sur `reseau/c5`.
 3. T-0071 pendant la séance ; JA-0009 pendant que JA-0004 attend :
    B-0120, B-0121, B-0097, B-0124.
