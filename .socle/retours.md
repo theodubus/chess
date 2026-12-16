@@ -53,6 +53,8 @@ Constats de chess sur le socle 0.2.0, écrits depuis la mise à jour du 8 déc. 
 17. (16 déc. 2026) Le contrat des demandes se juge à chaque écriture du fichier, en entier : remplir une demande section par section est refusé tant qu'une autre garde son texte de gabarit, et la demande s'écrit d'un seul bloc. Dans le texte, des chevrons (« <le lot en cours> ») sont pris pour du gabarit, et un `L-NNNN` cité en exemple pour un identifiant à décrire : trois écritures refusées, sur deux demandes de 6 et 7 Ko. Proposition : juger le contrat au commit, l'écriture n'avertissant que ; ne prendre pour gabarit que les textes exacts du squelette.
 
 18. (16 déc. 2026) Gêne légère, voulue par le hook : lire un fichier protégé par un script Python en ligne (`python3 - <<'EOF'`, pour extraire seize notes de `CHANGES.md`) est refusé comme une écriture possible ; l'outil de lecture le fait. Un appel perdu ; le message du refus dit déjà quoi faire. Rien à proposer, sinon de le dire dans le skill `socle-update`, qui fait lire les notes.
+
+19. (16 déc. 2026) La fin de tour prend pour une feuille de route résumée un message qui cite des jalons dans un autre but : le texte à copier des retours sur le socle, dont les constats 11 et 12 nomment JA-0004, JA-0009 et JA-0010, a été refusé (« Ton dernier message donne la feuille de route sous une autre forme que sa sortie »), et il a fallu coller la feuille de route, un tour de 320 000 jetons relus. Même famille que le constat 8. Proposition : ne juger que la prose hors des blocs de code, et seulement quand le message range des jalons dans un ordre (« ensuite », « puis », une liste numérotée), pas quand il les cite.
 ```
 
 ## Transmis
