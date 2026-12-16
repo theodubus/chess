@@ -3,17 +3,18 @@
 version = "0.2.0"
 mode = "projet"
 engine_dir = ".socle/engine"
-fingerprint = "sha256:453ed04bfeb1cddfab6b5cb4d1343b35cc8f1c8027d7ca254ceeb85b64005319"
-copied = "sha256:453ed04bfeb1cddfab6b5cb4d1343b35cc8f1c8027d7ca254ceeb85b64005319"
-files = 108
+fingerprint = "sha256:628dc44811c3e9671286ef57d51ac19e65e142f569d6784f36897f515f55b6d6"
+copied = "sha256:628dc44811c3e9671286ef57d51ac19e65e142f569d6784f36897f515f55b6d6"
+files = 111
 format = 4
 
 # Les fichiers protégés que l'installeur a posés hors du moteur, et l'empreinte de chacun : tant qu'ils l'ont, la fin de tour les compte à la mise à jour.
 [installed]
-".claude/settings.json" = "sha256:443e81d691c2ad78a77b4aa1bc9719b97a78798881fa8a02298f8eb718253e05"
-".claude/skills/socle-batch/SKILL.md" = "sha256:eb36e6f5caed1641acd092a71bc23c9b7adf234eb69f499e814c5cf869597bb6"
-".claude/skills/socle-handoff/SKILL.md" = "sha256:bfc61b661358b3942a68eeb708fba7a3c3552deb7062f16aac27fc619f1df3bf"
-".claude/skills/socle-request/SKILL.md" = "sha256:224ecb95f2f82be7f882256318b7c912293d98cca4f4b569b9a92097cae81ad0"
-".claude/skills/socle-resume/SKILL.md" = "sha256:6a36493a0bb86cd8e8a23e47699fdd9260e3133a84d8d166747faf919a674d62"
+".claude/settings.json" = "sha256:501f093a910363ab202407f74a6ad67cda35e6437c02c0dc940c32bbf50f6574"
+".claude/skills/socle-batch/SKILL.md" = "sha256:d338191916c19ab89957ad54ecade32edfdbe0ceb80961631b3918c914015bc7"
+".claude/skills/socle-handoff/SKILL.md" = "sha256:65931c31cc316e826a94305861473b920aeb43a1c671646cbec366a1d2e103b9"
+".claude/skills/socle-request/SKILL.md" = "sha256:b8ad465c8f8c38019daf1972624504a6d6074cc8ae6ab2068a131537ea6cbb30"
+".claude/skills/socle-resume/SKILL.md" = "sha256:efa032342b1a6d9b662dcb37db3f506f99949dc42e7d15613d58dfca75ad6674"
 ".claude/skills/socle-review/SKILL.md" = "sha256:2b367282daa81747f4954ffe0c8c50f77490a7bfb3fd0135f26e97862ebd7dde"
+".claude/skills/socle-update/SKILL.md" = "sha256:2b0e05998029d5d64a11f85a7553ae6f23abf8bcc17025337f15d441b50f6cd7"
 ".github/workflows/socle.yml" = "sha256:1ac946d1b6ab966ff486e3509ba0b054fffbe5d3730cb8015b8ceca69a91e3de"

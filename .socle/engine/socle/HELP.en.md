@@ -342,6 +342,26 @@ handoff, it says so too. Accepted, it continues
 the open pull request of its branch, which becomes its own: it merges it
 if the policy allows the agent to; otherwise, you merge it.
 
+The same computation holds at the start of a turn that resumes an open
+batch on your message, less what a new session would reread to finish
+the batch: the files the batch has already read, it would reread too.
+The end of turn tells you the size of the context as soon as a turn of
+work costs more there than in a new session, and tells the agent once.
+The context is read in the transcript: `get_session` gives it late.
+
+In a cloud session, the name of each session says what you have to do
+there: `<status> <DD/MM HH:MM> · <repository> · <batch> · <subject>`, the
+time of its start in yours (`[sessions] timezone` of the guardrails,
+which the agent sets), and one of four statuses: ⏳ scheduled, not
+started yet; ▶️ the work goes on without you; ✋ nothing starts again
+without you, a decision, an action or a blocker that the subject names;
+✅ finished, followed by "→ <time>" when a follow-up is scheduled. The
+agent sets it at the end of each turn that acts (`python3 .socle/socle
+session-title`). A session woken by its scheduled handoff archives the
+finished sessions that preceded it in the chain: your list keeps the
+finished session just before a scheduled one, or the last one of a
+finished chain.
+
 A prototype not meant to be merged is done on a disposable branch, named
 `proto/…` (or with another prefix declared in `[branches] disposable` of the
 guardrails). The socle's CI does not judge it on push, and the dead
@@ -589,7 +609,8 @@ kept, and the installer says when its maintained adapter has changed: the
 agent then proposes to carry the corrections over, through a request. Then approve the changed protected files
 (`socle approve`), and commit. In a cloud session, with no terminal, the
 agent puts a request that cites each changed protected file with its
-fingerprint, and the human approves it in the conversation; each file takes
+fingerprint (`socle new request "<decision>" --protected` writes them), and
+the human approves it in the conversation; each file takes
 one line there, its path and its fingerprint with nothing else, which the
 request's budget does not count. Pushed alone first, the request is judged
 by the CI with the previous engine, which may still count these lines and
@@ -608,16 +629,13 @@ socle's section, which is regenerated, makes `AGENTS.md` exceed its budget,
 the installer says so: tighten the project's own part, or raise the budget
 through a validated request, since raising it loosens a guardrail.
 
-In a cloud session, the prompt to give the agent:
+The `socle-update` skill runs the update, from the clone to the pull
+request and its report: telling the agent "update the socle" is enough.
+A copy of the engine that does not have this skill yet reads it in the
+clone of the socle:
 
 ```text
-Update the socle of this repository from its public repository, without adding that repository to the session:
-1. If the clone is shallow (git rev-parse --is-shallow-repository answers true), complete its history: git fetch --unshallow.
-2. git clone --depth 1 https://github.com/theodubus/socle /tmp/socle
-3. On your working branch, from the root of the repository: PYTHONPATH=/tmp/socle python3 -m socle install --target . ; if the project has several adapters (copies in .socle/adapters/), name them all with --adapter, the main one first, as at installation.
-4. Read the release notes the installer prints, and do what each one asks.
-5. Follow the installer's "What now" steps, including the request that cites the changed protected files, then push and open the pull request.
-6. Tell me what is up to me.
+Update the socle of this repository: clone its public repository without adding it to the session (git clone --depth 1 https://github.com/theodubus/socle /tmp/socle), then read /tmp/socle/socle/templates/skills/socle-update/SKILL.en.md and follow it.
 ```
 
 **Replacing the adapter.** The main adapter, `.socle/adapter.toml`, is

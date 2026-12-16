@@ -357,6 +357,27 @@ sans passation, elle le dit aussi. Acceptée, elle continue la pull request ouve
 devient la sienne : elle la fusionne si la politique le permet à
 l'agent ; sinon, vous la fusionnez.
 
+Le même calcul vaut au début d'un tour qui reprend un lot ouvert sur
+votre message, en déduisant ce qu'une session neuve relirait pour finir
+le lot : les fichiers que le lot a déjà lus, elle les relirait aussi. La
+fin de tour vous dit la taille du contexte dès qu'un tour de travail y
+coûte plus que dans une session neuve, et le dit une fois à l'agent.
+Le contexte se lit dans la transcription : `get_session` le donne en
+retard.
+
+En session cloud, le nom de chaque session dit ce que vous avez à y
+faire : `<statut> <JJ/MM HHhMM> · <dépôt> · <lot> · <sujet>`, l'heure de
+son départ à la vôtre (`[sessions] timezone` des garde-fous, que l'agent
+règle), et l'un de quatre statuts : ⏳ programmée, pas encore partie ;
+▶️ le travail continue sans vous ; ✋ rien ne repart sans vous, une
+décision, une action ou un blocage que le sujet nomme ; ✅ terminée,
+suivi de « → <heure> » quand une suite est programmée. L'agent le pose à
+la fin de chaque tour qui agit (`python3 .socle/socle session-title`).
+Une session réveillée par sa passation programmée archive les sessions
+terminées qui l'ont précédée dans la chaîne : votre liste garde la
+session finie juste avant une session programmée, ou la dernière d'une
+chaîne finie.
+
 Un prototype qu'on ne compte pas fusionner se fait sur une branche
 jetable, nommée `proto/…` (ou d'un autre préfixe déclaré dans
 `[branches] disposable` des garde-fous). La CI du socle ne la juge pas aux
@@ -607,7 +628,8 @@ garde, et l'installeur dit quand son adaptateur maintenu a changé : l'agent
 propose alors d'y reporter les corrections, par une demande. Approuver ensuite les fichiers protégés
 changés (`socle approve`), puis commiter. En session cloud, sans terminal,
 l'agent pose une demande qui cite chaque fichier protégé changé avec son
-empreinte, et l'humain la valide dans la conversation ; chaque fichier y
+empreinte (`socle new request "<décision>" --protected` les y écrit), et
+l'humain la valide dans la conversation ; chaque fichier y
 tient sur une ligne, son chemin et son empreinte sans rien d'autre, que le
 budget de la demande ne compte pas. Poussée seule d'abord, la demande est
 jugée par la CI avec le moteur d'avant, qui peut encore compter ces lignes
@@ -626,16 +648,13 @@ régénère, fait dépasser à `AGENTS.md` son budget, l'installeur le dit :
 resserrer la partie propre au projet, ou relever le budget par une demande
 validée, puisque le relever assouplit un garde-fou.
 
-En session cloud, le prompt à donner à l'agent :
+Le skill `socle-update` mène la mise à jour, du clone à la pull request
+et son compte rendu : il suffit de dire à l'agent « mets à jour le
+socle ». Une copie du moteur qui n'a pas encore ce skill le lit dans le
+clone du socle :
 
 ```text
-Mets à jour le socle de ce dépôt depuis son dépôt public, sans ajouter ce dépôt à la session :
-1. Si le clone est superficiel (git rev-parse --is-shallow-repository répond true), complète son historique : git fetch --unshallow.
-2. git clone --depth 1 https://github.com/theodubus/socle /tmp/socle
-3. Sur ta branche de travail, depuis la racine du dépôt : PYTHONPATH=/tmp/socle python3 -m socle install --target . ; si le projet a plusieurs adaptateurs (des copies dans .socle/adapters/), nomme-les tous par --adapter, le principal d'abord, comme à l'installation.
-4. Lis les notes de version que l'installeur imprime, et fais ce que chacune demande.
-5. Suis les étapes « Et maintenant » de l'installeur, dont la demande qui cite les fichiers protégés changés, puis pousse et ouvre la pull request.
-6. Dis-moi ce qui me revient.
+Mets à jour le socle de ce dépôt : clone son dépôt public sans l'ajouter à la session (git clone --depth 1 https://github.com/theodubus/socle /tmp/socle), puis lis /tmp/socle/socle/templates/skills/socle-update/SKILL.md et suis-le.
 ```
 
 **Remplacer l'adaptateur.** L'adaptateur principal, `.socle/adapter.toml`,

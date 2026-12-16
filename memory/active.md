@@ -22,8 +22,13 @@ vague 3 écrite avant de partir. 162 jobs avec données restent.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
+**La mise à jour du socle** (J-2026-12-16-E) : 41 fichiers protégés,
+D-0082 ; Théo fusionne lui-même la pull request après le compte rendu.
+
 ## Prochaines étapes
 
+0. La réponse de Théo à D-0082, consignée et poussée ; la pull request
+   reste à sa fusion.
 1. L-0044 : chaque vague relevée à sa fin, la suivante écrite avant de
    partir, jusqu'à 192 jobs avec données (T-0074).
 2. La séance C5, lancée le 16 déc. au matin (J-2026-12-16-A) : ses

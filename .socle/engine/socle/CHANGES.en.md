@@ -14,6 +14,234 @@ asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
 
+## 2026-12-15-e — The socle-update skill runs the update of the socle
+
+Updating the socle required a prompt written for the project, which
+repeated the steps and the release notes. The socle lays one more
+skill, `socle-update`, which the agent loads when the human asks to
+update the socle: the procedure, the same for every project, from the
+clone of the public repository to the pull request and its report,
+without repeating any note, which the installer prints. The socle's
+section of `AGENTS.md` names it, and the guide gives the sentence to
+say.
+
+To do: nothing; the next update is asked for with "update the socle".
+
+## 2026-12-15-d — The resumption turns the project's finished sessions to ✅
+
+A cloud session that ends waiting for the human keeps ✋ in its name, or
+▶️, even after a following session has resumed the project: none
+corrected it. When the repository's address can be deduced
+(`[human] repo_url` of the policy, otherwise the `origin` repository),
+the guard of an accepted resumption prints one more step: in a cloud
+session, turn to ✅, among the account's ten most recent sessions, those
+whose name starts with ✋ or ▶️ and carries the repository, other than
+itself, not archived, not working, those waiting for the human
+included, that no scheduled task targets, each once the address is read
+in its sources; the rest of the name does not change. Ten are enough: a
+hundred listed sessions cost about 18,600 tokens at each resumption; an
+older finished session keeps its sign.
+
+To do: nothing; the guard says so at the next resumption.
+
+## 2026-12-15-c — The cloud session is named from its first turn
+
+The `socle-resume` skill had the session named at the end of every turn
+that acts: a long first turn stayed unnamed while it lasted, and a turn
+the human interrupts never named it. The first turn that acts now names
+it at its first action, status ▶️
+(`socle session-title running "<subject>"`); every turn that acts still
+renames it when ending, with its status, batch or subject changed.
+
+To do: nothing; the update puts the skill back.
+
+## 2026-12-15-b — The end of turn says when changing sessions pays
+
+A session whose context has grown a lot rereads all of it at each call,
+and nothing said its size: in one project, a session beyond 395,000
+tokens handled a new round of feedback in place. The end of turn now
+reads, in the transcript, the context of the first and the last call;
+when a turn of work of 40 calls would reread more there than a new
+session, what the latter would reread to resume deducted, beyond the
+5 million tokens of the handoff and the resumption, it tells the human
+at each turn, and the agent once per session, without making it repeat
+its recap. The `socle-batch` skill states the same criterion at the
+start of a turn that resumes an open batch on a message from the human;
+three of its indications move elsewhere unchanged: the command that
+repairs an identifier taken twice, to the memory check's refusal; the
+windows' `utilization`, to the help of `--usage`; the reason to read the
+context in the transcript, to the guide.
+
+To do: nothing; the update puts the skill back.
+
+## 2026-12-15-a — The end of turn refuses a message written mostly in another language than the project's
+
+The socle section wants messages and recaps in the project's language,
+even when the tool prompts in another one; in one project, an agent wrote
+several recaps in English, only their "Pour toi" and "Ensuite" lines in
+French, and the end of turn let them through. It now judges the language
+of the prose of the last message, outside code blocks, inline code,
+quotes and links, by its function words, beyond about twenty: written
+mostly in another language, it refuses once, and asks to say the message
+again in full in the project's language. A short message, or one made
+mostly of code and quotes, passes as before.
+
+To do: nothing.
+
+## 2026-12-14-k — The session woken by its scheduled handoff archives the finished sessions of its chain
+
+Each scheduled handoff creates a new session, and nobody archived the
+old ones: the human's list of sessions grew with all of them. The
+"Chain" step of the resumption, which the guard prints, now has the
+session woken by the scheduled task archive the finished sessions of
+its chain, from creator to creator up to the first one already
+archived, skipping those that work, wait for the human, have unpushed
+work or that a scheduled task targets; it keeps itself, and the recap names them.
+
+To do: nothing.
+
+## 2026-12-14-j — How to stop the scheduled session goes under "Next", never under "For you"
+
+`socle-handoff` had the recap give the link of the scheduled session,
+its time and how to stop it, without saying where: recaps put it under
+"For you", as a step to take. Step 3 of "Scheduling" now says that
+`Next:` gives them, never `For you:`.
+
+To do: nothing.
+
+## 2026-12-14-i — The session that a scheduled handoff creates no longer reports back to its creator
+
+The platform has any session created by `create_session` report back to
+its creator, unless told otherwise: after a handoff, the creator is
+done, and that message woke it up for nothing, its whole context read
+again, some 4 dollars at public prices on each handoff in a measured project. The
+guard of a scheduled handoff now prints, after the name of the session
+to create, `instruction:` the text that `socle-handoff` passes to it as
+`append_system_prompt`: not to report back, its work being read in the
+memory and in its recap.
+
+To do: nothing.
+
+## 2026-12-14-h — The name of a cloud session gives its status, its time, its repository, its batch and its subject
+
+Among the human's sessions, which mix several repositories, the name of
+a scheduled session no longer changed after its creation, and the ones
+they open were called "Resume". `python3 .socle/socle session-title
+<status> [subject]` now computes the name
+`<status> <DD/MM HH:MM> · <repository> · <batch> · <subject>`: four
+statuses, what the human has to do (⏳ `scheduled`, ▶️ `running`,
+✋ `yours`, ✅ `done`, with `--next` for `→ <time>` of a scheduled
+follow-up), the session's start time read in its transcript, the batch
+in progress, or the last one closed since that start, and its subject. The guard of a scheduled handoff prints the
+⏳ name of the session to create (`title:`), which `socle-handoff`
+passes to `create_session`; `socle-resume` has the session named at the
+end of each turn that acts. The time is read in the time zone of
+`[sessions] timezone` of the guardrails, a free setting; without it, the
+machine's, UTC in a cloud session.
+
+To do: write in `.socle/guardrails.toml` the `[sessions]` section, with
+`timezone` set to the human's time zone, an IANA name
+(`timezone = "Europe/Paris"`, for example), if it is known; otherwise,
+ask them.
+
+## 2026-12-14-g — The update and the state give the last release note of the engine copy
+
+The engine's version does not move from one distribution to the next
+while the socle is under construction: an update that brought
+twenty-eight notes announced itself with the same version on both sides of its arrow. The
+update line now names, next to each version, the last release note of
+the previous copy and that of the new one (“no release notes” for a copy
+that had none), and `socle state` gives, on its “engine” line, the
+version and the last note of the copy in place.
+
+To do: nothing.
+
+## 2026-12-14-f — The request that approves an update gets its fingerprint lines from an option
+
+The request that approves an update's protected files, in a cloud
+session where the human has no terminal for `socle approve`, was filled
+in by hand: one line per file, its path and its fingerprint, extracted
+from `socle check`. `python3 .socle/socle new request "<decision>"
+--protected` now writes them into “Cited elements”, one per protected
+file changed since the last commit that nothing validates, with the
+fingerprint the check expects, or the word “deleted”. With no file to
+approve, the command refuses and writes nothing. The `socle-request`
+skill and the guide say so, and the “What now” step that tells the
+approval in a cloud session names the option, then gives its three cases
+each on its own sub-point: the default branch that requires the socle CI,
+the one that does not, the session that had to add the socle's
+repository.
+
+To do: nothing.
+
+## 2026-12-14-e — The pre-push hook no longer runs the adapter steps for a range that changes only the memory
+
+The pre-push hook ran the adapter's fast steps on every push, even when
+what was leaving changed only the memory: minutes of compiling and
+testing for the mere removal of a handoff, or for an update's request.
+When each commit of the outgoing range changes only files of the
+memory, which the steps do not read, it no longer runs them and says so
+in one line: the code that leaves is the one the remote branch already
+holds, or, for a new branch, the base and the origin's other branches:
+a cloud session starts its branch from the previous session's. A commit that also changes another
+file, or a merge that changes one, makes them run as before. The socle's
+checks are judged there as before, and CI redoes everything.
+
+To do: nothing.
+
+## 2026-12-14-d — The guard no longer refuses the resumption of a clone behind its branch whose handoff was rewritten
+
+A clone left on an old commit of its branch, its handoff pushed then
+rewritten since on the origin by `socle handoff write`, saw the guard
+refuse its resumption: “this clone's handoff, written at …, is not
+pushed”, while nothing was left to push. The clone's handoff now also
+counts as pushed when the commit that wrote it is on a branch of the
+origin, and the guard judges the most recent handoff of the origin. A
+handoff that no branch of the origin carries is still refused, as is a
+local commit after it.
+
+To do: nothing.
+
+## 2026-12-14-c — The state gives to delete a branch whose content is already in the default branch
+
+A branch whose commits are missing from the default branch, but whose
+every changed file is already there, identical, brought by another
+commit (a squash merge, a redone commit), only reached the human after
+seven days, as inactive, “to deliver or delete”: up to them to check
+that nothing was lost. The state now gives it to delete at once, saying
+that only its own commits are lost with it; a branch of which the
+memory cites a commit only it keeps stays to examine. `socle
+prune-branches` does not delete it: deletion by the agent is still
+judged on commits.
+
+To do: nothing.
+
+## 2026-12-14-b — A branch the origin refuses to delete reaches the human only once
+
+In a cloud session, the origin refuses `socle prune-branches` the
+deletion of the previous session's branch; the state then gives it to
+the human. The socle section of `AGENTS.md` also asked for a `for :
+human` need for that action: “what is up to the human” counted two for a
+single gesture. The line `socle prune-branches` prints for a refused
+branch now says that no `for : human` need is to be written, the state
+already giving it to the human. The kept reason of the refusal
+loses git's negotiation line (“fatal: --negotiate-only needs one or more
+--negotiation-tip=*”), which said nothing about the refusal.
+
+To do: an open `for : human` need that only asks to delete a branch the
+state already gives to delete is closed (`python3 .socle/socle close
+<ID>`).
+
+## 2026-12-14-a — The link check drops the query of a relative link
+
+A relative link followed by a query (`image.gif?v=de0fc1f5`, so that an
+image changes address with its content) was reported dead by
+`memoire.references` although the file existed: the check looked for a
+file named with the query. It now drops it, like the anchor; a `?` in a
+file name is written `%3F`.
+
+To do: nothing.
+
 ## 2026-12-07-p — The installer sets the whole automatic compaction window of each 1M model
 
 Claude Code bounds a session's context to 400,000 tokens by default and

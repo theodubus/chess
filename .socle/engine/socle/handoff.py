@@ -45,7 +45,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from socle import config, language as langue, memory as memoire, messages, templates, utils as outils
+from socle import (config, language as langue, links as liens, memory as memoire, messages, sessions, templates,
+                   utils as outils)
 from socle.messages import a_traduire, trad
 
 DISTANT = "origin"
@@ -610,10 +611,14 @@ def _locale(projet: config.Projet, toutes: dict[tuple[datetime, str], Connue]) -
     p = memoire.lire_passation(texte)[0]
     if p is None:
         return []  # sa forme se juge par `memoire.format`
-    if p.estampille not in toutes:
+    porteur = _ecrite_par(racine, "HEAD", p, chemin)
+    # Poussée : l'origine la connaît (en tête d'une branche, ou retirée), ou
+    # le commit qui l'a écrite est sur une de ses branches, même réécrite
+    # depuis par un commit qui la modifie, dans un clone resté en retard sur
+    # sa branche (B-0437).
+    if p.estampille not in toutes and not (porteur and _branches_distantes(racine, contient=porteur)):
         return [trad("la passation de ce clone, écrite à {heure}, n'est pas poussée : aucune branche de {distant} ne "
                      "la porte ; pousser, puis relancer `socle handoff check`", heure=p.heure, distant=DISTANT)]
-    porteur = _ecrite_par(racine, "HEAD", p, chemin)
     apres = outils.git(racine, "rev-list", "HEAD", f"^{porteur}", "--not", f"--remotes={DISTANT}",
                        check=False).split() if porteur else []
     if apres:
@@ -842,6 +847,17 @@ def juger(projet: config.Projet, ref: str, tete: str, depuis: datetime | None = 
     return Verdict([], place, outils.resoudre(racine, place))
 
 
+def consigne_de_la_session_creee() -> str:
+    """Ce que la session que crée une passation programmée reçoit en
+    `append_system_prompt` (B-0444) : la plateforme fait rendre compte à
+    sa créatrice toute session créée par `create_session`, sauf avis
+    contraire ; après une passation, la créatrice a fini, et ce compte rendu
+    la réveille pour rien, son contexte entier relu. Le travail de la
+    session se lit dans la mémoire et dans son récap."""
+    return trad("Ne rends pas compte à la session qui t'a créée, ni par un message ni autrement : ton travail se "
+                "lit dans la mémoire et dans ton récap.")
+
+
 def reveils_de_reprise(p: memoire.Passation, maintenant: datetime | None = None) -> list[tuple[str, datetime]]:
     """Les réveils de reprise d'une session réveillée par sa passation
     programmée (skill `socle-resume`, T-0267) : pour chaque fenêtre dont la
@@ -885,8 +901,10 @@ def etapes(projet: config.Projet, p: memoire.Passation, verdict: Verdict, fusion
     `socle-handoff` (T-0267, D-0269) : lire ce qui change des instructions
     chargées au démarrage, quand la tête locale est en retard sur la
     référence ; ce que devient la pull request ; le premier commit ;
-    `prune-branches` ; la chaîne ; les réveils de reprise d'une passation
-    programmée. La pull request suit la branche courante : celle de la
+    `prune-branches` ; la chaîne ; le renommage des sessions terminées du
+    projet, quand l'adresse du dépôt se déduit, que ses sources donnent
+    (T-0295) ; les réveils de reprise d'une passation programmée. La pull
+    request suit la branche courante : celle de la
     passation, la branche par défaut ou une tête détachée peuvent se placer
     sur la référence, et la pull request ouverte devient celle de la
     session ; une autre branche est celle de la session, qui ne pousse pas
@@ -927,6 +945,9 @@ def etapes(projet: config.Projet, p: memoire.Passation, verdict: Verdict, fusion
     choisies.append(("premier-commit", dict(chemin=projet.chemins.passation)))
     choisies.append(("prune-apres-fusion", dict(branche=p.branche)) if autre else ("prune", {}))
     choisies.append(("chaine", dict(suite=p.chaine + 1)))
+    adresse = liens.url_depot(projet)
+    if adresse:
+        choisies.append(("renommer", dict(depot=sessions.depot(projet), adresse=adresse)))
     reveils = reveils_de_reprise(p, maintenant)
     if reveils:
         choisies.append(("reveils", dict(reveils=(" ; " if messages.langue() == "fr" else "; ").join(

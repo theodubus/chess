@@ -72,7 +72,10 @@ def format_memoire(ctx, r):
     for ident, defs_ in defs.items():
         if len(defs_) > 1:
             lieux = ", ".join(f"{d.fichier}:{d.ligne}" for d in defs_)
-            r.erreur("memoire.format", trad("`{ident}` est défini {n} fois ({lieux})",
+            # Deux branches fusionnées qui ont pris le même identifiant : la
+            # commande qui répare se dit ici, non dans `socle-batch`.
+            r.erreur("memoire.format", trad("`{ident}` est défini {n} fois ({lieux}) : `python3 .socle/socle renumber "
+                                            "{ident}` donne au second le prochain libre",
                                             ident=ident, n=len(defs_), lieux=lieux), defs_[0].fichier, defs_[0].ligne)
     # Un ancien numéro ne se réattribue jamais (ADR-0083) : il se résout vers
     # l'entrée renumérotée, et une entrée nouvelle qui le prendrait
@@ -483,8 +486,11 @@ def _verifier_lien(ctx, chemin_doc: str, dossier: str, cible: str, historique: b
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", cible) or cible.startswith("//"):
         return None  # URL : jamais suivie, aucun service externe
     # Un lien s'écrit encodé (`%20` pour une espace, `%C3%A9` pour un « é ») :
-    # il désigne le chemin et l'ancre décodés.
-    chemin, _, ancre = (unquote(x) for x in cible.partition("#"))
+    # il désigne le chemin et l'ancre décodés. Un paramètre (`?v=…`) ne fait
+    # pas partie du nom du fichier : il se retire avant le décodage, comme
+    # l'ancre ; un `?` du nom s'écrit `%3F` (B-0440).
+    brut, _, ancre = cible.partition("#")
+    chemin, ancre = unquote(brut.partition("?")[0]), unquote(ancre)
     if chemin:
         cible_n = _normaliser_chemin(dossier, chemin)
         if not _existe(ctx, cible_n, historique) and not _ignore(ctx.racine, ctx.tete or "", cible_n) \
