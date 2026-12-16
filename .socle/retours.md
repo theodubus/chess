@@ -12,9 +12,47 @@ ne s'y écrit pas.
 
 ## À transmettre
 
-Rien : les douze constats ouverts au 16 déc. 2026 ont été transmis le
-jour même (J-2026-12-16-K). Version du socle en place : 0.2.0, mise à
-jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e).
+Version du socle en place : 0.2.0, mise à jour du 16 déc. 2026 (notes
+jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
+(J-2026-12-16-K).
+
+20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
+    retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à
+    voir au prochain réveil d'un tel clone » : vu). La session
+    programmée du 16 déc. à 21 h 50 a démarré sur `a2b5a4b`, 58 commits
+    derrière `origin/claude/cool-ritchie-majn7m`, sans travail local.
+    Ce vieux commit portait une passation du 15 déc., reprise depuis.
+    Le hook de démarrage disait bien « la reprise se place sur la
+    référence que la garde nomme », mais la garde a refusé : « la
+    passation de ce clone, écrite à 2026-12-15T14:04:31Z, n'est pas
+    poussée : aucune branche de origin ne la porte ; pousser, puis
+    relancer ». Elle avait été poussée, puis retirée ; pousser n'y
+    pouvait rien. `git merge --ff-only` de la branche distante, puis la
+    garde l'a acceptée. `_locale` juge la passation du clone avant de
+    voir que sa tête est un ancêtre strict de la branche qui porte la
+    passation en attente ; celle du clone n'est sans doute pas trouvée
+    parmi les retraits que `connues` lit.
+
+21. (16 déc. 2026) La règle « changer de session avant une attente de
+    plus d'une heure » (`socle-batch`, « Changer de session » ;
+    `socle-handoff`, « Le moment ») ne pèse pas ce que la session neuve
+    relit. Théo, mot pour mot : « Vraiment renta de te faire faire la
+    prochaine relève dans une session suivante si tu vas globalement
+    lire les memes fichiers et skills ? Au lieu de juste un reveil ».
+    Chez chess, une session démarre à ~125 k jetons (instructions,
+    état, outils) et paie ~20 appels de reprise (garde, retrait de la
+    passation, réveils, archivage, noms) ; celle qui passait la main en
+    était à ~230 k. Après une attente de plus d'une heure, le cache est
+    froid des deux côtés : la session neuve n'économise que l'histoire
+    propre de l'ancienne, moins ce qu'elle relit (skills, entrées,
+    scripts du dossier temporaire perdus). Pour une relève de ~50
+    appels, les deux chemins se valent à peu près ; l'écart ne paie
+    qu'à la deuxième attente. S'y ajoute la profondeur de lignée de la
+    plateforme (`get_session` : 6 sur 8) que chaque session programmée
+    consomme, quand huit relèves restent. Proposé : juger le changement
+    de session par la règle de consommation, (C − B) × N contre le
+    coût d'un redémarrage, plutôt que par la durée de l'attente, et
+    nommer la limite de lignée.
 
 ## Corrigés
 
