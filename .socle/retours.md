@@ -12,8 +12,35 @@ ne s'y écrit pas.
 
 ## À transmettre
 
-Version du socle en place : 0.2.0, mise à jour du 16 déc. 2026 (notes
-jusqu'à 2026-12-15-e). Ce qu'elle corrige est sous « Corrigés ».
+Rien : les douze constats ouverts au 16 déc. 2026 ont été transmis le
+jour même (J-2026-12-16-K). Version du socle en place : 0.2.0, mise à
+jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e).
+
+## Corrigés
+
+Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du
+bloc à transmettre ; le texte entier de chaque constat est dans
+l'historique de ce fichier, au commit de la mise à jour (J-2026-12-16-E).
+
+- 1, la garde qui refusait la reprise d'un clone en retard sur sa
+  branche : 2026-12-14-d, à voir au prochain réveil d'un tel clone.
+- 2, les sessions finies qui s'accumulent : 2026-12-14-k et 2026-12-15-d.
+- 3, le nom des sessions : 2026-12-14-h et 2026-12-15-c.
+- 4, en partie : la façon d'arrêter la session programmée sous
+  « Ensuite », 2026-12-14-j.
+- 5, le compte rendu à la session créatrice : 2026-12-14-i.
+- 6, en partie : la branche dont chaque fichier est déjà dans la branche
+  par défaut, 2026-12-14-c.
+
+Retirés le 16 déc., gênes rares ou voulues (C-0021) : 14, le lot du nom
+de session ; 15, les lignes d'attente imprimées à chaque commit d'une
+mise à jour ; 18, la lecture d'un fichier protégé par un script en ligne.
+
+## Transmis
+
+Les douze constats ouverts au 16 déc. 2026, transmis par Théo le 16 déc.
+vers 13 h 25 (J-2026-12-16-K), une mise à jour du socle en préparation.
+Leur texte, tel que transmis :
 
 ```text
 Constats de chess sur le socle 0.2.0 (notes jusqu'à 2026-12-15-e), ouverts au 16 déc. 2026 : chacun reste à corriger.
@@ -42,28 +69,6 @@ Constats de chess sur le socle 0.2.0 (notes jusqu'à 2026-12-15-e), ouverts au 1
 
 19. (16 déc. 2026) La fin de tour prend pour une feuille de route résumée un message qui cite des jalons dans un autre but : le texte à copier des retours sur le socle, dont les constats 11 et 12 nomment JA-0004, JA-0009 et JA-0010, a été refusé (« Ton dernier message donne la feuille de route sous une autre forme que sa sortie »), et il a fallu coller la feuille de route, un tour de 320 000 jetons relus. Même famille que le constat 8. Proposition : ne juger que la prose hors des blocs de code, et seulement quand le message range des jalons dans un ordre (« ensuite », « puis », une liste numérotée), pas quand il les cite.
 ```
-
-## Corrigés
-
-Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du
-bloc à transmettre ; le texte entier de chaque constat est dans
-l'historique de ce fichier, au commit de la mise à jour (J-2026-12-16-E).
-
-- 1, la garde qui refusait la reprise d'un clone en retard sur sa
-  branche : 2026-12-14-d, à voir au prochain réveil d'un tel clone.
-- 2, les sessions finies qui s'accumulent : 2026-12-14-k et 2026-12-15-d.
-- 3, le nom des sessions : 2026-12-14-h et 2026-12-15-c.
-- 4, en partie : la façon d'arrêter la session programmée sous
-  « Ensuite », 2026-12-14-j.
-- 5, le compte rendu à la session créatrice : 2026-12-14-i.
-- 6, en partie : la branche dont chaque fichier est déjà dans la branche
-  par défaut, 2026-12-14-c.
-
-Retirés le 16 déc., gênes rares ou voulues (C-0021) : 14, le lot du nom
-de session ; 15, les lignes d'attente imprimées à chaque commit d'une
-mise à jour ; 18, la lecture d'un fichier protégé par un script en ligne.
-
-## Transmis
 
 Les cinq constats de la mise à jour du 8 déc. 2026, transmis par Théo
 avec son compte rendu (J-2026-12-08-C, J-2026-12-08-D), en attente d'une
