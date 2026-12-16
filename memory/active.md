@@ -17,15 +17,14 @@ la sonde des marges.
 la 3 en cours ; le registre `tools/b24-jobs.tsv`. 162 jobs avec données
 restent.
 
-**La mise à jour du socle** (J-2026-12-16-E à -G) : la pull request
-#402 ; D-0082 et D-0083 attendent Théo, qui fusionne lui-même.
+**La mise à jour du socle** (J-2026-12-16-E à -I) : la pull request
+#402, D-0082 et D-0083 validées ; Théo la fusionne lui-même.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-0. Les réponses à D-0082 et D-0083 consignées et poussées ; D-0083
-   validée, la règle « Le nom d'une session » d'`AGENTS.md` réduite.
+0. La pull request #402 fusionnée par Théo à CI verte.
 1. L-0044, à 16 h 05 : la vague 3 relevée, la 4 lancée, et ainsi de
    suite jusqu'à 192 jobs avec données (T-0074).
 2. Les réseaux de C5 relevés à leur arrivée sur `reseau/c5`.
