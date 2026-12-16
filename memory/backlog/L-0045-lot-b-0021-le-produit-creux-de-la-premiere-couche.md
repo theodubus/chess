@@ -18,3 +18,6 @@ temps.
 ### Passe 1 — 2026-12-16
 
 Commits : 8716a4cc..1543d593
+
+- Bloquant : poussé sur la branche de la pull request 403, le produit creux entrerait dans `main` à sa fusion, avant sa mesure sur n10r16h512l ; révoqué aussitôt, son SHA atteignable
+- Ouvre : rien
