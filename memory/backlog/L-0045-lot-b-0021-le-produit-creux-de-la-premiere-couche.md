@@ -12,3 +12,9 @@ la première couche et les deux suivantes, et le journal. Le temps sur le
 réseau à couches de C5 se mesure à son arrivée sur `reseau/c5` : le lot
 reste ouvert jusque-là, et le code n'entre dans `main` que s'il rend du
 temps.
+
+## Revues
+
+### Passe 1 — 2026-12-16
+
+Commits : 8716a4cc..1543d593
