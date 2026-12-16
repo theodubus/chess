@@ -193,6 +193,19 @@ def cmd_new(args) -> int:
     if questions and type_ != "D":
         print(trad("`--questions` ne vaut que pour une demande (`request`)"), file=sys.stderr)
         return 2
+    empreintes = None
+    if getattr(args, "protected", False):
+        if type_ != "D":
+            print(trad("`--protected` ne vaut que pour une demande (`request`)"), file=sys.stderr)
+            return 2
+        # B-0434 : la demande qui approuve une mise à jour reçoit ses lignes
+        # d'empreinte, sans recopie à la main ; sans fichier à approuver,
+        # rien ne s'écrit.
+        empreintes = lignes_d_empreinte(projet)
+        if not empreintes:
+            print(trad("refus : `--protected` sans fichier protégé à approuver : aucun n'a changé depuis le dernier "
+                       "commit sans validation ni demande en attente"), file=sys.stderr)
+            return 2
     besoin, tache = getattr(args, "need", None), getattr(args, "task", None)
     if (besoin is not None) != (type_ == "T"):
         print(trad("une tâche nomme son besoin : `socle new task \"…\" --need B-NNNN`, et `--need` ne vaut "
@@ -322,6 +335,9 @@ def cmd_new(args) -> int:
         # Des questions de cadrage (D-0067) : ouvertes, sur le modèle des
         # questions de départ, quand l'intention de l'humain manque.
         texte = gabarit("questions.md" if questions else "request.md", lg).format(id=ident, titre=titre, date=jour)
+        if empreintes:
+            titre_section = f"## {langue.mot(langue.SECTIONS, 'elements-cites', lg)}\n\n"
+            texte = texte.replace(titre_section, titre_section + "\n".join(empreintes) + "\n\n", 1)
         entete = texte.split("\n", 1)[0]
         chemin.write_text(texte.replace(entete, langue.entete_fichier("demandes", zone, lg), 1), encoding="utf-8")
     if index:
@@ -736,6 +752,23 @@ def fichiers_a_approuver(projet) -> list[str]:
     return sorted({c.chemin for c in r.erreurs("protege.fichiers") if c.chemin})
 
 
+def lignes_d_empreinte(projet) -> list[str]:
+    """Les lignes d'empreinte (ADR-0058) des fichiers que `socle approve`
+    approuverait (`fichiers_a_approuver`), une par fichier : son chemin et
+    son empreinte nouvelle, celle que `protege.fichiers` attend, ou le mot
+    du projet pour un fichier supprimé. Ce que `socle new request
+    --protected` écrit dans « Éléments cités » (B-0434)."""
+    from socle import fingerprint as empreinte
+
+    lg = langue.du_projet(projet)
+    lignes = []
+    for f in fichiers_a_approuver(projet):
+        p = projet.racine / f
+        nouvelle = empreinte.courte(empreinte.fichier(p)) if p.is_file() else empreinte.supprime(lg)
+        lignes.append(f"- `{f}` {nouvelle}")
+    return lignes
+
+
 def _auteur(projet) -> str:
     """L'humain : son nom dans la politique, sinon celui de git."""
     return (str(projet.pol("human", "name", defaut="") or "").strip()
@@ -1021,6 +1054,19 @@ def cmd_handoff(args) -> int:
         if depart != p.depart:
             print(trad("  l'heure de départ écrite, {heure}, est passée : la minute qui suit",
                        heure=p.depart.strftime(passation.FORMAT_HEURE)))
+        # Le nom de la session à créer, à son heure de départ (B-0442) :
+        # `socle-handoff` le passe à `create_session`.
+        from socle import sessions
+
+        try:
+            print(trad("titre : {nom}", nom=sessions.nom_de_la_session(projet, "scheduled", depart=depart)))
+        except sessions.NomRefuse as refus:
+            print(trad("titre : incalculable — {raison}", raison=refus))
+        # La consigne de la session à créer (`append_system_prompt`, B-0444) :
+        # la plateforme lui fait rendre compte à sa créatrice, sauf avis
+        # contraire ; après une passation, personne ne lit ce compte rendu,
+        # qui réveille pourtant la créatrice.
+        print(trad("consigne : {texte}", texte=passation.consigne_de_la_session_creee()))
     if p.attente:
         print(p.attente)
     # Chaque étape de la reprise, numérotée : la session neuve les suit sans
@@ -1030,6 +1076,24 @@ def cmd_handoff(args) -> int:
     print(trad("Étapes de la reprise :"))
     for i, etape in enumerate(passation.etapes(projet, p, trouvee.verdict, hooks.fusion_permise(projet)), 1):
         print(f"{i}. {etape}")
+    return 0
+
+
+def cmd_session_title(args) -> int:
+    """Le nom d'une session cloud (B-0442, module `sessions`) : l'agent le
+    pose par `set_session_title`, à la fin de chaque tour qui agit (skill
+    `socle-resume`)."""
+    from socle import sessions
+
+    projet = _projet(args)
+    try:
+        depart = sessions.instant(args.start) if args.start else None
+        suite = sessions.instant(args.next) if args.next else None
+        print(sessions.nom_de_la_session(projet, args.status, " ".join(args.subject) or None, depart, suite,
+                                         args.batch, args.tz))
+    except sessions.NomRefuse as refus:
+        print(trad("`socle session-title` : {raison}", raison=refus), file=sys.stderr)
+        return 2
     return 0
 
 
@@ -1115,7 +1179,7 @@ GROUPES = {
                                   "approve", "reviewed", "private install"],
     a_traduire("pour l'agent"): ["new", "show", "url", "review", "verify", "check", "next-id", "private",
                                  "mutation-verdict", "mutation-run", "renumber", "archive", "start", "close",
-                                 "handoff", "prune-branches", "checks"],
+                                 "handoff", "session-title", "prune-branches", "checks"],
     a_traduire("internes (hooks, CI, moteur)"): ["hook", "ci", "selftest", "fingerprint"],
 }
 
@@ -1256,6 +1320,9 @@ def analyseur() -> tuple[argparse.ArgumentParser, dict[str, str]]:
     s.add_argument("--questions", action="store_true",
                    help=trad("avec `request` : des questions de cadrage d'un besoin, ouvertes, auxquelles "
                              "l'humain répond librement"))
+    s.add_argument("--protected", action="store_true",
+                   help=trad("avec `request` : écrit dans « Éléments cités » chaque fichier protégé à approuver, "
+                             "son chemin et son empreinte nouvelle, sur sa ligne"))
     s.add_argument("--need", metavar="B-NNNN", help=trad("avec `task` : le besoin ouvert que la tâche sert"))
     s.add_argument("--task", metavar=trad("TITRE"), help=trad("avec `need` : crée aussi sa tâche, quand la "
                                                              "correction est évidente"))
@@ -1422,9 +1489,10 @@ def analyseur() -> tuple[argparse.ArgumentParser, dict[str, str]]:
     # backlog, qu'un lot exige (ADR-0120). Le `%` d'une aide s'échappe :
     # argparse 3.14 la formate dès sa déclaration, et un `%` seul y plante
     # toute commande, les hooks compris (CI de L-0059).
-    usage = trad("l'utilisation de chaque fenêtre, en %, les cinq heures puis la semaine (`26,40`), chacune avec sa "
-                 "remise à zéro si elle est connue (`26@1764370800,40@2026-12-01T08:00:00Z`), ou `unknown` ; exigée "
-                 "d'un lot, pour mesurer son coût").replace("%", "%%")
+    usage = trad("l'utilisation de chaque fenêtre, en % (son `utilization` fois 100, skill `socle-resume`), les cinq "
+                 "heures puis la semaine (`26,40`), chacune avec sa remise à zéro si elle est connue "
+                 "(`26@1764370800,40@2026-12-01T08:00:00Z`), ou `unknown` ; exigée d'un lot, pour mesurer son "
+                 "coût").replace("%", "%%")
     s = sp.add_parser("start", help=trad("passe une entrée ouverte du backlog en cours ; un lot inscrit "
                                          "l'utilisation de chaque fenêtre à son départ"))
     s.add_argument("id")
@@ -1463,6 +1531,25 @@ def analyseur() -> tuple[argparse.ArgumentParser, dict[str, str]]:
     s.add_argument("--since", metavar="HEURE", help=trad("avec `check`, pour la garde seule : l'heure de la "
                                                          "passation, en UTC (par défaut : la date de --head)"))
     s.set_defaults(f=cmd_handoff)
+
+    s = sp.add_parser("session-title", help=trad("le nom d'une session cloud, que l'agent pose "
+                                                 "(`set_session_title`) : `<statut> <JJ/MM HHhMM> · <dépôt> · <lot> "
+                                                 "· <sujet>`"))
+    s.add_argument("status", choices=("scheduled", "running", "yours", "done"),
+                   help=trad("ce que l'humain doit faire : `scheduled` (⏳) programmée, pas encore partie ; "
+                             "`running` (▶️) le travail continue sans lui ; `yours` (✋) rien ne repart sans lui, une "
+                             "décision, une action ou un blocage que le sujet nomme, jamais un point permanent du "
+                             "récap ; `done` (✅) rien ne l'y attend"))
+    s.add_argument("subject", nargs="*", help=trad("le sujet en quelques mots ; par défaut, celui du titre du lot"))
+    s.add_argument("--start", metavar="HEURE", help=trad("le départ de la session (ISO 8601, UTC sans fuseau, ou "
+                                                         "secondes depuis 1970) ; par défaut, le premier "
+                                                         "enregistrement de sa transcription"))
+    s.add_argument("--next", metavar="HEURE", help=trad("avec `done` : l'heure de la suite programmée, `→ <heure>`"))
+    s.add_argument("--batch", metavar="L-NNNN", help=trad("le lot ; par défaut, le lot en cours, ou le prochain pour "
+                                                          "`scheduled`"))
+    s.add_argument("--tz", metavar="FUSEAU", help=trad("le fuseau de l'humain (IANA) ; par défaut, `[sessions] "
+                                                       "timezone` des garde-fous, sinon celui de la machine"))
+    s.set_defaults(f=cmd_session_title)
 
     s = sp.add_parser("prune-branches", help=trad("supprime sur l'origine les branches de l'agent déjà contenues "
                                                   "dans la branche par défaut ou la branche de travail poussée, "

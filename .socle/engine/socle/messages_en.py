@@ -96,8 +96,10 @@ MESSAGES: dict[str, str] = {
         "to delete: `{branche}` ({sha})",
     "supprimée : `{branche}` ({sha}) — la recréer : `git push origin {tete}:refs/heads/{branche}`":
         "deleted: `{branche}` ({sha}) — to recreate it: `git push origin {tete}:refs/heads/{branche}`",
-    "refusée par l'origine : `{branche}` — {raison} ; elle revient à l'humain":
-        "refused by the origin: `{branche}` — {raison}; it is the human's",
+    "refusée par l'origine : `{branche}` — {raison} ; elle revient à l'humain, que l'état la lui donne : aucun "
+    "besoin `pour : humain` à écrire":
+        "refused by the origin: `{branche}` — {raison}; it is the human's, and the state gives it to them: no "
+        "`for : human` need to write",
     "laissée : `{branche}` — {raison}":
         "left alone: `{branche}` — {raison}",
     "aucune branche de l'agent à supprimer":
@@ -456,6 +458,10 @@ MESSAGES: dict[str, str] = {
         "({sha}) is not in the default branch: the outgoing range is judged from it, as if the branch were still "
         "there. Deleting the remote branch is not a way out. If it was merged, `git fetch` makes the merge known to "
         "this clone.",
+    "socle — étapes de l'adaptateur non lancées : chaque commit qui part ne change que la mémoire (`{memoire}`), "
+    "qu'elles ne lisent pas ; la CI refait tout.":
+        "socle — adapter steps not run: each outgoing commit changes only the memory (`{memoire}`), which they do "
+        "not read; CI redoes everything.",
     "décision":
         "decision",
     "action":
@@ -472,6 +478,10 @@ MESSAGES: dict[str, str] = {
         "them, and CI no longer finds them",
     " (liste du dernier fetch, que l'origine n'a pas confirmée : `git fetch --prune origin` la rafraîchit)":
         " (list from the last fetch, which the origin did not confirm: `git fetch --prune origin` refreshes it)",
+    "supprimer la branche distante `{branche}` : chacun des fichiers qu'elle change est déjà, identique, dans la "
+    "branche par défaut, arrivé par un autre commit ; seuls ses commits propres se perdent avec elle":
+        "delete the remote branch `{branche}`: each file it changes is already, identical, in the default branch, "
+        "brought by another commit; only its own commits are lost with it",
     "supprimer la branche distante `{branche}`, déjà contenue dans la branche par défaut":
         "delete the remote branch `{branche}`, already contained in the default branch",
     "supprimer la branche distante `{branche}`, déjà contenue dans `{travail}`, la branche de travail poussée : son "
@@ -688,6 +698,16 @@ MESSAGES: dict[str, str] = {
         " (detected)",
     "mise à jour : moteur {avant} → {version}":
         "update: engine {avant} → {version}",
+    "mise à jour : moteur {avant} ({note_avant}) → {version} ({note})":
+        "update: engine {avant} ({note_avant}) → {version} ({note})",
+    "dernière note {note}":
+        "last note {note}",
+    "sans notes de version":
+        "no release notes",
+    "moteur   : {version}, {note}":
+        "engine   : {version}, {note}",
+    "moteur   : illisible ({erreur})":
+        "engine   : unreadable ({erreur})",
     "socle {version} installé dans {cible}":
         "socle {version} installed in {cible}",
     "\nAudit :":
@@ -1075,8 +1095,10 @@ MESSAGES: dict[str, str] = {
         "declared zone “{zone}” in a “{zone_lieu}” location",
     "titre d'entrée illisible : « {titre} » — l'entrée n'est pas lue ; forme attendue : `## J-AAAA-MM-JJ-X — titre`":
         "unreadable entry title: “{titre}” — the entry is not read; expected form: `## J-YYYY-MM-DD-X — title`",
-    "`{ident}` est défini {n} fois ({lieux})":
-        "`{ident}` is defined {n} times ({lieux})",
+    "`{ident}` est défini {n} fois ({lieux}) : `python3 .socle/socle renumber {ident}` donne au second le prochain "
+    "libre":
+        "`{ident}` is defined {n} times ({lieux}): `python3 .socle/socle renumber {ident}` gives the second one the "
+        "next free one",
     "`{id}` défini dans le chantier actif, qui est réécrit : un identifiant stable vit dans une couche durable":
         "`{id}` defined in the active work, which is rewritten: a stable identifier lives in a durable layer",
     "un fichier de journal se nomme `AAAA-MM.md`, ou `AAAA-MM-N.md` quand le mois continue (N à partir de 2)":
@@ -2719,39 +2741,40 @@ MESSAGES: dict[str, str] = {
         "in progress, which can no longer be committed, it shows in the conversation (`git diff`, `git stash show -p "
         "--include-untracked`, or the text of the new files), for the human to give to the new session: the "
         "container may disappear with it.",
+    "la branche par défaut exige la CI du socle : poussée, la demande laisse commiter et pousser ces fichiers ; la "
+    "CI les refuse jusqu'à la réponse, et l'humain les lit dans la pull request (D-0071) ;":
+        "the default branch requires the socle CI: once pushed, the request lets these files be committed and "
+        "pushed; the CI refuses them until the answer, and the human reads them in the pull request (D-0071);",
+    "elle ne l'exige pas : ils restent dans l'arbre jusqu'à la réponse, puis se commitent avec elle ;":
+        "it does not require it: they stay in the tree until the answer, then are committed with it;",
+    "Une session qui a dû ajouter le dépôt du socle ne se reprend pas, et n'y commite les fichiers protégés qu'après "
+    "la demande, que le hook avant commit exige : si la branche par défaut exige la CI du socle, y poser la demande, "
+    "puis commiter en deux temps comme à l'étape du commit, pousser la branche et ouvrir la pull request, d'une "
+    "traite et sans rien attendre, l'humain répondant dans une session neuve sur le seul dépôt du projet, sur cette "
+    "branche ; sinon, n'y rien commiter, et refaire la mise à jour dans une session neuve sur le seul dépôt du "
+    "projet, le dépôt du socle cloné sans y être ajouté":
+        "A session that had to add the socle's repository is not resumed, and commits the protected files there "
+        "only after the request, which the pre-commit hook requires: if the default branch requires the socle CI, "
+        "put the request there, then commit in two steps as in the commit step, push the branch and open the pull "
+        "request, in one go and without waiting for anything, the human answering in a new session on the "
+        "project's repository alone, on that branch; otherwise, commit nothing there, and redo the update in a new "
+        "session on the project's repository alone, the socle's repository cloned without being added to it",
     "approuver les fichiers protégés que la mise à jour a changés : en session cloud, l'humain n'a pas de terminal "
-    "pour `socle approve` ; poser une demande qui cite chaque fichier protégé changé et son empreinte (`python3 "
-    ".socle/socle check` les donne), que l'humain valide dans la conversation. La poser par `python3 .socle/socle "
-    'new request "<décision>"`, qui en dit le contrat, celui du moteur nouveau ; chaque fichier s\'y écrit sur sa '
-    "ligne, son chemin et son empreinte sans rien d'autre : ces lignes ne comptent pas dans le budget de la demande. "
-    "Poussée seule d'abord, la demande est jugée par la CI avec le moteur d'avant, qui peut encore compter ces "
-    "lignes dans son budget et la refuser : ce refus cesse une fois les fichiers protégés commités, avec le moteur "
-    "nouveau. Poussée, elle laisse commiter et "
-    "pousser ces fichiers si la branche par défaut exige la CI du socle, qui les refuse jusqu'à la réponse et où "
-    "l'humain les lit dans la pull request (D-0071) ; sinon, ils restent dans l'arbre jusqu'à sa réponse, puis se "
-    "commitent avec elle. Une session qui a dû ajouter le dépôt du socle ne se reprend pas, et n'y commite les "
-    "fichiers protégés qu'après la demande, que le hook avant commit exige : si la branche par défaut exige la CI du "
-    "socle, y poser la demande, puis commiter en deux temps comme à l'étape du commit, pousser la branche et ouvrir "
-    "la pull request, d'une traite et sans rien attendre, l'humain répondant dans une session neuve sur le seul "
-    "dépôt du projet, sur cette branche ; sinon, n'y rien commiter, et refaire la mise à jour dans une session neuve "
-    "sur le seul dépôt du projet, le dépôt du socle cloné sans y être ajouté":
+    "pour `socle approve` ; poser une demande qui cite chaque fichier protégé changé et son empreinte, que l'humain "
+    'valide dans la conversation. La poser par `python3 .socle/socle new request "<décision>"`, qui en dit le '
+    "contrat, celui du moteur nouveau, en ajoutant `--protected`, qui y écrit chaque fichier sur sa ligne, son "
+    "chemin et son empreinte sans rien d'autre : ces lignes ne comptent pas dans le budget de la demande. Poussée "
+    "seule d'abord, la demande est jugée par la CI avec le moteur d'avant, qui peut encore compter ces lignes dans "
+    "son budget et la refuser : ce refus cesse une fois les fichiers protégés commités, avec le moteur nouveau. "
+    "Puis, selon le cas :":
         "approve the protected files the update changed: in a cloud session, the human has no terminal for `socle "
-        "approve`; put a request that cites each changed protected file and its fingerprint (`python3 .socle/socle "
-        "check` gives them), which the human approves in the conversation. Put it with `python3 .socle/socle new "
-        'request "<decision>"`, which states its contract, the new engine\'s; each file is written there on its own '
-        "line, its path and its fingerprint with nothing else: these lines do not count in the request's budget. "
-        "Pushed alone first, the request is judged by the CI with the previous engine, which may still count these "
-        "lines in its budget and refuse it: that refusal stops once the protected files are committed, with the new "
-        "engine. Once pushed, it lets these files be "
-        "committed and pushed if the default branch requires the socle CI, which refuses them until the answer and "
-        "where the human reads them in the pull request (D-0071); otherwise they stay in the tree until the answer, "
-        "then are committed with it. A session that had to add the socle's repository is not resumed, and commits "
-        "the protected files there only after the request, which the pre-commit hook requires: if the default "
-        "branch requires the socle CI, put the request there, then commit in two steps as in the commit step, push "
-        "the branch and open the pull request, in one go and without waiting for anything, the human answering in a "
-        "new session on the project's repository alone, on that branch; otherwise, commit nothing there, and redo "
-        "the update in a new session on the project's repository alone, the socle's repository cloned without being "
-        "added to it",
+        "approve`; put a request that cites each changed protected file and its fingerprint, which the human "
+        'approves in the conversation. Put it with `python3 .socle/socle new request "<decision>"`, which states its '
+        "contract, the new engine's, adding `--protected`, which writes there each file on its own line, its path "
+        "and its fingerprint with nothing else: these lines do not count in the request's budget. Pushed alone "
+        "first, the request is judged by the CI with the previous engine, which may still count these lines in its "
+        "budget and refuse it: that refusal stops once the protected files are committed, with the new engine. "
+        "Then, depending on the case:",
     "{sha} « {sujet} » : aucun PreToolUse n'a tiré pendant la session — les hooks de l'agent n'étaient pas chargés. "
     "{remede}":
         "{sha} “{sujet}”: no PreToolUse fired during the session — the agent's hooks were not loaded. {remede}",
@@ -3519,6 +3542,16 @@ MESSAGES: dict[str, str] = {
         "a case added to a case file passes the commit and the CI",
     "`--questions` ne vaut que pour une demande (`request`)":
         "`--questions` applies only to a request (`request`)",
+    "`--protected` ne vaut que pour une demande (`request`)":
+        "`--protected` applies only to a request (`request`)",
+    "refus : `--protected` sans fichier protégé à approuver : aucun n'a changé depuis le dernier commit sans "
+    "validation ni demande en attente":
+        "refused: `--protected` with no protected file to approve: none has changed since the last commit without a "
+        "validation or a pending request",
+    "avec `request` : écrit dans « Éléments cités » chaque fichier protégé à approuver, son chemin et son "
+    "empreinte nouvelle, sur sa ligne":
+        "with `request`: writes into “Cited elements” each protected file to approve, its path and its new "
+        "fingerprint, on its own line",
     "besoin d'une priorité ni haute ni basse":
         "need with a priority neither high nor low",
     "besoin fait alors que la demande qu'il attend est sans réponse":
@@ -4766,11 +4799,12 @@ MESSAGES: dict[str, str] = {
     "porter sa remise à zéro (`26@1764370800,40@2026-12-01T08:00:00Z`)":
         "--usage {valeur}: two percentages, the five hours then the week (`26,40`), or `unknown`; each may carry its "
         "reset (`26@1764370800,40@2026-12-01T08:00:00Z`)",
-    "l'utilisation de chaque fenêtre, en %, les cinq heures puis la semaine (`26,40`), chacune avec sa remise à "
-    "zéro si elle est connue (`26@1764370800,40@2026-12-01T08:00:00Z`), ou `unknown` ; exigée d'un lot, pour "
-    "mesurer son coût":
-        "the usage of each window, in %, the five hours then the week (`26,40`), each with its reset if known "
-        "(`26@1764370800,40@2026-12-01T08:00:00Z`), or `unknown`; required of a batch, to measure its cost",
+    "l'utilisation de chaque fenêtre, en % (son `utilization` fois 100, skill `socle-resume`), les cinq heures puis "
+    "la semaine (`26,40`), chacune avec sa remise à zéro si elle est connue (`26@1764370800,40@2026-12-01T08:00:00Z`), "
+    "ou `unknown` ; exigée d'un lot, pour mesurer son coût":
+        "the usage of each window, in % (its `utilization` times 100, skill `socle-resume`), the five hours then the "
+        "week (`26,40`), each with its reset if known (`26@1764370800,40@2026-12-01T08:00:00Z`), or `unknown`; "
+        "required of a batch, to measure its cost",
     "passe une entrée ouverte du backlog en cours ; un lot inscrit l'utilisation de chaque fenêtre à son départ":
         "sets an open backlog entry in progress; a batch records the usage of each window at its start",
     "`socle handoff check` : --usage et --cost vont avec `write --scheduled`":
@@ -4903,4 +4937,92 @@ MESSAGES: dict[str, str] = {
     "rang":
         "{a} and {b} are ranked by their number, with no `after` or rank between them — their order is yet to be "
         "chosen, by a rank",
+    "fuseau inconnu : {nom} — un nom IANA, `Europe/Paris` par exemple ({erreur})":
+        "unknown time zone: {nom} — an IANA name, `Europe/Paris` for example ({erreur})",
+    "instant illisible : {texte} — une heure ISO 8601 (2026-12-14T21:04:00Z) ou des secondes depuis 1970":
+        "unreadable instant: {texte} — an ISO 8601 time (2026-12-14T21:04:00Z) or seconds since 1970",
+    "statut inconnu : {statut} — {connus}":
+        "unknown status: {statut} — {connus}",
+    "`--next` ne va qu'avec `done` : la suite programmée d'une session terminée":
+        "`--next` only goes with `done`: the scheduled follow-up of a finished session",
+    "titre : {nom}":
+        "title: {nom}",
+    "titre : incalculable — {raison}":
+        "title: cannot be computed — {raison}",
+    "`socle session-title` : {raison}":
+        "`socle session-title`: {raison}",
+    "le nom d'une session cloud, que l'agent pose (`set_session_title`) : `<statut> <JJ/MM HHhMM> · <dépôt> · "
+    "<lot> · <sujet>`":
+        "the name of a cloud session, which the agent sets (`set_session_title`): `<status> <DD/MM HH:MM> · "
+        "<repository> · <batch> · <subject>`",
+    "ce que l'humain doit faire : `scheduled` (⏳) programmée, pas encore partie ; `running` (▶️) le travail "
+    "continue sans lui ; `yours` (✋) rien ne repart sans lui, une décision, une action ou un blocage que le sujet "
+    "nomme, jamais un point permanent du récap ; `done` (✅) rien ne l'y attend":
+        "what the human has to do: `scheduled` (⏳) scheduled, not started yet; `running` (▶️) the work goes on "
+        "without them; `yours` (✋) nothing starts again without them, a decision, an action or a blocker that the "
+        "subject names, never a standing point of the recap; `done` (✅) nothing waits for them there",
+    "le sujet en quelques mots ; par défaut, celui du titre du lot":
+        "the subject in a few words; by default, the one in the batch's title",
+    "le départ de la session (ISO 8601, UTC sans fuseau, ou secondes depuis 1970) ; par défaut, le premier "
+    "enregistrement de sa transcription":
+        "the session's start (ISO 8601, UTC without a time zone, or seconds since 1970); by default, the first "
+        "record of its transcript",
+    "avec `done` : l'heure de la suite programmée, `→ <heure>`":
+        "with `done`: the time of the scheduled follow-up, `→ <time>`",
+    "le lot ; par défaut, le lot en cours, ou le prochain pour `scheduled`":
+        "the batch; by default, the batch in progress, or the next one for `scheduled`",
+    "le fuseau de l'humain (IANA) ; par défaut, `[sessions] timezone` des garde-fous, sinon celui de la machine":
+        "the human's time zone (IANA); by default, `[sessions] timezone` of the guardrails, otherwise the "
+        "machine's",
+    "consigne : {texte}":
+        "instruction: {texte}",
+    "Ne rends pas compte à la session qui t'a créée, ni par un message ni autrement : ton travail se lit dans la "
+    "mémoire et dans ton récap.":
+        "Do not report back to the session that created you, by a message or otherwise: your work is read in the "
+        "memory and in your recap.",
+    # B-0438 : la fin de tour refuse un message écrit surtout dans une autre
+    # langue que celle du projet.
+    "récap de fin d'intervention écrit surtout en anglais dans un projet français, seules ses lignes « Pour toi » "
+    "et « Ensuite » en français":
+        "end-of-intervention recap written mostly in English in a French project, only its \"Pour toi\" and "
+        "\"Ensuite\" lines in French",
+    "un récap en français qui cite du code, des chemins et des messages en anglais passe le hook de fin de tour "
+    "(B-0438)":
+        "a recap in French that quotes code, paths and messages in English passes the end-of-turn hook (B-0438)",
+    # B-0439, ADR-0140 : la fin de tour dit quand changer de session paie.
+    "Contexte de la session : {c} jetons, {b} à son premier appel. Un tour de travail y relirait quelque {x} "
+    "millions de jetons de plus que dans une session neuve, au-delà des {s} millions que coûtent la passation et la "
+    "reprise : la suite gagne à se faire dans une session neuve.":
+        "Session context: {c} tokens, {b} at its first call. A turn of work would reread some {x} million tokens more "
+        "here than in a new session, beyond the {s} million that the handoff and the resumption cost: what follows is "
+        "better done in a new session.",
+    "Le contexte de cette session atteint {c} jetons, {b} à son premier appel : un tour de travail de {n} appels y "
+    "relirait quelque {x} millions de jetons de plus qu'une session neuve, qui en relirait environ {r} pour reprendre, "
+    "et c'est plus que les {s} millions de la passation et de la reprise (`socle-batch`, « La consommation »). S'il "
+    "reste du travail à mener sans l'humain, range et passe la main (« Changer de session ») ; sinon, dis-le à "
+    "l'humain sous « Ensuite : ». Ce rappel ne vient qu'une fois par session.":
+        "The context of this session reaches {c} tokens, {b} at its first call: a turn of work of {n} calls would "
+        "reread some {x} million tokens more here than in a new session, which would reread about {r} to resume, and "
+        "that is more than the {s} million of the handoff and the resumption (`socle-batch`, \"Consumption\"). If "
+        "work remains to be done without the human, tidy up and hand over (\"Changing sessions\"); otherwise, tell "
+        "the human under \"Next:\". This reminder comes only once per session.",
+    "Ton récap, l'humain l'a lu : le message qui suit n'a pas à le redire.":
+        "The human has read your recap: the message that follows need not say it again.",
+    "fin de tour d'une session dont le contexte a passé de 50 000 à 300 000 jetons, où un tour de travail coûte "
+    "plus qu'une session neuve":
+        "end of turn of a session whose context went from 50,000 to 300,000 tokens, where a turn of work costs more "
+        "than a new session",
+    "une session dont le contexte a passé de 85 000 à 250 000 jetons passe le hook de fin de tour : une session "
+    "neuve relirait une part du même travail (ADR-0140)":
+        "a session whose context went from 85,000 to 250,000 tokens passes the end-of-turn hook: a new session would "
+        "reread part of the same work (ADR-0140)",
+    "français": "French",
+    "anglais": "English",
+    "écrite surtout en {autre}": "written mostly in {autre}",
+    "Ton dernier message est écrit surtout en {autre}, et le projet travaille en {langue} : messages, récaps, "
+    "demandes et mémoire s'écrivent en {langue}, même si l'outil relance dans une autre langue. Redis-le en "
+    "entier en {langue} ; le code, les chemins et les citations restent tels quels.":
+        "Your last message is written mostly in {autre}, and the project works in {langue}: messages, recaps, "
+        "requests and memory are written in {langue}, even if the tool prompts in another language. Say it again "
+        "in full in {langue}; code, paths and quotes stay as they are.",
 }

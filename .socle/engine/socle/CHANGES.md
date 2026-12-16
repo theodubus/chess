@@ -15,6 +15,240 @@ titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
 
+## 2026-12-15-e — Le skill socle-update mène la mise à jour du socle
+
+Mettre à jour le socle demandait un prompt écrit pour le projet, qui
+redisait les étapes et les notes de version. Le socle pose un skill de
+plus, `socle-update`, que l'agent charge quand l'humain demande de
+mettre à jour le socle : la marche à suivre, la même pour tout projet,
+du clone du dépôt public à la pull request et son compte rendu, sans
+redire aucune note, que l'installeur imprime. La section du socle
+d'`AGENTS.md` le nomme, et le guide donne la phrase à dire.
+
+À faire : rien ; la prochaine mise à jour se demande par « mets à jour
+le socle ».
+
+## 2026-12-15-d — La reprise passe à ✅ les sessions finies du projet
+
+Une session cloud qui finit en attendant l'humain garde ✋ dans son nom,
+ou ▶️, même après qu'une session suivante a repris le projet : aucune ne
+le corrigeait. Quand l'adresse du dépôt se déduit (`[human] repo_url` de
+la politique, sinon le dépôt `origin`), la garde d'une reprise acceptée
+imprime une étape de plus : en session cloud, passer à ✅, parmi les
+dix sessions les plus récentes du compte, celles dont le nom commence
+par ✋ ou ▶️ et porte le dépôt, autres qu'elle-même, non archivées, qui
+ne travaillent pas, celles qui attendent l'humain comprises, qu'aucune
+tâche programmée ne vise, chacune une fois l'adresse lue dans ses
+sources ; le reste du nom ne change pas. Dix suffisent : cent sessions
+listées coûtaient environ 18 600 jetons à chaque reprise ; une session
+finie plus ancienne garde son signe.
+
+À faire : rien ; la garde le dit à la prochaine reprise.
+
+## 2026-12-15-c — La session cloud se nomme dès son premier tour
+
+Le skill `socle-resume` faisait nommer la session à la fin de chaque
+tour qui agit : un premier tour long restait sans nom tant qu'il durait,
+et un tour que l'humain interrompt ne la nommait jamais. Le premier tour
+qui agit la nomme désormais dès sa première action, statut ▶️
+(`socle session-title running "<sujet>"`) ; chaque tour qui agit la
+renomme encore en finissant, son statut, son lot ou son sujet changés.
+
+À faire : rien ; la mise à jour remet le skill.
+
+## 2026-12-15-b — La fin de tour dit quand changer de session paie
+
+Une session dont le contexte a beaucoup grandi relit tout à chaque appel,
+et rien ne disait sa taille : chez un projet, une session à plus de
+395 000 jetons a traité sur place un nouveau tour de retours. La fin de
+tour lit désormais, dans la transcription, le contexte du premier et du
+dernier appel ; quand un tour de travail de 40 appels y relirait plus
+qu'une session neuve, ce qu'elle relirait pour reprendre déduit, au-delà
+des 5 millions de jetons de la passation et de la reprise, elle le dit à
+l'humain à chaque tour, et une fois par session à l'agent, sans lui faire
+redire son récap. Le skill `socle-batch` dit le même critère au début
+d'un tour qui reprend un lot ouvert sur un message de l'humain ; trois
+de ses indications passent ailleurs sans changer : la commande qui
+répare un identifiant pris deux fois, au refus du contrôle de la
+mémoire ; le `utilization` des fenêtres, à l'aide de `--usage` ; la
+raison de lire le contexte dans la transcription, au guide.
+
+À faire : rien ; la mise à jour remet le skill.
+
+## 2026-12-15-a — La fin de tour refuse un message écrit surtout dans une autre langue que celle du projet
+
+La section du socle veut les messages et les récaps dans la langue du
+projet, même quand l'outil relance dans une autre ; chez un projet, un
+agent a écrit plusieurs récaps en anglais, seules leurs lignes « Pour
+toi » et « Ensuite » en français, et la fin de tour les laissait passer.
+Elle juge désormais la langue de la prose du dernier message, hors des
+blocs de code, du code en ligne, des citations et des liens, à ses mots
+outils, au-delà d'une vingtaine : écrite surtout dans une autre langue,
+elle refuse une fois, et demande de redire le message en entier dans la
+langue du projet. Un message court, ou fait surtout de code et de
+citations, passe comme avant.
+
+À faire : rien.
+
+## 2026-12-14-k — La session réveillée par sa passation programmée archive les sessions finies de sa chaîne
+
+Chaque passation programmée crée une session neuve, et personne
+n'archivait les anciennes : la liste des sessions de l'humain
+s'allongeait de toutes. L'étape « Chaîne » de la reprise, que la garde
+imprime, fait désormais archiver à la session réveillée par la tâche
+programmée les sessions terminées de sa chaîne, de créatrice en
+créatrice jusqu'à la première déjà archivée, en sautant celles qui
+travaillent, attendent l'humain, ont du travail non poussé ou qu'une
+tâche programmée vise ; elle
+se garde, et le récap les nomme.
+
+À faire : rien.
+
+## 2026-12-14-j — La façon d'arrêter la session programmée va sous « Ensuite », jamais sous « Pour toi »
+
+`socle-handoff` faisait donner, dans le récap, le lien de la session
+programmée, son heure et comment l'arrêter, sans dire où : des récaps
+la rangeaient sous « Pour toi », comme un geste à faire. L'étape 3 de
+« Programmer » dit désormais que `Ensuite :` les donne, jamais
+`Pour toi :`.
+
+À faire : rien.
+
+## 2026-12-14-i — La session que crée une passation programmée ne rend plus compte à sa créatrice
+
+La plateforme fait rendre compte à sa créatrice toute session créée par
+`create_session`, sauf avis contraire : après une passation, la
+créatrice a fini, et ce message la réveillait pour rien, son contexte
+entier relu, quelque 4 dollars au prix public à chaque passation dans
+un projet mesuré. La garde d'une passation programmée imprime désormais, après le
+nom de la session à créer, `consigne :` le texte que `socle-handoff`
+lui passe en `append_system_prompt` : ne pas rendre compte, son travail
+se lisant dans la mémoire et dans son récap.
+
+À faire : rien.
+
+## 2026-12-14-h — Le nom d'une session cloud dit son statut, son heure, son dépôt, son lot et son sujet
+
+Parmi les sessions de l'humain, qui mêlent plusieurs dépôts, le nom
+d'une session programmée ne changeait plus après sa création, et celles
+qu'il ouvre s'appelaient « Reprends ». `python3 .socle/socle
+session-title <statut> [sujet]` calcule désormais le nom
+`<statut> <JJ/MM HHhMM> · <dépôt> · <lot> · <sujet>` : quatre statuts,
+ce que l'humain doit faire (⏳ `scheduled`, ▶️ `running`, ✋ `yours`,
+✅ `done`, avec `--next` pour `→ <heure>` d'une suite programmée), l'heure
+de départ de la session lue dans sa transcription, le lot en cours, ou
+le dernier clos depuis ce départ, et son sujet. La garde d'une passation programmée imprime le nom ⏳ de la
+session à créer (`titre :`), que `socle-handoff` passe à
+`create_session` ; `socle-resume` fait nommer la session à la fin de
+chaque tour qui agit. L'heure se lit dans le fuseau de
+`[sessions] timezone` des garde-fous, un réglage libre ; sans lui, celui
+de la machine, UTC dans une session cloud.
+
+À faire : écrire dans `.socle/guardrails.toml` la section `[sessions]`,
+avec `timezone` réglé au fuseau de l'humain, un nom IANA
+(`timezone = "Europe/Paris"`, par exemple), s'il est connu ; sinon, le
+lui demander.
+
+## 2026-12-14-g — La mise à jour et l'état disent la dernière note de version de la copie du moteur
+
+La version du moteur ne bouge pas d'une distribution à l'autre tant que
+le socle est en chantier : une mise à jour qui apportait vingt-huit notes
+s'annonçait par la même version des deux côtés de sa flèche. La ligne de la mise à jour nomme
+désormais, à côté de chaque version, la dernière note de version de la
+copie d'avant et celle de la nouvelle (« sans notes de version » pour une
+copie qui n'en avait pas), et `socle state` dit, sur sa ligne « moteur »,
+la version et la dernière note de la copie en place.
+
+À faire : rien.
+
+## 2026-12-14-f — La demande qui approuve une mise à jour reçoit ses lignes d'empreinte d'une option
+
+La demande qui approuve les fichiers protégés d'une mise à jour, en
+session cloud où l'humain n'a pas de terminal pour `socle approve`, se
+remplissait à la main : une ligne par fichier, son chemin et son
+empreinte, extraits de `socle check`. `python3 .socle/socle new request
+"<décision>" --protected` les écrit désormais dans « Éléments cités »,
+une par fichier protégé changé depuis le dernier commit que rien ne
+valide, avec l'empreinte que le contrôle attend, ou le mot « supprimé ».
+Sans fichier à approuver, la commande refuse sans rien écrire. Le skill
+`socle-request` et le guide le disent, et l'étape de « Et maintenant »
+qui dit l'approbation en session cloud nomme l'option, puis dit ses trois
+cas chacun sur son sous-point : la branche par défaut qui exige la CI du
+socle, celle qui ne l'exige pas, la session qui a dû ajouter le dépôt du
+socle.
+
+À faire : rien.
+
+## 2026-12-14-e — Le hook avant push ne lance plus les étapes de l'adaptateur pour une plage qui ne change que la mémoire
+
+Le hook avant push lançait les étapes rapides de l'adaptateur à chaque
+push, même quand ce qui partait ne changeait que la mémoire : des
+minutes de compilation et de tests pour le seul retrait d'une passation,
+ou pour la demande d'une mise à jour. Quand chaque commit de la plage
+qui part ne change que des fichiers de la mémoire, qu'elles ne lisent
+pas, il ne les lance plus et le dit d'une ligne : le code qui part est
+celui que la branche distante porte déjà, ou, pour une branche neuve,
+la base et les autres branches de l'origine : une session cloud part
+sa branche de celle de la session d'avant. Un commit qui change aussi un autre fichier, ou une fusion qui en
+change un, les fait lancer comme avant. Les contrôles du socle s'y
+jugent comme avant, et la CI refait tout.
+
+À faire : rien.
+
+## 2026-12-14-d — La garde ne refuse plus la reprise d'un clone en retard sur sa branche dont la passation a été réécrite
+
+Un clone resté sur un commit ancien de sa branche, sa passation poussée
+puis réécrite depuis sur l'origine par `socle handoff write`, voyait la
+garde refuser sa reprise : « la passation de ce clone, écrite à …, n'est
+pas poussée », alors que rien n'était à pousser. La passation du clone
+compte désormais pour poussée aussi quand le commit qui l'a écrite est
+sur une branche de l'origine, et la garde juge la passation la plus
+récente de l'origine. Une passation qu'aucune branche de l'origine ne
+porte reste refusée, de même qu'un commit local après elle.
+
+À faire : rien.
+
+## 2026-12-14-c — L'état donne à supprimer une branche dont le contenu est déjà dans la branche par défaut
+
+Une branche dont les commits manquent à la branche par défaut, mais dont
+chaque fichier changé y est déjà, identique, arrivé par un autre commit
+(une fusion par squash, un commit refait), ne revenait à l'humain
+qu'après sept jours, comme inactive, « à livrer ou à supprimer » : à lui
+de vérifier que rien ne s'y perdait. L'état la donne désormais à
+supprimer tout de suite, en disant que seuls ses commits propres se
+perdent avec elle ; une branche dont la mémoire cite un commit qu'elle
+seule garde reste à examiner. `socle prune-branches` ne la supprime pas :
+la suppression par l'agent reste jugée sur les commits.
+
+À faire : rien.
+
+## 2026-12-14-b — Une branche que l'origine refuse de supprimer ne revient qu'une fois à l'humain
+
+En session cloud, l'origine refuse à `socle prune-branches` la
+suppression de la branche de la session d'avant ; l'état la donne alors
+à l'humain. La section du socle d'`AGENTS.md` demandait en plus un
+besoin `pour : humain` pour cette action : « ce qui revient à l'humain »
+en comptait deux pour un seul geste. La ligne que `socle prune-branches`
+imprime pour une branche refusée dit désormais qu'aucun besoin `pour :
+humain` n'est à écrire, l'état la donnant déjà à l'humain. La raison
+gardée du refus perd la ligne de négociation de git (« fatal:
+--negotiate-only needs one or more --negotiation-tip=* »), qui ne disait
+rien du refus.
+
+À faire : un besoin `pour : humain` ouvert qui ne demande que de
+supprimer une branche que l'état donne déjà à supprimer se clôt
+(`python3 .socle/socle close <ID>`).
+
+## 2026-12-14-a — Le contrôle des liens retire le paramètre d'un lien relatif
+
+Un lien relatif suivi d'un paramètre (`image.gif?v=de0fc1f5`, pour
+qu'une image change d'adresse avec son contenu) était tenu pour mort par
+`memoire.references`, le fichier existant : le contrôle cherchait un
+fichier nommé avec le paramètre. Il le retire désormais, comme l'ancre ;
+un `?` du nom d'un fichier s'écrit `%3F`.
+
+À faire : rien.
+
 ## 2026-12-07-p — L'installeur pose la fenêtre de compactage automatique entière de chaque modèle à 1M
 
 Claude Code borne par défaut le contexte d'une session à 400 000 jetons

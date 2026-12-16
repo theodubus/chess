@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0137 — L'issue #385 du cliquet de mutation se ferme : le balayage du 15 déc. 2026 est vert
 
-> statut : ouvert · origine : J-2026-12-15-AE · lu : backlog@1c108ba4 · réserve : une action que le hook réserve à Théo, sans lot de l'agent · trié : L-0043
+> statut : fait · origine : J-2026-12-15-AE · lu : backlog@1c108ba4 · réserve : une action que le hook réserve à Théo, sans lot de l'agent · trié : L-0043 · ref : J-2026-12-16-D
 
 L'issue #385, ouverte par le job `Verdict` le 13 déc. quand `search.rs`
 (48 contre 45) et `eval.rs` (75 contre 70) dépassaient leurs plafonds
@@ -15,4 +15,4 @@ comme pour #353 (B-0102), elle lui revient.
 
 ## Satisfait quand
 
-- [ ] l'issue #385 est fermée, et aucune autre issue `Mutation` n'est ouverte
+- [x] l'issue #385 est fermée, et aucune autre issue `Mutation` n'est ouverte

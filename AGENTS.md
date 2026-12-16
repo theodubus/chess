@@ -518,14 +518,11 @@ journal sous le même titre (J-2026-11-17-T).
 - **Les heures s'écrivent à l'heure de Paris** (ADR-0040) — messages,
   journal, documentation. Celles d'avant le 6 oct. 2026 sont en UTC ; les
   horodatages des rappels programmés aussi, l'API l'exige.
-- **Le nom d'une session** (C-0013, D-0068) :
-  `<statut> <JJ/MM HHhMM> · chess · <lot> · <sujet>`, l'heure de départ à
-  celle de Paris. ⏳ programmée ; ▶️ en cours ; ✋ à toi, rien ne repart
-  sans Théo (décision, action ou blocage, que le sujet nomme), jamais pour
-  un point permanent de « Pour toi » ; ✅ terminée, « → <heure> » si une
-  suite est programmée. Posé à la création, à la place du nom de
-  `socle-handoff`, récrit (`set_session_title`) au premier tour et à la fin
-  de chaque tour qui agit. Aucun archivage en attendant le socle.
+- **Le nom d'une session** se calcule par `socle session-title`, au
+  format que Théo a choisi (D-0068), à l'heure de Paris que déclarent les
+  garde-fous ; le socle le fait poser et récrire, et archiver les
+  sessions finies d'une chaîne (skills `socle-handoff` et `socle-resume`).
+  La consigne qui le tenait en attendant le socle est levée (D-0083).
 - Un commentaire explique **pourquoi**, pas **quoi**. Les techniques non
   évidentes (magic bitboards, encodage des coups, conventions UCI) se
   documentent : une session future doit pouvoir reprendre sans tout redécouvrir.
@@ -755,13 +752,13 @@ refusée : relire l'entrée. `socle new` pose l'empreinte de l'index.
 ### Les skills
 
 Une procédure rare se lit dans son skill, que l'agent charge sur sa
-description : `socle-request` (les demandes, une décision en séance),
-`socle-private-memory` (la mémoire privée), `socle-batch` (mener un lot),
-`socle-handoff` (passer la main à une session neuve), `socle-review`
-(la revue d'un lot) et `socle-resume`
-(en session cloud, à chaque tour qui agit : reprendre après une limite
-d'usage), dans `.claude/skills/`, posés par l'installeur et protégés ; un
-autre agent lit leur `SKILL.md` à ce chemin.
+description : `socle-request` (les demandes), `socle-private-memory`
+(la mémoire privée), `socle-batch` (mener un lot), `socle-handoff`
+(passer la main à une session neuve), `socle-review` (la revue d'un
+lot), `socle-update` (la mise à jour du socle) et `socle-resume` (en
+session cloud, à chaque tour qui agit : reprendre après une limite
+d'usage), posés par l'installeur dans `.claude/skills/` et protégés ;
+un autre agent y lit leur `SKILL.md`.
 
 Une procédure du projet qui se refait s'écrit en skill à la deuxième fois, dans `.claude/skills/<nom>/SKILL.md` : un
 nom sans le préfixe `socle-`, un en-tête `name` (le nom du

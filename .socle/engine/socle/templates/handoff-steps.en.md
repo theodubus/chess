@@ -62,7 +62,26 @@ Then `python3 .socle/socle prune-branches`.
 ## chaine
 
 Chain: {suite} if the session is woken by the scheduled task, 0 if the
-human asked for the resumption.
+human asked for the resumption. Woken by it, archive (`archive_session`)
+the finished sessions of its chain: from creator to creator
+(`parent_session_id` of `get_session`), up to the first archived one or
+one without a creator, each whose `status_bucket` is `completed`, with no
+unpushed work (`unpushed_work`), which archiving would lose with its
+container, and that no scheduled task targets (`list_triggers`); the
+session keeps itself, and
+the recap names the ones it archived.
+
+## renommer
+
+In a cloud session, turn to ✅ the finished sessions of the project:
+those of the account (`list_sessions`, `mine`, `limit` 10), other than
+itself, whose name starts with ✋ or ▶️ and carries " · {depot} · ", not
+archived, not working (`status_bucket` other than `working`, `blocked`
+included) and that no scheduled task targets (`list_triggers`), each
+once {adresse} is read in its
+sources (`session_context.sources` of `get_session`): ✅ in place of the
+sign, the rest of the name unchanged (`set_session_title`); the recap
+says so.
 
 ## reveils
 
