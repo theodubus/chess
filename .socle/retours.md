@@ -33,27 +33,21 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     passation en attente ; celle du clone n'est sans doute pas trouvée
     parmi les retraits que `connues` lit.
 
-21. (16 déc. 2026) La règle « changer de session avant une attente de
-    plus d'une heure » (`socle-batch`, « Changer de session » ;
-    `socle-handoff`, « Le moment ») ne pèse pas ce que la session neuve
-    relit. Théo, mot pour mot : « Vraiment renta de te faire faire la
-    prochaine relève dans une session suivante si tu vas globalement
-    lire les memes fichiers et skills ? Au lieu de juste un reveil ».
-    Chez chess, une session démarre à ~125 k jetons (instructions,
-    état, outils) et paie ~20 appels de reprise (garde, retrait de la
-    passation, réveils, archivage, noms) ; celle qui passait la main en
-    était à ~230 k. Après une attente de plus d'une heure, le cache est
-    froid des deux côtés : la session neuve n'économise que l'histoire
-    propre de l'ancienne, moins ce qu'elle relit (skills, entrées,
-    scripts du dossier temporaire perdus). Pour une relève de ~50
-    appels, les deux chemins se valent à peu près ; l'écart ne paie
-    qu'à la deuxième attente. S'y ajoute la profondeur de lignée de la
-    plateforme (`get_session` : 6 sur 8) que chaque session programmée
-    consomme, quand huit relèves restent. Proposé : juger le changement
-    de session par la règle de consommation, (C − B) × N contre le
-    coût d'un redémarrage, plutôt que par la durée de l'attente, et
-    nommer la limite de lignée. Théo a choisi le réveil pour la relève
-    suivante (D-0084).
+21. (16 déc. 2026) Les sessions programmées ne comptent pas la
+    profondeur de lignée de la plateforme. `get_session` la donne
+    (`lineage` : `depth` 6, `limit` 8 pour la session du 16 déc. à
+    21 h 50) ; chaque session créée par `create_session` l'augmente
+    d'un. Une tranche qui passe la main à chaque attente (chez chess,
+    une génération en douze vagues de 5 h 31, une session par vague)
+    atteint la borne en quelques vagues, et rien ne le dit avant que la
+    plateforme refuse la session. Proposé : que la garde ou `handoff
+    write --scheduled` lise la profondeur, et dise à l'humain, une
+    session à l'avance, qu'il devra lancer lui-même la suivante.
+    (Le reste du constat d'abord écrit ici, que la règle « changer de
+    session avant une attente » ne pèserait pas ce que la session neuve
+    relit, était faux : la règle de consommation le pèse, et son
+    contrôle de fin de tour l'a montré à chess le soir même,
+    J-2026-12-16-V.)
 
 ## Corrigés
 
