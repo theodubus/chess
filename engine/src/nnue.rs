@@ -723,15 +723,17 @@ pub struct Network {
 struct Dense {
     layers: Layers,
     /// `[seau][l1][HIDDEN]`, quantifiés par [`QL1`] : le format de bullet,
-    /// que lit le produit dense des tests, la référence du produit creux.
-    #[cfg(test)]
+    /// que lit le produit dense, celui qui joue.
     l1_weights: Box<[i8]>,
     /// La même matrice en colonnes, `[seau][HIDDEN][width]` : pour chaque
     /// activation, les poids de ses `l1` sorties côte à côte, complétés de
     /// zéros jusqu'à `width` ([`column_width`]). Le produit creux ne lit
-    /// que les colonnes des activations non nulles.
+    /// que les colonnes des activations non nulles. Tests seulement, tant
+    /// qu'il n'a pas rendu de temps sur un réseau à couches (T-0071).
+    #[cfg(test)]
     l1_columns: Box<[i8]>,
     /// La largeur d'une colonne de `l1_columns`.
+    #[cfg(test)]
     width: usize,
     /// `[seau][l1]`.
     l1_bias: Box<[f32]>,
@@ -778,18 +780,24 @@ impl Dense {
             }
             Ok(v.into_boxed_slice())
         };
+        #[cfg(test)]
         let width = column_width(layers.l1);
-        let mut l1_columns = vec![0i8; buckets * HIDDEN * width].into_boxed_slice();
-        for (index, &byte) in l1.iter().enumerate() {
-            let (row, unit) = (index / HIDDEN, index % HIDDEN);
-            let (bucket, out) = (row / layers.l1, row % layers.l1);
-            l1_columns[(bucket * HIDDEN + unit) * width + out] = byte.cast_signed();
-        }
+        #[cfg(test)]
+        let l1_columns = {
+            let mut columns = vec![0i8; buckets * HIDDEN * width].into_boxed_slice();
+            for (index, &byte) in l1.iter().enumerate() {
+                let (row, unit) = (index / HIDDEN, index % HIDDEN);
+                let (bucket, out) = (row / layers.l1, row % layers.l1);
+                columns[(bucket * HIDDEN + unit) * width + out] = byte.cast_signed();
+            }
+            columns
+        };
         Ok(Self {
             layers,
-            #[cfg(test)]
             l1_weights: l1.iter().map(|&b| b.cast_signed()).collect(),
+            #[cfg(test)]
             l1_columns,
+            #[cfg(test)]
             width,
             l1_bias: take(buckets * layers.l1)?,
             l2_weights: take(buckets * layers.l2 * layers.l1)?,
@@ -799,12 +807,12 @@ impl Dense {
         })
     }
 
-    /// La sortie du réseau pour le seau `bucket`, en unités de la sortie de
-    /// bullet — avant `× SCALE`. La première couche se calcule en entiers
-    /// exacts, par le produit creux ([`Dense::first_layer`]) ; les couches
-    /// suivantes, dix fois plus petites, en `f32`, dans un ordre fixe : le
-    /// compilateur ne réordonne pas des additions flottantes, donc tous les
-    /// binaires rendent la même évaluation.
+    /// Le passage avant par le produit creux ([`Dense::first_layer`]), que
+    /// les tests confrontent au produit dense au bit près. Il ne joue pas
+    /// tant qu'il n'a pas rendu de temps sur un réseau à couches entraîné :
+    /// sa mesure sur n10r16h512l en décide (T-0071), et le faire jouer,
+    /// c'est appeler celui-ci dans [`Network::evaluate`].
+    #[cfg(test)]
     fn forward(&self, us: &Accumulator, them: &Accumulator, bucket: usize) -> f32 {
         self.hidden_layers(&self.first_layer(&activations(us, them), bucket), bucket)
     }
@@ -817,6 +825,7 @@ impl Dense {
     /// (la borne est vérifiée à la compilation, plus bas), les tranches en
     /// `i64`, et le résultat est celui du produit dense au bit près — le
     /// même arbre (T-0071).
+    #[cfg(test)]
     fn first_layer(&self, activations: &[i32; HIDDEN], bucket: usize) -> [i64; MAX_L1] {
         let mut nonzero = [0u16; HIDDEN];
         let count = nonzero_indices(activations, &mut nonzero);
@@ -836,8 +845,10 @@ impl Dense {
     }
 
     /// Le produit dense de la première couche, ligne par ligne au format de
-    /// bullet : la référence du produit creux, confrontée en test.
-    #[cfg(test)]
+    /// bullet, celui qui joue : chaque activation est le produit de deux
+    /// `CReLU` quantifiées par `QA`, au plus 65 025, et une tranche de
+    /// [`DOT_CHUNK`] termes tient dans un `i32` (vérifié à la compilation,
+    /// plus bas). La référence du produit creux.
     fn first_layer_dense(&self, activations: &[i32; HIDDEN], bucket: usize) -> [i64; MAX_L1] {
         let l1 = self.layers.l1;
         let mut sums = [0i64; MAX_L1];
@@ -856,8 +867,12 @@ impl Dense {
         sums
     }
 
-    /// Le passage avant du produit dense, pour les tests.
-    #[cfg(test)]
+    /// La sortie du réseau pour le seau `bucket`, en unités de la sortie de
+    /// bullet — avant `× SCALE`. La première couche se calcule en entiers
+    /// exacts, par le produit dense ; les couches suivantes, dix fois plus
+    /// petites, en `f32`, dans un ordre fixe : le compilateur ne réordonne
+    /// pas des additions flottantes, donc tous les binaires rendent la même
+    /// évaluation.
     fn forward_dense(&self, us: &Accumulator, them: &Accumulator, bucket: usize) -> f32 {
         self.hidden_layers(
             &self.first_layer_dense(&activations(us, them), bucket),
@@ -917,6 +932,7 @@ fn activations(us: &Accumulator, them: &Accumulator) -> [i32; HIDDEN] {
 /// La largeur d'une colonne de la première couche dense : la plus petite de
 /// 8, 16, 32 et [`MAX_L1`] qui tienne `l1` sorties, pour que
 /// [`sparse_product`] travaille sur une largeur fixée à la compilation.
+#[cfg(test)]
 const fn column_width(l1: usize) -> usize {
     if l1 <= 8 {
         8
@@ -936,6 +952,7 @@ const _: () = assert!(HIDDEN <= u16::MAX as usize && HIDDEN.is_multiple_of(64));
 /// Range dans `out` les indices des activations non nulles, dans l'ordre,
 /// et rend leur nombre. Un masque de 64 bits par bloc, parcouru bit à bit :
 /// le coût suit le nombre d'activations non nulles, pas leur total.
+#[cfg(test)]
 fn nonzero_indices(activations: &[i32; HIDDEN], out: &mut [u16; HIDDEN]) -> usize {
     let mut count = 0;
     for (block, chunk) in activations.as_chunks::<64>().0.iter().enumerate() {
@@ -956,6 +973,7 @@ fn nonzero_indices(activations: &[i32; HIDDEN], out: &mut [u16; HIDDEN]) -> usiz
 /// Ajoute à `sums` le produit des activations d'indices `nonzero` par leurs
 /// colonnes de `W` poids : une tranche d'au plus [`DOT_CHUNK`] indices en
 /// `i32`, puis en `i64`, comme le produit dense — la même somme entière.
+#[cfg(test)]
 fn sparse_product<const W: usize>(
     columns: &[i8],
     activations: &[i32; HIDDEN],
@@ -1290,7 +1308,7 @@ impl Network {
         let side_to_move = board.side_to_move();
         let bucket = self.output_buckets[board.occupied().len() as usize];
         if let Some(dense) = &self.dense {
-            let output = dense.forward(
+            let output = dense.forward_dense(
                 &accumulators[side_to_move as usize],
                 &accumulators[!side_to_move as usize],
                 bucket,
