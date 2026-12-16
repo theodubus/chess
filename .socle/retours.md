@@ -52,7 +52,8 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     consomme, quand huit relèves restent. Proposé : juger le changement
     de session par la règle de consommation, (C − B) × N contre le
     coût d'un redémarrage, plutôt que par la durée de l'attente, et
-    nommer la limite de lignée.
+    nommer la limite de lignée. Théo a choisi le réveil pour la relève
+    suivante (D-0084).
 
 ## Corrigés
 

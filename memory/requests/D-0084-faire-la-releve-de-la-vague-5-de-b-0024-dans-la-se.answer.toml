@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0084-faire-la-releve-de-la-vague-5-de-b-0024-dans-la-se.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-16"
+canal = "conversation"
+citation = "Oui"
+empreinte = "sha256:f87d6936248782357f904d2384b9268a70d6df99bd7a52789f5b6ad18249a71b"
