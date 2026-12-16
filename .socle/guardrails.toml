@@ -62,6 +62,13 @@ fast_max_seconds = 300
 # former ses lots dessous. Baisser le seuil est libre.
 max_tasks = 9
 
+[sessions]
+# Le fuseau de l'humain, un nom IANA : l'heure du nom des sessions cloud s'y
+# lit (`socle session-title`). Absent, celui de la machine, UTC dans une
+# session cloud. Le régler est libre. Celui de Théo : les heures du projet
+# s'écrivent à l'heure de Paris (ADR-0040).
+timezone = "Europe/Paris"
+
 [references]
 # Fichiers où chaque identifiant, lien et chemin cité doit exister.
 scan = ["**/*.md"]
