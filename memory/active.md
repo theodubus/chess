@@ -13,10 +13,10 @@ n10r16h512l puis e125te, lancée par Théo le 16 déc. au matin (T-0070),
 ~26 à 30 h de carte. Avant le match du réseau à couches : T-0071, T-0075,
 la sonde des marges.
 
-**B-0024** (L-0044, T-0074) : vagues 1 à 4 relevées (J-2026-12-16-R),
-toutes dans leurs attendus ; la 5 lancée à 21 h 59, fin vers 3 h 31 le
-17 déc. (J-2026-12-16-S) ; le registre `tools/b24-jobs.tsv`. 130 jobs
-avec données restent, la vague 5 comprise.
+**B-0024** (L-0044, T-0074) : vagues 1 à 5 relevées (J-2026-12-17-A),
+toutes dans leurs attendus ; la 6 lancée à 3 h 42 le 17 déc., fin vers
+9 h 13 (J-2026-12-17-B) ; le registre `tools/b24-jobs.tsv`. 114 jobs
+avec données restent, la vague 6 comprise.
 
 **T-0071** (L-0045) : le produit creux, confronté au dense au bit près,
 hors du chemin qui joue, sous `cfg(test)` (J-2026-12-16-P) ; à la sonde, 39 % du
@@ -27,8 +27,8 @@ n10r16h512l ; T-0077 après lui.
 
 ## Prochaines étapes
 
-1. L-0044, vers 3 h 31 le 17 déc. : la vague 5 relevée contre
-   J-2026-12-16-R, la 6 lancée (dès la 5 finie), et ainsi de suite
+1. L-0044, vers 9 h 13 le 17 déc. : la vague 6 relevée contre
+   J-2026-12-17-A, la 7 lancée (dès la 6 finie), et ainsi de suite
    jusqu'à 192 jobs avec données (T-0074).
 2. Les réseaux de C5 relevés à leur arrivée sur `reseau/c5`.
 3. À l'arrivée de n10r16h512l : T-0071, le rejeu du produit creux
