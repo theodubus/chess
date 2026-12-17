@@ -1,7 +1,0 @@
-<!-- socle: couche=passation zone=publique -->
-# Passation
-
-> écrite : 2026-12-17T02:43:51Z · branche : claude/cool-ritchie-majn7m · chaîne : 0
-> départ : 2026-12-21T14:05:00Z · utilisation : 7 % @ 2026-12-17T07:30:00Z, 84 % @ 2026-12-21T14:00:00Z · coût : 48 % (L-0043), 7 % (L-0043)
-
-Ce qui attend : L-0044, T-0074 : la vague 6 de B-0024 (seize jobs lancés le 17 déc. à 3 h 42, heure de Paris, J-2026-12-17-B) finit vers 9 h 13 ; la relever contre les attendus de J-2026-12-17-A (skill lancer-une-generation), tenir le registre tools/b24-jobs.tsv, écrire puis lancer la vague 7 — le régime stable permet de la lancer dès la 6 finie, avant son relevé —, puis passer la main ou garder un réveil selon la règle de consommation (J-2026-12-16-V, D-0084). La session part à 9 h 18, heure de Paris, à la fin de la vague, et non à l'heure que la garde calcule : la semaine ne borne pas une session programmée (C-0011@459f58f0). La branche porte la relève de la vague 5 et le lancement de la 6, poussés ; sa pull request est à ouvrir s'il n'y en a pas, et à fusionner à CI verte (D-0002). L-0045, T-0071 : le produit creux vit sous cfg(test), hors du chemin qui joue (J-2026-12-16-P) ; il se mesure au rejeu sur n10r16h512l à son arrivée sur reseau/c5 (skill preparer-une-seance, point 4, puis mesurer-l-inference, la sonde t0071-sonde-creux.patch depuis 80cca23), T-0077 ensuite. La séance C5 tourne sur la carte de Théo (T-0070).
