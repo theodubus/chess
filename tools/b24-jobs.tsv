@@ -1,5 +1,5 @@
 # B-0024 — les jobs de génération étiquetés par N10r16h512 à f3e58f3 (le réseau embarqué et le θ de la deuxième campagne SPSA), à 1 250 nœuds par coup, un seul budget (recette, taille et règle de fin : J-2026-12-15-S ; relevés au journal, une entrée par vague).
-# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 le 17.
+# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 et la 6 le 17.
 # role : « tenu » = tenu à l'écart (jamais entraîné), le premier job lancé de la vague 1 ; « appris » = entre dans l'entraînement.
 # parties : les parties GARDÉES — les écartées par le filtre d'ouverture n'y sont pas.
 # Jobs perdus, sans artefact ni ligne ici (« The hosted runner lost communication with the server ») : 49672009707 et 49672023819, de la vague 2 ; ils se rattrapent aux vagues suivantes (J-2026-12-16-B).
@@ -82,3 +82,19 @@ run	artefact	vague	role	parties	positions	gardees	octets_zip
 49903576870	17073760980	5	appris	847369	89282786	58480163	328465698
 49903581434	17072583112	5	appris	1224609	128950616	84453455	474439420
 49903585854	17071764767	5	appris	714942	75362392	49376585	277221658
+49961555381	17094736309	6	appris	881639	92962017	60899425	341983690
+49961558304	17093668001	6	appris	1211138	127657746	83639719	469625636
+49961561187	17092899983	6	appris	901276	95022864	62239810	349552122
+49961563699	17094691399	6	appris	886205	93365123	61142320	343486328
+49961566349	17094387116	6	appris	885106	93353771	61156381	343423948
+49961569237	17093962298	6	appris	916187	96572987	63259088	355254587
+49961571984	17094736345	6	appris	670641	70735616	46346035	260216981
+49961574577	17094376443	6	appris	887510	93458680	61205482	343836325
+49961577447	17094411952	6	appris	1154730	121628504	79667797	447445382
+49961580077	17094167136	6	appris	685522	72210333	47294070	265664220
+49961582568	17094198115	6	appris	886881	93381676	61145383	343546019
+49961585153	17094437027	6	appris	1205330	127048864	83221329	467369897
+49961587654	17093937389	6	appris	896465	94476371	61886064	347553663
+49961590246	17093433403	6	appris	898925	94714532	62039660	348440911
+49961592711	17094726564	6	appris	907509	95581511	62590059	351657105
+49961595376	17094706624	6	appris	615202	64830653	42477564	238479286
