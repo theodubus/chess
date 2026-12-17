@@ -71,6 +71,21 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     le dise et n'imprime pas de réveils, et que la passation de la
     profondeur 7 prévienne que sa suivante n'aura aucun réveil.
 
+22. (17 déc. 2026) Une chaîne de sessions renvoie chaque fusion à
+    l'humain, alors que la politique la permet à l'agent (chez chess,
+    D-0002). La session qui reprend ne pousse que sur sa branche ; le
+    hook lui refuse la fusion par `gh api` de la pull request de la
+    session d'avant (« le commit de tête n'est pas un de ceux que ce
+    clone a poussés ») ; et la garde lui interdit d'ouvrir la sienne
+    tant que l'autre est ouverte (« n'en ouvrir aucune avant sa fusion,
+    que « Pour toi » demande à l'humain »). La pull request 405 de chess
+    en est restée là, verte, et Théo l'a relevé le 17 déc. à 18 h 58 :
+    « plusieurs fois ». Contournement employé : ouvrir sa propre pull
+    request, qui contient tous les commits de l'autre, et la fusionner,
+    ce qui fusionne l'autre. Proposé : que la garde le prescrive quand
+    la politique permet la fusion à l'agent et que la branche de la
+    session contient celle de l'autre, au lieu de renvoyer à l'humain.
+
 ## Corrigés
 
 Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du

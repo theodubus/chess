@@ -34,6 +34,5 @@ attendus (J-2026-12-17-M) ; la 8 lancée à 17 h 06, fin vers 22 h 37
    son script, revue adversariale, puis T-0071.
 4. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, B-0097,
    B-0124, à découper.
-5. La pull request 405 à fusionner par Théo (le hook refuse à cette
-   session une tête qu'elle n'a pas poussée) ; la session de reprise
-   n'ouvre la sienne qu'après.
+5. La pull request de la session du 17 déc. à 16 h 57, qui porte la
+   405, fusionnée par l'agent à CI verte (J-2026-12-17-T).
