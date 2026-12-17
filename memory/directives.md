@@ -97,3 +97,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Si la moitié sont soit des gênes rares/insignifiantes ou des choses déjà corrigées on perd l'intérêt du fichier 
 >
 > Tout le but quand je te demande ces retours c'est de les transmettre au socle en vue d'une mise a jour qui traitera ces points
+
+## C-0022 — Une branche à supprimer se donne à Théo avec le lien de la page des branches
+
+> statut : en vigueur · source : J-2026-12-17-AA · date : 2026-12-17
+
+> Tu n'es pas censé me donner le lien de la page des branches quand j'ai un truc a supprimer ?

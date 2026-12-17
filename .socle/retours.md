@@ -86,6 +86,18 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     la politique permet la fusion à l'agent et que la branche de la
     session contient celle de l'autre, au lieu de renvoyer à l'humain.
 
+23. (17 déc. 2026) L'état demande à chaque démarrage l'ordre de deux
+    jalons que l'humain a mis au même rang exprès : « jalons rangés par
+    leur numéro : JA-0004 avant JA-0009, sans `après` ni rang entre eux
+    — en demander l'ordre à l'humain, qui pose un rang ». Chez chess,
+    D-0080 (validée le 15 déc.) les mène de front, tous deux au rang 1,
+    parce qu'ils ne consomment pas la même ressource. Le 17 déc. au
+    soir, l'agent a reposé la question à Théo sur cet avertissement, et
+    Théo l'a relevé : « Il me semble que ça avait déjà été tranché ».
+    Proposé : que des jalons au même rang, posé par l'humain, se lisent
+    comme menés de front et ne déclenchent plus la demande ; ou un champ
+    qui le dise, que l'état respecte.
+
 ## Corrigés
 
 Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du
