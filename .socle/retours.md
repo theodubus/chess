@@ -32,6 +32,16 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     voir que sa tête est un ancêtre strict de la branche qui porte la
     passation en attente ; celle du clone n'est sans doute pas trouvée
     parmi les retraits que `connues` lit.
+    Revu le 17 déc. à 9 h 18 : la session programmée a démarré sur le
+    même `a2b5a4b`, 68 commits derrière, et la garde a refusé de même ;
+    `git merge --ff-only`, puis elle a accepté. La cause, lue au source
+    (0.2.0) : la passation du 15 déc. n'a jamais été SUPPRIMÉE, elle a
+    été récrite sur place (`M`) par les passations suivantes, et
+    `_retraits` ne lit que les suppressions (`--diff-filter=D`) ; son
+    estampille n'est donc ni sur une tête ni parmi les retraits, et
+    `_locale` la dit non poussée. Proposé : que `_locale` ne juge pas une
+    passation dont le commit est un ancêtre d'une branche de l'origine,
+    ou que les retraits lisent aussi les réécritures.
 
 21. (16 déc. 2026) Les sessions programmées ne comptent pas la
     profondeur de lignée de la plateforme. `get_session` la donne
@@ -47,7 +57,8 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     session avant une attente » ne pèserait pas ce que la session neuve
     relit, était faux : la règle de consommation le pèse, et son
     contrôle de fin de tour l'a montré à chess le soir même,
-    J-2026-12-16-V.)
+    J-2026-12-16-V.) Le 17 déc., la session de 9 h 18 est à `depth` 7
+    sur 8 : sa garde n'en a rien dit.
 
 ## Corrigés
 
