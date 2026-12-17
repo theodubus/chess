@@ -1,5 +1,5 @@
 # B-0024 — les jobs de génération étiquetés par N10r16h512 à f3e58f3 (le réseau embarqué et le θ de la deuxième campagne SPSA), à 1 250 nœuds par coup, un seul budget (recette, taille et règle de fin : J-2026-12-15-S ; relevés au journal, une entrée par vague).
-# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 à la 7 le 17.
+# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 à la 8 le 17.
 # role : « tenu » = tenu à l'écart (jamais entraîné), le premier job lancé de la vague 1 ; « appris » = entre dans l'entraînement.
 # parties : les parties GARDÉES — les écartées par le filtre d'ouverture n'y sont pas.
 # Jobs perdus, sans artefact ni ligne ici (« The hosted runner lost communication with the server ») : 49672009707 et 49672023819, de la vague 2 ; ils se rattrapent aux vagues suivantes (J-2026-12-16-B).
@@ -114,3 +114,19 @@ run	artefact	vague	role	parties	positions	gardees	octets_zip
 50009491864	17122678778	7	appris	674146	70973701	46482652	261116485
 50009495487	17124231134	7	appris	877937	92513140	60591339	340349941
 50009498918	17124595971	7	appris	663259	69927019	45800721	257240950
+50096206977	17165804126	8	appris	904021	95325065	62446240	350669539
+50096292176	17165443677	8	appris	656719	69170224	45295047	254476841
+50096298623	17166851094	8	appris	1239014	130482276	85451079	480061315
+50096304863	17167670162	8	appris	924548	97417818	63799172	358390021
+50096311868	17166967336	8	appris	786909	82854455	54262507	304814413
+50096318412	17167720976	8	appris	805918	84893127	55579122	312319326
+50096325424	17165819117	8	appris	814606	85813123	56208247	315698034
+50096331487	17165203797	8	appris	890800	93996446	61583751	345778124
+50096337713	17166591660	8	appris	885539	93336069	61138483	343342137
+50096344536	17166537534	8	appris	670451	70581651	46219026	259693888
+50096350428	17165188905	8	appris	891678	93928124	61508711	345562940
+50096357599	17167505284	8	appris	882135	92953674	60889704	341973012
+50096365150	17167401556	8	appris	883011	93077038	60977232	342408189
+50096372172	17165859206	8	appris	886778	93470044	61225887	343873276
+50096379389	17166567375	8	appris	673056	70905325	46443351	260864368
+50096386647	17166906461	8	appris	732992	77187076	50550683	283961684
