@@ -1,0 +1,267 @@
+diff --git a/tools/sonde-t0078/Cargo.toml b/tools/sonde-t0078/Cargo.toml
+new file mode 100644
+index 00000000..40334dc1
+--- /dev/null
++++ b/tools/sonde-t0078/Cargo.toml
+@@ -0,0 +1,11 @@
++[package]
++name = "sonde-t0078"
++version = "0.1.0"
++edition = "2024"
++publish = false
++
++[workspace]
++
++[dependencies]
++shallowred = { path = "../../engine" }
++cozy-chess = "0.3.4"
+diff --git a/tools/sonde-t0078/decompose.py b/tools/sonde-t0078/decompose.py
+new file mode 100644
+index 00000000..eb78910f
+--- /dev/null
++++ b/tools/sonde-t0078/decompose.py
+@@ -0,0 +1,145 @@
++# Décomposition jetable de l'écart moteur/entraîneur de n10r16h512l (T-0078,
++# J-2026-12-17-K) : l'évaluation tout en flottants (raw.bin, le factoriseur
++# retrouvé par les arrondis de quantised.bin), l'accumulateur seul quantifié,
++# la première couche dense seule quantifiée, les deux ; puis la première
++# couche requantifiée à d'autres échelles.
++#
++#   python3 -I decompose.py DOSSIER [sonde-corpus.txt]
++#
++# DOSSIER porte raw.bin et quantised.bin (branche proto/c5-l16x32),
++# probe.txt (la sortie de la sonde sur les positions de la confrontation) et
++# table.txt (la section « == 3. Le moteur contre l'entraîneur » de la
++# sortie de tools/nnue-train). sonde-corpus.txt : la sortie de la sonde sur
++# un PGN, comparée au flottant reconstitué.
++import sys, numpy as np
++d = sys.argv[1]
++B, F, H, N1, N2, NB = 16, 768, 512, 16, 32, 8
++raw = np.fromfile(f"{d}/raw.bin", dtype="<f4")
++q = open(f"{d}/quantised.bin", "rb").read()
++o = 0
++def take(n):
++    global o
++    v = raw[o:o+n]; o += n; return v
++r_l0w = take(B*F*H); r_l0b = take(H); r_l1w = take(H*NB*N1); r_l1b = take(NB*N1)
++r_l2w = take(N1*NB*N2); r_l2b = take(NB*N2); r_l3w = take(N2*NB); r_l3b = take(NB)
++assert o == raw.size, (o, raw.size)
++# quantised.bin
++p = 0
++def qt(n, dt, sz):
++    global p
++    v = np.frombuffer(q, dtype=dt, count=n, offset=p); p += n*sz; return v
++q_l0w = qt(B*F*H, "<i2", 2).astype(np.int64); q_l0b = qt(H, "<i2", 2).astype(np.int64)
++q_l1w = qt(NB*N1*H, "i1", 1).astype(np.int64)
++q_l1b = qt(NB*N1, "<f4", 4); q_l2w = qt(NB*N2*N1, "<f4", 4); q_l2b = qt(NB*N2, "<f4", 4)
++q_l3w = qt(NB*N2, "<f4", 4); q_l3b = qt(NB, "<f4", 4)
++print("octets lus", p, "fichier", len(q), "bourrage", len(q)-p)
++# Mises en forme : raw au format de bullet (colonnes), quantised transposé.
++W1r = r_l1w.reshape(H, NB*N1).T.reshape(NB, N1, H)          # [seau][sortie][h]
++W1q = q_l1w.reshape(NB, N1, H)
++print("l1w : round(64*raw) == quantised ?", np.array_equal(np.round(64*W1r.astype(np.float64)).astype(np.int64), W1q))
++W2r = r_l2w.reshape(N1, NB*N2).T.reshape(NB, N2, N1)
++print("l2w raw == quantised ?", np.array_equal(W2r, q_l2w.reshape(NB, N2, N1)))
++W3r = r_l3w.reshape(N2, NB).T
++print("l3w raw == quantised ?", np.array_equal(W3r, q_l3w.reshape(NB, N2)))
++print("biais l1b l2b l3b égaux ?", np.array_equal(r_l1b, q_l1b), np.array_equal(r_l2b, q_l2b), np.array_equal(r_l3b, q_l3b))
++print("l0b : round(255*raw) == quantised ?", np.array_equal(np.round(255*r_l0b.astype(np.float64)).astype(np.int64), q_l0b))
++# Le factoriseur, par l'intersection des seize seaux.
++l0w = r_l0w.reshape(B, F, H).astype(np.float64)
++ql0 = q_l0w.reshape(B, F, H).astype(np.float64)
++lo = ((ql0 - 0.5)/255 - l0w).max(axis=0)
++hi = ((ql0 + 0.5)/255 - l0w).min(axis=0)
++tol = 1e-6
++bad = (lo > hi + tol).sum()
++print(f"factoriseur : intervalles vides {bad} sur {F*H} ; largeur médiane {np.median(hi-lo):.2e}, max {np.max(hi-lo):.2e}")
++l0f = (lo + hi)/2
++Weff = (l0w + l0f[None]).astype(np.float32).astype(np.float64)   # [seau][f][h]
++print("l0 effectif : |max| %.4f ; poids hors ±1,98 : %d" % (np.abs(Weff).max(), (np.abs(Weff) > 1.98).sum()))
++print("l0f |max| %.4f, l0w |max| %.4f" % (np.abs(l0f).max(), np.abs(l0w).max()))
++W0f = Weff.reshape(B*F, H); W0q = ql0.reshape(B*F, H)/255.0
++b0f = r_l0b.astype(np.float64); b0q = q_l0b/255.0
++W1f = W1r.astype(np.float64); W1qq = W1q/64.0
++print("l1w float |max| %.4f ; |w| moyen %.4f ; l2w |max| %.3f ; l3w |max| %.3f" % (np.abs(W1f).max(), np.abs(W1f).mean(), np.abs(W2r).max(), np.abs(W3r).max()))
++cre = lambda x: np.clip(x, 0, 1)
++scr = lambda x: np.clip(x, 0, 1)**2
++def fwd(acc_w, acc_b, w1, feats, stm, bucket, detail=False):
++    accs = [acc_b + acc_w[f].sum(axis=0) for f in feats]
++    us, them = accs[stm], accs[1-stm]
++    hidden = np.concatenate([cre(us[:H//2])*cre(us[H//2:]), cre(them[:H//2])*cre(them[H//2:])])
++    z1 = w1[bucket] @ hidden + r_l1b.reshape(NB, N1)[bucket].astype(np.float64)
++    a1 = scr(z1)
++    z2 = W2r[bucket].astype(np.float64) @ a1 + r_l2b.reshape(NB, N2)[bucket]
++    a2 = scr(z2)
++    out = W3r[bucket].astype(np.float64) @ a2 + r_l3b[bucket]
++    if detail: return out*400, dict(acc=np.concatenate(accs), hidden=hidden, z1=z1, a1=a1, z2=z2, a2=a2)
++    return out*400
++rows = []
++for line in open(f"{d}/probe.txt"):
++    fen, stm, bucket, eng, wf, bf = line.rstrip("\n").split(";")
++    feats = [np.array([int(x) for x in wf.split(",")]), np.array([int(x) for x in bf.split(",")])]
++    rows.append((fen, int(stm), int(bucket), int(eng), feats))
++trainer = {}
++for line in open(f"{d}/table.txt"):
++    parts = line.split()
++    if len(parts) >= 5 and parts[2] == "écart":
++        trainer[" ".join(parts[4:])] = (int(parts[0]), int(parts[1]))
++print()
++print(f"{'moteur':>7} {'entr.':>6} | {'flott.':>8} {'acc q':>8} {'l1 q':>8} {'tout q':>8} | écarts : flott-entr  accq  l1q  toutq-moteur | z1 max|Δ| (acc q), (l1 q)")
++tot = []
++for fen, stm, bucket, eng, feats in rows:
++    te, tt = trainer[fen]
++    assert te == eng, (fen, te, eng)
++    A, da = fwd(W0f, b0f, W1f, feats, stm, bucket, True)
++    Bq, db = fwd(W0q, b0q, W1f, feats, stm, bucket, True)
++    C, dc = fwd(W0f, b0f, W1qq, feats, stm, bucket, True)
++    D, dd = fwd(W0q, b0q, W1qq, feats, stm, bucket, True)
++    tot.append((A-tt, Bq-A, C-A, D-A, D-eng))
++    print(f"{eng:7d} {tt:6d} | {A:8.1f} {Bq:8.1f} {C:8.1f} {D:8.1f} | {A-tt:+6.1f} {Bq-A:+6.1f} {C-A:+6.1f} {D-eng:+6.2f} | {np.abs(db['z1']-da['z1']).max():.3f} {np.abs(dc['z1']-da['z1']).max():.3f}  {fen}")
++tot = np.array(tot)
++print("\nmoyenne |.| : flott-entr %.2f ; acc q %.1f ; l1 q %.1f ; tout q %.1f ; tout q - moteur %.3f" % tuple(np.abs(tot).mean(axis=0)[[0,1,2,3,4]]))
++
++# Requantification de la seule première couche dense : (échelle, borne).
++print("\nPremière couche requantifiée, l'accumulateur tel que quantifié (quantised.bin) :")
++print(f"{'variante':<26} {'médian':>7} {'max':>6}   écarts aux valeurs de l'entraîneur ; effet de la borne seule (flottant borné − entraîneur) médian, max")
++for qs, clip in ((64, 1.98), (128, 0.992), (256, 1.98), (512, 1.98), (1024, 1.98), (None, None)):
++    if qs is None:
++        w1 = W1f
++        name = "flottante (aucune)"
++    else:
++        w1 = np.round(np.clip(W1f, -clip, clip) * qs) / qs
++        name = f"× {qs}, bornée à ±{clip}"
++    gaps, cgaps = [], []
++    for fen, stm, bucket, eng, feats in rows:
++        tt = trainer[fen][1]
++        gaps.append(abs(round(fwd(W0q, b0q, w1, feats, stm, bucket)) - tt))
++        if clip is not None:
++            cgaps.append(abs(fwd(W0f, b0f, np.clip(W1f, -clip, clip), feats, stm, bucket) - tt))
++    gaps = sorted(gaps); cg = sorted(cgaps) if cgaps else [0]
++    print(f"{name:<26} {gaps[len(gaps)//2]:7d} {gaps[-1]:6d}   borne seule : {cg[len(cg)//2]:.1f}, {cg[-1]:.1f}")
++
++# Sur un corpus de positions (sortie de la sonde avec un PGN) : l'écart de
++# chaque variante à l'évaluation flottante reconstituée, qui retombe sur
++# l'entraîneur à moins de 4 centièmes sur les positions de la table.
++if len(sys.argv) > 2:
++    corpus = []
++    for line in open(sys.argv[2]):
++        fen, stm, bucket, eng, wf, bf = line.rstrip("\n").split(";")
++        corpus.append((int(stm), int(bucket), int(eng), [np.array([int(x) for x in wf.split(",")]), np.array([int(x) for x in bf.split(",")])]))
++    variants = [("moteur (× 64)", None, None), ("× 128, bornée à ±0.992", 128, 0.992), ("× 256, bornée à ±1.98", 256, 1.98), ("× 512, bornée à ±1.98", 512, 1.98), ("× 1024, bornée à ±1.98", 1024, 1.98), ("première couche flottante", 0, None)]
++    print(f"\nCorpus : {len(corpus)} positions ; écart |variante − flottant| en centièmes")
++    print(f"{'variante':<26} {'médian':>7} {'p90':>6} {'p99':>6} {'max':>6} {'> 50':>6}")
++    floats = np.array([fwd(W0f, b0f, W1f, f, s, b) for s, b, e, f in corpus])
++    engs = np.array([e for s, b, e, f in corpus], dtype=float)
++    for name, qs, clip in variants:
++        if qs is None:
++            v = engs
++        elif qs == 0:
++            v = np.array([np.trunc(fwd(W0q, b0q, W1f, f, s, b)) for s, b, e, f in corpus])
++        else:
++            w1 = np.round(np.clip(W1f, -clip, clip) * qs) / qs
++            v = np.array([np.trunc(fwd(W0q, b0q, w1, f, s, b)) for s, b, e, f in corpus])
++        g = np.abs(v - floats)
++        print(f"{name:<26} {np.median(g):7.1f} {np.quantile(g, .9):6.1f} {np.quantile(g, .99):6.1f} {g.max():6.1f} {(g > 50).sum():6d}")
++    cl = np.array([fwd(W0f, b0f, np.clip(W1f, -0.992, 0.992), f, s, b) for s, b, e, f in corpus])
++    g = np.abs(cl - floats)
++    print(f"{'borne ±0.992 seule (flott.)':<26} {np.median(g):7.1f} {np.quantile(g, .9):6.1f} {np.quantile(g, .99):6.1f} {g.max():6.1f} {(g > 50).sum():6d}")
++    print("|flottant| médian %.0f, p90 %.0f" % (np.median(np.abs(floats)), np.quantile(np.abs(floats), .9)))
+diff --git a/tools/sonde-t0078/src/main.rs b/tools/sonde-t0078/src/main.rs
+new file mode 100644
+index 00000000..58d2d2f7
+--- /dev/null
++++ b/tools/sonde-t0078/src/main.rs
+@@ -0,0 +1,93 @@
++// Sonde jetable (T-0078) : pour chaque position — celles de la
++// confrontation de `tools/nnue-train`, ou chaque position d'un PGN de
++// fastchess —, le trait, le seau de sortie, les entrées de chaque
++// perspective telles que le moteur les indexe, et l'évaluation du moteur
++// sur le réseau à couches denses 16 et 32 (`quantised.bin`, `i8` × 64).
++//
++//   cargo run --release -- quantised.bin [parties.pgn] > sonde.txt
++use cozy_chess::{Board, Color, Piece};
++use shallowred::nnue::{Arch, Layers, Network, KING_BUCKETS_16};
++
++const FENS: &[&str] = &[
++    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
++    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
++    "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
++    "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
++    "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
++    "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
++    "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
++    "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R b KQkq - 0 1",
++    "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 b - - 0 1",
++    "6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1",
++    "8/8/8/4k3/8/8/4KP2/8 w - - 0 1",
++    "8/5pk1/6p1/8/8/1Q6/5PPP/6K1 b - - 0 1",
++    "2kr3r/ppp2ppp/2n5/8/8/2N5/PPP2PPP/2KR3R w - - 0 12",
++    "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
++    "8/8/4k3/3p4/3P4/4K3/8/8 w - - 0 1",
++    "4k3/8/8/2K5/8/8/8/R7 w - - 0 1",
++    "8/8/3k4/8/3K4/8/8/8 w - - 0 1",
++    "1k6/8/8/8/8/8/8/K7 b - - 0 1",
++];
++
++/// Les positions d'un PGN de fastchess, coups en notation UCI : chaque
++/// position avant chaque coup, puis la dernière.
++fn pgn_fens(path: &str) -> Vec<String> {
++    let text = std::fs::read_to_string(path).unwrap();
++    let mut out = Vec::new();
++    let mut board: Option<Board> = None;
++    for line in text.lines() {
++        if let Some(fen) = line.strip_prefix("[FEN \"") {
++            board = Some(fen.trim_end_matches("\"]").parse().unwrap());
++            continue;
++        }
++        if line.starts_with('[') {
++            continue;
++        }
++        let mut in_comment = false;
++        for token in line.split_whitespace() {
++            if token.starts_with('{') { in_comment = true; }
++            if in_comment { if token.ends_with('}') { in_comment = false; } continue; }
++            let Some(b) = board.as_mut() else { continue };
++            let t = token.as_bytes();
++            let looks = t.len() >= 4 && (b'a'..=b'h').contains(&t[0]) && (b'1'..=b'8').contains(&t[1]);
++            if !looks { continue; }
++            out.push(format!("{b}"));
++            let mv = cozy_chess::util::parse_uci_move(b, token).unwrap();
++            b.play(mv);
++        }
++    }
++    out
++}
++
++fn main() {
++    let path = std::env::args().nth(1).expect("quantised.bin");
++    let pgn = std::env::args().nth(2);
++    let owned: Vec<String> = match &pgn { Some(p) => pgn_fens(p), None => FENS.iter().map(|s| s.to_string()).collect() };
++    let arch = Arch {
++        king_buckets: Some(KING_BUCKETS_16),
++        output_buckets: 8,
++        layers: Some(Layers { l1: 16, l2: 32 }),
++    };
++    let bytes = std::fs::read(path).unwrap();
++    let network = Network::from_bytes_with(&bytes, arch).unwrap();
++    for fen in &owned {
++        let board: Board = fen.parse().unwrap();
++        let engine = network.evaluate(&network.refresh(&board), &board);
++        let bucket = arch.output_bucket(board.occupied().len() as usize);
++        let stm = if board.side_to_move() == Color::White { 0 } else { 1 };
++        let mut sides = Vec::new();
++        for perspective in Color::ALL {
++            let king = board.king(perspective);
++            let mut f = Vec::new();
++            for color in Color::ALL {
++                for piece in Piece::ALL {
++                    for square in board.colored_pieces(color, piece) {
++                        f.push(arch.feature(perspective, king, color, piece, square).to_string());
++                    }
++                }
++            }
++            sides.push(f.join(","));
++        }
++        println!("{fen};{stm};{bucket};{engine};{};{}", sides[0], sides[1]);
++    }
++}
