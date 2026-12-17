@@ -18,6 +18,6 @@ B-0024 tient les seize jobs du compte jusque vers 22 h 37 le 17 déc.
 
 ## Fait quand
 
-- [ ] les deux candidats commités et révoqués, `tools/verify.sh` vert sur chacun avant sa révocation
-- [ ] l'attendu, le critère et la puissance écrits au journal avant le premier job
+- [x] les deux candidats commités et révoqués, `tools/verify.sh` vert sur chacun avant sa révocation (E1.25t `b523d8b` révoqué par `629d5b2`, E1.25te `70a5cfa` révoqué par `b01b810`)
+- [x] l'attendu, le critère et la puissance écrits au journal avant le premier job (J-2026-12-17-P)
 - [ ] le verdict rendu (skill `rendre-un-verdict`), et la recette des réseaux suivants dite au journal
