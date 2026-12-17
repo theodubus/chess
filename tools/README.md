@@ -737,7 +737,10 @@ les flottants de `quantised.bin` au bit près, la première couche
 recalculée de `raw.bin` comme bullet l'écrirait (`f64(512) × f64(w)`,
 arrondi à l'écart de zéro), le bourrage de bullet. Il vérifie d'abord
 que les deux fichiers sont le même réseau — la couche `i8` exactement
-`round(64 × l1w)`, les flottants au bit près —, refuse un poids au-delà
+`round(64 × l1w)`, les biais de l'accumulateur `round(255 × l0b)`, les
+flottants au bit près ; les poids de l'accumulateur, où bullet a ajouté
+un factoriseur que `raw.bin` n'a pas, se recopient sans contrôle —,
+refuse un poids au-delà
 des ±1 024 que le moteur admet, et ne lit que la bibliothèque standard
 de Python. L'architecture est celle de n10r16h512l ; une autre se donne
 par `seaux=`, `largeur=`, `sorties=`, `l1=`, `l2=`. Le réseau qu'il a

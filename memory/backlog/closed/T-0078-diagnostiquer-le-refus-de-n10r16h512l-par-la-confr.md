@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0078 — Diagnostiquer le refus de n10r16h512l par la confrontation à l'entraîneur : bruit de quantification ou faute, mesuré sur ses poids
 
-> statut : ouvert · origine : J-2026-12-17-G · besoin : B-0021 · lu : backlog@2eb995ff
+> statut : fait · origine : J-2026-12-17-G · besoin : B-0021 · lu : backlog@2eb995ff · ref : ce commit
 
 Le premier réseau à couches entraîné jusqu'au bout, n10r16h512l (C5),
 a été refusé par l'étape 3 de `tools/nnue-train` : « le moteur n'évalue
@@ -25,4 +25,4 @@ de la confrontation, au moins, et `quantised.bin`, `raw.bin`,
 
 - [x] la table de confrontation du réseau refusé relevée au journal, avec celle de son essai court (J-2026-12-17-J)
 - [x] l'évaluation flottante tirée de `raw.bin` retombe sur les valeurs de l'entraîneur de la table, et l'écart du moteur se décompose couche par couche (J-2026-12-17-K)
-- [ ] la cause écrite au journal ; un correctif livre un test qui échoue sur le code d'avant, ou une demande porte le critère
+- [x] la cause écrite au journal ; un correctif livre un test qui échoue sur le code d'avant, ou une demande porte le critère (J-2026-12-17-K, ADR-0048 ; L-0046 en `3adc94c`, `n10r16h512l_requantifie_evalue_comme_son_entraineur`, J-2026-12-17-U)

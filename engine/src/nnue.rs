@@ -62,8 +62,8 @@
 //! La première couche dense d'un réseau multicouche suit la même règle : un
 //! poids au-delà de `2 × QL1` = 1 024 est refusé au chargement — bullet en
 //! écrit au plus 1 014 —, et elle se somme en `i32` par tranches de 32
-//! termes d'au plus `QA² × 1 024`, que la même assertion à la compilation
-//! garde, puis en `i64` (ADR-0048).
+//! termes d'au plus `QA² × 1 024`, qu'une assertion à la compilation garde
+//! de même, puis en `i64` (ADR-0048).
 //!
 //! **Sortir de la plage des scores ordinaires** : la sortie est bornée à
 //! `MATE_THRESHOLD - 1`, sans quoi un réseau exotique annoncerait un mat.
