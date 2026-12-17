@@ -86,14 +86,16 @@ COUCHES='s/^    layers: None,$/    layers: Some(Layers { l1: 16, l2: 32 }),/'
 #   e125te : 2 × (768 × 16 × 512 + 512 + 8 × 1 025) = 12 600 336 octets,
 #     12 600 384 bourrés au multiple de 64 — celle de N10r16h512 et de e125t ;
 #   n10r16h512l : 2 × (768 × 16 × 512 + 512) = 12 583 936 octets
-#     d'accumulateur en `i16`, 8 × 16 × 512 = 65 536 de première couche en
-#     `i8`, et 4 × (8 × 16 + 8 × 32 × 16 + 8 × 32 + 8 × 32 + 8) = 18 976 de
-#     biais et de couches suivantes en `f32` — un octet par `i8`, quatre par
-#     `f32`, `QuantTarget` de bullet au commit épinglé — : 12 668 448,
-#     12 668 480 bourrés. L'essai court la vérifie sur le fichier que bullet
-#     écrit, le premier de cette forme.
+#     d'accumulateur en `i16`, 2 × 8 × 16 × 512 = 131 072 de première couche
+#     en `i16` (ADR-0048 : `i16` à × 512, et non plus `i8` à × 64), et
+#     4 × (8 × 16 + 8 × 32 × 16 + 8 × 32 + 8 × 32 + 8) = 18 976 de biais et
+#     de couches suivantes en `f32` — deux octets par `i16`, quatre par
+#     `f32`, `QuantTarget` de bullet au commit épinglé — : 12 733 984,
+#     12 734 016 bourrés. L'essai court la vérifie sur le fichier que bullet
+#     écrit. Au premier format, 12 668 480 : le réseau refusé du 17 déc.,
+#     requantifié depuis par `tools/requantifier-couche-dense.py`.
 identifiant_de() { case $1 in n10r16h512l) echo 768x16hm-512-s8-l16x32 ;; e125te) echo 768x16hm-512-s8 ;; esac; }
-taille_de() { case $1 in n10r16h512l) echo 12668480 ;; e125te) echo 12600384 ;; esac; }
+taille_de() { case $1 in n10r16h512l) echo 12734016 ;; e125te) echo 12600384 ;; esac; }
 superlots_de() { case $1 in n10r16h512l) echo 800 ;; e125te) echo 400 ;; esac; }
 # Les superlots de l'essai court : un, et un par étape pour e125te.
 superlots_essai_de() { case $1 in n10r16h512l) echo 1 ;; e125te) echo 4 ;; esac; }

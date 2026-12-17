@@ -727,6 +727,26 @@ d'acceptation (`#[ignore]`, il lance `python3`), donc dans
 embarqué, la vérifient. La suite, de ces tests au match puis à
 l'embarquement : le skill `embarquer-un-reseau`.
 
+**La première couche dense d'un réseau multicouche est en `i16` à × 512**
+(ADR-0048), et non en `i8` à × 64 comme dans l'exemple de bullet, dont
+le pas faisait refuser n10r16h512l par la confrontation. Un réseau
+écrit au premier format se requantifie sans réentraîner par
+`tools/requantifier-couche-dense.py <raw.bin> <quantised.bin> <sortie>`,
+depuis les deux fichiers de son point de sauvegarde : l'accumulateur et
+les flottants de `quantised.bin` au bit près, la première couche
+recalculée de `raw.bin` comme bullet l'écrirait (`f64(512) × f64(w)`,
+arrondi à l'écart de zéro), le bourrage de bullet. Il vérifie d'abord
+que les deux fichiers sont le même réseau — la couche `i8` exactement
+`round(64 × l1w)`, les biais de l'accumulateur `round(255 × l0b)`, les
+flottants au bit près ; les poids de l'accumulateur, où bullet a ajouté
+un factoriseur que `raw.bin` n'a pas, se recopient sans contrôle —,
+refuse un poids au-delà
+des ±1 024 que le moteur admet, et ne lit que la bibliothèque standard
+de Python. L'architecture est celle de n10r16h512l ; une autre se donne
+par `seaux=`, `largeur=`, `sorties=`, `l1=`, `l2=`. Le réseau qu'il a
+rendu pour n10r16h512l est dans `reseaux/`, confronté aux valeurs de
+l'entraîneur par `n10r16h512l_requantifie_evalue_comme_son_entraineur`.
+
 **La machine de Théo**, ses limites et son rangement : F-0020. Ce qu'une
 séance vérifie avant tout, et sa procédure : le skill `preparer-une-seance`.
 
