@@ -1117,8 +1117,11 @@ where
         // graphe et le format de `examples/progression/4_multi_layer.rs` au
         // commit épinglé, que `nnue::Layers` relit — l'accumulateur en
         // `CReLU`, ses deux moitiés multipliées, puis trois couches par seau
-        // de sortie ; la première quantifiée en `i8`, les deux autres en
-        // flottants.
+        // de sortie ; la première quantifiée en `i16` à `QL1` = 512, et non en
+        // `i8` à × 64 comme dans l'exemple, dont le pas faisait refuser
+        // n10r16h512l (ADR-0048) ; les deux autres en flottants. AdamW borne
+        // les poids à ±1,98 : au plus ±1 014, sous les ±1 024 que le moteur
+        // admet, et bullet refuserait ce qui ne tient pas dans un `i16`.
         Some(Layers { l1: n1, l2: n2 }) => {
             let ql1 = i16::try_from(QL1).map_err(|_| "QL1 hors d'un i16")?;
             builder
@@ -1128,7 +1131,7 @@ where
                     SavedFormat::id("l1w")
                         .transpose()
                         .round()
-                        .quantise::<i8>(ql1),
+                        .quantise::<i16>(ql1),
                     SavedFormat::id("l1b"),
                     SavedFormat::id("l2w").transpose(),
                     SavedFormat::id("l2b"),

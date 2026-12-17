@@ -59,6 +59,12 @@
 //! poids à ±1,98, soit 505 et 127 une fois quantifiés — 16 665 au plus dans
 //! un accumulateur, 127 par poids de sortie.
 //!
+//! La première couche dense d'un réseau multicouche suit la même règle : un
+//! poids au-delà de `2 × QL1` = 1 024 est refusé au chargement — bullet en
+//! écrit au plus 1 014 —, et elle se somme en `i32` par tranches de 32
+//! termes d'au plus `QA² × 1 024`, que la même assertion à la compilation
+//! garde, puis en `i64` (ADR-0048).
+//!
 //! **Sortir de la plage des scores ordinaires** : la sortie est bornée à
 //! `MATE_THRESHOLD - 1`, sans quoi un réseau exotique annoncerait un mat.
 //!
@@ -128,8 +134,8 @@ pub struct Arch {
 /// à terme — `HIDDEN / 2` produits par camp, le camp au trait d'abord ;
 /// puis `HIDDEN → l1`, `SCReLU`, `l1 → l2`, `SCReLU`, `l2 → 1`, chaque
 /// couche avec un jeu de poids par seau de sortie. La première est
-/// quantifiée en `i8` par [`QL1`], les deux suivantes restent en flottants,
-/// comme bullet les écrit.
+/// quantifiée en `i16` par [`QL1`], les deux suivantes restent en
+/// flottants, comme bullet les écrit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layers {
     /// Les sorties de la première couche dense, par seau.
@@ -139,8 +145,17 @@ pub struct Layers {
 }
 
 /// Quantification des poids de la première couche dense d'un réseau
-/// multicouche : `quantise::<i8>(64)` dans l'exemple de bullet.
-pub const QL1: i32 = 64;
+/// multicouche : `quantise::<i16>(512)`. L'exemple de bullet écrit
+/// `quantise::<i8>(64)`, dont le pas, 1/64, est du même ordre que le poids
+/// médian qu'il arrondit : n10r16h512l s'en écartait de l'entraîneur
+/// jusqu'à 98 centièmes, quand `i16` à × 512 rejoint presque le plancher
+/// que laisse l'accumulateur (ADR-0048, J-2026-12-17-K).
+pub const QL1: i32 = 512;
+
+/// Le plus grand poids de la première couche dense admis au chargement, en
+/// valeur absolue : 2,0 en flottant, quand bullet borne ses poids à ±1,98.
+/// C'est la borne sur laquelle repose [`L1_CHUNK`].
+const MAX_L1_WEIGHT: i32 = 2 * QL1;
 
 /// Les plus grandes couches denses que le moteur sait évaluer : leurs
 /// sorties vivent sur la pile, sans allocation par évaluation.
@@ -175,7 +190,7 @@ impl Arch {
 
     /// Les octets que bullet écrit avant son bourrage. Sans couches denses :
     /// les `i16` de [`Arch::values`]. Avec : l'accumulateur en `i16`, la
-    /// première couche dense en `i8`, ses biais et les deux couches
+    /// première couche dense en `i16`, ses biais et les deux couches
     /// suivantes en `f32` — `l1w`, `l1b`, `l2w`, `l2b`, `l3w`, `l3b`, dans
     /// l'ordre de `SavedFormat`.
     #[must_use]
@@ -190,7 +205,7 @@ impl Arch {
             + buckets * layers.l2
             + buckets;
         2 * (INPUTS * self.input_buckets() * HIDDEN + HIDDEN)
-            + buckets * layers.l1 * HIDDEN
+            + 2 * buckets * layers.l1 * HIDDEN
             + 4 * floats
     }
 
@@ -724,14 +739,14 @@ struct Dense {
     layers: Layers,
     /// `[seau][l1][HIDDEN]`, quantifiés par [`QL1`] : le format de bullet,
     /// que lit le produit dense, celui qui joue.
-    l1_weights: Box<[i8]>,
+    l1_weights: Box<[i16]>,
     /// La même matrice en colonnes, `[seau][HIDDEN][width]` : pour chaque
     /// activation, les poids de ses `l1` sorties côte à côte, complétés de
     /// zéros jusqu'à `width` ([`column_width`]). Le produit creux ne lit
     /// que les colonnes des activations non nulles. Tests seulement, tant
     /// qu'il n'a pas rendu de temps sur un réseau à couches (T-0071).
     #[cfg(test)]
-    l1_columns: Box<[i8]>,
+    l1_columns: Box<[i16]>,
     /// La largeur d'une colonne de `l1_columns`.
     #[cfg(test)]
     width: usize,
@@ -755,8 +770,10 @@ fn screlu(x: f32) -> f32 {
 
 impl Dense {
     /// Lit les couches denses à la suite de l'accumulateur, et refuse un
-    /// flottant qui n'est pas fini : un NaN ne fait rien planter, il rend
-    /// des évaluations qui ne veulent rien dire.
+    /// flottant qui n'est pas fini — un NaN ne fait rien planter, il rend
+    /// des évaluations qui ne veulent rien dire —, comme un poids de la
+    /// première couche au-delà de [`MAX_L1_WEIGHT`], dont le produit
+    /// pourrait déborder une tranche de [`L1_CHUNK`].
     fn read(bytes: &[u8], layers: Layers, buckets: usize) -> Result<Self, String> {
         if layers.l1 == 0 || layers.l1 > MAX_L1 || layers.l2 == 0 || layers.l2 > MAX_L2 {
             return Err(format!(
@@ -766,8 +783,24 @@ impl Dense {
         }
         let l1_count = buckets * layers.l1 * HIDDEN;
         let (l1, rest) = bytes
-            .split_at_checked(l1_count)
+            .split_at_checked(2 * l1_count)
             .ok_or("couches denses tronquées")?;
+        let l1: Vec<i16> = l1
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&pair| i16::from_le_bytes(pair))
+            .collect();
+        if let Some(&weight) = l1
+            .iter()
+            .find(|&&weight| i32::from(weight).abs() > MAX_L1_WEIGHT)
+        {
+            return Err(format!(
+                "un poids de la première couche dense vaut {weight}, au-delà des \
+                 ±{MAX_L1_WEIGHT} dont le produit par une tranche d'activations tient sur \
+                 trente-deux bits"
+            ));
+        }
         let (floats, _) = rest.as_chunks::<4>();
         let mut floats = floats.iter().map(|&b| f32::from_le_bytes(b));
         let mut take = |n: usize| -> Result<Box<[f32]>, String> {
@@ -784,17 +817,17 @@ impl Dense {
         let width = column_width(layers.l1);
         #[cfg(test)]
         let l1_columns = {
-            let mut columns = vec![0i8; buckets * HIDDEN * width].into_boxed_slice();
-            for (index, &byte) in l1.iter().enumerate() {
+            let mut columns = vec![0i16; buckets * HIDDEN * width].into_boxed_slice();
+            for (index, &weight) in l1.iter().enumerate() {
                 let (row, unit) = (index / HIDDEN, index % HIDDEN);
                 let (bucket, out) = (row / layers.l1, row % layers.l1);
-                columns[(bucket * HIDDEN + unit) * width + out] = byte.cast_signed();
+                columns[(bucket * HIDDEN + unit) * width + out] = weight;
             }
             columns
         };
         Ok(Self {
             layers,
-            l1_weights: l1.iter().map(|&b| b.cast_signed()).collect(),
+            l1_weights: l1.into_boxed_slice(),
             #[cfg(test)]
             l1_columns,
             #[cfg(test)]
@@ -821,7 +854,7 @@ impl Dense {
     /// par le produit creux de Stockfish 19 (`nnz_helper.h`) : seules les
     /// colonnes des activations non nulles se lisent. Une somme d'entiers
     /// ne dépend pas de l'ordre de ses termes tant qu'elle ne déborde pas :
-    /// chaque tranche d'au plus [`DOT_CHUNK`] activations se somme en `i32`
+    /// chaque tranche d'au plus [`L1_CHUNK`] activations se somme en `i32`
     /// (la borne est vérifiée à la compilation, plus bas), les tranches en
     /// `i64`, et le résultat est celui du produit dense au bit près — le
     /// même arbre (T-0071).
@@ -847,7 +880,7 @@ impl Dense {
     /// Le produit dense de la première couche, ligne par ligne au format de
     /// bullet, celui qui joue : chaque activation est le produit de deux
     /// `CReLU` quantifiées par `QA`, au plus 65 025, et une tranche de
-    /// [`DOT_CHUNK`] termes tient dans un `i32` (vérifié à la compilation,
+    /// [`L1_CHUNK`] termes tient dans un `i32` (vérifié à la compilation,
     /// plus bas). La référence du produit creux.
     fn first_layer_dense(&self, activations: &[i32; HIDDEN], bucket: usize) -> [i64; MAX_L1] {
         let l1 = self.layers.l1;
@@ -859,7 +892,7 @@ impl Dense {
             .iter()
             .skip(bucket * l1);
         for (out, row) in sums[..l1].iter_mut().zip(rows) {
-            for (a, w) in activations.chunks(DOT_CHUNK).zip(row.chunks(DOT_CHUNK)) {
+            for (a, w) in activations.chunks(L1_CHUNK).zip(row.chunks(L1_CHUNK)) {
                 let part: i32 = a.iter().zip(w).map(|(&a, &w)| a * i32::from(w)).sum();
                 *out += i64::from(part);
             }
@@ -971,17 +1004,17 @@ fn nonzero_indices(activations: &[i32; HIDDEN], out: &mut [u16; HIDDEN]) -> usiz
 }
 
 /// Ajoute à `sums` le produit des activations d'indices `nonzero` par leurs
-/// colonnes de `W` poids : une tranche d'au plus [`DOT_CHUNK`] indices en
+/// colonnes de `W` poids : une tranche d'au plus [`L1_CHUNK`] indices en
 /// `i32`, puis en `i64`, comme le produit dense — la même somme entière.
 #[cfg(test)]
 fn sparse_product<const W: usize>(
-    columns: &[i8],
+    columns: &[i16],
     activations: &[i32; HIDDEN],
     nonzero: &[u16],
     sums: &mut [i64; MAX_L1],
 ) {
     let columns = columns.as_chunks::<W>().0;
-    for part in nonzero.chunks(DOT_CHUNK) {
+    for part in nonzero.chunks(L1_CHUNK) {
         let mut partial = [0i32; W];
         for &index in part {
             let index = usize::from(index);
@@ -1001,10 +1034,18 @@ fn sparse_product<const W: usize>(
 /// [`QL1`].
 const L1_SCALE: f32 = (QA * QA * QL1) as f32;
 
-// Une tranche de `DOT_CHUNK` produits d'activations — au plus `QA²` — par
-// des poids `i8` tient dans un `i32` : la première couche dense ne déborde
-// à aucune largeur, comme le produit de sortie.
-const _: () = assert!(DOT_CHUNK as i64 * 128 * (QA as i64 * QA as i64) <= i32::MAX as i64);
+/// Le nombre de termes que la première couche dense somme en `i32` avant de
+/// passer en `i64`. Ses poids `i16` vont jusqu'à [`MAX_L1_WEIGHT`] = 1 024,
+/// huit fois les `i8` d'avant : la tranche passe de 256 termes à 32.
+const L1_CHUNK: usize = 32;
+
+// Une tranche de `L1_CHUNK` produits d'activations — au plus `QA²` — par des
+// poids d'au plus `MAX_L1_WEIGHT`, refusés au-delà au chargement, tient dans
+// un `i32` : 32 × 65 025 × 1 024 = 2 130 739 200, sous `i32::MAX`. La
+// première couche dense ne déborde à aucune largeur, comme le produit de
+// sortie (ADR-0048).
+const _: () =
+    assert!(L1_CHUNK as i64 * MAX_L1_WEIGHT as i64 * (QA as i64 * QA as i64) <= i32::MAX as i64);
 
 impl Network {
     /// Lit un réseau au format de bullet, et le REFUSE s'il pouvait déborder.
@@ -1569,16 +1610,18 @@ mod tests {
 
     /// Les octets d'un réseau multicouche aléatoire, tel que bullet les
     /// écrirait : l'accumulateur en `i16`, la première couche dense en
-    /// `i8`, le reste en `f32` dans `[-1, 1]`, puis le bourrage.
+    /// `i16` jusqu'à ±[`MAX_L1_WEIGHT`], le reste en `f32` dans `[-1, 1]`,
+    /// puis le bourrage.
     fn random_dense_file(arch: Arch, seed: u64, hidden: i16) -> Vec<u8> {
         let layers = arch.layers.unwrap();
         let mut rng = Rng(seed | 1);
         let mut bytes: Vec<u8> = (0..INPUTS * arch.input_buckets() * HIDDEN + HIDDEN)
             .flat_map(|_| rng.spread(hidden).to_le_bytes())
             .collect();
+        let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
         bytes.extend(
             (0..arch.output_buckets * layers.l1 * HIDDEN)
-                .map(|_| i8::try_from(rng.spread(127)).unwrap().to_le_bytes()[0]),
+                .flat_map(|_| rng.spread(bound).to_le_bytes()),
         );
         let floats = arch.output_buckets * (layers.l1 + layers.l2 * layers.l1 + 2 * layers.l2 + 1);
         bytes.extend(
@@ -1597,15 +1640,16 @@ mod tests {
     fn un_reseau_multicouche_a_la_taille_que_bullet_ecrit() {
         // Calculé à la main depuis `SavedFormat`, une seule sortie, 16 puis
         // 32 unités denses : 2 × (768·H + H) octets d'accumulateur, 16·H
-        // poids `i8`, et 593 flottants — 16 + 16·32 + 32 + 32 + 1 —, soit
-        // 2 372 octets ; bourré au multiple de 64 suivant. Pour H = 256 :
-        // 393 728 + 4 096 + 2 372 = 400 196, 400 256 bourrés.
+        // poids `i16` — deux octets chacun, `QuantTarget::I16` —, et 593
+        // flottants — 16 + 16·32 + 32 + 32 + 1 —, soit 2 372 octets ; bourré
+        // au multiple de 64 suivant. Pour H = 256 : 393 728 + 8 192 + 2 372
+        // = 404 292, 404 352 bourrés.
         let expected = match HIDDEN {
-            128 => 201_344,
-            256 => 400_256,
-            384 => 599_168,
-            512 => 798_080,
-            1024 => 1_593_728,
+            128 => 203_392,
+            256 => 404_352,
+            384 => 605_312,
+            512 => 806_272,
+            1024 => 1_610_112,
             other => panic!("taille à calculer à la main pour {other} unités"),
         };
         let one = Arch {
@@ -1621,14 +1665,14 @@ mod tests {
 
         // Avec quatre seaux de roi et huit de sortie — où `INPUTS × seaux`
         // et `INPUTS / seaux` se séparent, ce qu'un seul bloc ne voit pas :
-        // 2 × (768·4·H + H) + 8·16·H + 4 × 8 × 593, soit 6 274·H + 18 976.
-        // Pour H = 256 : 1 625 120, 1 625 152 bourrés.
+        // 2 × (768·4·H + H) + 2 × 8·16·H + 4 × 8 × 593, soit 6 402·H
+        // + 18 976. Pour H = 256 : 1 657 888, 1 657 920 bourrés.
         let expected = match HIDDEN {
-            128 => 822_080,
-            256 => 1_625_152,
-            384 => 2_428_224,
-            512 => 3_231_296,
-            1024 => 6_443_584,
+            128 => 838_464,
+            256 => 1_657_920,
+            384 => 2_477_376,
+            512 => 3_296_832,
+            1024 => 6_574_656,
             other => panic!("taille à calculer à la main pour {other} unités"),
         };
         let bucketed = Arch {
@@ -1644,7 +1688,7 @@ mod tests {
     #[test]
     fn un_poids_dense_qui_n_est_pas_un_nombre_est_refuse() {
         let mut bytes = random_dense_file(DENSE, 13, 300);
-        let first_float = 2 * (INPUTS * HIDDEN + HIDDEN) + 8 * 16 * HIDDEN;
+        let first_float = 2 * (INPUTS * HIDDEN + HIDDEN) + 2 * 8 * 16 * HIDDEN;
         for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
             bytes[first_float..first_float + 4].copy_from_slice(&bad.to_le_bytes());
             let error = Network::from_bytes_with(&bytes, DENSE).err().unwrap();
@@ -1676,14 +1720,14 @@ mod tests {
     /// Le calcul de référence d'un réseau multicouche : les octets relus sans
     /// [`Network`], les entrées de [`bullet_features`], le graphe de
     /// l'exemple de bullet en `f64` — `CReLU` par `QA`, produit des deux
-    /// moitiés, poids `i8` par `QL1`, `SCReLU`. Rend `sortie × SCALE`
+    /// moitiés, poids `i16` par `QL1`, `SCReLU`. Rend `sortie × SCALE`
     /// tronqué, AVANT la borne.
     fn dense_reference(bytes: &[u8], arch: Arch, board: &Board) -> i64 {
         let layers = arch.layers.unwrap();
         let i16_at =
             |index: usize| f64::from(i16::from_le_bytes([bytes[2 * index], bytes[2 * index + 1]]));
         let l1_at = 2 * (INPUTS * HIDDEN + HIDDEN);
-        let f32_base = l1_at + arch.output_buckets * layers.l1 * HIDDEN;
+        let f32_base = l1_at + 2 * arch.output_buckets * layers.l1 * HIDDEN;
         let f32_at = |index: usize| {
             let at = f32_base + 4 * index;
             f64::from(f32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()))
@@ -1714,7 +1758,7 @@ mod tests {
             .map(|o| {
                 let row = (bucket * l1 + o) * HIDDEN;
                 let dot: f64 = (0..HIDDEN)
-                    .map(|j| input[j] * f64::from(bytes[l1_at + row + j].cast_signed()))
+                    .map(|j| input[j] * i16_at(l1_at / 2 + row + j))
                     .sum();
                 screlu(dot / f64::from(QL1) + f32_at(bucket * l1 + o))
             })
@@ -1946,15 +1990,19 @@ mod tests {
             layers.forward(&zero, &zero, 3).to_bits(),
             layers.forward_dense(&zero, &zero, 3).to_bits()
         );
-        // Toutes les activations au plus haut, tous les poids à −128 puis à
-        // +127 : chaque somme vaut ±512 × 65 025 × 128, hors d'un `i32`.
-        // Les tranches de `DOT_CHUNK` la tiennent ; en debug, un débordement
-        // paniquerait.
+        // Toutes les activations au plus haut, tous les poids à la borne
+        // admise, −1 024 puis +1 024 : chaque somme vaut ±512 × 65 025
+        // × 1 024, hors d'un `i32`, et chaque tranche de `L1_CHUNK` termes
+        // y touche presque. Les tranches la tiennent ; en debug, un
+        // débordement paniquerait.
         let top = Accumulator([QA_I16; HIDDEN]);
-        for weight in [i8::MIN, i8::MAX] {
+        let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
+        for weight in [-bound, bound] {
             let mut bytes = random_dense_file(arch, 73, 300);
             let l1_at = 2 * (INPUTS * HIDDEN + HIDDEN);
-            bytes[l1_at..l1_at + arch.output_buckets * 16 * HIDDEN].fill(weight.cast_unsigned());
+            for pair in bytes[l1_at..l1_at + 2 * arch.output_buckets * 16 * HIDDEN].chunks_mut(2) {
+                pair.copy_from_slice(&weight.to_le_bytes());
+            }
             let network = Network::from_bytes_with(&bytes, arch).unwrap();
             let layers = network.dense.as_ref().unwrap();
             let activations = activations(&top, &top);
@@ -1967,6 +2015,37 @@ mod tests {
                     "seau {bucket} : {sums:?}"
                 );
                 assert_eq!(sums, layers.first_layer_dense(&activations, bucket));
+            }
+        }
+    }
+
+    #[test]
+    fn un_poids_de_premiere_couche_au_dela_de_la_borne_est_refuse() {
+        // ADR-0048 : un poids de la première couche dense au-delà de
+        // `2 × QL1` pourrait faire déborder une tranche de `L1_CHUNK`
+        // termes ; refusé au chargement, au premier poids comme au dernier,
+        // quand la borne elle-même passe.
+        let l1_at = 2 * (INPUTS * HIDDEN + HIDDEN);
+        let last = l1_at + 2 * (DENSE.output_buckets * 16 * HIDDEN - 1);
+        let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
+        for at in [l1_at, last] {
+            for (weight, admitted) in [
+                (bound, true),
+                (-bound, true),
+                (bound + 1, false),
+                (-bound - 1, false),
+                (i16::MIN, false),
+                (i16::MAX, false),
+            ] {
+                let mut bytes = random_dense_file(DENSE, 79, 300);
+                bytes[at..at + 2].copy_from_slice(&weight.to_le_bytes());
+                match Network::from_bytes_with(&bytes, DENSE) {
+                    Ok(_) => assert!(admitted, "{weight} à l'octet {at} admis"),
+                    Err(error) => {
+                        assert!(!admitted, "{weight} à l'octet {at} refusé : {error}");
+                        assert!(error.contains("première couche dense"), "{error}");
+                    }
+                }
             }
         }
     }
@@ -3042,5 +3121,99 @@ mod tests {
         assert!(median <= 15 && max <= 50, "médian {median}, maximal {max}");
         // Le même réseau à chaque appel : chargé une fois, partagé.
         assert!(Arc::ptr_eq(&network, &embedded().unwrap()));
+    }
+
+    #[test]
+    fn n10r16h512l_requantifie_evalue_comme_son_entraineur() {
+        // Le premier réseau à couches denses entraîné jusqu'au bout,
+        // n10r16h512l (séance C5), refusé à `i8` × 64 par la confrontation
+        // (J-2026-12-17-J : médian 8, maximal 79), puis requantifié à `i16`
+        // × 512 depuis ses poids flottants par
+        // `tools/requantifier-couche-dense.py`, sans réentraîner (ADR-0048).
+        // Les dix-huit positions de la confrontation, ce qu'en dit le moteur
+        // et ce qu'en disait bullet (`trainer.eval(fen) × 400`) au bout de
+        // l'entraînement — la colonne de droite de la table relevée dans
+        // `reseaux/n10r16h512l-768x16hm-512-s8-l16x32-800.sortie.txt`, que
+        // la requantification ne change pas, l'entraîneur évaluant en
+        // flottants.
+        //
+        // Le moteur est tenu à l'unité, comme pour le réseau embarqué ;
+        // l'écart à l'entraîneur l'est par le critère de tous les réseaux :
+        // médian 15 au plus, maximal 50. Sur le code d'avant, qui lisait la
+        // première couche en `i8`, ce fichier n'a pas la taille de
+        // l'architecture et il est refusé.
+        const LAYERED: Arch = Arch {
+            king_buckets: Some(KING_BUCKETS_16),
+            output_buckets: 8,
+            layers: Some(Layers { l1: 16, l2: 32 }),
+        };
+        const CONFRONTATION: [(&str, i32, i32); 18] = [
+            (
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                56,
+                55,
+            ),
+            (
+                "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+                -443,
+                -447,
+            ),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 112, 111),
+            (
+                "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+                -225,
+                -236,
+            ),
+            (
+                "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+                115,
+                109,
+            ),
+            (
+                "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+                39,
+                38,
+            ),
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                -44,
+                -44,
+            ),
+            (
+                "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R b KQkq - 0 1",
+                566,
+                568,
+            ),
+            (
+                "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 b - - 0 1",
+                6,
+                9,
+            ),
+            ("6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", -2229, -2237),
+            ("8/8/8/4k3/8/8/4KP2/8 w - - 0 1", 478, 490),
+            ("8/5pk1/6p1/8/8/1Q6/5PPP/6K1 b - - 0 1", -2424, -2431),
+            ("2kr3r/ppp2ppp/2n5/8/8/2N5/PPP2PPP/2KR3R w - - 0 12", 60, 56),
+            (
+                "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
+                86,
+                85,
+            ),
+            ("8/8/4k3/3p4/3P4/4K3/8/8 w - - 0 1", 10, 11),
+            ("4k3/8/8/2K5/8/8/8/R7 w - - 0 1", 1451, 1470),
+            ("8/8/3k4/8/3K4/8/8/8 w - - 0 1", 5, 5),
+            ("1k6/8/8/8/8/8/8/K7 b - - 0 1", 8, 9),
+        ];
+        let bytes = include_bytes!("../../reseaux/n10r16h512l-768x16hm-512-s8-l16x32-800.bin");
+        let network = Network::from_bytes_with(bytes, LAYERED).unwrap();
+        let mut gaps = Vec::new();
+        for (fen, engine, trainer) in CONFRONTATION {
+            let board: Board = fen.parse().unwrap();
+            let eval = network.evaluate(&network.refresh(&board), &board);
+            assert_eq!(eval, engine, "{fen}");
+            gaps.push((eval - trainer).abs());
+        }
+        gaps.sort_unstable();
+        let (median, max) = (gaps[gaps.len() / 2], gaps[gaps.len() - 1]);
+        assert!(median <= 15 && max <= 50, "médian {median}, maximal {max}");
     }
 }
