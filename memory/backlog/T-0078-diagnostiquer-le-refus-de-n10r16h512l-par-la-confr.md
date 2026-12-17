@@ -23,6 +23,6 @@ de la confrontation, au moins, et `quantised.bin`, `raw.bin`,
 
 ## Fait quand
 
-- [ ] la table de confrontation du réseau refusé relevée au journal, avec celle de son essai court
-- [ ] l'évaluation flottante tirée de `raw.bin` retombe sur les valeurs de l'entraîneur de la table, et l'écart du moteur se décompose couche par couche
+- [x] la table de confrontation du réseau refusé relevée au journal, avec celle de son essai court (J-2026-12-17-J)
+- [x] l'évaluation flottante tirée de `raw.bin` retombe sur les valeurs de l'entraîneur de la table, et l'écart du moteur se décompose couche par couche (J-2026-12-17-K)
 - [ ] la cause écrite au journal ; un correctif livre un test qui échoue sur le code d'avant, ou une demande porte le critère

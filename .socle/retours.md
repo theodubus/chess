@@ -42,6 +42,8 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     `_locale` la dit non poussée. Proposé : que `_locale` ne juge pas une
     passation dont le commit est un ancêtre d'une branche de l'origine,
     ou que les retraits lisent aussi les réécritures.
+    Revu le 17 déc. à 12 h 10 : troisième fois, même `a2b5a4b`, 75
+    commits derrière ; même refus, même `git merge --ff-only`.
 
 21. (16 déc. 2026) Les sessions programmées ne comptent pas la
     profondeur de lignée de la plateforme. `get_session` la donne
@@ -59,6 +61,15 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     contrôle de fin de tour l'a montré à chess le soir même,
     J-2026-12-16-V.) Le 17 déc., la session de 9 h 18 est à `depth` 7
     sur 8 : sa garde n'en a rien dit.
+    Revu le 17 déc. à 12 h 10 : à `depth` 8 sur 8, la plateforme refuse
+    aussi `send_later` (« cannot start sessions, or create, fire or
+    re-arm routines and reminders »). La garde imprimait pourtant deux
+    « Réveils de reprise » à armer, et la passation un réveil de relève :
+    aucun ne s'arme. La session ne peut ni reprendre seule après une
+    limite d'usage ni passer la main ; une attente se tient par une
+    commande en arrière-plan. Proposé en plus : qu'à la borne, la garde
+    le dise et n'imprime pas de réveils, et que la passation de la
+    profondeur 7 prévienne que sa suivante n'aura aucun réveil.
 
 ## Corrigés
 
