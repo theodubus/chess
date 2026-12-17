@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0086-ajouter-au-plan-de-n10r16h512l-un-match-a-temps-co.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-17"
+canal = "conversation"
+citation = "Oui, ajoute le match à temps compensé"
+empreinte = "sha256:abd4dcafa7f0bbe9ed061259acdcd4ded144811d47d63d2710727f594f668424"
