@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0077 — Vectoriser les deux couches flottantes du passage avant, dans un ordre fixe pour tous les binaires
 
-> statut : ouvert · origine : J-2026-12-16-P · besoin : B-0021 · après : T-0071 · lu : backlog@c7d6642b
+> statut : fait · origine : J-2026-12-16-P · besoin : B-0021 · après : T-0071 · lu : backlog@c7d6642b · ref : J-2026-12-18-J
 
 Ouverte par la règle écrite avant le rejeu de T-0071 (J-2026-12-16-O) :
 les couches flottantes portent 36 % du passage avant creux, au moins
@@ -25,5 +25,5 @@ journal.
 
 ## Fait quand
 
-- [ ] la part des couches flottantes dans le passage avant creux, remesurée sur n10r16h512l, au journal
-- [ ] si elle reste au moins le tiers : un test confronte la sortie vectorisée à une référence en `f64` à une tolérance écrite, et `tools/binaires.sh` rend la même empreinte sur les quatre systèmes ; le temps au rejeu, contre l'ordre scalaire, au journal ; entré seulement s'il rend du temps
+- [x] la part des couches flottantes dans le passage avant creux, remesurée sur n10r16h512l, au journal (J-2026-12-18-J : 27 %)
+- [x] sans objet, la part sous le tiers (J-2026-12-18-J) — si elle reste au moins le tiers : un test confronte la sortie vectorisée à une référence en `f64` à une tolérance écrite, et `tools/binaires.sh` rend la même empreinte sur les quatre systèmes ; le temps au rejeu, contre l'ordre scalaire, au journal ; entré seulement s'il rend du temps

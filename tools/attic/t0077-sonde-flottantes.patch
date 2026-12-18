@@ -1,0 +1,153 @@
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index 93551687..113bdf67 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -364,6 +364,19 @@ const QA_I16: i16 = {
+     QA as i16
+ };
+ 
++// Sonde de T-0077 : la part des couches flottantes dans le passage avant
++// creux d'un réseau à couches, par la méthode du doublement de T-0068 et
++// T-0071, à arbre identique. Fixées à la compilation, une variable par
++// binaire : sans elles, le code est celui de `main`. `SONDE_T0077_CREUX`
++// ajoute à chaque évaluation un passage avant creux entier ;
++// `SONDE_T0077_PREMIERE`, la première couche creuse seule, activations
++// comprises ; `SONDE_T0077_FLOTTANTES`, les deux couches flottantes seules,
++// sur les sommes de la première. Sans réseau à couches embarqué, elles ne
++// font rien.
++const SONDE_CREUX: bool = option_env!("SONDE_T0077_CREUX").is_some();
++const SONDE_PREMIERE: bool = option_env!("SONDE_T0077_PREMIERE").is_some();
++const SONDE_FLOTTANTES: bool = option_env!("SONDE_T0077_FLOTTANTES").is_some();
++
+ // Les recalculs d'un camp dans `apply_move`, comptés par fil pour les tests :
+ // un recalcul fait à la place d'une mise à jour rend le même accumulateur, et
+ // seul ce compte distingue l'un de l'autre.
+@@ -848,7 +861,11 @@ impl Dense {
+     /// rendent la même évaluation. Il joue depuis son rejeu sur
+     /// n10r16h512l, −18,2 % de temps au même arbre (T-0071).
+     fn forward(&self, us: &Accumulator, them: &Accumulator, bucket: usize) -> f32 {
+-        self.hidden_layers(&self.first_layer(&activations(us, them), bucket), bucket)
++        let sums = self.first_layer(&activations(us, them), bucket);
++        if SONDE_FLOTTANTES {
++            std::hint::black_box(self.hidden_layers(std::hint::black_box(&sums), bucket));
++        }
++        self.hidden_layers(&sums, bucket)
+     }
+ 
+     /// Les sommes entières de la première couche dense, sortie par sortie,
+@@ -1349,11 +1366,16 @@ impl Network {
+         let side_to_move = board.side_to_move();
+         let bucket = self.output_buckets[board.occupied().len() as usize];
+         if let Some(dense) = &self.dense {
+-            let output = dense.forward(
+-                &accumulators[side_to_move as usize],
+-                &accumulators[!side_to_move as usize],
+-                bucket,
+-            ) * SCALE as f32;
++            let us = &accumulators[side_to_move as usize];
++            let them = &accumulators[!side_to_move as usize];
++            if SONDE_CREUX {
++                let (a, b) = (std::hint::black_box(us), std::hint::black_box(them));
++                std::hint::black_box(dense.forward(a, b, bucket));
++            } else if SONDE_PREMIERE {
++                let (a, b) = (std::hint::black_box(us), std::hint::black_box(them));
++                std::hint::black_box(dense.first_layer(&activations(a, b), bucket));
++            }
++            let output = dense.forward(us, them, bucket) * SCALE as f32;
+             let bound = (MATE_THRESHOLD - 1) as f32;
+             return output.clamp(-bound, bound) as i32;
+         }
+diff --git a/tools/sonde-flottantes/lire.py b/tools/sonde-flottantes/lire.py
+new file mode 100644
+index 00000000..f8f13952
+--- /dev/null
++++ b/tools/sonde-flottantes/lire.py
+@@ -0,0 +1,88 @@
++"""Lecteur de la sonde de T-0077 : la part des couches flottantes dans le
++passage avant creux d'un réseau à couches, à arbre identique, lue dans la
++sortie de `tools/sonde-inference/rejeu.py` (rustine du n° 15).
++
++    python3 lire.py rejeu.log
++
++`rejeu.log` : la sortie du rejeu de quatre binaires nommés `base`,
++`creux` (`SONDE_T0077_CREUX`), `premiere` (`SONDE_T0077_PREMIERE`) et
++`flott` (`SONDE_T0077_FLOTTANTES`), le réseau à couches embarqué dans
++chacun.
++
++Rend, par binaire, le surcoût moyen par tour apparié et son intervalle à
++95 % (loi de Student), la médiane et le test des signes ; puis les couches
++flottantes par différence, `creux − premiere`, appariée par tour, comme
++J-2026-12-16-P ; enfin leur part du passage creux, des deux façons — par
++différence et par le doublement direct de `flott` —, tour par tour, avec
++son intervalle.
++"""
++import math
++import re
++import statistics
++import sys
++from statistics import NormalDist
++
++
++def student(n, niveau=0.975):
++    """Quantile de Student à `n` degrés de liberté, par le développement de
++    Cornish-Fisher : à 1e-3 près dès dix degrés."""
++    z = NormalDist().inv_cdf(niveau)
++    return (z + (z**3 + z) / (4 * n) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2)
++            + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3))
++
++
++def signes(gagnes, n):
++    k = max(gagnes, n - gagnes)
++    return min(1.0, 2 * sum(math.comb(n, j) for j in range(k, n + 1)) / 2**n)
++
++
++def intervalle(r):
++    n = len(r)
++    m, s = statistics.fmean(r), statistics.stdev(r)
++    demi = student(n - 1) * s / math.sqrt(n)
++    return m, m - demi, m + demi, s
++
++
++def resume(nom, r):
++    m, bas, haut, s = intervalle(r)
++    plus = sum(x > 0 for x in r)
++    print(f"{nom:20s} : {100 * m:+.1f} %, IC {100 * bas:+.1f} à {100 * haut:+.1f} "
++          f"(médiane {100 * statistics.median(r):+.1f}, dispersion {100 * s:.1f} % par tour), "
++          f"plus lent sur {plus}/{len(r)}, p = {signes(plus, len(r)):.2g}")
++    return m
++
++
++def part(nom, num, den):
++    r = [a / b for a, b in zip(num, den)]
++    m, bas, haut, _ = intervalle(r)
++    print(f"{nom:20s} : {100 * m:.0f} %, IC {100 * bas:.0f} à {100 * haut:.0f} "
++          f"(médiane {100 * statistics.median(r):.0f}), tour par tour")
++    return m
++
++
++def main():
++    tours = {}
++    texte = open(sys.argv[1], encoding="utf-8").read()
++    for ligne in texte.splitlines():
++        if ligne.startswith("REFUS"):
++            sys.exit(f"le rejeu a refusé : {ligne.strip()}")
++        t = re.match(r"tour\s+(\d+) : (.*)", ligne)
++        if t:
++            tours[int(t.group(1))] = {n: float(v) for n, v in
++                                      re.findall(r"(\S+) ([0-9.]+) s", t.group(2))}
++    noeuds = re.search(r"base base : (\d+) nœuds", texte)
++    lignes = [tours[k] for k in sorted(tours)]
++    base = statistics.fmean(l["base"] for l in lignes)
++    print(f"{len(lignes)} tours appariés"
++          + (f", {noeuds.group(1)} nœuds par passe" if noeuds else "")
++          + f", {base:.2f} s de base par passe")
++    r = {v: [l[v] / l["base"] - 1 for l in lignes] for v in ("creux", "premiere", "flott")}
++    for v in r:
++        resume(v, r[v])
++    diff = [c - p for c, p in zip(r["creux"], r["premiere"])]
++    resume("creux − premiere", diff)
++    part("part, différence", diff, r["creux"])
++    part("part, directe", r["flott"], r["creux"])
++
++
++main()

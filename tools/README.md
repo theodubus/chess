@@ -704,7 +704,8 @@ n° 20 (F-0009). Chaque entraînement imprime sa recette en tête de sa sortie,
 et les scripts de séance la contrôlent ligne entière.
 
 **Un réseau devient candidat** par `tools/candidat-reseau.py <dépôt>
-<base> "<doc>" [largeur=N] [seaux=N]` : le réseau de `reseaux/<base>.bin`
+<base> "<doc>" [largeur=N] [seaux=N] [couches=L1xL2|aucune]
+[confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
 devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé — la doc
 commence par « Le réseau que le binaire embarque », la phrase qui le
 retrouve au passage suivant —, et la table `CONFRONTATION` du test
@@ -712,17 +713,24 @@ recopiée de la section « 3. Le moteur contre l'entraîneur » de sa
 sortie. **L'architecture part de celle que porte `engine/src/nnue.rs`,
 quelle qu'elle soit** (B-0072) : `largeur=N` remplace la valeur de
 `HIDDEN`, un entier positif ; `seaux=N` pose dans `ARCH` la disposition
-`KING_BUCKETS_N`, l'une de celles que `nnue.rs` définit ; chacune
-change sa ligne, ou aucune si la valeur est déjà
-en place, et le script imprime ce qu'il a changé. **Il refuse avant
+`KING_BUCKETS_N`, l'une de celles que `nnue.rs` définit ;
+`couches=L1xL2` y pose les couches denses d'un réseau multicouche, de 1 à
+`MAX_L1` et `MAX_L2` sorties, et `couches=aucune` les retire (T-0075) ;
+chacune change sa ligne, ou aucune si la valeur est déjà
+en place, et le script imprime ce qu'il a changé. **Un réseau requantifié
+sans réentraîner** (ADR-0048), dont la sortie garde la confrontation
+refusée à l'ancien format, prend `confrontation=test` : la table vient du
+test de `nnue.rs` qui le charge déjà, ses positions et sa colonne de
+l'entraîneur confrontées ligne à ligne à la sortie, le critère recalculé
+sur elle. **Il refuse avant
 d'écrire quoi que ce soit** une option inconnue ou donnée deux fois, une
 valeur qu'il ne sait pas écrire, une doc sans sa phrase, un `.bin`
 absent, une sortie sans ses 18 lignes ou dont le critère n'est pas tenu.
 `engine/tests/candidat_reseau.rs` l'éprouve sur une copie du dépôt, avec
 l'architecture embarquée lue dans les constantes du moteur : un critère
 d'acceptation (`#[ignore]`, il lance `python3`), donc dans
-`tools/verify.sh` et la CI. Une autre architecture que ces deux options
-(les seaux de sortie, les couches denses) s'écrit à la main dans
+`tools/verify.sh` et la CI. Une autre architecture que ces trois options
+(les seaux de sortie) s'écrit à la main dans
 `nnue.rs`, et les tests `nnue` en release, qui chargent le réseau
 embarqué, la vérifient. La suite, de ces tests au match puis à
 l'embarquement : le skill `embarquer-un-reseau`.

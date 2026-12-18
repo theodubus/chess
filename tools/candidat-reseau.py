@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fait d'un réseau de `reseaux/` le réseau embarqué, pour un candidat.
 
-    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N]
+    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [couches=L1xL2|aucune] [confrontation=sortie|test]
 
 Écrit dans la session du 5 nov. 2026 (n° 22), rangé au dépôt le 11 nov. :
 il vivait dans le conteneur, qu'un changement de session efface. Ensuite :
@@ -18,8 +18,22 @@ binaire embarque », la phrase qui retrouve le bloc au passage suivant.
 L'architecture part de celle que porte `engine/src/nnue.rs`, quelle qu'elle
 soit (B-0072) : `largeur=N` remplace la valeur de `HIDDEN`, un entier
 positif ; `seaux=N` pose `KING_BUCKETS_N` dans `ARCH`, l'une des
-dispositions que `nnue.rs` définit. Chacune change exactement une ligne, ou
-aucune si la valeur est déjà celle en place.
+dispositions que `nnue.rs` définit ; `couches=L1xL2` pose dans `ARCH` les
+couches denses d'un réseau multicouche, `l1` et `l2` sorties, de 1 à
+`MAX_L1` et `MAX_L2` que `nnue.rs` définit, et `couches=aucune` les retire
+(T-0075). Chacune change exactement une ligne, ou aucune si la valeur est
+déjà celle en place.
+
+`confrontation=test` (T-0075) : pour un réseau requantifié sans réentraîner
+(ADR-0048), dont la sortie garde la confrontation refusée à l'ancien
+format, la table vient du test de `nnue.rs` qui charge déjà
+`reseaux/<base>.bin` et rejoue sa confrontation à chaque build — le moteur
+au format du jour. Ses dix-huit positions et sa colonne de l'entraîneur
+doivent retomber ligne à ligne sur la section 3 de la sortie, que la
+requantification ne change pas, l'entraîneur évaluant en flottants ; le
+critère se recalcule sur la table, comme le test le calcule (médian
+`écarts[n / 2]`, maximal le plus grand). `confrontation=sortie`, le
+défaut, lit la table de la sortie.
 
 Tout se vérifie avant la seule écriture, celle de `nnue.rs` : une option
 inconnue ou donnée deux fois, une valeur que le script ne sait pas écrire,
@@ -35,15 +49,20 @@ from pathlib import Path
 
 USAGE = (
     'usage : candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>"'
-    " [largeur=N] [seaux=N]"
+    " [largeur=N] [seaux=N] [couches=L1xL2|aucune] [confrontation=sortie|test]"
 )
-OPTIONS = ("largeur", "seaux")
+OPTIONS = ("largeur", "seaux", "couches", "confrontation")
+DEBUT_TABLE = "        const CONFRONTATION: [(&str, i32, i32); 18] = [\n"
+FIN_TABLE = "        ];\n"
+ENTREE = re.compile(r'\(\s*"([^"]+)",\s*(-?\d+),\s*(-?\d+),?\s*\)')
 ANCRE_DOC = "Le réseau que le binaire embarque"
 
 HIDDEN = re.compile(r"(?m)^pub const HIDDEN: usize = (\d+);$")
 DEBUT_ARCH = "pub const ARCH: Arch = Arch {\n"
 SEAUX = re.compile(r"(?m)^    king_buckets: (None|Some\(KING_BUCKETS_(\d+)\)),$")
 DISPOSITIONS = re.compile(r"(?m)^pub const KING_BUCKETS_(\d+): \[u8; 32\] = \[$")
+COUCHES = re.compile(r"(?m)^    layers: (?:None|Some\(Layers \{ l1: (\d+), l2: (\d+) \}\)),$")
+MAX_COUCHE = re.compile(r"(?m)^(?:pub )?const MAX_(L1|L2): usize = (\d+);$")
 
 
 def echec(message):
@@ -74,8 +93,38 @@ def bloc_arch(s):
     return a, b
 
 
+def ecrire_couches(couches):
+    """`aucune`, ou `L1xL2`, comme l'option les écrit."""
+    return "aucune" if couches is None else f"{couches[0]}x{couches[1]}"
+
+
+def ligne_couches(couches):
+    """La ligne `layers` du bloc `ARCH` pour ces couches."""
+    if couches is None:
+        return "    layers: None,"
+    return f"    layers: Some(Layers {{ l1: {couches[0]}, l2: {couches[1]} }}),"
+
+
+def table_du_test(s, base):
+    """La table `CONFRONTATION` du test qui charge `reseaux/<base>.bin`,
+    hors de la ligne d'`EMBEDDED` : `(fen, moteur, entraîneur)` par ligne."""
+    cible = f'include_bytes!("../../reseaux/{base}.bin")'
+    positions = [m.start() for m in re.finditer(re.escape(cible), s)]
+    positions = [p for p in positions if not s[s.rfind("\n", 0, p) + 1 : p].startswith("const EMBEDDED")]
+    if len(positions) != 1:
+        echec(f"{len(positions)} tests de nnue.rs chargent reseaux/{base}.bin, il en faut un")
+    a = s.rfind(DEBUT_TABLE, 0, positions[0])
+    if a < 0:
+        echec(f"aucune table CONFRONTATION avant le test qui charge reseaux/{base}.bin")
+    b = s.find(FIN_TABLE, a)
+    if b < 0 or b > positions[0]:
+        echec(f"la table du test qui charge reseaux/{base}.bin ne se lit pas")
+    return [(f, int(m), int(e)) for f, m, e in ENTREE.findall(s, a + len(DEBUT_TABLE), b)]
+
+
 def architecture(s):
-    """La largeur et les seaux de roi en place, lus dans `nnue.rs`."""
+    """La largeur, les seaux de roi et les couches denses en place, lus dans
+    `nnue.rs`."""
     largeurs = HIDDEN.findall(s)
     if len(largeurs) != 1:
         echec(f"{len(largeurs)} lignes `pub const HIDDEN: usize = N;` dans nnue.rs, il en faut une")
@@ -84,7 +133,19 @@ def architecture(s):
     if len(seaux) != 1:
         echec(f"{len(seaux)} lignes `king_buckets:` lisibles dans le bloc ARCH, il en faut une")
     ligne, nombre = seaux[0]
-    return int(largeurs[0]), (nombre or ligne)
+    couches = COUCHES.findall(s, a, b)
+    if len(couches) != 1:
+        echec(f"{len(couches)} lignes `layers:` lisibles dans le bloc ARCH, il en faut une")
+    l1, l2 = couches[0]
+    return int(largeurs[0]), (nombre or ligne), ((int(l1), int(l2)) if l1 else None)
+
+
+def bornes_couches(s):
+    """`MAX_L1` et `MAX_L2`, les plus grandes couches que le moteur évalue."""
+    bornes = dict(MAX_COUCHE.findall(s))
+    if len(MAX_COUCHE.findall(s)) != 2 or set(bornes) != {"L1", "L2"}:
+        echec("`MAX_L1` et `MAX_L2` ne se lisent pas, une fois chacune, dans nnue.rs")
+    return int(bornes["L1"]), int(bornes["L2"])
 
 
 def main(arguments):
@@ -95,7 +156,7 @@ def main(arguments):
 
     nnue = Path(depot) / "engine/src/nnue.rs"
     s = nnue.read_text(encoding="utf-8")
-    largeur, seaux = architecture(s)
+    largeur, seaux, couches = architecture(s)
     dispositions = DISPOSITIONS.findall(s)
 
     # Les valeurs demandées, refusées si le script ne sait pas les écrire.
@@ -114,11 +175,29 @@ def main(arguments):
         nouveaux_seaux = options["seaux"]
     else:
         nouveaux_seaux = seaux
+    if "couches" in options:
+        valeur = options["couches"]
+        if valeur == "aucune":
+            nouvelles_couches = None
+        else:
+            m = re.fullmatch(r"([1-9][0-9]*)x([1-9][0-9]*)", valeur)
+            if not m:
+                echec(f"couches « {valeur} » : `L1xL2`, deux entiers positifs sans zéro en tête, ou `aucune`")
+            max_l1, max_l2 = bornes_couches(s)
+            nouvelles_couches = (int(m.group(1)), int(m.group(2)))
+            if nouvelles_couches[0] > max_l1 or nouvelles_couches[1] > max_l2:
+                echec(f"couches « {valeur} » : le moteur évalue au plus {max_l1}x{max_l2}")
+    else:
+        nouvelles_couches = couches
 
     if not doc.startswith(ANCRE_DOC):
         echec(f"la doc commence par « {ANCRE_DOC} », qui retrouve le bloc au passage suivant")
     if not (Path(depot) / f"reseaux/{base}.bin").is_file():
         echec(f"reseaux/{base}.bin n'existe pas")
+
+    source = options.get("confrontation", "sortie")
+    if source not in ("sortie", "test"):
+        echec(f"confrontation « {source} » : `sortie` ou `test`")
 
     # La confrontation, recopiée de la sortie de l'entraînement.
     sortie = (Path(depot) / f"reseaux/{base}.sortie.txt").read_text(encoding="utf-8")
@@ -138,6 +217,18 @@ def main(arguments):
             break
     if len(lignes) != 18:
         echec(f"{len(lignes)} lignes de confrontation, il en faut 18")
+    if source == "test":
+        # La table du test, au moteur du jour, retombant ligne à ligne sur
+        # les positions et l'entraîneur de la sortie ; le critère, recalculé.
+        table = table_du_test(s, base)
+        if len(table) != 18:
+            echec(f"{len(table)} lignes dans la table du test, il en faut 18")
+        for (fen, _, entraineur), (fen_t, _, entraineur_t) in zip(lignes, table):
+            if (fen, entraineur) != (fen_t, entraineur_t):
+                echec(f"la table du test ne retombe pas sur la sortie : « {fen_t} », {entraineur_t}")
+        lignes = table
+        ecarts = sorted(abs(moteur - entraineur) for _, moteur, entraineur in table)
+        critere = (ecarts[len(ecarts) // 2], ecarts[-1])
     if not critere or critere[0] > 15 or critere[1] > 50:
         echec(f"critère non tenu : {critere}")
 
@@ -171,11 +262,11 @@ def main(arguments):
     b = s.find("        ];\n", a)
     if a < 0 or b < 0:
         echec("la table CONFRONTATION ne se lit pas dans nnue.rs")
-    table = debut
+    texte = debut
     for fen, moteur, bullet in lignes:
-        table += f'            ("{fen}", {moteur}, {bullet}),\n'
-    table += "        ];\n"
-    s = s[:a] + table + s[b + len("        ];\n") :]
+        texte += f'            ("{fen}", {moteur}, {bullet}),\n'
+    texte += "        ];\n"
+    s = s[:a] + texte + s[b + len("        ];\n") :]
 
     # L'architecture, depuis celle en place : une ligne chacune, ou aucune.
     if nouvelle_largeur != largeur:
@@ -184,10 +275,16 @@ def main(arguments):
         a, b = bloc_arch(s)
         ligne = f"    king_buckets: Some(KING_BUCKETS_{nouveaux_seaux}),"
         s = s[:a] + SEAUX.sub(ligne, s[a:b]) + s[b:]
+    if nouvelles_couches != couches:
+        a, b = bloc_arch(s)
+        s = s[:a] + COUCHES.sub(ligne_couches(nouvelles_couches), s[a:b]) + s[b:]
 
     nnue.write_text(s, encoding="utf-8")
-    print(f"{base} : 18 lignes, médian {critere[0]}, maximal {critere[1]}")
-    print(f"largeur : {largeur} → {nouvelle_largeur} ; seaux de roi : {seaux} → {nouveaux_seaux}")
+    print(f"{base} : 18 lignes ({source}), médian {critere[0]}, maximal {critere[1]}")
+    print(
+        f"largeur : {largeur} → {nouvelle_largeur} ; seaux de roi : {seaux} → {nouveaux_seaux}"
+        f" ; couches : {ecrire_couches(couches)} → {ecrire_couches(nouvelles_couches)}"
+    )
 
 
 if __name__ == "__main__":
