@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 15 déc. · date : 2026-12-15
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 18 déc. · date : 2026-12-18
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -57,9 +57,8 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
 | superlots | 800 | 400 → 800 +5,43 ± 3,34 à 4,63 G | +2 à +5 au doublement | 1 600, en dernier (B-0028) |
-| poids du résultat | 0,5 | 0,625 −1,86, 0,75 −2,95 (± 3,3) | rien au-dessus (m) | 0,375 ; rouvert si passes ou données changent |
-| pas initial | 0,001 | à 100 superlots seulement : × 2 −4,90 ± 3,41 ; × 0,5 −0,12 | quelques Elo | rouvert avec le lot ou la largeur |
-| pas final | × 0,3⁵, cosinus | × 0,1 +1,40, × 10 −13,13 (± 3,4) | fine (m) | entre × 0,1 et × 1 ; la forme, jamais touchée |
+| poids du résultat | 0,5, au cosinus | 0,625 −1,86, 0,75 −2,95 (± 3,3) | rien au-dessus (m) | 0,375 ; rouvert si passes ou données changent |
+| forme du pas | en étapes (B-0123) dès le réseau suivant | contre le cosinus, +4,59 ± 3,33 à 400 superlots ; au cosinus, pas × 2 −4,90 à 100, final × 0,1 +1,40, × 10 −13,13 | 0 à +8 à 800 | B-0139 |
 | perte | écart au carré | exposant 2,5 +0,84 ± 3,28 | ~0 ± 3 (m) | rouvert si les données changent |
 | taille de lot | 16 384 | 8 192 −5,43, 32 768 +2,30 (± 3,3) | 0 à +3 vers les grands | 32 768 avec son pas |
 | filtre des positions | ply ≥ 16 | 8 −3,78, 24 −4,37 (± 3,3) | fine (m) | 12 et 20 |

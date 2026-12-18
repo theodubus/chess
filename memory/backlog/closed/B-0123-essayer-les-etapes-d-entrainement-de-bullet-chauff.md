@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0123 — Essayer les étapes d'entraînement de bullet : chauffe du pas, entraînement par étapes
 
-> statut : ouvert · origine : J-2026-12-14-M · lu : backlog@c3b82055
+> statut : fait · origine : J-2026-12-14-M · lu : backlog@c3b82055 · ref : J-2026-12-18-C
 
 Relevé de T-0063 (J-2026-12-14-J), ligne 44, renvoyée à JA-0004 sans y
 être inscrite, reprise sur la question de Théo (J-2026-12-14-M).
@@ -18,5 +18,5 @@ de la place, aux côtés de son réseau principal, jamais à sa place.
 
 ## Satisfait quand
 
-- [ ] la recette de l'exemple avancé, relue au commit épinglé, écrite en options du programme d'entraînement
-- [ ] un réseau entraîné avec elle, à données égales, contre le même sans elle : le verdict, au journal
+- [x] la recette de l'exemple avancé, relue au commit épinglé, écrite en options du programme d'entraînement (T-0067)
+- [x] un réseau entraîné avec elle, à données égales, contre le même sans elle : le verdict, au journal (J-2026-12-18-C)

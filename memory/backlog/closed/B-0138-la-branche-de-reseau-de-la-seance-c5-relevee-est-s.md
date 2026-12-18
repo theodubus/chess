@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0138 — La branche de réseau de la séance C5 relevée est supprimée (D-0073)
 
-> statut : ouvert · origine : J-2026-12-17-AA · lu : backlog@52e906a3 · réserve : une action que le jeton de session ne peut faire, réservée à Théo, sans lot de l'agent · trié : L-0047
+> statut : fait · origine : J-2026-12-17-AA · lu : backlog@52e906a3 · réserve : une action que le jeton de session ne peut faire, réservée à Théo, sans lot de l'agent · trié : L-0047 · ref : J-2026-12-18-D
 
 D-0073 (Théo, 14 déc.) : une branche `reseau/…` se signale à Théo pour
 suppression quand sa séance est relevée, tous ses fichiers sont sur
@@ -17,4 +17,4 @@ n10r16h512l se requantifie (J-2026-12-17-U), ne sont que là.
 
 ## Satisfait quand
 
-- [ ] `reseau/c5` est absente de l'origine
+- [x] `reseau/c5` est absente de l'origine (J-2026-12-18-D)
