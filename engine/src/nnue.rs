@@ -161,9 +161,11 @@ pub const QL1: i32 = 512;
 const MAX_L1_WEIGHT: i32 = 2 * QL1;
 
 /// Les plus grandes couches denses que le moteur sait évaluer : leurs
-/// sorties vivent sur la pile, sans allocation par évaluation.
-const MAX_L1: usize = 64;
-const MAX_L2: usize = 64;
+/// sorties vivent sur la pile, sans allocation par évaluation. Publiques
+/// pour le test de `tools/candidat-reseau.py`, qui refuse au-delà (T-0075).
+pub const MAX_L1: usize = 64;
+/// La plus grande deuxième couche dense, comme [`MAX_L1`].
+pub const MAX_L2: usize = 64;
 
 impl Arch {
     /// Le nombre de blocs de [`INPUTS`] entrées : un par seau de roi.

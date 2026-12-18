@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0084 — Relever le réseau de B-0139 et le mesurer contre le réseau qui joue à 8+0,08, embarqué ou non
 
-> statut : ouvert · origine : J-2026-12-18-G · besoin : B-0139 · après : T-0083 · lu : backlog@279b7ea8
+> statut : ouvert · origine : J-2026-12-18-G · besoin : B-0139 · après : T-0083 · lu : backlog@ce6d6138
 
 La séance de T-0083 relevée (skill `preparer-une-seance`, point 4),
 puis le réseau mesuré contre le réseau qui joue (skill

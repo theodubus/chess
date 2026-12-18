@@ -19,15 +19,17 @@ la 10 à seize, runs 50217469652 à 50217509806, lancée à 4 h 29, fin
 vers 10 h 00 (J-2026-12-18-A) ; registre `tools/b24-jobs.tsv`, 138
 jobs avec données, 38 à lancer après elle.
 
-**L-0048** (B-0021) : T-0077, T-0075, T-0082, T-0081. Le rejeu de
-T-0077 (J-2026-12-18-H) d'abord ; rien de commité ni poussé pendant.
+**L-0048** (B-0021) : T-0077 close sans code, les flottantes à 27 %
+du passage creux (J-2026-12-18-J, B-0140 en réserve) ; T-0075 close,
+`couches=` et `confrontation=test` (J-2026-12-18-I) ; T-0082 et T-0081
+restent.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-1. T-0077 : le rejeu relu contre J-2026-12-18-H, sa règle appliquée ;
-   puis T-0075, puis le candidat de T-0082 et sa sonde des marges.
+1. T-0075 relu (revue adversariale, plus de 150 lignes) avant son
+   push ; puis le candidat de T-0082, sa sonde des marges.
 2. La vague 10 relevée vers 10 h contre J-2026-12-18-A et B, la 11
    écrite avant, à seize moins les jobs des matchs de L-0048.
 3. B-0139 à découper ; JA-0009 pendant que JA-0004 attend : B-0120,

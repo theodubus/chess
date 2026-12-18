@@ -13,10 +13,12 @@
 //!
 //! **Ce qu'il affirme.** Une option inconnue, ou une valeur que le script ne
 //! sait pas écrire, le fait échouer sans toucher à `nnue.rs`, au bit près ; et
-//! `largeur` et `seaux` partent de l'architecture en place, lue ici dans les
-//! constantes que le moteur compile (`HIDDEN`, `ARCH`), pas dans le texte que
-//! lit le script : quelle que soit l'architecture embarquée, chaque option
-//! change exactement sa ligne, depuis la valeur en place.
+//! `largeur`, `seaux` et `couches` partent de l'architecture en place, lue ici
+//! dans les constantes que le moteur compile (`HIDDEN`, `ARCH`, `MAX_L1`,
+//! `MAX_L2`), pas dans le texte que lit le script : quelle que soit
+//! l'architecture embarquée, chaque option change exactement sa ligne, depuis
+//! la valeur en place. `couches` vient de T-0075, pour le candidat de
+//! n10r16h512l, le premier réseau multicouche.
 //!
 //! **Pourquoi `#[ignore]`.** Il lance `python3`, et aucun mutant
 //! d'`engine/src/` ne peut changer ce que fait le script : `cargo mutants`
@@ -31,7 +33,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-use shallowred::nnue::{ARCH, HIDDEN, KING_BUCKETS_4, KING_BUCKETS_10, KING_BUCKETS_16};
+use shallowred::nnue::{
+    ARCH, HIDDEN, KING_BUCKETS_4, KING_BUCKETS_10, KING_BUCKETS_16, Layers, MAX_L1, MAX_L2,
+};
 
 /// La doc que reçoit le réseau : elle commence par la phrase qui retrouve
 /// son bloc au passage suivant.
@@ -84,6 +88,25 @@ fn ligne_seaux(nom: Option<&str>) -> String {
     }
 }
 
+/// Les couches de n10r16h512l, le premier réseau multicouche candidat.
+const COUCHES_C5: Layers = Layers { l1: 16, l2: 32 };
+
+/// L'option `couches=` pour ces couches : `L1xL2`, ou `aucune`.
+fn option_couches(couches: Option<Layers>) -> String {
+    match couches {
+        Some(Layers { l1, l2 }) => format!("couches={l1}x{l2}"),
+        None => "couches=aucune".to_string(),
+    }
+}
+
+/// La ligne `layers` du bloc `ARCH` pour ces couches.
+fn ligne_couches(couches: Option<Layers>) -> String {
+    match couches {
+        Some(Layers { l1, l2 }) => format!("    layers: Some(Layers {{ l1: {l1}, l2: {l2} }}),"),
+        None => "    layers: None,".to_string(),
+    }
+}
+
 /// Une copie du dépôt réduite à ce que le script lit : `engine/src/nnue.rs`,
 /// et la sortie de l'entraînement du réseau embarqué. Le `.bin`, dont le
 /// script ne vérifie que la présence, y est vide.
@@ -93,21 +116,34 @@ struct Copie {
 }
 
 impl Copie {
+    /// Une copie pour le réseau embarqué.
     fn new(nom: &str) -> Self {
+        let source = fs::read_to_string(racine().join("engine/src/nnue.rs")).unwrap();
+        let debut = "include_bytes!(\"../../reseaux/";
+        let i = source.find(debut).unwrap() + debut.len();
+        let base = source[i..].split(".bin\")").next().unwrap().to_string();
+        Self::pour(nom, &base)
+    }
+
+    /// Une copie pour le réseau `reseaux/<base>`.
+    fn pour(nom: &str, base: &str) -> Self {
         let dossier =
             std::env::temp_dir().join(format!("candidat-reseau-{}-{nom}", std::process::id()));
         let _ = fs::remove_dir_all(&dossier);
         fs::create_dir_all(dossier.join("engine/src")).unwrap();
         fs::create_dir_all(dossier.join("reseaux")).unwrap();
-        let source = fs::read_to_string(racine().join("engine/src/nnue.rs")).unwrap();
-        let debut = "include_bytes!(\"../../reseaux/";
-        let i = source.find(debut).unwrap() + debut.len();
-        let base = source[i..].split(".bin\")").next().unwrap().to_string();
-        fs::write(dossier.join("engine/src/nnue.rs"), &source).unwrap();
+        fs::copy(
+            racine().join("engine/src/nnue.rs"),
+            dossier.join("engine/src/nnue.rs"),
+        )
+        .unwrap();
         let sortie = format!("reseaux/{base}.sortie.txt");
         fs::copy(racine().join(&sortie), dossier.join(&sortie)).unwrap();
         fs::write(dossier.join(format!("reseaux/{base}.bin")), b"").unwrap();
-        Self { dossier, base }
+        Self {
+            dossier,
+            base: base.to_string(),
+        }
     }
 
     fn lancer(&self, doc: &str, options: &[String]) -> Output {
@@ -276,4 +312,159 @@ fn largeur_et_seaux_partent_de_l_architecture_en_place() {
             ),
         ]
     );
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn les_couches_partent_de_l_architecture_en_place() {
+    let en_place = ARCH.layers;
+
+    // Sans option, les couches ne bougent pas.
+    let base = Copie::new("couches-sans-option").accepte(&[]);
+    assert!(
+        base.lines().any(|l| l == ligne_couches(en_place)),
+        "couches en place absentes"
+    );
+
+    // La valeur en place — `aucune` tant qu'aucun réseau à couches ne
+    // joue : rien de plus que sans option.
+    let memes = Copie::new("couches-memes").accepte(&[option_couches(en_place)]);
+    assert!(memes == base, "les couches en place ont changé nnue.rs");
+
+    // Les couches de n10r16h512l sur un réseau sans couches, ou aucune si
+    // ce sont elles qui jouent : exactement une ligne, depuis la valeur en
+    // place.
+    let autres = if en_place == Some(COUCHES_C5) {
+        None
+    } else {
+        Some(COUCHES_C5)
+    };
+    let autre = Copie::new("couches-autres").accepte(&[option_couches(autres)]);
+    assert_eq!(base.lines().count(), autre.lines().count());
+    let ecarts: Vec<(&str, &str)> = base
+        .lines()
+        .zip(autre.lines())
+        .filter(|(a, b)| a != b)
+        .collect();
+    assert_eq!(
+        ecarts,
+        [(
+            ligne_couches(en_place).as_str(),
+            ligne_couches(autres).as_str()
+        )]
+    );
+
+    // Les plus grandes couches que le moteur évalue sont admises.
+    let bornes = Some(Layers {
+        l1: MAX_L1,
+        l2: MAX_L2,
+    });
+    let grandes = Copie::new("couches-bornes").accepte(&[option_couches(bornes)]);
+    assert!(
+        grandes.lines().any(|l| l == ligne_couches(bornes)),
+        "les couches {MAX_L1}x{MAX_L2} absentes"
+    );
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn des_couches_mal_ecrites_ou_trop_grandes_echouent_avant_toute_ecriture() {
+    let copie = Copie::new("couches-refus");
+    for liste in [
+        options(&["couches="]),
+        options(&["couches=16"]),
+        options(&["couches=16x"]),
+        options(&["couches=x32"]),
+        options(&["couches=0x32"]),
+        options(&["couches=16x0"]),
+        options(&["couches=016x32"]),
+        options(&["couches=16X32"]),
+        options(&["couches=16x32x8"]),
+        options(&["couches=-16x32"]),
+        options(&["couches=Aucune"]),
+        // Au-delà de ce que le moteur évalue, d'une sortie.
+        vec![format!("couches={}x{}", MAX_L1 + 1, MAX_L2)],
+        vec![format!("couches={}x{}", MAX_L1, MAX_L2 + 1)],
+        // L'option donnée deux fois, même à la même valeur.
+        options(&["couches=16x32", "couches=16x32"]),
+    ] {
+        copie.refuse(DOC, &liste);
+    }
+}
+
+/// n10r16h512l, requantifié sans réentraîner (ADR-0048) : sa sortie garde la
+/// confrontation refusée à l'ancien format, et un test de `nnue.rs` rejoue
+/// celle du format du jour.
+const REQUANTIFIE: &str = "n10r16h512l-768x16hm-512-s8-l16x32-800";
+
+/// Les entrées de la `n`-ième table `CONFRONTATION` de `nnue.rs`, sans
+/// blancs ni virgule finale : la même table, écrite sur une ligne par le
+/// script ou sur plusieurs par `rustfmt`, rend le même texte.
+fn table(nnue: &str, n: usize) -> String {
+    let debut = "const CONFRONTATION: [(&str, i32, i32); 18] = [";
+    let a = nnue.match_indices(debut).nth(n).unwrap().0 + debut.len();
+    let b = nnue[a..].find("];").unwrap() + a;
+    nnue[a..b]
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .replace(",)", ")")
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn la_confrontation_d_un_reseau_requantifie_vient_de_son_test() {
+    // Sa sortie seule ne tient pas le critère : refusé.
+    let copie = Copie::pour("requantifie", REQUANTIFIE);
+    copie.refuse(DOC, &options(&["couches=16x32"]));
+    // Une source inconnue, et un réseau qu'aucun test ne charge : refusés.
+    copie.refuse(DOC, &options(&["confrontation=entraineur"]));
+    Copie::new("requantifie-sans-test").refuse(DOC, &options(&["confrontation=test"]));
+
+    // La table de son test : il devient l'embarqué, couches posées, et le
+    // test du réseau embarqué porte la table du test du réseau requantifié.
+    let avant = copie.nnue();
+    let apres = copie.accepte(&options(&["couches=16x32", "confrontation=test"]));
+    assert!(
+        apres.contains(&format!(
+            "const EMBEDDED: &[u8] = include_bytes!(\"../../reseaux/{REQUANTIFIE}.bin\");"
+        )),
+        "le réseau requantifié n'est pas l'embarqué"
+    );
+    assert!(
+        apres.lines().any(|l| l == ligne_couches(Some(COUCHES_C5))),
+        "les couches de n10r16h512l absentes"
+    );
+    assert_ne!(table(&avant, 0), table(&avant, 1));
+    assert_eq!(table(&apres, 0), table(&avant, 1));
+    assert_eq!(table(&apres, 1), table(&avant, 1));
+
+    // Une valeur de l'entraîneur changée dans la sortie : la table du test
+    // ne retombe plus sur elle, refusé.
+    let copie = Copie::pour("requantifie-faux", REQUANTIFIE);
+    let chemin = copie
+        .dossier
+        .join(format!("reseaux/{REQUANTIFIE}.sortie.txt"));
+    let sortie = fs::read_to_string(&chemin).unwrap();
+    let section = sortie
+        .rfind("== 3. Le moteur contre l'entraîneur ==")
+        .unwrap();
+    let ligne = sortie[section..].find(" écart ").unwrap() + section;
+    let debut = sortie[..ligne].rfind('\n').unwrap() + 1;
+    let fin = sortie[ligne..].find('\n').unwrap() + ligne;
+    let mots: Vec<&str> = sortie[debut..fin].split_whitespace().collect();
+    let entraineur: i32 = mots[1].parse().unwrap();
+    let fausse = format!(
+        "  {} {} écart {} {}",
+        mots[0],
+        entraineur + 1,
+        mots[3],
+        mots[4..].join(" ")
+    );
+    fs::write(
+        &chemin,
+        format!("{}{fausse}{}", &sortie[..debut], &sortie[fin..]),
+    )
+    .unwrap();
+    copie.refuse(DOC, &options(&["couches=16x32", "confrontation=test"]));
 }
