@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0085 — Les réseaux aléatoires des tests suivent les couches denses d'ARCH : la suite passe sur un binaire à couches
 
-> statut : ouvert · origine : J-2026-12-18-K · besoin : B-0021 · après : T-0075 · lu : backlog@d1819456
+> statut : fait · origine : J-2026-12-18-K · besoin : B-0021 · après : T-0075 · lu : backlog@d1819456 · ref : J-2026-12-18-K
 
 Vu en préparant le candidat de T-0082, et par la revue de L-0048 (ses
 constats 1 et 2) : `ARCH.layers` posé, treize tests de la bibliothèque
