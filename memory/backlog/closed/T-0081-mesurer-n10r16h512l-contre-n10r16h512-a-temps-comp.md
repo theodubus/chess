@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0081 — Mesurer n10r16h512l contre N10r16h512 à temps compensé : son évaluation à nœud égal, en complément du match à temps égal
 
-> statut : ouvert · origine : J-2026-12-17-AB · besoin : B-0021 · après : T-0071 · lu : backlog@3ab6edc4
+> statut : fait · origine : J-2026-12-17-AB · besoin : B-0021 · après : T-0071 · lu : backlog@3ab6edc4 · ref : J-2026-12-18-Y
 
 Décidée par Théo en séance (D-0086). Le match de B-0021 contre le
 réseau qui joue se joue à temps égal, et son critère arrête l'axe des
@@ -30,5 +30,5 @@ B-0021, et ce match n'en est que le diagnostic.
 
 ## Fait quand
 
-- [ ] le rapport des nœuds par seconde du candidat et de N10r16h512 mesuré au rejeu, au journal
-- [ ] l'attendu, le critère et la puissance écrits avant ; le verdict à temps compensé rendu (skill `rendre-un-verdict`), et ce qu'il décide pour l'axe au journal
+- [x] le rapport des nœuds par seconde du candidat et de N10r16h512 mesuré au rejeu, au journal (J-2026-12-18-S : × 0,484)
+- [x] l'attendu, le critère et la puissance écrits avant ; le verdict à temps compensé rendu (skill `rendre-un-verdict`), et ce qu'il décide pour l'axe au journal (J-2026-12-18-T ; J-2026-12-18-Y : +18,68 ± 3,33 sur 10 800 parties, gagnant ; l'axe continue par B-0140)

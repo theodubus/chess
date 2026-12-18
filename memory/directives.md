@@ -103,3 +103,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-17-AA · date : 2026-12-17
 
 > Tu n'es pas censé me donner le lien de la page des branches quand j'ai un truc a supprimer ?
+
+## C-0023 — Une session qui reprend fusionne la pull request de sa chaîne par la sienne, sans la renvoyer à Théo
+
+> statut : en vigueur · source : J-2026-12-17-T · date : 2026-12-17
+
+> Pourquoi tu fusionnes pas la pr ? Ça fait plusieurs fois que tu me demandes de les fusionner alors que tu en as l'autorisation

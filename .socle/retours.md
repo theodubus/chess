@@ -98,6 +98,23 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     comme menés de front et ne déclenchent plus la demande ; ou un champ
     qui le dise, que l'état respecte.
 
+24. (18 déc. 2026) Le constat 2, les sessions finies qui s'accumulent,
+    corrigé en 2026-12-14-k et 2026-12-15-d, ne l'est pas quand l'humain
+    demande la reprise. L'étape « chaîne » de la garde n'archive que
+    « réveillée par la tâche programmée », de créatrice en créatrice
+    (`parent_session_id`) depuis la session elle-même. La session que
+    l'humain ouvre pour écrire « reprends » n'a pas de créatrice : elle
+    n'archive rien, et la chaîne d'avant n'est plus jamais atteinte — la
+    session programmée suivante remonte jusqu'à elle, puis s'arrête.
+    Chez chess, le 18 déc. : la chaîne de la veille s'est arrêtée à sa
+    borne, Théo a demandé la reprise dans une session neuve, et les deux
+    sessions finies de 04 h 25 et 05 h 05 sont restées non archivées,
+    seulement passées à ✅ ; Théo l'a relevé : « Pourquoi tu n'as pas
+    archivé les sessions précédentes ? ». Proposé : qu'une reprise
+    demandée par l'humain parte de la session qui a écrit la passation
+    (son identifiant dans la passation, ou la session de la branche)
+    et archive sa chaîne aux mêmes conditions.
+
 ## Corrigés
 
 Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du

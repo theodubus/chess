@@ -56,7 +56,13 @@ est décrit dans `tools/README.md`, « Vérifier, et mesurer un temps ».
 - **La puissance, écrite avant**, par la dispersion du rejeu (F-0021) :
   le nombre de tours se choisit pour que l'intervalle attendu sépare
   l'effet visé de zéro.
-- Rien d'autre ne tourne dans le conteneur pendant le rejeu.
+- Rien d'autre ne tourne dans le conteneur pendant le rejeu. **Le
+  contrôle de fin de tour en est** : sur une branche dont le code
+  diffère de `main`, il lance les étapes rapides, compilation comprise,
+  sauf si elles ont déjà passé sur ce contenu exact. D'où, avant de
+  lancer le rejeu, `python3 .socle/socle verify --fast`, son code de
+  sortie lu ; la main peut alors se rendre pendant la mesure sans rien
+  compiler (C-0014), tant qu'aucun fichier de code ne change.
 
 ## 4. Inscrire
 
