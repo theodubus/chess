@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0101 — Le pont Syzygy sans appelant sur main depuis le refus du sondage : le garder ou le retirer à l'attic
 
-> statut : ouvert · origine : J-2026-12-05-E · lu : backlog@061529b0 · réserve : sans effet sur le jeu ni sur l'arbre : du code et une dépendance que rien n'appelle, à trier au prochain lot de rangement · trié : L-0028
+> statut : ouvert · origine : J-2026-12-05-E · lu : backlog@061529b0 · réserve : sans effet sur le jeu ni sur l'arbre ; B-0097, qui rejuge les rustines écartées, dira si le sondage de t0040 se rejuge, et donc si le pont sert encore · trié : L-0047
 
 Le sondage Syzygy a été refusé par son critère (J-2026-12-05-E) : la
 révocation `303a5d3` reste, et le code de T-0040 vit à l'attic. Mais le

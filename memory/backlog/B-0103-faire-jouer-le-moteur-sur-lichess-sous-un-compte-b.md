@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0103 — Faire jouer le moteur sur Lichess sous un compte BOT au nom neutre, depuis la machine de Théo
 
-> statut : ouvert · origine : J-2026-12-10-J · priorité : basse · lu : backlog@9bc86121 · réserve : priorité basse, demandée par Théo le 10 déc. : un test en conditions réelles, sans effet sur la force mesurée ; en pause depuis le 15 déc. à sa demande, non terminé, les PGN plus tard (J-2026-12-15-D) · trié : L-0030
+> statut : ouvert · origine : J-2026-12-10-J · priorité : basse · lu : backlog@9bc86121 · réserve : priorité basse, demandée par Théo le 10 déc. : un test en conditions réelles, sans effet sur la force mesurée ; en pause depuis le 15 déc. à sa demande, non terminé, les PGN plus tard (J-2026-12-15-D) · trié : L-0045
 
 Théo, 10 déc. : tester le moteur sur Lichess, sans son vrai nom pour
 l'instant, pour ne pas se faire remarquer. Ce n'est pas une mesure de

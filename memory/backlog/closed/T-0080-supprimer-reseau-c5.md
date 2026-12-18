@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0080 — Supprimer reseau/c5
 
-> statut : ouvert · origine : J-2026-12-17-AA · besoin : B-0138 · pour : humain · lu : backlog@52e906a3
+> statut : fait · origine : J-2026-12-17-AA · besoin : B-0138 · pour : humain · lu : backlog@52e906a3 · ref : J-2026-12-18-D
 
 Pour Théo, une minute, quand tu veux : rien n'en dépend. `reseau/c5`
 porte e125te, de la séance C5 ; ses trois fichiers sont sur `main`,
@@ -14,4 +14,4 @@ la corbeille de `reseau/c5` ; ou, en ligne de commande, `git push origin
 
 ## Fait quand
 
-- [ ] `reseau/c5` est absente de l'origine, constaté à `git ls-remote` par l'agent
+- [x] `reseau/c5` est absente de l'origine, constaté à `git ls-remote` par l'agent (J-2026-12-18-D)
