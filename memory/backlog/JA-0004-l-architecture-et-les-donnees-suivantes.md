@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # JA-0004 — L'architecture et les données suivantes
 
-> statut : ouvert · rang : 1 · origine : D-0004 · après : JA-0008, B-0072, B-0020, B-0021, B-0023, B-0024, B-0117, B-0022, B-0096, B-0104, B-0100, B-0107, B-0105, B-0123, B-0139 · lu : backlog@8019de4b · ancien : B-0025
+> statut : ouvert · rang : 1 · origine : D-0004 · après : JA-0008, B-0072, B-0020, B-0140, B-0021, B-0023, B-0024, B-0117, B-0022, B-0096, B-0104, B-0100, B-0107, B-0105, B-0123, B-0139 · lu : backlog@8019de4b · ancien : B-0025
 
 Troisième jalon : les deux axes d'architecture sans priorité basse sont
 jugés, chacun embarqué ou arrêté, et le budget de l'étiqueteur est fixé

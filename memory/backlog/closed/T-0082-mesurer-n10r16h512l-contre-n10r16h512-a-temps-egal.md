@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0082 — Mesurer n10r16h512l contre N10r16h512 à temps égal : le candidat au code de main, sa sonde des marges, le match de B-0021
 
-> statut : ouvert · origine : J-2026-12-18-G · besoin : B-0021 · après : T-0085 · lu : backlog@d1819456
+> statut : fait · origine : J-2026-12-18-G · besoin : B-0021 · après : T-0085 · lu : backlog@d1819456 · ref : J-2026-12-18-Y
 
 Les deux dernières cases de B-0021 : le réseau à couches mesuré contre
 le réseau qui joue, à temps égal, et son embarquement si la borne basse
@@ -25,7 +25,7 @@ plafond de seize travaux avec les vagues de B-0024 (D-0004).
 
 ## Fait quand
 
-- [ ] le candidat commité puis révoqué, fusionné en `merge` ; ses tests `nnue` en release verts, la confrontation recopiée et dite au journal
+- [x] le candidat commité puis révoqué, fusionné en `merge` ; ses tests `nnue` en release verts, la confrontation recopiée et dite au journal (J-2026-12-18-L : `141d085`, révoqué par `63c0380` ; la pull request 412 fusionnée en `merge` par Théo, J-2026-12-18-V)
 - [x] sa sonde des marges au journal, et le facteur qu'il porte (J-2026-12-18-M : 2,85)
-- [ ] le crible de mutation sur le candidat, sa prédiction écrite avant, au journal
-- [ ] le match à `8+0,08` contre le réseau qui joue, l'attendu, le critère et la puissance écrits avant ; le verdict au journal (skill `rendre-un-verdict`), lu avec celui de T-0081, et B-0021 suivi : embarqué si la borne basse est au-dessus de zéro
+- [x] le crible de mutation sur le candidat, sa prédiction écrite avant, au journal — **sans objet** : il ne passait qu'après le verdict, si le candidat gagnait (J-2026-12-18-Q) ; perdant, son code n'entre pas dans `main` (J-2026-12-18-Y)
+- [x] le match à `8+0,08` contre le réseau qui joue, l'attendu, le critère et la puissance écrits avant ; le verdict au journal (skill `rendre-un-verdict`), lu avec celui de T-0081, et B-0021 suivi : embarqué si la borne basse est au-dessus de zéro (J-2026-12-18-T ; J-2026-12-18-Y : −65,92 ± 4,73 sur 5 600 parties, chaque job sous zéro — non embarqué)
