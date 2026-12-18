@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0071 — Écrire le produit creux de la première couche dense, confronté en test au produit dense
 
-> statut : ouvert · origine : J-2026-12-15-M · besoin : B-0021 · après : T-0068 · lu : backlog@b72ce88b
+> statut : fait · origine : J-2026-12-15-M · besoin : B-0021 · après : T-0068 · lu : backlog@b72ce88b · ref : J-2026-12-18-E
 
 Le produit creux de Stockfish 19 (`nnz_helper.h`) : la première couche
 dense ne lit que les activations non nulles. Le produit entier étant
@@ -20,5 +20,5 @@ rejoint ce chantier.
 
 ## Fait quand
 
-- [ ] un test confronte le produit creux au produit dense, évaluation par évaluation, au bit près
-- [ ] le temps au rejeu sur le réseau à couches de C5, contre le produit dense, au journal ; entré seulement s'il rend du temps
+- [x] un test confronte le produit creux au produit dense, évaluation par évaluation, au bit près (`le_produit_creux_rend_le_produit_dense_au_bit_pres`)
+- [x] le temps au rejeu sur le réseau à couches de C5, contre le produit dense, au journal ; entré seulement s'il rend du temps (J-2026-12-17-Y, J-2026-12-18-E)
