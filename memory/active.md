@@ -19,18 +19,19 @@ la 10 à seize, runs 50217469652 à 50217509806, lancée à 4 h 29, fin
 vers 10 h 00 (J-2026-12-18-A) ; registre `tools/b24-jobs.tsv`, 138
 jobs avec données, 38 à lancer après elle.
 
-**L-0048** (B-0021) : T-0077 close sans code, les flottantes à 27 %
-du passage creux (J-2026-12-18-J, B-0140 en réserve) ; T-0075 close,
-`couches=` et `confrontation=test` (J-2026-12-18-I) ; T-0082 et T-0081
-restent.
+**L-0048** (B-0021) : T-0077, T-0075, T-0085 closes ; **le candidat
+`141d085`**, révoqué par `63c0380`, au facteur 2,85 (J-2026-12-18-M) ;
+restent le crible, les deux matchs (T-0082, T-0081) et le rejeu
+`--nps` de T-0081.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-1. T-0075 relu (revue adversariale, plus de 150 lignes) avant son
-   push ; puis le candidat de T-0082, sa sonde des marges.
-2. La vague 10 relevée vers 10 h contre J-2026-12-18-A et B, la 11
-   écrite avant, à seize moins les jobs des matchs de L-0048.
-3. B-0139 à découper ; JA-0009 pendant que JA-0004 attend : B-0120,
-   B-0121, B-0097, B-0124.
+1. La pull request de la branche fusionnée en `merge` (`141d085`
+   atteignable) ; puis le rejeu `--nps` de T-0081 dans le conteneur.
+2. La vague 10 relevée vers 10 h ; le plafond de seize partagé entre la
+   vague 11, le crible de mutation sur `141d085` et les deux matchs de
+   L-0048, chacun écrit avant (J-2026-12-18-N).
+3. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, B-0097,
+   B-0124.
