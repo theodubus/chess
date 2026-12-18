@@ -1,5 +1,5 @@
 # B-0024 — les jobs de génération étiquetés par N10r16h512 à f3e58f3 (le réseau embarqué et le θ de la deuxième campagne SPSA), à 1 250 nœuds par coup, un seul budget (recette, taille et règle de fin : J-2026-12-15-S ; relevés au journal, une entrée par vague).
-# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 à la 8 le 17, la 9 et la 10 le 18.
+# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 à la 8 le 17, la 9 à la 11 le 18.
 # role : « tenu » = tenu à l'écart (jamais entraîné), le premier job lancé de la vague 1 ; « appris » = entre dans l'entraînement.
 # parties : les parties GARDÉES — les écartées par le filtre d'ouverture n'y sont pas.
 # Jobs perdus, sans artefact ni ligne ici (« The hosted runner lost communication with the server ») : 49672009707 et 49672023819, de la vague 2 ; ils se rattrapent aux vagues suivantes (J-2026-12-16-B).
@@ -158,3 +158,11 @@ run	artefact	vague	role	parties	positions	gardees	octets_zip
 50217504783	17211151052	10	appris	1172443	123478982	80866930	454277623
 50217507381	17210572704	10	appris	655647	69090235	45245034	254155410
 50217509806	17211276289	10	appris	677124	71331169	46708603	262416684
+50269390833	17239875135	11	appris	1285239	135448838	88728239	498283753
+50269394163	17237739810	11	appris	902840	95217331	62374775	350273580
+50269397270	17237464369	11	appris	902036	95055294	62255339	349694515
+50269400526	17239921194	11	appris	894149	94249647	61737902	346740330
+50269403853	17237219926	11	appris	881611	92760041	60739698	341289168
+50269407058	17239346039	11	appris	931608	98170490	64313213	361172124
+50269410298	17238444842	11	appris	666285	70157620	45946528	258131080
+50269413458	17238379840	11	appris	1012117	106540059	69761531	391966107
