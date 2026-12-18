@@ -625,16 +625,22 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
 /// produit seize bits par le poids (`vpmullw`) — exact, `|c · w| ≤ 32 640` —,
 /// puis la multiplication-addition par paires avec l'entrée (`vpmaddwd`), qui
 /// rend huit sommes `i32` de deux termes `c² · w`.
+///
+/// Le produit creux de la première couche dense (`avx2::sparse_product`, et
+/// [`sparse_product_scalar`] la définition), aux mêmes conditions :
+/// par colonne de `W` poids, `W / 8` registres de huit sommes `i32`.
 #[cfg(target_arch = "x86_64")]
 #[allow(unsafe_code)]
 mod avx2 {
     use std::arch::x86_64::{
-        __m256i, _mm256_add_epi32, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_max_epi16,
-        _mm256_min_epi16, _mm256_mullo_epi16, _mm256_set1_epi16, _mm256_setzero_si256,
-        _mm256_storeu_si256,
+        __m128i, __m256i, _mm_loadu_si128, _mm256_add_epi32, _mm256_add_epi64,
+        _mm256_castsi256_si128, _mm256_cvtepi16_epi32, _mm256_cvtepi32_epi64,
+        _mm256_extracti128_si256, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_max_epi16,
+        _mm256_min_epi16, _mm256_mullo_epi16, _mm256_mullo_epi32, _mm256_set1_epi16,
+        _mm256_set1_epi32, _mm256_setzero_si256, _mm256_storeu_si256,
     };
 
-    use super::{DOT_CHUNK, QA_I16};
+    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16};
 
     /// Les termes d'un registre AVX2 : seize `i16`.
     const LANES: usize = 16;
@@ -647,6 +653,7 @@ mod avx2 {
     thread_local! {
         pub(super) static DOTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         pub(super) static TAIL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+        pub(super) static SPARSE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     }
 
     /// Le produit scalaire de [`super::dot_scalar`] en AVX2, ou `None` si le
@@ -705,6 +712,90 @@ mod avx2 {
             start = end;
         }
         total
+    }
+
+    /// Les registres de sommes d'une colonne, au plus : `W` = 32.
+    const MAX_REGISTERS: usize = 4;
+
+    /// Le produit creux de [`super::sparse_product_scalar`] en AVX2, ou
+    /// `false`, sans toucher à `sums`, si le processeur ne l'a pas ou si la
+    /// colonne n'est pas de 8, 16 ou 32 poids. Le compilateur multipliait une
+    /// colonne de seize poids en quatre `vpmulld` sur 128 bits ; ici, deux sur
+    /// 256 : −5,3 % du temps d'un nœud de n10r16h512l au rejeu, au même
+    /// arbre (T-0086).
+    pub(super) fn sparse_product<const W: usize>(
+        columns: &[i16],
+        activations: &[i32; HIDDEN],
+        nonzero: &[u16],
+        sums: &mut [i64; MAX_L1],
+    ) -> bool {
+        if !matches!(W, 8 | 16 | 32) || !std::arch::is_x86_feature_detected!("avx2") {
+            return false;
+        }
+        #[cfg(test)]
+        SPARSE.with(|count| count.set(count.get() + 1));
+        // SAFETY : AVX2 vient d'être détecté sur le processeur qui exécute.
+        unsafe { sparse_product_avx2::<W>(columns, activations, nonzero, sums) };
+        true
+    }
+
+    /// Pour chaque activation non nulle, son produit par les `W` poids de sa
+    /// colonne, huit sommes `i32` par registre : `vpbroadcastd`, puis, huit
+    /// poids à la fois, `vpmovsxwd`, `vpmulld`, `vpaddd`. Chaque tranche de
+    /// [`L1_CHUNK`] activations passe en `i64` (`vpmovsxdq`), comme le
+    /// scalaire : la même somme entière, donc le même arbre.
+    ///
+    /// # Safety
+    /// Le processeur doit porter AVX2, et `W` valoir 8, 16 ou 32.
+    #[target_feature(enable = "avx2")]
+    unsafe fn sparse_product_avx2<const W: usize>(
+        columns: &[i16],
+        activations: &[i32; HIDDEN],
+        nonzero: &[u16],
+        sums: &mut [i64; MAX_L1],
+    ) {
+        let registers = W / 8;
+        let columns = columns.as_chunks::<W>().0;
+        let zero = _mm256_setzero_si256();
+        // Quatre sommes `i64` par registre : deux registres par registre de
+        // sommes `i32`, sa moitié basse puis sa moitié haute.
+        let mut wide = [zero; 2 * MAX_REGISTERS];
+        for part in nonzero.chunks(L1_CHUNK) {
+            let mut partial = [zero; MAX_REGISTERS];
+            for &index in part {
+                let index = usize::from(index);
+                let activation = _mm256_set1_epi32(activations[index]);
+                let column = &columns[index];
+                for (register, lanes) in partial[..registers].iter_mut().enumerate() {
+                    // SAFETY : `8 × register + 8 ≤ W`, la longueur de la
+                    // colonne ; une lecture non alignée n'exige rien de plus.
+                    let weights = unsafe {
+                        _mm_loadu_si128(column.as_ptr().add(8 * register).cast::<__m128i>())
+                    };
+                    let products = _mm256_mullo_epi32(activation, _mm256_cvtepi16_epi32(weights));
+                    *lanes = _mm256_add_epi32(*lanes, products);
+                }
+            }
+            for (pair, lanes) in wide
+                .as_chunks_mut::<2>()
+                .0
+                .iter_mut()
+                .zip(&partial[..registers])
+            {
+                let low = _mm256_cvtepi32_epi64(_mm256_castsi256_si128(*lanes));
+                let high = _mm256_cvtepi32_epi64(_mm256_extracti128_si256::<1>(*lanes));
+                pair[0] = _mm256_add_epi64(pair[0], low);
+                pair[1] = _mm256_add_epi64(pair[1], high);
+            }
+        }
+        let mut totals = [0_i64; 8 * MAX_REGISTERS];
+        for (out, lanes) in totals.as_chunks_mut::<4>().0.iter_mut().zip(&wide) {
+            // SAFETY : `out` tient exactement un registre de 256 bits.
+            unsafe { _mm256_storeu_si256(out.as_mut_ptr().cast::<__m256i>(), *lanes) };
+        }
+        for (sum, &total) in sums.iter_mut().zip(&totals[..W]) {
+            *sum += total;
+        }
     }
 }
 
@@ -1003,9 +1094,25 @@ fn nonzero_indices(activations: &[i32; HIDDEN], out: &mut [u16; HIDDEN]) -> usiz
 }
 
 /// Ajoute à `sums` le produit des activations d'indices `nonzero` par leurs
-/// colonnes de `W` poids : une tranche d'au plus [`L1_CHUNK`] indices en
-/// `i32`, puis en `i64`, comme le produit dense — la même somme entière.
+/// colonnes de `W` poids, en AVX2 quand le processeur l'a et que la largeur
+/// s'y prête, sinon par [`sparse_product_scalar`] : la même somme entière.
 fn sparse_product<const W: usize>(
+    columns: &[i16],
+    activations: &[i32; HIDDEN],
+    nonzero: &[u16],
+    sums: &mut [i64; MAX_L1],
+) {
+    #[cfg(target_arch = "x86_64")]
+    if avx2::sparse_product::<W>(columns, activations, nonzero, sums) {
+        return;
+    }
+    sparse_product_scalar::<W>(columns, activations, nonzero, sums);
+}
+
+/// Le produit creux en Rust ordinaire, la définition que le chemin AVX2 doit
+/// rendre au bit près : une tranche d'au plus [`L1_CHUNK`] indices en `i32`,
+/// puis en `i64`, comme le produit dense — la même somme entière.
+fn sparse_product_scalar<const W: usize>(
     columns: &[i16],
     activations: &[i32; HIDDEN],
     nonzero: &[u16],
@@ -1982,6 +2089,138 @@ mod tests {
         );
     }
 
+    /// Confronte, pour une largeur de colonne `W`, le produit creux en AVX2
+    /// au scalaire, au bit près, et rend le nombre de cas comparés.
+    #[cfg(target_arch = "x86_64")]
+    fn avx2_sparse_matches_scalar<const W: usize>(rng: &mut Rng) -> usize {
+        let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
+        let full = QA * QA;
+        let available = std::arch::is_x86_feature_detected!("avx2");
+        let mut checked = 0;
+        // Des nombres d'activations non nulles autour de chaque bord de
+        // tranche (`L1_CHUNK` = 32), jusqu'à toutes ; des poids et des
+        // activations tirés, puis tous à la borne, de chaque signe : chaque
+        // tranche y touche presque `i32::MAX`.
+        for count in [0, 1, 7, 31, 32, 33, 64, 65, 200, HIDDEN - 1, HIDDEN] {
+            for round in 0..6 {
+                let extreme = round >= 4;
+                let sign = if round == 5 { -1 } else { 1 };
+                let columns: Vec<i16> = (0..HIDDEN * W)
+                    .map(|_| {
+                        if extreme {
+                            sign * bound
+                        } else {
+                            rng.spread(bound)
+                        }
+                    })
+                    .collect();
+                // `count` indices non nuls, dispersés : un tirage sans remise
+                // par un mélange de Fisher-Yates.
+                let mut order: Vec<usize> = (0..HIDDEN).collect();
+                for i in (1..HIDDEN).rev() {
+                    order.swap(i, usize::try_from(rng.next() % (i as u64 + 1)).unwrap());
+                }
+                let mut activations = [0_i32; HIDDEN];
+                for &index in &order[..count] {
+                    activations[index] = if extreme {
+                        full
+                    } else {
+                        1 + i32::try_from(rng.next() % u64::try_from(full).unwrap()).unwrap()
+                    };
+                }
+                let mut nonzero = [0_u16; HIDDEN];
+                let found = nonzero_indices(&activations, &mut nonzero);
+                assert_eq!(found, count);
+                // Des sommes de départ non nulles : le produit s'y ajoute.
+                let start: [i64; MAX_L1] =
+                    std::array::from_fn(|_| i64::from(rng.spread(i16::MAX)) << 20);
+                let mut scalar = start;
+                sparse_product_scalar::<W>(&columns, &activations, &nonzero[..count], &mut scalar);
+                let mut vector = start;
+                let taken = avx2::sparse_product::<W>(
+                    &columns,
+                    &activations,
+                    &nonzero[..count],
+                    &mut vector,
+                );
+                assert_eq!(taken, available, "largeur {W}");
+                if taken {
+                    assert_eq!(
+                        vector, scalar,
+                        "largeur {W}, {count} non nulles, tour {round}"
+                    );
+                } else {
+                    assert_eq!(vector, start, "sans AVX2, rien n'est touché");
+                }
+                checked += 1;
+            }
+        }
+        checked
+    }
+
+    #[test]
+    #[cfg(target_arch = "x86_64")]
+    fn le_produit_creux_en_avx2_rend_le_scalaire_au_bit_pres() {
+        // T-0086 : le produit creux en registres de 256 bits doit rendre les
+        // sommes entières du scalaire au bit près, à chaque largeur qu'il
+        // prend, sans quoi l'arbre d'un réseau à couches changerait.
+        let mut rng = Rng(0x7086_a1b2);
+        let checked = avx2_sparse_matches_scalar::<8>(&mut rng)
+            + avx2_sparse_matches_scalar::<16>(&mut rng)
+            + avx2_sparse_matches_scalar::<32>(&mut rng);
+        assert_eq!(checked, 3 * 11 * 6);
+    }
+
+    #[test]
+    #[cfg(target_arch = "x86_64")]
+    fn le_produit_creux_passe_par_avx2_quand_il_est_la() {
+        // Les deux chemins rendent les mêmes entiers : seul le compte des
+        // passages dit lequel a servi. Les largeurs de 8, 16 et 32 poids
+        // passent par AVX2 quand il est là ; celle de `MAX_L1` reste au
+        // scalaire, sans rien toucher.
+        let available = std::arch::is_x86_feature_detected!("avx2");
+        let activations: [i32; HIDDEN] = std::array::from_fn(|i| i32::from(i % 3 == 0) * 7);
+        let mut nonzero = [0_u16; HIDDEN];
+        let count = nonzero_indices(&activations, &mut nonzero);
+        let columns = vec![-5_i16; HIDDEN * MAX_L1];
+        avx2::SPARSE.with(|passes| passes.set(0));
+        let mut sums = [0_i64; MAX_L1];
+        sparse_product::<16>(&columns, &activations, &nonzero[..count], &mut sums);
+        let expected = -35 * i64::try_from(count).unwrap();
+        assert!(sums[..16].iter().all(|&s| s == expected), "{sums:?}");
+        assert!(sums[16..].iter().all(|&s| s == 0), "{sums:?}");
+        assert_eq!(
+            avx2::SPARSE.with(std::cell::Cell::get),
+            usize::from(available)
+        );
+        let mut wide = [0_i64; MAX_L1];
+        assert!(!avx2::sparse_product::<MAX_L1>(
+            &columns,
+            &activations,
+            &nonzero[..count],
+            &mut wide
+        ));
+        assert_eq!(wide, [0; MAX_L1]);
+        sparse_product::<MAX_L1>(&columns, &activations, &nonzero[..count], &mut wide);
+        assert!(wide.iter().all(|&s| s == expected), "{wide:?}");
+        assert_eq!(
+            avx2::SPARSE.with(std::cell::Cell::get),
+            usize::from(available)
+        );
+        // Un réseau à couches de seize sorties y passe à chaque évaluation.
+        let (arch, network) = dense_network(73, 16, 32, 300);
+        let layers = network.dense.as_ref().unwrap();
+        let [white, black] = network.refresh(&positions()[0]);
+        avx2::SPARSE.with(|passes| passes.set(0));
+        for bucket in 0..arch.output_buckets {
+            layers.forward(&white, &black, bucket);
+        }
+        assert_eq!(
+            avx2::SPARSE.with(std::cell::Cell::get),
+            usize::from(available) * arch.output_buckets
+        );
+    }
+
     #[test]
     fn le_produit_creux_lit_chaque_colonne_et_tient_les_extremes() {
         const HALF: usize = HIDDEN / 2;
@@ -2026,7 +2265,9 @@ mod tests {
         // admise, −1 024 puis +1 024 : chaque somme vaut ±512 × 65 025
         // × 1 024, hors d'un `i32`, et chaque tranche de `L1_CHUNK` termes
         // y touche presque. Les tranches la tiennent ; en debug, un
-        // débordement paniquerait.
+        // débordement du scalaire paniquerait, et celui du chemin AVX2, qui
+        // enveloppe sans paniquer, rendrait d'autres sommes que les
+        // attendues.
         let top = Accumulator([QA_I16; HIDDEN]);
         let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
         for weight in [-bound, bound] {

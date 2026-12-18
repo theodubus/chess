@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0086 — La première couche creuse de n10r16h512l en registres de 256 bits : mesurée au rejeu à arbre identique, son rapport des n/s remesuré
 
-> statut : ouvert · origine : J-2026-12-18-Y · besoin : B-0140 · lu : backlog@d114ec39
+> statut : fait · origine : J-2026-12-18-Y · besoin : B-0140 · lu : backlog@d114ec39 · ref : ce commit
 
 Le premier levier de B-0140 : le code machine de la première couche
 creuse (`Dense::first_layer`, `engine/src/nnue.rs`) multiplie une
@@ -19,7 +19,7 @@ au plus le tiers du temps d'un nœud.
 
 ## Fait quand
 
-- [ ] le code machine du produit creux lu avant et après, au journal
-- [ ] la version vectorisée confrontée en test à la scalaire, au bit près, sur des accumulateurs variés
-- [ ] le rejeu à arbre identique, l'attendu et la puissance écrits avant ; le temps au journal, et le changement entré seulement s'il en rend
-- [ ] le rapport des n/s de n10r16h512l au réseau qui joue remesuré au rejeu (`--nps`) avec le code du jour, au journal
+- [x] le code machine du produit creux lu avant et après, au journal
+- [x] la version vectorisée confrontée en test à la scalaire, au bit près, sur des accumulateurs variés
+- [x] le rejeu à arbre identique, l'attendu et la puissance écrits avant ; le temps au journal, et le changement entré seulement s'il en rend
+- [x] le rapport des n/s de n10r16h512l au réseau qui joue remesuré au rejeu (`--nps`) avec le code du jour, au journal
