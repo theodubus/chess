@@ -24,7 +24,8 @@ superlots, rien ne disant comment l'écart bouge avec les passes.
 (e125te, J-2026-12-17-O), qui peut partager celle du réseau de la
 tranche de B-0024 ; un match de quatre jobs, ~13 000 parties au budget
 de F-0014. **Ordre** : la prochaine séance qui a de la place, à côté de
-son réseau principal.
+son réseau principal — L-0049 en fait une séance à elle seule, la
+carte étant libre jusqu'aux données de B-0024 (J-2026-12-18-AA).
 
 ## Satisfait quand
 

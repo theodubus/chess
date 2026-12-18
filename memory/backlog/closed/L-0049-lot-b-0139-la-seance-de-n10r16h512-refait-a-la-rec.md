@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0049 — Lot B-0139 : la séance de N10r16h512 refait à la recette en étapes, préparée pour la carte de Théo
 
-> statut : en cours · origine : J-2026-12-18-Z · après : T-0083 · lu : backlog@d114ec39 · utilisation-début : 16 % @ 2026-12-18T20:20:00Z, 32 % @ 2026-12-20T20:00:00Z
+> statut : fait · origine : J-2026-12-18-Z · après : T-0083 · lu : backlog@d114ec39 · utilisation-début : 16 % @ 2026-12-18T20:20:00Z, 32 % @ 2026-12-20T20:00:00Z · ref : J-2026-12-18-AA · utilisation-fin : 58 % @ 2026-12-18T20:20:00Z, 37 % @ 2026-12-20T20:00:00Z
 
 T-0083 seule : le script de séance seance-b139.sh, sous tools, dérivé de
 `tools/seance-c5.sh` — un réseau, N10r16h512 refait aux étapes de
@@ -16,3 +16,10 @@ recette entraîner le réseau de la tranche — à un seul levier contre le
 réseau qui joue. Il touche ce script, `tools/README.md`
 (le script nommé, `outillage_documente`), le journal et le chantier
 actif.
+
+## Revues
+
+### Passe 1 — 2026-12-18
+
+Commits : 321cd66..0d6cd77
+- Ouvre : rien
