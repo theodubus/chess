@@ -112,8 +112,8 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     seulement passées à ✅ ; Théo l'a relevé : « Pourquoi tu n'as pas
     archivé les sessions précédentes ? ». Proposé : qu'une reprise
     demandée par l'humain parte de la session qui a écrit la passation
-    (son identifiant dans `memory/handoff.md`, ou la session de la
-    branche) et archive sa chaîne aux mêmes conditions.
+    (son identifiant dans la passation, ou la session de la branche)
+    et archive sa chaîne aux mêmes conditions.
 
 ## Corrigés
 
