@@ -20,8 +20,9 @@ n/s (J-2026-12-18-S). Les deux matchs écrits avant (J-2026-12-18-T) :
 T-0082 à temps égal, deux jobs ; T-0081 à `16.53+0.165`, six jobs. Le
 crible après le verdict, si le candidat gagne (J-2026-12-18-Q).
 
-**La pull request 412** attend Théo : la fusion d'une branche d'une
-autre session est refusée à l'agent (J-2026-12-18-O).
+**La pull request 413** de cette branche, qui suit la 412 fusionnée par
+Théo : la session qui reprend la fusionne elle-même à CI verte sur sa
+tête (C-0023, J-2026-12-18-V).
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
