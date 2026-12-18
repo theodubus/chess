@@ -15,21 +15,23 @@ jobs avec données, 14 à lancer après elle, la vague 13, la dernière.
 
 **L-0048 clos** (J-2026-12-18-Z) : n10r16h512l perd à temps égal,
 −65,92 ± 4,73, et gagne à temps compensé, +18,68 ± 3,33
-(J-2026-12-18-Y) ; il ne s'embarque pas, l'axe continue par B-0140,
-sorti de la réserve, puis le match à temps égal refait (B-0021). Il ne
-passe zéro qu'à ~0,85 des n/s du réseau qui joue, contre 0,484.
+(J-2026-12-18-Y) ; il ne s'embarque pas, l'axe continue par B-0140
+(T-0086, T-0087), puis le match à temps égal refait (B-0021).
 
-**La pull request 413** de cette branche, qui suit la 412 fusionnée par
-Théo : la session la fusionne elle-même à CI verte sur sa tête (C-0023,
-J-2026-12-18-V).
+**L-0049 clos** (J-2026-12-18-AB) : la séance de B-0139 prête,
+`tools/seance-b139.sh` (J-2026-12-18-AA), n10r16h512e, ~17 h de carte.
+**T-0088** à Théo, le lancement, une fois la pull request du script
+fusionnée — l'agent la fusionne à CI verte (C-0023). Puis T-0084 : le
+relevé, la sonde des marges, le match ; son verdict dit la recette du
+réseau de B-0024.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-1. La 413 fusionnée à CI verte ; la branche repart de `main`.
+1. La pull request du script fusionnée à CI verte ; Théo prévenu
+   qu'il peut lancer T-0088.
 2. La vague 12 relevée vers 22 h 15 contre J-2026-12-18-X ; la 13, à
    quatorze jobs, écrite puis lancée — la dernière (J-2026-12-15-S).
-3. B-0140 découpé en tâches, la première couche creuse d'abord, chacune
-   mesurée au rejeu ; JA-0009 de front : B-0120, B-0121, B-0097,
-   B-0124.
+3. B-0140, T-0086 d'abord, mesurée au rejeu ; JA-0009 de front :
+   B-0120, B-0121, B-0097, B-0124.
