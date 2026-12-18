@@ -1,5 +1,5 @@
 # B-0024 — les jobs de génération étiquetés par N10r16h512 à f3e58f3 (le réseau embarqué et le θ de la deuxième campagne SPSA), à 1 250 nœuds par coup, un seul budget (recette, taille et règle de fin : J-2026-12-15-S ; relevés au journal, une entrée par vague).
-# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 à la 8 le 17, la 9 à la 11 le 18.
+# Lu dans le journal de chaque job (parties, positions, retenues_filtre_defaut, noeuds_par_coup, le commit du générateur) et à l'API (artefact, octets) ; les vagues 1 à 4 le 16 déc. 2026, la 5 à la 8 le 17, la 9 à la 12 le 18.
 # role : « tenu » = tenu à l'écart (jamais entraîné), le premier job lancé de la vague 1 ; « appris » = entre dans l'entraînement.
 # parties : les parties GARDÉES — les écartées par le filtre d'ouverture n'y sont pas.
 # Jobs perdus, sans artefact ni ligne ici (« The hosted runner lost communication with the server ») : 49672009707 et 49672023819, de la vague 2 ; ils se rattrapent aux vagues suivantes (J-2026-12-16-B).
@@ -166,3 +166,19 @@ run	artefact	vague	role	parties	positions	gardees	octets_zip
 50269407058	17239346039	11	appris	931608	98170490	64313213	361172124
 50269410298	17238444842	11	appris	666285	70157620	45946528	258131080
 50269413458	17238379840	11	appris	1012117	106540059	69761531	391966107
+50329690765	17267918469	12	appris	883534	93011056	60901133	342192886
+50329695300	17267413990	12	appris	689609	72645552	47578167	267264298
+50329699173	17268390237	12	appris	738739	77723113	50898278	285970152
+50329703171	17267342978	12	appris	893688	94202002	61699925	346552742
+50329707488	17268331812	12	appris	1213961	127901212	83788119	470521165
+50329712426	17266953454	12	appris	640360	67442196	44164330	248133813
+50329716297	17268190788	12	appris	636634	67063339	43919828	246742498
+50329720621	17268151509	12	appris	700280	73804554	48342679	271511273
+50329724597	17268166238	12	appris	1251422	131870907	86360605	485116884
+50329728787	17268395217	12	appris	890823	93806533	61446371	345118997
+50329732716	17266943742	12	appris	880845	92826828	60799759	341487101
+50329736716	17266384017	12	appris	677222	71350549	46727717	262498243
+50329740264	17267093485	12	appris	680018	71738985	46996853	263877769
+50329744064	17266799273	12	appris	814184	85711846	56137833	315325509
+50329748318	17267519584	12	appris	893228	94086084	61624331	346143597
+50329752723	17265944752	12	appris	899100	94752673	62054689	348594370

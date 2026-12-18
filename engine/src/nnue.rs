@@ -721,7 +721,8 @@ mod avx2 {
     /// `false`, sans toucher à `sums`, si le processeur ne l'a pas ou si la
     /// colonne n'est pas de 8, 16 ou 32 poids. Le compilateur multipliait une
     /// colonne de seize poids en quatre `vpmulld` sur 128 bits ; ici, deux sur
-    /// 256 (T-0086).
+    /// 256 : −5,3 % du temps d'un nœud de n10r16h512l au rejeu, au même
+    /// arbre (T-0086).
     pub(super) fn sparse_product<const W: usize>(
         columns: &[i16],
         activations: &[i32; HIDDEN],
