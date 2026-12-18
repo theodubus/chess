@@ -8,14 +8,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 **N10r16h512 joue sur `main`** (F-0007), facteur 2,85 ; 3 455 ± 18 sur
 la liste 40/15 (F-0011).
 
-**L-0047 clos** : la recette en étapes bat le cosinus, +4,59 ± 3,33 à
-8+0,08 ; celle des réseaux suivants (J-2026-12-18-C) ; B-0139 ouvert.
-
-**L-0045 clos** : le produit creux joue, −18,2 % au rejeu sur
-n10r16h512l, le dense en test (J-2026-12-18-E).
-
 **B-0024** (L-0044, T-0074) : vagues 1 à 10 relevées (J-2026-12-18-P) ;
-la 11 à huit jobs, lancée vers 11 h, fin vers 16 h 40 (J-2026-12-18-Q) ;
+la 11 à huit jobs, runs 50269390833 à 50269413458, lancée à 10 h 46,
+fin vers 16 h 20 (J-2026-12-18-Q) ;
 registre `tools/b24-jobs.tsv`, 154 jobs avec données, 30 à lancer
 après elle.
 
@@ -32,9 +27,10 @@ autre session est refusée à l'agent (J-2026-12-18-O).
 
 ## Prochaines étapes
 
-1. Le rejeu `--nps` de T-0081 dans le conteneur, rien commité ni poussé
-   pendant ; puis les attendus des deux matchs, et leur lancement.
-2. La vague 11 relevée vers 16 h 40 ; la 12 dimensionnée à ce qui
+1. Le rejeu `--nps` de T-0081 dans le conteneur, son attendu écrit
+   (J-2026-12-18-R), rien commité ni poussé pendant ; puis les attendus
+   des deux matchs, et leur lancement.
+2. La vague 11 relevée vers 16 h 20 ; la 12 dimensionnée à ce qui
    tourne encore (D-0004).
 3. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, B-0097,
    B-0124.
