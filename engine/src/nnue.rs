@@ -626,8 +626,8 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
 /// puis la multiplication-addition par paires avec l'entrée (`vpmaddwd`), qui
 /// rend huit sommes `i32` de deux termes `c² · w`.
 ///
-/// Le produit creux de la première couche dense ([`sparse_product`] ici,
-/// [`super::sparse_product_scalar`] la définition), aux mêmes conditions :
+/// Le produit creux de la première couche dense (`avx2::sparse_product`, et
+/// [`sparse_product_scalar`] la définition), aux mêmes conditions :
 /// par colonne de `W` poids, `W / 8` registres de huit sommes `i32`.
 #[cfg(target_arch = "x86_64")]
 #[allow(unsafe_code)]
@@ -2265,7 +2265,9 @@ mod tests {
         // admise, −1 024 puis +1 024 : chaque somme vaut ±512 × 65 025
         // × 1 024, hors d'un `i32`, et chaque tranche de `L1_CHUNK` termes
         // y touche presque. Les tranches la tiennent ; en debug, un
-        // débordement paniquerait.
+        // débordement du scalaire paniquerait, et celui du chemin AVX2, qui
+        // enveloppe sans paniquer, rendrait d'autres sommes que les
+        // attendues.
         let top = Accumulator([QA_I16; HIDDEN]);
         let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
         for weight in [-bound, bound] {
