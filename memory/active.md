@@ -14,11 +14,11 @@ fin vers 16 h 20 (J-2026-12-18-Q) ;
 registre `tools/b24-jobs.tsv`, 154 jobs avec données, 30 à lancer
 après elle.
 
-**L-0048** (B-0021) : T-0077, T-0075, T-0085 closes ; **le candidat
-`141d085`**, révoqué par `63c0380`, au facteur 2,85 (J-2026-12-18-M) ;
-la référence de ses matchs, son parent `0edc61f`. Restent le rejeu
-`--nps` de T-0081, puis les deux matchs ensemble, quatre jobs chacun ;
-le crible après le verdict, si le candidat gagne (J-2026-12-18-Q).
+**L-0048** (B-0021) : le candidat `141d085` (révoqué par `63c0380`)
+contre son parent `0edc61f`, au facteur 2,85 ; le rejeu : × 0,484 des
+n/s (J-2026-12-18-S). Les deux matchs écrits avant (J-2026-12-18-T) :
+T-0082 à temps égal, deux jobs ; T-0081 à `16.53+0.165`, six jobs. Le
+crible après le verdict, si le candidat gagne (J-2026-12-18-Q).
 
 **La pull request 412** attend Théo : la fusion d'une branche d'une
 autre session est refusée à l'agent (J-2026-12-18-O).
@@ -27,9 +27,8 @@ autre session est refusée à l'agent (J-2026-12-18-O).
 
 ## Prochaines étapes
 
-1. Le rejeu `--nps` de T-0081 dans le conteneur, son attendu écrit
-   (J-2026-12-18-R), rien commité ni poussé pendant ; puis les attendus
-   des deux matchs, et leur lancement.
+1. Les deux matchs relevés à leur fin, vers 17 h (skill
+   `rendre-un-verdict`), lus ensemble par la règle de T-0081.
 2. La vague 11 relevée vers 16 h 20 ; la 12 dimensionnée à ce qui
    tourne encore (D-0004).
 3. JA-0009 pendant que JA-0004 attend : B-0120, B-0121, B-0097,

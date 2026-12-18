@@ -26,6 +26,6 @@ plafond de seize travaux avec les vagues de B-0024 (D-0004).
 ## Fait quand
 
 - [ ] le candidat commité puis révoqué, fusionné en `merge` ; ses tests `nnue` en release verts, la confrontation recopiée et dite au journal
-- [ ] sa sonde des marges au journal, et le facteur qu'il porte
+- [x] sa sonde des marges au journal, et le facteur qu'il porte (J-2026-12-18-M : 2,85)
 - [ ] le crible de mutation sur le candidat, sa prédiction écrite avant, au journal
 - [ ] le match à `8+0,08` contre le réseau qui joue, l'attendu, le critère et la puissance écrits avant ; le verdict au journal (skill `rendre-un-verdict`), lu avec celui de T-0081, et B-0021 suivi : embarqué si la borne basse est au-dessus de zéro

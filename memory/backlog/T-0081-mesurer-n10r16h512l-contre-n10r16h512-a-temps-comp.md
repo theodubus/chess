@@ -30,5 +30,5 @@ B-0021, et ce match n'en est que le diagnostic.
 
 ## Fait quand
 
-- [ ] le rapport des nœuds par seconde du candidat et de N10r16h512 mesuré au rejeu, au journal
+- [x] le rapport des nœuds par seconde du candidat et de N10r16h512 mesuré au rejeu, au journal (J-2026-12-18-S : × 0,484)
 - [ ] l'attendu, le critère et la puissance écrits avant ; le verdict à temps compensé rendu (skill `rendre-un-verdict`), et ce qu'il décide pour l'axe au journal
