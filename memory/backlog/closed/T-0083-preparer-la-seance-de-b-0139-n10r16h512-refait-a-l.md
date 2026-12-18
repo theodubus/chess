@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0083 — Préparer la séance de B-0139 : N10r16h512 refait à la recette en étapes, ses attendus, à côté du réseau principal de la séance
 
-> statut : ouvert · origine : J-2026-12-18-G · besoin : B-0139 · lu : backlog@ce6d6138
+> statut : fait · origine : J-2026-12-18-G · besoin : B-0139 · lu : backlog@ce6d6138 · ref : J-2026-12-18-AA
 
 Skill `preparer-une-seance` : le réseau de B-0139, N10r16h512 refait à
 la recette en étapes — les données de C4 (`tools/c3-donnees.tsv`), son
@@ -13,4 +13,4 @@ principal de la prochaine séance qui a de la place (B-0139,
 
 ## Fait quand
 
-- [ ] le script de la séance éprouvé au bac à sable, sa recette imprimée contrôlée ligne entière, les attendus au journal avant que Théo le lance
+- [x] le script de la séance éprouvé au bac à sable, sa recette imprimée contrôlée ligne entière, les attendus au journal avant que Théo le lance
