@@ -834,8 +834,7 @@ mod tests {
     }
 
     fn reseau_aleatoire() -> Vec<u8> {
-        use crate::nnue::testing::{file_of, random_values};
-        file_of(&random_values(21, 40, 20))
+        crate::nnue::testing::random_file(21, 40, 20)
     }
 
     #[test]

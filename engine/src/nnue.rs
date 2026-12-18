@@ -338,10 +338,6 @@ const _: () = assert!(ARCH.output_buckets >= 1 && ARCH.output_buckets <= MAX_PIE
 /// architecture a une autre taille de fichier, et il est refusé.
 pub const FILE_BYTES: usize = ARCH.file_bytes();
 
-/// Nombre de `i16` d'un fichier de réseau de ce binaire.
-#[cfg(test)]
-const VALUES: usize = ARCH.values();
-
 /// Le plus grand poids de sortie admis, en valeur absolue : `QA` fois lui
 /// tient dans un `i16`, si bien que [`dot`] peut multiplier sur seize bits.
 const MAX_OUTPUT_WEIGHT: i32 = i16::MAX as i32 / QA;
@@ -1425,13 +1421,6 @@ pub(crate) mod testing {
         }
     }
 
-    /// Les octets d'un fichier de réseau, tel que bullet l'écrit, à partir de
-    /// ses valeurs.
-    pub(crate) fn file_of(values: &[i16]) -> Vec<u8> {
-        assert_eq!(values.len(), VALUES);
-        file_of_any(values)
-    }
-
     /// Les octets d'un fichier, quelle que soit l'architecture.
     pub(crate) fn file_of_any(values: &[i16]) -> Vec<u8> {
         let mut bytes: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
@@ -1444,15 +1433,56 @@ pub(crate) mod testing {
         bytes
     }
 
-    /// Les valeurs d'un réseau aléatoire : couche cachée dans `[-hidden,
-    /// hidden]`, sortie dans `[-output, output]`, biais de sortie dans
-    /// `[-5000, 5000]`.
-    pub(crate) fn random_values(seed: u64, hidden: i16, output: i16) -> Vec<i16> {
-        random_values_with(ARCH, seed, hidden, output)
+    /// Les octets d'un réseau aléatoire de l'architecture du binaire, tel que
+    /// bullet l'écrit : ceux de [`random_values_with`] sans couches denses, et,
+    /// pour un réseau multicouche, ses couches tirées à la suite de
+    /// l'accumulateur. Sans couches, les octets de [`random_values_with`] à
+    /// `ARCH`, ceux qu'écrivaient les tests avant qu'un binaire puisse
+    /// embarquer des couches : leurs réseaux ne changent pas (T-0085).
+    pub(crate) fn random_file(seed: u64, hidden: i16, output: i16) -> Vec<u8> {
+        random_file_with(ARCH, seed, hidden, output)
     }
 
-    /// Les valeurs d'un réseau aléatoire d'une architecture donnée, dans
-    /// l'ordre du fichier.
+    /// Les octets d'un réseau aléatoire d'une architecture donnée. Avec des
+    /// couches denses : l'accumulateur dans `[-hidden, hidden]`, comme sans
+    /// elles ; la première couche dense dans `[-512, 512]`, ±1,0 à × 512 ;
+    /// ses biais et la deuxième couche dans `[-1, 1]` ; la dernière, poids
+    /// et biais, dans `[-output, output]` millièmes, si bien que la sortie
+    /// reste sous `(l2 + 1) × output / 1000 × SCALE` — quelques centaines de
+    /// centièmes pour `output` = 20, comme sans couches.
+    pub(crate) fn random_file_with(arch: Arch, seed: u64, hidden: i16, output: i16) -> Vec<u8> {
+        let Some(Layers { l1, l2 }) = arch.layers else {
+            return file_of_any(&random_values_with(arch, seed, hidden, output));
+        };
+        let buckets = arch.output_buckets;
+        let mut rng = Rng(seed | 1);
+        let mut bytes: Vec<u8> = (0..INPUTS * arch.input_buckets() * HIDDEN + HIDDEN)
+            .flat_map(|_| rng.spread(hidden).to_le_bytes())
+            .collect();
+        bytes.extend((0..buckets * l1 * HIDDEN).flat_map(|_| rng.spread(512).to_le_bytes()));
+        let mut floats = |count: usize, bound: i16| -> Vec<u8> {
+            (0..count)
+                .flat_map(|_| (f32::from(rng.spread(bound)) / 1_000.0).to_le_bytes())
+                .collect()
+        };
+        let mut tail = floats(buckets * l1, 1_000);
+        tail.extend(floats(buckets * l2 * l1, 1_000));
+        tail.extend(floats(buckets * l2, 1_000));
+        tail.extend(floats(buckets * l2 + buckets, output));
+        bytes.extend(tail);
+        let pattern = b"bullet";
+        let mut index = 0;
+        while !bytes.len().is_multiple_of(64) {
+            bytes.push(pattern[index % pattern.len()]);
+            index += 1;
+        }
+        bytes
+    }
+
+    /// Les valeurs d'un réseau aléatoire sans couches denses d'une
+    /// architecture donnée, dans l'ordre du fichier : couche cachée dans
+    /// `[-hidden, hidden]`, sortie dans `[-output, output]`, biais de sortie
+    /// dans `[-5000, 5000]`.
     pub(crate) fn random_values_with(arch: Arch, seed: u64, hidden: i16, output: i16) -> Vec<i16> {
         let mut rng = Rng(seed | 1);
         let mut values = Vec::with_capacity(arch.values());
@@ -1487,7 +1517,7 @@ pub(crate) mod testing {
     /// `AdamW` les borne, ±127 en sortie, donc toujours admis par le
     /// chargeur.
     pub(crate) fn random_network(seed: u64) -> Network {
-        Network::from_bytes(&file_of(&random_values(seed, 300, 127))).unwrap()
+        Network::from_bytes(&random_file(seed, 300, 127)).unwrap()
     }
 
     /// Un réseau aléatoire aux évaluations de l'ordre de celles d'une vraie
@@ -1496,7 +1526,7 @@ pub(crate) mod testing {
     /// jeu : un réseau qui évalue tout à ±8 000 fait couper la futilité
     /// inverse partout, et le coup nul n'a jamais sa chance.
     pub(crate) fn small_network(seed: u64) -> Network {
-        Network::from_bytes(&file_of(&random_values(seed, 40, 20))).unwrap()
+        Network::from_bytes(&random_file(seed, 40, 20)).unwrap()
     }
 }
 
@@ -2053,8 +2083,41 @@ mod tests {
     }
 
     #[test]
+    fn un_reseau_aleatoire_a_couches_se_charge_et_evalue_quelques_centaines() {
+        // La branche à couches de `random_file_with`, que les tests
+        // n'empruntent qu'avec un binaire à couches (T-0085) : le fichier a la
+        // taille de l'architecture, le chargeur l'admet, et la sortie reste
+        // sous `(l2 + 1) × output / 1000 × SCALE`, sans être nulle partout.
+        const C5: Arch = Arch {
+            king_buckets: Some(KING_BUCKETS_16),
+            output_buckets: 8,
+            layers: Some(Layers { l1: 16, l2: 32 }),
+        };
+        let bytes = random_file_with(C5, 3, 40, 20);
+        assert_eq!(bytes.len(), C5.file_bytes());
+        let network = Network::from_bytes_with(&bytes, C5).unwrap();
+        let bound = (32 + 1) * 20 * SCALE / 1_000;
+        let mut nonzero = 0;
+        for fen in [
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+            "4k3/8/8/2K5/8/8/8/R7 w - - 0 1",
+        ] {
+            let board: Board = fen.parse().unwrap();
+            let eval = network.evaluate(&network.refresh(&board), &board);
+            assert!(eval.abs() <= bound, "{fen} : {eval} au-delà de {bound}");
+            nonzero += usize::from(eval != 0);
+        }
+        assert!(
+            nonzero > 0,
+            "un réseau aléatoire à couches qui rend zéro partout"
+        );
+    }
+
+    #[test]
     fn un_fichier_d_une_autre_taille_est_refuse() {
-        let bytes = file_of(&random_values(7, 300, 127));
+        let bytes = random_file(7, 300, 127);
         assert!(Network::from_bytes(&bytes[..FILE_BYTES - 64]).is_err());
         assert!(Network::from_bytes(&bytes[..FILE_BYTES - 2]).is_err());
         let mut longer = bytes.clone();
@@ -3045,7 +3108,7 @@ mod tests {
         // La confrontation de l'entraînement du réseau embarqué, rejouée à
         // chaque build : les dix-huit positions, ce qu'en disait le moteur et ce
         // qu'en disait bullet (`trainer.eval(fen) × 400`) au bout de
-        // l'entraînement — relevés dans `reseaux/n10r16h512-768x16hm-512-s8-800.sortie.txt`.
+        // l'entraînement — relevés dans `reseaux/n10r16h512l-768x16hm-512-s8-l16x32-800.sortie.txt`.
         // Le seul test qui confronte l'inférence à l'entraîneur sur un VRAI
         // réseau ; ceux d'au-dessus tiennent des réseaux aléatoires.
         //

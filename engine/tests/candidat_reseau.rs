@@ -113,6 +113,12 @@ fn ligne_couches(couches: Option<Layers>) -> String {
 struct Copie {
     dossier: PathBuf,
     base: String,
+    /// `confrontation=test` pour un réseau qu'un test de `nnue.rs` charge
+    /// déjà, hors d'`EMBEDDED` — un réseau requantifié, dont la sortie garde
+    /// la confrontation refusée à l'ancien format (ADR-0048) : sans elle, le
+    /// script le refuserait avant de juger l'option qu'on éprouve. Rien
+    /// sinon (T-0085, la revue de L-0048).
+    confrontation: Vec<String>,
 }
 
 impl Copie {
@@ -140,18 +146,36 @@ impl Copie {
         let sortie = format!("reseaux/{base}.sortie.txt");
         fs::copy(racine().join(&sortie), dossier.join(&sortie)).unwrap();
         fs::write(dossier.join(format!("reseaux/{base}.bin")), b"").unwrap();
+        let source = fs::read_to_string(racine().join("engine/src/nnue.rs")).unwrap();
+        let charge = format!("include_bytes!(\"../../reseaux/{base}.bin\")");
+        let dans_un_test = source
+            .lines()
+            .filter(|l| l.contains(&charge) && !l.starts_with("const EMBEDDED"))
+            .count();
         Self {
             dossier,
             base: base.to_string(),
+            confrontation: if dans_un_test > 0 {
+                vec!["confrontation=test".to_string()]
+            } else {
+                Vec::new()
+            },
         }
     }
 
     fn lancer(&self, doc: &str, options: &[String]) -> Output {
+        // Une source de confrontation donnée par le test prime.
+        let source = if options.iter().any(|o| o.starts_with("confrontation=")) {
+            &[][..]
+        } else {
+            &self.confrontation[..]
+        };
         std::process::Command::new("python3")
             .arg(racine().join("tools/candidat-reseau.py"))
             .arg(&self.dossier)
             .arg(&self.base)
             .arg(doc)
+            .args(source)
             .args(options)
             .output()
             .unwrap()
@@ -397,6 +421,10 @@ fn des_couches_mal_ecrites_ou_trop_grandes_echouent_avant_toute_ecriture() {
 /// celle du format du jour.
 const REQUANTIFIE: &str = "n10r16h512l-768x16hm-512-s8-l16x32-800";
 
+/// Un réseau qu'aucun test ne charge, hors d'`EMBEDDED` : N10r16h512, le
+/// réseau qui jouait avant n10r16h512l, embarqué ou non.
+const SANS_TEST: &str = "n10r16h512-768x16hm-512-s8-800";
+
 /// Les entrées de la `n`-ième table `CONFRONTATION` de `nnue.rs`, sans
 /// blancs ni virgule finale : la même table, écrite sur une ligne par le
 /// script ou sur plusieurs par `rustfmt`, rend le même texte.
@@ -416,10 +444,10 @@ fn table(nnue: &str, n: usize) -> String {
 fn la_confrontation_d_un_reseau_requantifie_vient_de_son_test() {
     // Sa sortie seule ne tient pas le critère : refusé.
     let copie = Copie::pour("requantifie", REQUANTIFIE);
-    copie.refuse(DOC, &options(&["couches=16x32"]));
+    copie.refuse(DOC, &options(&["couches=16x32", "confrontation=sortie"]));
     // Une source inconnue, et un réseau qu'aucun test ne charge : refusés.
     copie.refuse(DOC, &options(&["confrontation=entraineur"]));
-    Copie::new("requantifie-sans-test").refuse(DOC, &options(&["confrontation=test"]));
+    Copie::pour("sans-test", SANS_TEST).refuse(DOC, &options(&["confrontation=test"]));
 
     // La table de son test : il devient l'embarqué, couches posées, et le
     // test du réseau embarqué porte la table du test du réseau requantifié.
@@ -435,7 +463,12 @@ fn la_confrontation_d_un_reseau_requantifie_vient_de_son_test() {
         apres.lines().any(|l| l == ligne_couches(Some(COUCHES_C5))),
         "les couches de n10r16h512l absentes"
     );
-    assert_ne!(table(&avant, 0), table(&avant, 1));
+    // Le réseau requantifié déjà embarqué, les deux tables sont la même.
+    if !avant.contains(&format!(
+        "include_bytes!(\"../../reseaux/{REQUANTIFIE}.bin\");"
+    )) {
+        assert_ne!(table(&avant, 0), table(&avant, 1));
+    }
     assert_eq!(table(&apres, 0), table(&avant, 1));
     assert_eq!(table(&apres, 1), table(&avant, 1));
 

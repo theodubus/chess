@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0082 — Mesurer n10r16h512l contre N10r16h512 à temps égal : le candidat au code de main, sa sonde des marges, le match de B-0021
 
-> statut : ouvert · origine : J-2026-12-18-G · besoin : B-0021 · après : T-0075 · lu : backlog@279b7ea8
+> statut : ouvert · origine : J-2026-12-18-G · besoin : B-0021 · après : T-0085 · lu : backlog@d1819456
 
 Les deux dernières cases de B-0021 : le réseau à couches mesuré contre
 le réseau qui joue, à temps égal, et son embarquement si la borne basse

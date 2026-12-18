@@ -273,13 +273,25 @@ fn evalfile_et_eval_de_bout_en_bout() {
     // un calcul qu'on sait faire à la main. Le fichier suit l'architecture
     // du binaire, celle qu'`EvalFile` charge : la couche cachée, un bloc de
     // 768 entrées par seau de roi, ses biais, 2 × HIDDEN poids par seau de
-    // sortie, puis un biais par seau, qui ferment le fichier.
+    // sortie, puis un biais par seau, qui ferment le fichier. Un binaire à
+    // couches denses (T-0085) lit le même calcul autrement : tout à zéro
+    // sauf le biais de la dernière couche, 1,0 par seau, les `f32` qui
+    // ferment ses octets avant le bourrage — la sortie de bullet vaut 1,
+    // × 400.
     use shallowred::nnue::{ARCH, FILE_BYTES, HIDDEN, INPUTS};
     let mut octets = vec![0u8; FILE_BYTES];
-    let biais = INPUTS * ARCH.input_buckets() * HIDDEN + HIDDEN + ARCH.output_buckets * 2 * HIDDEN;
-    for seau in 0..ARCH.output_buckets {
-        let at = 2 * (biais + seau);
-        octets[at..at + 2].copy_from_slice(&16_320i16.to_le_bytes());
+    if ARCH.layers.is_some() {
+        for seau in 0..ARCH.output_buckets {
+            let at = ARCH.bytes() - 4 * (ARCH.output_buckets - seau);
+            octets[at..at + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        }
+    } else {
+        let biais =
+            INPUTS * ARCH.input_buckets() * HIDDEN + HIDDEN + ARCH.output_buckets * 2 * HIDDEN;
+        for seau in 0..ARCH.output_buckets {
+            let at = 2 * (biais + seau);
+            octets[at..at + 2].copy_from_slice(&16_320i16.to_le_bytes());
+        }
     }
     let chemin = std::env::temp_dir().join(format!("shallowred-eval {}.bin", std::process::id()));
     std::fs::write(&chemin, &octets).unwrap();
