@@ -824,9 +824,11 @@ pub struct Network {
     dense: Option<Dense>,
 }
 
-/// Les poids des couches denses, seau par seau, sortie par sortie : le
-/// format de bullet, chaque matrice transposée en lignes de sortie — sauf
-/// la première, rangée en colonnes pour le produit creux.
+/// Les poids des couches denses, seau par seau, chaque matrice rangée pour
+/// la somme qui joue : la première en colonnes pour le produit creux, la
+/// deuxième par groupes de sorties, la troisième complétée de zéros. Le
+/// format de bullet, en lignes de sortie, ne reste que pour les tests, là
+/// où il sert de référence.
 struct Dense {
     layers: Layers,
     /// `[seau][l1][HIDDEN]`, quantifiés par [`QL1`] : le format de bullet,
@@ -1130,9 +1132,11 @@ impl Dense {
     /// dernier. Un ordre fixe, écrit ici, en `f32`, sans `mul_add` : tous
     /// les binaires rendent la même sortie. Ce n'est pas celle de la somme
     /// séquentielle qui jouait avant, une chaîne de 32 additions dépendantes
-    /// que rien ne pouvait vectoriser sans changer l'arrondi : ici, une
-    /// multiplication et une addition de 256 bits par groupe de huit termes,
-    /// et trois réductions (T-0087). Les tests confrontent la
+    /// que rien ne pouvait vectoriser sans changer l'arrondi : ici, en
+    /// `x86-64-v3`, le compilateur tient les huit voies dans quatre registres
+    /// de 128 bits indépendants, deux voies chacun, puis réduit — une chaîne
+    /// d'environ neuf additions dépendantes, × 1,011 de nœuds par seconde au
+    /// rejeu (T-0087, ADR-0049). Les tests confrontent la
     /// sortie à la somme exacte, prise en `f64`, sous une borne écrite avant.
     /// Les termes au-delà de `l2` valent zéro des deux côtés : les sorties
     /// de [`Dense::second_layer`] et les poids complétés au chargement.
@@ -1192,9 +1196,12 @@ const fn column_width(l1: usize) -> usize {
 
 const _: () = assert!(MAX_L2.is_multiple_of(LANES));
 
-/// Les sorties de la deuxième couche dense, ou les termes de la troisième,
-/// qu'une addition vectorielle traite à la fois : huit `f32`, un registre
-/// de 256 bits.
+/// Les sorties de la deuxième couche dense qu'une addition vectorielle
+/// traite à la fois, huit `f32` d'un registre de 256 bits ; et les voies de
+/// la troisième. Là, ce nombre fait partie de l'ordre de la somme, donc de
+/// l'arrondi et de l'arbre d'un réseau à couches (ADR-0049) : ses
+/// réductions s'écrivent pour huit voies, et ne compileraient pas pour un
+/// autre.
 const LANES: usize = 8;
 
 // Les indices du produit creux tiennent dans un `u16`, et les activations se

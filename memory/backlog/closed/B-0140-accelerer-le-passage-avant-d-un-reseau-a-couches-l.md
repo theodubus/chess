@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0140 — Accélérer le passage avant d'un réseau à couches : la première couche creuse à ~33 % du temps d'un nœud de n10r16h512l, les flottantes à ~11 %
 
-> statut : ouvert · origine : J-2026-12-18-J · lu : backlog@fe05cb74
+> statut : fait · origine : J-2026-12-18-J · lu : backlog@fe05cb74 · ref : J-2026-12-19-I
 
 Le rejeu de T-0077 (J-2026-12-18-J), sur n10r16h512l au code qui
 jouera : doubler le passage avant creux coûte +45,4 % du temps d'un
@@ -39,5 +39,5 @@ refait qu'avec l'attendu que ce rapport donne, écrit avant.
 
 ## Satisfait quand
 
-- [ ] chaque levier mesuré au rejeu contre le code du jour, son temps au journal, et entré seulement s'il rend du temps
-- [ ] la sortie d'un ordre flottant neuf confrontée en test à une référence en `f64`, et la même empreinte sur les quatre systèmes (`tools/binaires.sh`)
+- [x] chaque levier mesuré au rejeu contre le code du jour, son temps au journal, et entré seulement s'il rend du temps — la première couche creuse (T-0086), les deux flottantes (T-0087 : A au bit près, B à × 1,011, J-2026-12-19-I) ; n10r16h512l à ≈ × 0,559 du réseau qui joue
+- [x] la sortie d'un ordre flottant neuf confrontée en test à une référence en `f64`, et la même empreinte sur les quatre systèmes (`tools/binaires.sh`) — bornée : le test (J-2026-12-19-G) ; la même empreinte en CI, qui ne passe pas par les couches denses, et en local `x86-64` contre `x86-64-v3` au réseau à couches (J-2026-12-19-I) ; le reste à B-0141
