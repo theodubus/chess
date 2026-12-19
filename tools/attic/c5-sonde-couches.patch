@@ -106,8 +106,8 @@ index 598f006f..cca9ed36 100644
 +    /// Les couches tirées de la sonde de T-0068.
 +    sonde: Option<Dense>,
  }
- 
- /// Les poids des couches denses, seau par seau, sortie par sortie : le
+
+ /// Les poids des couches denses, seau par seau, chaque matrice rangée pour
 @@ -916,6 +1008,7 @@ impl Network {
              output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
              output_bias: Box::from(output_bias),
