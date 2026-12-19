@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0044 — Lot B-0024 : les vagues de génération, relevées une à une
 
-> statut : en cours · origine : J-2026-12-15-AG · après : T-0074 · lu : backlog@39e05ab2 · utilisation-début : 55 % @ 2026-12-16T03:00:00Z, 64 % @ 2026-12-21T14:00:00Z
+> statut : fait · origine : J-2026-12-15-AG · après : T-0074 · lu : backlog@39e05ab2 · utilisation-début : 55 % @ 2026-12-16T03:00:00Z, 64 % @ 2026-12-21T14:00:00Z · ref : J-2026-12-19-A · utilisation-fin : 7 % @ 2026-12-19T17:10:00Z, 44 % @ 2026-12-20T20:00:00Z
 
 La suite de L-0042 dans JA-0004, sur le modèle de L-0030 : les douze
 vagues de B-0024 (J-2026-12-15-S), chacune écrite avant de partir et

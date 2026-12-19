@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0118 — Mesurer l'optimisme et l'échelle matérielle de l'évaluation
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · réserve : relevé T-0063 (J-2026-12-14-J) : changer l'échelle de l'évaluation déplace le facteur des marges (F-0008), à resonder ; marge incertaine ; après B-0112 · trié : L-0034
+> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · réserve : relevé T-0063 (J-2026-12-14-J) : changer l'échelle de l'évaluation déplace le facteur des marges (F-0008), à resonder ; marge incertaine ; après B-0112 · trié : L-0050
 
 Relevé de T-0063 (J-2026-12-14-J). Stockfish 19 (`sf_19`, commit `edb0d9db6731`), `src/evaluate.cpp`,
 transforme la sortie du réseau avant de la rendre : **l'optimisme**, tiré
