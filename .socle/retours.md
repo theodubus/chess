@@ -115,6 +115,23 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     (son identifiant dans la passation, ou la session de la branche)
     et archive sa chaîne aux mêmes conditions.
 
+25. (19 déc. 2026) La feuille de route coupe ses lignes à 48 caractères,
+    et l'humain qui la lit sur téléphone préfère les faire défiler.
+    `socle roadmap --format markdown` les coupe lui-même (`LARGEUR` = 48,
+    `roadmap.py`, par `textwrap.wrap`), pour « ce qu'un téléphone montre
+    d'un bloc de code sans le faire défiler ». Les retours à la ligne sont
+    donc dans le texte, et aucun réglage de l'application ne les défait.
+    La fin de tour exige la sortie collée telle quelle, donc l'agent n'y
+    peut rien. Théo, mot pour mot : « La roadmap s'est affichée dans ton
+    message mais avec les lignes wrappées alors que sur telephone c'est
+    moins lisible, c'est mieux de scroller horizontalement — J'ai pourtant
+    le "wrap long lines" désactivé dans les paramètres claude ». Chez
+    chess, une coupure revient à chaque clôture de lot ; un titre en
+    occupe trois lignes, avec ses retraits. Proposé : ne pas couper dans
+    le format `markdown`, que la conversation montre dans un bloc qui
+    défile, et garder la coupure pour le terminal ; ou une largeur
+    réglable par le projet dans les garde-fous, 0 pour ne pas couper.
+
 ## Corrigés
 
 Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du
