@@ -20,3 +20,6 @@ tests, le journal et le chantier actif.
 ### Passe 1 — 2026-12-19
 
 Commits : b7e34b7..3f473d4
+- Bloquant : l'empreinte des quatre systèmes ne voit pas les couches denses, aucun réseau à couches n'étant embarqué ; la case 2 de T-0087 se coche bornée, avec la preuve locale x86-64 contre x86-64-v3 au réseau à couches
+- Bloquant : B contredit l'invariant d'`AGENTS.md` (« jamais de somme réordonnée ») tant qu'une ADR ne le précise pas, ou que B n'est pas révoqué ; l'invariant vient d'`AGENTS.md`, pas d'ADR-0048
+- Ouvre : rien
