@@ -2063,6 +2063,12 @@ impl Search {
                 continue;
             }
 
+            // Le seau de l'enfant, préchargé avant la dérivation de son
+            // accumulateur (T-0089) : seul `search_node` sonde la table, et un
+            // enfant sans profondeur restante va droit en quiescence.
+            if depth - 1 + extension > 0 {
+                self.tt.prefetch(child.hash());
+            }
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
