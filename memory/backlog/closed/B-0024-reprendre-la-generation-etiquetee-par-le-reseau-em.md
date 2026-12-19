@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0024 — Reprendre la génération, étiquetée par le réseau embarqué
 
-> statut : ouvert · origine : D-0004 · après : B-0023 · lu : backlog@575bbb05 · ref : D-0080
+> statut : fait · origine : D-0004 · après : B-0023 · lu : backlog@575bbb05 · ref : D-0080, J-2026-12-19-A
 
 La génération est en pause depuis le 31 oct. 2026 : le stock dépasse ce
 que la carte consomme. Elle reste en pause tant que c'est vrai, et les
@@ -31,6 +31,6 @@ pendant que JA-0009 en est au code et aux écrans.
 
 ## Satisfait quand
 
-- [ ] l'adjudication du générateur est resondée à l'échelle de l'étiqueteur
-- [ ] la taille de la tranche et sa raison sont écrites avant de lancer
-- [ ] la tranche est close, chaque vague dans ses attendus
+- [x] l'adjudication du générateur est resondée à l'échelle de l'étiqueteur (T-0072, J-2026-12-15-R)
+- [x] la taille de la tranche et sa raison sont écrites avant de lancer (T-0073, J-2026-12-15-S)
+- [x] la tranche est close, chaque vague dans ses attendus (T-0074, J-2026-12-19-A : 192 jobs, 16,82 G positions apprises, les taux dans leurs fourchettes à chaque vague, les écarts de débit diagnostiqués)

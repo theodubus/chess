@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0115 — Mesurer les raffinements de second rang de Stockfish 19, chacun sous +3 Elo estimés
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · réserve : second rang du relevé T-0063 (J-2026-12-14-J) : chaque raffinement y est estimé sous +3 Elo ; il passe après les sept besoins retenus dans JA-0009 (B-0108 à B-0114), et un écran qui en désigne un le remonte · trié : L-0034
+> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · réserve : second rang du relevé T-0063 (J-2026-12-14-J) : chaque raffinement y est estimé sous +3 Elo ; il passe après les sept besoins retenus dans JA-0009 (B-0108 à B-0114), et un écran qui en désigne un le remonte · trié : L-0050
 
 Relevé de T-0063 (J-2026-12-14-J), second rang. Des raffinements de
 Stockfish 19 (`sf_19`, commit `edb0d9db6731`), `src/search.cpp`, chacun estimé sous +3 Elo (inférence, confiance
