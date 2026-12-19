@@ -14,3 +14,9 @@ couche 3 dans un ordre neuf et fixe, qui change l'arrondi et l'arbre
 d'un réseau à couches, confrontée à une référence en `f64` et à la même
 empreinte sur les quatre systèmes. Il touche `engine/src/nnue.rs`, ses
 tests, le journal et le chantier actif.
+
+## Revues
+
+### Passe 1 — 2026-12-19
+
+Commits : b7e34b7..3f473d4
