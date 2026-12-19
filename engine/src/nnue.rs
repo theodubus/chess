@@ -824,9 +824,11 @@ pub struct Network {
     dense: Option<Dense>,
 }
 
-/// Les poids des couches denses, seau par seau, sortie par sortie : le
-/// format de bullet, chaque matrice transposée en lignes de sortie — sauf
-/// la première, rangée en colonnes pour le produit creux.
+/// Les poids des couches denses, seau par seau, chaque matrice rangée pour
+/// la somme qui joue : la première en colonnes pour le produit creux, la
+/// deuxième par groupes de sorties, la troisième complétée de zéros. Le
+/// format de bullet, en lignes de sortie, ne reste que pour les tests, là
+/// où il sert de référence.
 struct Dense {
     layers: Layers,
     /// `[seau][l1][HIDDEN]`, quantifiés par [`QL1`] : le format de bullet,
@@ -843,11 +845,21 @@ struct Dense {
     width: usize,
     /// `[seau][l1]`.
     l1_bias: Box<[f32]>,
-    /// `[seau][l2][l1]`.
+    /// `[seau][l2][l1]`, le format de bullet : la somme séquentielle de
+    /// [`Dense::second_layer_sequential`], la référence des tests.
+    #[cfg(test)]
     l2_weights: Box<[f32]>,
+    /// La même matrice par groupes de [`LANES`] sorties,
+    /// `[seau][groupe][l1][LANES]` : pour chaque groupe et chaque entrée, les
+    /// poids de ses sorties côte à côte, le dernier groupe complété de
+    /// zéros. La deuxième couche se somme ainsi un groupe à la fois, chaque
+    /// sortie dans l'ordre de la somme séquentielle ([`Dense::second_layer`]).
+    l2_groups: Box<[f32]>,
     /// `[seau][l2]`.
     l2_bias: Box<[f32]>,
-    /// `[seau][l2]`.
+    /// `[seau][l2]`, chaque seau complété de zéros jusqu'au multiple de
+    /// [`LANES`] : la troisième couche se somme par groupes pleins
+    /// ([`Dense::output`]).
     l3_weights: Box<[f32]>,
     /// `[seau]`.
     l3_bias: Box<[f32]>,
@@ -914,17 +926,42 @@ impl Dense {
             }
             columns
         };
+        let l1_bias = take(buckets * layers.l1)?;
+        let l2_weights = take(buckets * layers.l2 * layers.l1)?;
+        let groups = layers.l2.div_ceil(LANES);
+        let l2_groups = {
+            let mut grouped = vec![0f32; buckets * groups * layers.l1 * LANES].into_boxed_slice();
+            for (index, &weight) in l2_weights.iter().enumerate() {
+                let (row, input) = (index / layers.l1, index % layers.l1);
+                let (bucket, out) = (row / layers.l2, row % layers.l2);
+                let (group, lane) = (out / LANES, out % LANES);
+                grouped[((bucket * groups + group) * layers.l1 + input) * LANES + lane] = weight;
+            }
+            grouped
+        };
+        let l2_bias = take(buckets * layers.l2)?;
+        let padded = layers.l2.next_multiple_of(LANES);
+        let mut l3_weights = vec![0f32; buckets * padded].into_boxed_slice();
+        for (lanes, weights) in l3_weights
+            .chunks_exact_mut(padded)
+            .zip(take(buckets * layers.l2)?.chunks_exact(layers.l2))
+        {
+            lanes[..layers.l2].copy_from_slice(weights);
+        }
+        let l3_bias = take(buckets)?;
         Ok(Self {
             layers,
             #[cfg(test)]
             l1_weights: l1.into_boxed_slice(),
             l1_columns,
             width,
-            l1_bias: take(buckets * layers.l1)?,
-            l2_weights: take(buckets * layers.l2 * layers.l1)?,
-            l2_bias: take(buckets * layers.l2)?,
-            l3_weights: take(buckets * layers.l2)?,
-            l3_bias: take(buckets)?,
+            l1_bias,
+            #[cfg(test)]
+            l2_weights,
+            l2_groups,
+            l2_bias,
+            l3_weights,
+            l3_bias,
         })
     }
 
@@ -1003,7 +1040,21 @@ impl Dense {
     /// Des sommes de la première couche à la sortie : `SCReLU`, puis les
     /// deux couches flottantes.
     fn hidden_layers(&self, sums: &[i64; MAX_L1], bucket: usize) -> f32 {
-        let Layers { l1, l2 } = self.layers;
+        let first = self.first_activations(sums, bucket);
+        self.output(&self.second_layer(&first, bucket), bucket)
+    }
+
+    /// Le passage avant de [`Dense::hidden_layers`] par la somme
+    /// séquentielle de la deuxième couche : la référence des tests.
+    #[cfg(test)]
+    fn hidden_layers_sequential(&self, sums: &[i64; MAX_L1], bucket: usize) -> f32 {
+        let first = self.first_activations(sums, bucket);
+        self.output(&self.second_layer_sequential(&first, bucket), bucket)
+    }
+
+    /// Les sorties de la première couche dense, passées par `SCReLU`.
+    fn first_activations(&self, sums: &[i64; MAX_L1], bucket: usize) -> [f32; MAX_L1] {
+        let l1 = self.layers.l1;
         let mut first = [0f32; MAX_L1];
         for ((out, &sum), &bias) in first[..l1]
             .iter_mut()
@@ -1012,6 +1063,52 @@ impl Dense {
         {
             *out = screlu(sum as f32 / L1_SCALE + bias);
         }
+        first
+    }
+
+    /// La deuxième couche dense, passée par `SCReLU`, par groupes de
+    /// [`LANES`] sorties : pour chaque groupe, une entrée après l'autre,
+    /// chaque sortie reçoit son terme. Chacune se somme donc dans l'ordre
+    /// de la somme séquentielle — le biais, puis les entrées dans l'ordre —,
+    /// en `f32`, sans `mul_add` : le même arrondi au bit près, donc le même
+    /// arbre, que les tests confrontent à [`Dense::second_layer_sequential`].
+    /// Ce qui change est le sens du parcours : la somme séquentielle
+    /// enchaînait ses additions sortie par sortie, en scalaire ; ici, le
+    /// compilateur fait les huit sorties d'un groupe en une instruction, et
+    /// le groupe tient dans un registre de 256 bits pendant toute sa somme
+    /// (T-0087). Les sorties d'une colonne entière à la fois, il les gardait
+    /// en scalaire sur 32 sorties.
+    fn second_layer(&self, first: &[f32; MAX_L1], bucket: usize) -> [f32; MAX_L2] {
+        let Layers { l1, l2 } = self.layers;
+        let groups = l2.div_ceil(LANES);
+        let mut sums = [[0f32; LANES]; MAX_L2 / LANES];
+        for (out, &bias) in self.l2_bias[bucket * l2..(bucket + 1) * l2]
+            .iter()
+            .enumerate()
+        {
+            sums[out / LANES][out % LANES] = bias;
+        }
+        let stride = l1 * LANES;
+        let grouped = &self.l2_groups[bucket * groups * stride..(bucket + 1) * groups * stride];
+        for (group, weights) in sums.iter_mut().zip(grouped.chunks_exact(stride)) {
+            for (&x, weights) in first[..l1].iter().zip(weights.as_chunks::<LANES>().0) {
+                for (sum, &w) in group.iter_mut().zip(weights) {
+                    *sum += x * w;
+                }
+            }
+        }
+        let mut second = [0f32; MAX_L2];
+        for (out, &sum) in second[..l2].iter_mut().zip(sums.as_flattened()) {
+            *out = screlu(sum);
+        }
+        second
+    }
+
+    /// La deuxième couche, sortie par sortie, au format de bullet : la
+    /// somme séquentielle qui jouait avant T-0087, la référence des tests.
+    #[cfg(test)]
+    fn second_layer_sequential(&self, first: &[f32; MAX_L1], bucket: usize) -> [f32; MAX_L2] {
+        let Layers { l1, l2 } = self.layers;
         let mut second = [0f32; MAX_L2];
         let rows = self.l2_weights.chunks_exact(l1).skip(bucket * l2);
         for ((out, row), &bias) in second[..l2]
@@ -1025,11 +1122,44 @@ impl Dense {
             }
             *out = screlu(sum);
         }
-        let mut output = self.l3_bias[bucket];
-        for (&x, &w) in second[..l2].iter().zip(&self.l3_weights[bucket * l2..]) {
-            output += x * w;
+        second
+    }
+
+    /// La troisième couche, la sortie, sur huit voies : la voie `v` somme
+    /// dans l'ordre les termes `v`, `v + 8`, `v + 16`…, en partant de zéro ;
+    /// puis chaque voie de la moitié basse reçoit sa voisine de la moitié
+    /// haute — huit voies, quatre, deux, une —, et le biais s'ajoute en
+    /// dernier. Un ordre fixe, écrit ici, en `f32`, sans `mul_add` : tous
+    /// les binaires rendent la même sortie. Ce n'est pas celle de la somme
+    /// séquentielle qui jouait avant, une chaîne de 32 additions dépendantes
+    /// que rien ne pouvait vectoriser sans changer l'arrondi : ici, en
+    /// `x86-64-v3`, le compilateur tient les huit voies dans quatre registres
+    /// de 128 bits indépendants, deux voies chacun, puis réduit — une chaîne
+    /// d'environ neuf additions dépendantes, × 1,011 de nœuds par seconde au
+    /// rejeu (T-0087, ADR-0049). Les tests confrontent la
+    /// sortie à la somme exacte, prise en `f64`, sous une borne écrite avant.
+    /// Les termes au-delà de `l2` valent zéro des deux côtés : les sorties
+    /// de [`Dense::second_layer`] et les poids complétés au chargement.
+    fn output(&self, second: &[f32; MAX_L2], bucket: usize) -> f32 {
+        let padded = self.layers.l2.next_multiple_of(LANES);
+        let weights = &self.l3_weights[bucket * padded..(bucket + 1) * padded];
+        let mut lanes = [0f32; LANES];
+        for (xs, ws) in second[..padded]
+            .as_chunks::<LANES>()
+            .0
+            .iter()
+            .zip(weights.as_chunks::<LANES>().0)
+        {
+            for (lane, (&x, &w)) in lanes.iter_mut().zip(xs.iter().zip(ws)) {
+                *lane += x * w;
+            }
         }
-        output
+        // Les réductions écrites une à une, et non par une boucle : leur
+        // ordre fait partie de l'arrondi, donc de l'arbre.
+        let [a, b, c, d, e, f, g, h] = lanes;
+        let (a, b, c, d) = (a + e, b + f, c + g, d + h);
+        let (a, b) = (a + c, b + d);
+        a + b + self.l3_bias[bucket]
     }
 }
 
@@ -1063,6 +1193,16 @@ const fn column_width(l1: usize) -> usize {
         MAX_L1
     }
 }
+
+const _: () = assert!(MAX_L2.is_multiple_of(LANES));
+
+/// Les sorties de la deuxième couche dense qu'une addition vectorielle
+/// traite à la fois, huit `f32` d'un registre de 256 bits ; et les voies de
+/// la troisième. Là, ce nombre fait partie de l'ordre de la somme, donc de
+/// l'arrondi et de l'arbre d'un réseau à couches (ADR-0049) : ses
+/// réductions s'écrivent pour huit voies, et ne compileraient pas pour un
+/// autre.
+const LANES: usize = 8;
 
 // Les indices du produit creux tiennent dans un `u16`, et les activations se
 // lisent par blocs de 64, un masque de 64 bits chacun.
@@ -2086,6 +2226,184 @@ mod tests {
         assert!(
             sparse > evaluations / 10 && dense_ones > evaluations / 10,
             "creuses {sparse}, pleines {dense_ones}, sur {evaluations}"
+        );
+    }
+
+    #[test]
+    fn la_deuxieme_couche_en_colonnes_rend_la_somme_sequentielle_au_bit_pres() {
+        // T-0087 : la deuxième couche se somme pour toutes ses sorties à la
+        // fois, chacune dans l'ordre de la somme séquentielle. Le même
+        // arrondi au bit près, sans quoi l'arbre d'un réseau à couches
+        // changerait. Des groupes de huit sorties pleins et entamés, un
+        // seul ou huit, et chaque seau ; des entrées tirées dans [0, 1], dont des zéros et
+        // des uns exacts, comme `SCReLU` en rend ; puis la sortie entière,
+        // depuis des sommes de première couche tirées autour de ±2.
+        let mut rng = Rng(0x7087_f10a);
+        let full = i64::from(QA * QA * QL1);
+        let (mut checked, mut inside) = (0, 0);
+        for (seed, l1, l2) in [
+            (71, 16, 32),
+            (73, 16, 1),
+            (79, 3, 7),
+            (83, 8, 8),
+            (89, 5, 9),
+            (97, 16, 16),
+            (101, 24, 17),
+            (103, 1, 33),
+            (107, MAX_L1, MAX_L2),
+        ] {
+            let (arch, network) = dense_network(seed, l1, l2, 300);
+            let layers = network.dense.as_ref().unwrap();
+            for sample in 0..40 {
+                let mut first = [0f32; MAX_L1];
+                for x in &mut first[..l1] {
+                    *x = match rng.next() % 4 {
+                        0 => 0.0,
+                        1 => 1.0,
+                        _ => f32::from(rng.spread(1_000).unsigned_abs()) / 1_000.0,
+                    };
+                }
+                let mut sums = [0i64; MAX_L1];
+                for sum in &mut sums[..l1] {
+                    *sum = i64::from(rng.spread(i16::MAX)) * full / 16_000;
+                }
+                for bucket in 0..arch.output_buckets {
+                    let got = layers.second_layer(&first, bucket);
+                    assert_eq!(
+                        got.map(f32::to_bits),
+                        layers
+                            .second_layer_sequential(&first, bucket)
+                            .map(f32::to_bits),
+                        "réseau {seed}, échantillon {sample}, seau {bucket}"
+                    );
+                    assert_eq!(
+                        layers.hidden_layers(&sums, bucket).to_bits(),
+                        layers.hidden_layers_sequential(&sums, bucket).to_bits(),
+                        "réseau {seed}, échantillon {sample}, seau {bucket}"
+                    );
+                    inside += got[..l2].iter().filter(|&&x| x > 0.0 && x < 1.0).count();
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, 9 * 40 * 8);
+        // Des sorties hors des deux paliers de `SCReLU` : une somme fausse
+        // qui finirait toujours sous zéro ou au-dessus de un passerait.
+        assert!(
+            inside > checked,
+            "sorties strictement entre 0 et 1 : {inside}"
+        );
+    }
+
+    /// La somme sur huit voies de [`Dense::output`], écrite terme à terme
+    /// d'après sa définition : le terme `i` dans la voie `i % 8`, puis les
+    /// réductions de moitié en moitié, puis le biais. Les produits se
+    /// prennent en `f32`, comme dans le moteur.
+    fn eight_lane_sum(inputs: &[f32], weights: &[f32], bias: f32) -> f32 {
+        let mut lanes = [0f32; 8];
+        for (i, (&x, &w)) in inputs.iter().zip(weights).enumerate() {
+            lanes[i % 8] += x * w;
+        }
+        let quads: [f32; 4] = std::array::from_fn(|v| lanes[v] + lanes[v + 4]);
+        let pairs = [quads[0] + quads[2], quads[1] + quads[3]];
+        pairs[0] + pairs[1] + bias
+    }
+
+    #[test]
+    fn la_sortie_sur_huit_voies_suit_son_ordre_et_tient_sa_borne_contre_la_somme_exacte() {
+        // T-0087, temps B : la troisième couche se somme sur huit voies, un
+        // autre ordre, donc un autre arrondi que la somme séquentielle
+        // d'avant, et un autre arbre pour un réseau à couches. Deux choses :
+        // - l'ordre lui-même, au bit près, contre sa définition écrite
+        //   terme à terme ([`eight_lane_sum`]) : une réécriture qui le
+        //   changerait changerait l'arbre sans que rien d'autre ne bronche,
+        //   l'empreinte des binaires ne voyant pas les couches denses tant
+        //   qu'aucun réseau à couches ne joue ;
+        // - sa justesse, contre la somme exacte prise en `f64` — où le
+        //   produit de deux `f32` est exact, et où soixante-cinq termes se
+        //   somment à 2⁻⁴⁶ près —, sous la borne écrite avant
+        //   (J-2026-12-19-E) : 2⁻²⁰ × (|biais| + Σ |xᵢ wᵢ|). Un terme y
+        //   subit au plus son produit, huit additions dans sa voie, trois
+        //   réductions et le biais : douze arrondis de 2⁻²⁴, sous les seize
+        //   de la borne.
+        // Les poids se lisent dans les octets du fichier, non dans ceux que
+        // le chargeur a rangés : un rangement faux ne se confronte pas à
+        // lui-même. Des groupes de huit pleins et entamés, un seul ou huit,
+        // chaque seau ; des entrées tirées dans [0, 1], dont des zéros et
+        // des uns exacts, comme `SCReLU` en rend.
+        let mut rng = Rng(0x7087_b0b0);
+        let (mut checked, mut reordered) = (0, 0);
+        for (seed, l1, l2) in [
+            (109, 16, 32),
+            (113, 16, 1),
+            (127, 3, 7),
+            (131, 8, 8),
+            (137, 5, 9),
+            (139, 16, 16),
+            (149, 24, 17),
+            (151, 1, 33),
+            (157, MAX_L1, MAX_L2),
+        ] {
+            let arch = Arch {
+                layers: Some(Layers { l1, l2 }),
+                ..DENSE
+            };
+            let bytes = random_dense_file(arch, seed, 300);
+            let network = Network::from_bytes_with(&bytes, arch).unwrap();
+            let layers = network.dense.as_ref().unwrap();
+            let buckets = arch.output_buckets;
+            let f32_at = |at: usize| f32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+            let weights_at = arch.bytes() - 4 * (buckets * l2 + buckets);
+            let bias_at = arch.bytes() - 4 * buckets;
+            for sample in 0..40 {
+                let mut second = [0f32; MAX_L2];
+                for x in &mut second[..l2] {
+                    *x = match rng.next() % 4 {
+                        0 => 0.0,
+                        1 => 1.0,
+                        _ => f32::from(rng.spread(1_000).unsigned_abs()) / 1_000.0,
+                    };
+                }
+                for bucket in 0..buckets {
+                    let weights: Vec<f32> = (0..l2)
+                        .map(|i| f32_at(weights_at + 4 * (bucket * l2 + i)))
+                        .collect();
+                    let bias = f32_at(bias_at + 4 * bucket);
+                    let got = layers.output(&second, bucket);
+                    assert_eq!(
+                        got.to_bits(),
+                        eight_lane_sum(&second[..l2], &weights, bias).to_bits(),
+                        "réseau {seed}, échantillon {sample}, seau {bucket}"
+                    );
+                    let (mut exact, mut magnitude) = (f64::from(bias), f64::from(bias).abs());
+                    for (&x, &w) in second[..l2].iter().zip(&weights) {
+                        let term = f64::from(x) * f64::from(w);
+                        exact += term;
+                        magnitude += term.abs();
+                    }
+                    let error = (f64::from(got) - exact).abs();
+                    assert!(
+                        error <= magnitude / f64::from(1 << 20),
+                        "réseau {seed}, échantillon {sample}, seau {bucket} : {got} pour \
+                         {exact}, à {error} sur {magnitude}"
+                    );
+                    let sequential = second[..l2]
+                        .iter()
+                        .zip(&weights)
+                        .fold(bias, |sum, (&x, &w)| sum + x * w);
+                    reordered += usize::from(sequential.to_bits() != got.to_bits());
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, 9 * 40 * 8);
+        // Des sommes dont l'ordre change l'arrondi : la somme séquentielle
+        // d'avant en rend d'autres bits sur une part des cas, et la
+        // confrontation à la définition la refuserait. Sans arrondi, tous
+        // les ordres rendraient les mêmes bits, et le test ne garderait rien.
+        assert!(
+            reordered > checked / 10,
+            "sorties changées par l'ordre : {reordered} sur {checked}"
         );
     }
 
