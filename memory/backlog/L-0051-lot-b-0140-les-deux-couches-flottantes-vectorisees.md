@@ -1,0 +1,16 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0051 — Lot B-0140 : les deux couches flottantes vectorisées, au bit près puis dans un ordre neuf
+
+> statut : en cours · origine : J-2026-12-19-B · après : T-0087 · lu : backlog@e09690e1 · utilisation-début : 9 % @ 2026-12-19T17:10:00Z, 45 % @ 2026-12-20T20:00:00Z
+
+T-0087 seule, le second levier de B-0140 : les deux couches flottantes
+du passage avant d'un réseau à couches (`Dense::hidden_layers`,
+`engine/src/nnue.rs`). En deux temps, chacun mesuré au rejeu (skill
+`mesurer-l-inference`) sur le candidat de n10r16h512l : **A**, la
+couche 2 vectorisée entre ses sorties, chacune sommée dans l'ordre
+d'aujourd'hui — le même arrondi, donc le même arbre, confronté en test
+à la somme séquentielle au bit près ; **B**, s'il reste à prendre, la
+couche 3 dans un ordre neuf et fixe, qui change l'arrondi et l'arbre
+d'un réseau à couches, confrontée à une référence en `f64` et à la même
+empreinte sur les quatre systèmes. Il touche `engine/src/nnue.rs`, ses
+tests, le journal et le chantier actif.
