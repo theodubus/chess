@@ -109,3 +109,13 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-17-T · date : 2026-12-17
 
 > Pourquoi tu fusionnes pas la pr ? Ça fait plusieurs fois que tu me demandes de les fusionner alors que tu en as l'autorisation
+
+## C-0024 — Un bloc de code donné à Théo garde ses lignes longues : défiler se lit mieux sur téléphone
+
+> statut : en vigueur · source : J-2026-12-19-N · date : 2026-12-19
+
+> La roadmap s'est affichée dans ton message mais avec les lignes wrappées alors que sur telephone c'est moins lisible, c'est mieux de scroller horizontalement
+>
+> J'ai pourtant le "wrap long lines" désactivé dans les paramètres claude
+>
+> Tu y peux quelque chose ?
