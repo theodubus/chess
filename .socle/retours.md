@@ -16,7 +16,7 @@ Version du socle en place : 0.2.0, mise à jour du 21 déc. 2026 (notes
 jusqu'à 2026-12-21-d) ; les douze constats d'avant transmis le 16 déc.
 (J-2026-12-16-K). Les constats 21 à 25, écrits ici depuis, sont corrigés
 par cette mise à jour (« Corrigés ») ; le 20 reste, aucune note ne le
-nommant.
+nommant ; 26 à 29 viennent de la session qui l'a faite.
 
 20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
     retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à
@@ -46,6 +46,49 @@ nommant.
     ou que les retraits lisent aussi les réécritures.
     Revu le 17 déc. à 12 h 10 : troisième fois, même `a2b5a4b`, 75
     commits derrière ; même refus, même `git merge --ff-only`.
+
+26. (21 déc. 2026) Faire entrer un fichier protégé que l'humain a
+    commité lui-même n'a pas de chemin. Théo a déclaré les entrées de la
+    revue de cap dans `.socle/adapter.toml` par l'éditeur web de GitHub,
+    qui a ouvert une branche à lui (`main` protégée) ; `socle approve`
+    demande un terminal, qu'il n'a pas sur téléphone. Il a fallu une
+    quinzaine d'appels : `socle new request --protected` a refusé de
+    lister le fichier (il ne voit que les changements non commités), et
+    la ligne s'est écrite à la main ; le hook a refusé
+    `git restore --source=HEAD --staged --worktree` de l'adaptateur, cité
+    par la demande en attente, pendant que git refusait la fusion avec ce
+    fichier indexé, chaque voie bloquée par l'autre ; le hook avant
+    commit refusait la fusion tant que la demande n'était pas poussée,
+    puis encore dans une copie de travail détachée, `commit_pousse` n'y
+    trouvant aucune branche suivie, jusqu'à une branche locale qui suit
+    la branche poussée. Proposé : `--protected` qui prend un commit ou
+    une branche (`--from <ref>`), et le chemin de « l'humain a commité
+    lui-même » écrit dans le skill `socle-update` ou `socle-request`.
+
+27. (21 déc. 2026) La session programmée se crée sur la branche de
+    travail (`source_revision`, skill `socle-handoff`), que la fusion par
+    l'agent supprime. Programmée avant que la fusion de #420 attende la
+    réponse de Théo à D-0091, puis la fusion faite, la session de 20 h 05
+    pointait vers une branche disparue : il a fallu l'archiver, supprimer
+    sa tâche et la recréer sur `main`. La garde place de toute façon la
+    session neuve sur la bonne référence (« se placer sur origin/… ») :
+    créer toujours sur la branche par défaut ne casserait plus. Proposé :
+    `source_revision` toujours la branche par défaut.
+
+28. (21 déc. 2026) Chaque commit poussé après la passation la fait
+    récrire (`handoff write`), avec l'utilisation des deux fenêtres à
+    relire, quand la session continue de répondre à l'humain : trois
+    fois dans la session du 21 déc. après-midi, chaque fois pour changer
+    une ligne de « Ce qui attend ». Proposé : une réécriture qui reprend
+    le départ et l'utilisation de la précédente quand seul ce qui attend
+    change.
+
+29. (21 déc. 2026) Le dossier de la revue de cap écrit « entrées
+    ouvertes : 291 », qui compte toutes les entrées ouvertes pendant la
+    fenêtre (220 faites, 1 abandonnée, 70 encore ouvertes), quand l'état
+    en dit 68 ouvertes. Le relecteur juge la convergence sur cette ligne
+    d'abord, et elle se lit « 291 ouvertes contre 221 closes ». Proposé :
+    « ouvertes pendant la fenêtre : 291, dont 70 encore ouvertes ».
 
 ## Corrigés
 
