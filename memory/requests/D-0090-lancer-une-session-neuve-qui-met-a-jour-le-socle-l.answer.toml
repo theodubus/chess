@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0090-lancer-une-session-neuve-qui-met-a-jour-le-socle-l.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-21"
+canal = "conversation"
+citation = "Non, quand tu auras fini lance plutôt une session neuve qui mettra a jour le socle : la mise à jour est prête"
+empreinte = "sha256:e6893c80cd08f10343f6eb5063627943fd135cc8b23810f32397776ac37f092b"
