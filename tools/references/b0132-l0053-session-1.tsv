@@ -1,0 +1,327 @@
+source	heure	sous-agent	entrée	cache lu	cache écrit	sortie	outils
+modèle	2026-12-21T12:35:44.114Z	non	2	64059	51902	268	Bash:git fetch --prune origin 2>&1 | tail -5; python3 .socle/socle handoff =ok
+modèle	2026-12-21T12:35:47.898Z	non	2	115961	1427	328	Bash:git status -sb | head -3; git log --oneline -5 origin/main; git rev-pa=ok | Skill:socle-resume=ok
+modèle	2026-12-21T12:35:53.316Z	non	4	117388	4901	686	Bash:date -u && git rm -q memory/handoff.md && git commit -q -m "Reprise : =ok | mcp__claude-code-remote__get_session=ok
+modèle	2026-12-21T12:36:36.028Z	non	2	122289	2122	591	Bash:date -u -d @1797874200 && python3 .socle/socle prune-branches 2>&1 | t=ok | mcp__claude-code-remote__get_session=ok | mcp__claude-code-remote__list_triggers=ok | mcp__claude-code-remote__list_sessions=ok+refus
+modèle	2026-12-21T12:36:48.698Z	non	2	124411	6052	818	mcp__claude-code-remote__archive_session=ok | Bash:python3 .socle/socle session-title --help 2>&1 | head -30; python3 .so=ok
+modèle	2026-12-21T12:36:54.185Z	non	2	130463	3216	796	mcp__claude-code-remote__set_session_title=ok | mcp__claude-code-remote__send_later=ok | mcp__claude-code-remote__send_later=ok | Bash:python3 .socle/socle show L-0053 T-0084 B-0139 2>&1 | head -250=ok
+modèle	2026-12-21T12:37:02.587Z	non	2	133679	4304	368	Skill:socle-batch=ok | Bash:python3 .socle/socle start --help 2>&1 | head -40=ok
+modèle	2026-12-21T12:37:05.491Z	non	4	137983	4455	277	mcp__claude-code-remote__list_events=ok
+modèle	2026-12-21T12:37:08.448Z	non	2	142438	1235	342	Bash:python3 .socle/socle start L-0053 --usage 2@1797874200,5@1798423200 2>=ok | Skill:embarquer-un-reseau=ok
+modèle	2026-12-21T12:37:11.128Z	non	1	143673	2971	232	Bash:awk '/^## 4/,/^## 5/' .claude/skills/preparer-une-seance/SKILL.md; ech=ok
+modèle	2026-12-21T12:37:13.999Z	non	2	146644	1866	287	Bash:git fetch origin reseau/b139 2>&1 | tail -2; git log --oneline -3 FETC=ok
+modèle	2026-12-21T12:37:17.633Z	non	2	148510	962	209	Bash:grep -rln "seance-b139" memory/journal/ | head; grep -rn "seance-b139\=ok
+modèle	2026-12-21T12:37:20.136Z	non	2	149472	641	110	Bash:sed -n 817,990p memory/journal/2026-12-13.md=ok+refus
+modèle	2026-12-21T12:37:22.316Z	non	2	150113	5050	572	Bash:mkdir -p /tmp/claude-0/s/868363728707/scratchpad/b139 && cd /tmp/claud=ok
+modèle	2026-12-21T12:37:26.433Z	non	2	155163	14560	199	Bash:grep -v '\.vf  \|^\s*Running\|superbatch \|^\[' sortie.txt | cut -c1-2=ok
+modèle	2026-12-21T12:37:29.937Z	non	2	169723	3517	382	Bash:sed 's/\x1b\[[0-9;]*m//g' sortie.txt > s.txt && grep -v '\.vf  \|^\s*R=ok
+modèle	2026-12-21T12:37:34.648Z	non	2	173240	5984	652	Bash:grep -o 'superbatch [0-9]* | time [0-9.]*s | running loss [0-9.]*' s.t=ok
+modèle	2026-12-21T12:37:43.641Z	non	2	179224	1023	822	Bash:grep -c '\.vf  ' s.txt; grep '\.vf  ' s.txt | awk '{p+=$2; q+=$4} END{=ok
+modèle	2026-12-21T12:37:51.708Z	non	1	180247	1021	759	Bash:ls -la reseaux/ | head -40; cat .gitattributes 2>/dev/null | head; sed=ok+refus
+modèle	2026-12-21T12:37:54.150Z	non	2	181268	4174	229	Bash:grep -n "Le réseau que le binaire embarque" -A 25 engine/src/nnue.rs |=ok+refus
+modèle	2026-12-21T12:37:56.609Z	non	2	185442	1424	226	Bash:for c in 6273def 0edc61f 141d085 63c0380; do git show --stat --format==ok
+modèle	2026-12-21T12:37:59.659Z	non	2	186866	1602	236	Skill:sonder-les-marges=ok
+modèle	2026-12-21T12:38:02.303Z	non	2	188468	2149	259	Bash:python3 .socle/socle show J-2026-12-18-L J-2026-12-18-M 2>&1 | head -1=ok
+modèle	2026-12-21T12:38:04.457Z	non	2	190617	2912	223	Bash:python3 .socle/socle show J-2026-12-11-F 2>&1 | head -80; grep -n "b8-=ok+refus
+modèle	2026-12-21T12:38:07.525Z	non	2	193529	3483	262	Bash:grep -n "SONDE_B8" -r tools/README.md tools/*.sh .claude/skills 2>/dev=ok
+modèle	2026-12-21T12:38:10.323Z	non	2	197012	933	214	Bash:grep -rn "SONDE_B8=" memory/journal/ tools/README.md | head -10; grep =ok
+modèle	2026-12-21T12:38:13.005Z	non	2	197945	311	133	Bash:sed -n 650,720p .github/workflows/match.yml; grep -n "sonde" tools/REA=ok
+modèle	2026-12-21T12:38:18.721Z	non	2	198256	2879	805	Bash:python3 .socle/socle show J-2026-11-29-G 2>&1 | grep -n -i "fastchess\=ok
+modèle	2026-12-21T12:38:23.344Z	non	2	201135	1101	352	Bash:sed -n 1,40p tools/setup-arbiters.sh | grep -v "^\s*$" | head -40=ok
+modèle	2026-12-21T12:38:26.253Z	non	2	202236	1112	517	Bash:tools/setup-arbiters.sh > /tmp/claude-0/s/868363728707/scratchpad/arbi=ok | Bash:git checkout FETCH_HEAD -- reseaux/n10r16h512e-768x16hm-512-s8-800.bin=ok
+modèle	2026-12-21T12:38:33.770Z	non	2	203348	1021	471	Bash:python3 .socle/socle new --help 2>&1 | head -30; grep -n "^## J-2026-1=ok
+modèle	2026-12-21T12:38:37.349Z	non	2	204369	1279	423	Bash:python3 .socle/socle new journal "Reprise par la session programmée, c=ok
+modèle	2026-12-21T12:38:41.350Z	non	2	205648	789	121	Bash:cat memory/journal/2026-12-15.md; ls memory/journal/ | tail -3=ok
+modèle	2026-12-21T12:38:58.799Z	non	2	206437	308	2436	Bash:sed 's/\x1b\[[0-9;]*m//g' reseaux/e125te-768x16hm-512-s8-400.sortie.tx=ok
+modèle	2026-12-21T12:39:06.477Z	non	2	206745	2650	369	Bash:gh api repos/theodubus/chess/pulls/418 --jq '{merged_at, merged_by: .m=ok
+modèle	2026-12-21T12:39:09.589Z	non	1	209395	913	200	Bash:tail -3 /tmp/claude-0/s/868363728707/scratchpad/arbitres.log; ls /home=ok
+modèle	2026-12-21T12:39:11.361Z	non	2	210308	264	1963	Write=ok
+modèle	2026-12-21T12:39:29.504Z	non	2	210572	2017	867	Edit=ok | Bash:git add -A reseaux/ memory/ && git status -s && git commit -q -m "T-00=ok
+modèle	2026-12-21T12:39:51.116Z	non	2	212589	1238	470	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad && git worktree add --detac=ok
+modèle	2026-12-21T12:39:58.272Z	non	2	213827	745	192	Bash:git diff | head -150=ok
+modèle	2026-12-21T12:40:02.935Z	non	2	214572	3656	545	Bash:for n in n10r16h512-768x16hm-512-s8-800 n10r16h512l-768x16hm-512-s8-l1=ok
+modèle	2026-12-21T12:40:13.421Z	non	2	218228	855	947	Bash:cargo fmt -p shallowred && git diff --stat && ls /home/user/chess/targ=ok
+modèle	2026-12-21T12:40:26.146Z	non	1	219083	1186	499	Bash:CARGO_TARGET_DIR=/tmp/claude-0/s/868363728707/scratchpad/target-cand c=ok | Bash:SP=/tmp/claude-0/s/868363728707/scratchpad && git worktree add --detac=ok
+modèle	2026-12-21T12:40:35.436Z	non	2	220269	869	1014	Bash:RUSTFLAGS="-C target-cpu=x86-64-v3" CARGO_TARGET_DIR=/tmp/claude-0/s/8=ok | Bash:ls tools/sonde-b8 2>/dev/null; ls /tmp/claude-0/s/868363728707/scratch=ok
+modèle	2026-12-21T12:40:45.729Z	non	2	221138	2469	1269	Bash:python3 - <<'EOF' import re,math def table(n):     t=open(f"reseaux/{n=ok
+modèle	2026-12-21T12:40:51.978Z	non	2	223607	1438	238	Bash:python3 .socle/socle show J-2026-12-18-C 2>&1 | grep -n -i "sonde\|fac=ok
+modèle	2026-12-21T12:40:55.155Z	non	2	225045	363	121	Bash:sed -n 70,100p memory/journal/2026-12-11.md=ok+refus
+modèle	2026-12-21T12:40:58.498Z	non	2	225408	982	405	Bash:sleep 60; tail -3 /tmp/claude-0/s/868363728707/scratchpad/cand-tests.l=ok
+modèle	2026-12-21T12:42:01.454Z	non	2	226390	1186	431	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; grep -c "\.\.\. ok" $SP/ca=ok
+modèle	2026-12-21T12:42:08.572Z	non	2	227576	640	509	Bash:RUSTFLAGS="-C target-cpu=x86-64-v3" CARGO_TARGET_DIR=/tmp/claude-0/s/8=ok | Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; B=$SP/target-sref/release/=ok
+modèle	2026-12-21T12:42:14.627Z	non	2	228216	1025	589	Bash:git diff engine/src/search.rs | grep -n "SONDE_B8\|File::\|process::id=ok
+modèle	2026-12-21T12:42:20.180Z	non	2	229241	966	633	Bash:python3 .socle/socle new journal "T-0084 : le candidat n10r16h512e prê=ok
+modèle	2026-12-21T12:42:24.402Z	non	2	230207	1583	2194	Edit=ok
+modèle	2026-12-21T12:42:41.543Z	non	2	231790	2597	419	Bash:awk 'NR<=82 && /^## J-/' memory/journal/2026-12-11.md | tail -1; SP=/t=ok
+modèle	2026-12-21T12:42:45.828Z	non	2	234387	569	594	Edit=ok | Bash:git add memory/journal/2026-12-15.md && git commit -q -m "T-0084 : le =ok
+modèle	2026-12-21T12:43:05.988Z	non	2	234956	805	622	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; mkdir -p $SP/sonde && cat =ok
+modèle	2026-12-21T12:43:12.382Z	non	2	235761	648	489	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; $SP/sonde/lancer.sh ref $S=ok | Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; $SP/sonde/lancer.sh cand $=ok
+modèle	2026-12-21T12:43:16.332Z	non	1	236409	897	372	Bash:sleep 30; SP=/tmp/claude-0/s/868363728707/scratchpad; tail -3 $SP/sond=ok
+modèle	2026-12-21T12:43:49.857Z	non	2	237306	840	143	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref cand; do echo=ok
+modèle	2026-12-21T12:43:51.414Z	non	2	238146	355	116	Skill:lancer-un-match=ok
+modèle	2026-12-21T12:43:54.613Z	non	4	238501	2319	375	Bash:python3 .socle/socle show F-0016 F-0018 2>&1 | head -60=ok
+modèle	2026-12-21T12:43:57.387Z	non	2	240820	1149	245	Bash:grep -n "^## J-2026-12-18-[N-Z]\|^## J-2026-12-18-C " memory/journal/2=ok
+modèle	2026-12-21T12:44:00.033Z	non	2	241969	2380	118	Bash:sed -n 486,590p memory/journal/2026-12-13.md=ok+refus
+modèle	2026-12-21T12:44:11.641Z	non	2	244349	3299	1368	Bash:python3 .socle/socle show D-0004 2>&1 | head -30; gh api "repos/theodu=ok
+modèle	2026-12-21T12:44:16.596Z	non	2	247648	2069	134	Bash:grep -n -i "seize\|16 jobs\|runner" memory/requests/D-0004-*.md | head=ok
+modèle	2026-12-21T12:44:20.694Z	non	2	249717	1296	531	Bash:python3 .socle/socle show B-0024 2>&1 | head -8; grep -n "^## J-2026-1=ok
+modèle	2026-12-21T12:44:25.846Z	non	1	251013	2456	487	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref cand; do echo=ok
+modèle	2026-12-21T12:44:31.913Z	non	2	253469	530	601	Bash:awk '/workflow_dispatch:/,/^jobs:/' .github/workflows/match.yml | grep=ok
+modèle	2026-12-21T12:44:35.665Z	non	2	253999	843	376	Bash:sleep 420; SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref ca=ok
+modèle	2026-12-21T12:51:38.972Z	non	2	254842	455	203	Bash:sleep 400; SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref ca=ok
+modèle	2026-12-21T12:56:20.915Z	non	2	255297	2960	471	Bash:grep -rln -i "mesures\? d'usage\|usage du socle\|utilité du socle\|ce =ok
+modèle	2026-12-21T12:56:25.052Z	non	2	258257	486	203	Bash:grep -rn -i "socle" memory/backlog/*.md memory/directives.md 2>/dev/nu=ok
+modèle	2026-12-21T12:56:26.948Z	non	2	258743	1557	158	Bash:grep -n -i "mesur\|usage\|utile\|lourd\|coût\|poids" .socle/retours.md=ok
+modèle	2026-12-21T12:56:28.681Z	non	2	260300	827	119	Bash:sed -n 160,200p .socle/retours.md | cut -c1-1200=ok+refus
+modèle	2026-12-21T12:56:30.103Z	non	2	261127	5036	221	Bash:python3 .socle/socle show B-0132 2>&1 | head -80; grep -rln "B-0132" m=ok+refus
+modèle	2026-12-21T12:56:33.645Z	non	1	266163	1192	225	Bash:python3 .socle/socle show JA-0010 2>&1 | head -40; grep -n "B-0132\|JA=ok
+modèle	2026-12-21T12:56:37.307Z	non	2	267355	1553	404	Bash:sed -n 1022,1100p memory/journal/2026-12-10.md=ok+refus
+modèle	2026-12-21T12:56:43.137Z	non	2	268908	2762	580	Bash:grep -rn -i "coût du lot\|le coût :" memory/journal/2026-12-1[0-4].md =ok
+modèle	2026-12-21T12:56:58.556Z	non	2	271670	2265	1637	Bash:sed -n 1213,1218p memory/journal/2026-12-14.md; grep -rn "JA-0010" mem=ok | mcp__claude-code-remote__list_events=ok
+modèle	2026-12-21T12:57:03.351Z	non	2	273935	2368	306	Bash:sed -n 34,62p memory/journal/2026-12-11.md=ok
+modèle	2026-12-21T12:57:24.887Z	non	2	276303	1178	2525	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref cand; do echo=ok
+modèle	2026-12-21T12:57:27.791Z	non	2	277481	2922	324	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref cand; do echo=ok
+modèle	2026-12-21T12:57:31.127Z	non	2	280403	515	584	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; cd $SP/sref/tools/sonde-b8=ok | Bash:ls /tmp/claude-0/s/868363728707/scratchpad/fm/; python3 .socle/socle s=ok
+modèle	2026-12-21T12:57:36.390Z	non	1	280918	962	266	Bash:python3 .socle/socle new journal "Théo : où en sont les mesures d'usag=ok
+modèle	2026-12-21T12:57:39.725Z	non	2	281880	409	104	Bash:tail -5 memory/journal/2026-12-15.md=ok
+modèle	2026-12-21T12:57:41.632Z	non	2	282289	584	144	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; for f in ref cand; do echo=ok
+modèle	2026-12-21T12:57:47.233Z	non	2	282873	1376	3128	Edit=ok
+modèle	2026-12-21T12:58:12.770Z	non	2	284249	3337	865	Bash:git add memory/journal/2026-12-15.md && git commit -q -m "T-0084, la s=ok+refus
+modèle	2026-12-21T12:58:32.673Z	non	2	287586	1373	137	Bash:git commit -q -m "x" 2>&1 | grep -B2 -A8 "memoire.lectures" | head -30=ok+refus
+modèle	2026-12-21T12:58:52.473Z	non	2	288959	494	117	Bash:python3 .socle/socle show C-0020 2>&1 | head -20=ok
+modèle	2026-12-21T12:58:56.492Z	non	2	289453	310	456	Bash:sed -i '128s/C-0020$/C-0020@9a5a6edb/; 128s/C-0020 /C-0020@9a5a6edb /'=ok
+modèle	2026-12-21T12:59:15.666Z	non	2	289763	834	731	Bash:git diff --quiet a86a3e7 HEAD -- engine/ && cp /tmp/claude-0/s/8683637=ok
+modèle	2026-12-21T12:59:41.665Z	non	1	290597	989	200	Bash:tools/verify.sh > /tmp/claude-0/s/868363728707/scratchpad/verify-cand.=ok
+modèle	2026-12-21T12:59:55.414Z	non	2	291586	316	1670	Bash:python3 .socle/socle new journal "T-0084, le match de n10r16h512e cont=ok
+modèle	2026-12-21T12:59:59.440Z	non	2	291902	1843	118	Bash:sed -n 30,50p .claude/skills/rendre-un-verdict/SKILL.md=ok+refus
+modèle	2026-12-21T13:00:01.030Z	non	2	293745	665	91	Read=ok
+modèle	2026-12-21T13:00:04.473Z	non	2	294410	692	2172	Edit=ok | Edit=ok
+modèle	2026-12-21T13:00:22.586Z	non	2	295102	2451	532	Bash:sleep 240; tail -5 /tmp/claude-0/s/868363728707/scratchpad/verify-cand=erreur
+modèle	2026-12-21T13:04:25.978Z	non	2	297553	609	186	Bash:sleep 280; tail -4 /tmp/claude-0/s/868363728707/scratchpad/verify-cand=ok
+modèle	2026-12-21T13:04:40.929Z	non	2	298162	541	403	Skill:socle-request=ok
+modèle	2026-12-21T13:04:49.188Z	non	1	298703	3769	978	Bash:python3 .socle/socle decision --help 2>&1 | head -30; python3 .socle/s=ok
+modèle	2026-12-21T13:04:52.340Z	non	2	302472	2097	116	Bash:sed -n 385,420p .socle/engine/socle/FORMAT.md=ok
+modèle	2026-12-21T13:04:59.703Z	non	2	304569	1326	842	Bash:ls memory/requests/ | grep -E "D-008[0-9]" ; cat memory/requests/D-008=ok
+modèle	2026-12-21T13:05:02.331Z	non	2	305895	2811	138	Bash:sed -n 40,80p memory/requests/D-0081-*.md; cat memory/requests/D-0081-=ok
+modèle	2026-12-21T13:05:05.139Z	non	2	308706	389	1494	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad && cat > $SP/q-b0132.md <<'=ok
+modèle	2026-12-21T13:05:25.298Z	non	2	309095	1601	1231	Bash:tail -6 /tmp/claude-0/s/868363728707/scratchpad/verify-cand.log; cat /=ok
+modèle	2026-12-21T13:05:28.567Z	non	2	310696	1307	318	Bash:python3 .socle/socle new milestone "Le coût du processus et ce que cha=ok
+modèle	2026-12-21T13:05:32.212Z	non	2	312003	489	153	Bash:cat memory/backlog/JA-0011-*.md; head -6 memory/backlog/JA-0010-*.md; =ok
+modèle	2026-12-21T13:05:34.535Z	non	2	312492	713	1003	Write=ok | Bash:sed -i 's/· après : JA-0008, B-0132, B-0133, B-0136, B-0134, B-0135$/·=ok
+modèle	2026-12-21T13:05:41.886Z	non	1	313205	1373	113	Bash:sed -n 6,12p memory/backlog/JA-0010-*.md=ok
+modèle	2026-12-21T13:05:44.215Z	non	2	314578	341	421	Edit=ok | Bash:python3 .socle/socle new task --need B-0132 "Écrire l'outil qui mesure=ok
+modèle	2026-12-21T13:05:48.234Z	non	2	314919	1002	190	Bash:cat memory/backlog/T-0090-*.md; tail -4 /tmp/claude-0/s/868363728707/s=ok+refus
+modèle	2026-12-21T13:05:55.253Z	non	2	315921	444	849	Write=ok
+modèle	2026-12-21T13:05:58.217Z	non	2	316365	934	370	Bash:python3 .socle/socle new journal "Théo valide D-0089, « Oui rang 1 » :=ok
+modèle	2026-12-21T13:06:06.814Z	non	2	317299	514	884	Bash:python3 - <<'EOF' p="memory/journal/2026-12-15.md" t=open(p,encoding="=ok
+modèle	2026-12-21T13:06:10.170Z	non	2	317813	1263	605	Bash:git revert --no-edit a7a5c30 >/dev/null 2>&1; git commit --amend -q -m=ok+refus
+modèle	2026-12-21T13:06:30.226Z	non	2	319076	923	294	Bash:git commit --amend -q -m "Révoque le candidat n10r16h512e le temps de =ok
+modèle	2026-12-21T13:06:47.100Z	non	1	319999	776	342	Bash:git add memory/ && git commit -q -m "D-0089, Théo : B-0132 au rang 1, =ok
+modèle	2026-12-21T13:07:07.616Z	non	2	320775	448	213	Bash:git push -u origin claude/bold-planck-x1503f > /tmp/claude-0/s/8683637=ok
+modèle	2026-12-21T13:10:58.596Z	non	2	321223	664	514	Bash:C=$(git rev-parse a7a5c30) && R=$(git rev-parse 76e468a) && echo "$C $=ok
+modèle	2026-12-21T13:11:19.031Z	non	2	321887	657	172	Bash:sleep 20; cd /home/user/chess && gh api "repos/theodubus/chess/actions=ok
+modèle	2026-12-21T13:11:49.893Z	non	2	322544	1544	1143	Bash:ls .github/ | grep -i template; cat .github/pull_request_template.md 2=ok
+modèle	2026-12-21T13:11:52.925Z	non	2	324088	1158	124	Bash:gh api repos/theodubus/chess/pulls/418 --jq '.title, .body' | head -30=ok
+modèle	2026-12-21T13:12:01.197Z	non	2	325246	899	1008	Bash:cat > /tmp/claude-0/s/868363728707/scratchpad/pr-body.md <<'EOF' ## Ce=ok
+modèle	2026-12-21T13:12:09.959Z	non	2	326145	1033	711	Bash:ls -la ~/.claude/projects/*/ 2>/dev/null | head; wc -l /home/user/ches=ok
+modèle	2026-12-21T13:12:17.663Z	non	1	327178	1315	901	Bash:ls -la tools/references/; awk -F'\t' '{print NF, $2}' .git/socle/hooks=ok
+modèle	2026-12-21T13:12:21.198Z	non	2	328493	1594	265	Bash:grep -P "\tRefus\t" .git/socle/hooks.log | cut -c1-300; grep -P "\tSes=ok
+modèle	2026-12-21T13:12:23.961Z	non	2	330087	542	153	Skill:socle-handoff=ok
+modèle	2026-12-21T13:12:35.546Z	non	4	330629	3761	1264	Bash:python3 .socle/socle handoff write --help 2>&1 | head -40; grep -rn "r=ok+refus
+modèle	2026-12-21T13:12:40.451Z	non	2	334390	1892	471	mcp__claude-code-remote__list_events=ok
+modèle	2026-12-21T13:12:48.937Z	non	2	336282	1478	1046	Bash:python3 - <<'EOF' import json,collections c=collections.Counter(); ex==ok
+modèle	2026-12-21T13:12:55.418Z	non	2	337760	2430	1703	Bash:mkdir -p /tmp/claude-0/s/868363728707/scratchpad/b0132 && cat > /tmp/c=ok+refus
+modèle	2026-12-21T13:13:08.187Z	non	2	340190	2253	422	Bash:grep -ci "<domaine>\|<adresse>\|noreply" essai.tsv; grep -c "Skill:" es=ok
+modèle	2026-12-21T13:13:11.393Z	non	2	342443	475	837	Write=ok
+modèle	2026-12-21T13:13:20.184Z	non	1	342918	1013	404	Bash:python3 .socle/socle new journal "Passation : le match de n10r16h512e =ok
+modèle	2026-12-21T13:13:33.228Z	non	2	343931	433	1458	Bash:python3 - <<'EOF' p="memory/journal/2026-12-15.md" t=open(p,encoding="=ok
+modèle	2026-12-21T13:13:34.593Z	non	2	344364	1650	380	Bash:SP=/tmp/claude-0/s/868363728707/scratchpad; for w in cand scand sref; =ok | mcp__claude-code-remote__delete_trigger=ok | mcp__claude-code-remote__delete_trigger=ok
+modèle	2026-12-21T13:13:46.298Z	non	2	346014	1777	343	Bash:python3 -I /tmp/claude-0/s/868363728707/scratchpad/b0132/extraire.py ~=?
+hook	2026-12-21T08:40:53+00:00						SessionStart:startup
+hook	2026-12-21T12:29:50+00:00						SessionStart:startup
+hook	2026-12-21T12:35:38+00:00						SessionStart:startup
+hook	2026-12-21T12:35:45+00:00						PreToolUse:Bash
+hook	2026-12-21T12:35:49+00:00						PreToolUse:Bash
+hook	2026-12-21T12:35:55+00:00						PreToolUse:Bash
+hook	2026-12-21T12:35:55+00:00						git-pre-commit:
+hook	2026-12-21T12:36:13+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T12:36:13+00:00						git-commit-msg:
+hook	2026-12-21T12:36:14+00:00						git-pre-push:
+hook	2026-12-21T12:36:33+00:00						PreToolUse:mcp__claude-code-remote__get_session
+hook	2026-12-21T12:36:37+00:00						PreToolUse:Bash
+hook	2026-12-21T12:36:42+00:00						PreToolUse:mcp__claude-code-remote__list_triggers
+hook	2026-12-21T12:36:42+00:00						PreToolUse:mcp__claude-code-remote__get_session
+hook	2026-12-21T12:36:42+00:00						PreToolUse:mcp__claude-code-remote__list_sessions
+hook	2026-12-21T12:36:49+00:00						PreToolUse:mcp__claude-code-remote__archive_session
+hook	2026-12-21T12:36:52+00:00						PreToolUse:Bash
+hook	2026-12-21T12:36:55+00:00						PreToolUse:mcp__claude-code-remote__set_session_title
+hook	2026-12-21T12:36:59+00:00						PreToolUse:mcp__claude-code-remote__send_later
+hook	2026-12-21T12:36:59+00:00						PreToolUse:mcp__claude-code-remote__send_later
+hook	2026-12-21T12:37:00+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:03+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:06+00:00						PreToolUse:mcp__claude-code-remote__list_events
+hook	2026-12-21T12:37:09+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:12+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:15+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:18+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:20+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:25+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:27+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:31+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:37+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:45+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:52+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:55+00:00						PreToolUse:Bash
+hook	2026-12-21T12:37:57+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:02+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:05+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:08+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:11+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:13+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:20+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:24+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:26+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:29+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:34+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:39+00:00						PreToolUse:Bash
+hook	2026-12-21T12:38:41+00:00						PreToolUse:Bash
+hook	2026-12-21T12:39:02+00:00						PreToolUse:Bash
+hook	2026-12-21T12:39:07+00:00						PreToolUse:Bash
+hook	2026-12-21T12:39:10+00:00						PreToolUse:Bash
+hook	2026-12-21T12:39:25+00:00						PreToolUse:Write
+hook	2026-12-21T12:39:31+00:00						PreToolUse:Edit
+hook	2026-12-21T12:39:33+00:00						PreToolUse:Bash
+hook	2026-12-21T12:39:33+00:00						git-pre-commit:
+hook	2026-12-21T12:39:49+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T12:39:49+00:00						git-commit-msg:
+hook	2026-12-21T12:39:54+00:00						PreToolUse:Bash
+hook	2026-12-21T12:39:59+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:04+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:14+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:26+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:27+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:37+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:38+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:50+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:53+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:55+00:00						PreToolUse:Bash
+hook	2026-12-21T12:40:59+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:03+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:08+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:10+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:16+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:21+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:39+00:00						PreToolUse:Edit
+hook	2026-12-21T12:42:43+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:47+00:00						PreToolUse:Edit
+hook	2026-12-21T12:42:49+00:00						PreToolUse:Bash
+hook	2026-12-21T12:42:49+00:00						git-pre-commit:
+hook	2026-12-21T12:43:04+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T12:43:04+00:00						git-commit-msg:
+hook	2026-12-21T12:43:10+00:00						PreToolUse:Bash
+hook	2026-12-21T12:43:13+00:00						PreToolUse:Bash
+hook	2026-12-21T12:43:14+00:00						PreToolUse:Bash
+hook	2026-12-21T12:43:18+00:00						PreToolUse:Bash
+hook	2026-12-21T12:43:49+00:00						PreToolUse:Bash
+hook	2026-12-21T12:43:55+00:00						PreToolUse:Bash
+hook	2026-12-21T12:43:58+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:00+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:13+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:16+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:21+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:26+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:32+00:00						PreToolUse:Bash
+hook	2026-12-21T12:44:36+00:00						PreToolUse:Bash
+hook	2026-12-21T12:51:39+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:22+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:25+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:27+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:28+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:31+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:33+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:38+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:44+00:00						PreToolUse:Bash
+hook	2026-12-21T12:56:59+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:00+00:00						PreToolUse:mcp__claude-code-remote__list_events
+hook	2026-12-21T12:57:04+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:26+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:29+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:33+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:34+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:37+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:39+00:00						PreToolUse:Bash
+hook	2026-12-21T12:57:41+00:00						PreToolUse:Bash
+hook	2026-12-21T12:58:05+00:00						PreToolUse:Edit
+hook	2026-12-21T12:58:14+00:00						PreToolUse:Bash
+hook	2026-12-21T12:58:15+00:00						git-pre-commit:
+hook	2026-12-21T12:58:30+00:00						Refus:git-pre-commit:memoire.lectures
+hook	2026-12-21T12:58:32+00:00						PreToolUse:Bash
+hook	2026-12-21T12:58:36+00:00						git-pre-commit:
+hook	2026-12-21T12:58:51+00:00						Refus:git-pre-commit:memoire.lectures
+hook	2026-12-21T12:58:52+00:00						PreToolUse:Bash
+hook	2026-12-21T12:58:56+00:00						PreToolUse:Bash
+hook	2026-12-21T12:58:57+00:00						git-pre-commit:
+hook	2026-12-21T12:59:13+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T12:59:13+00:00						git-commit-msg:
+hook	2026-12-21T12:59:20+00:00						PreToolUse:Bash
+hook	2026-12-21T12:59:20+00:00						git-pre-commit:
+hook	2026-12-21T12:59:39+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T12:59:39+00:00						git-commit-msg:
+hook	2026-12-21T12:59:41+00:00						PreToolUse:Bash
+hook	2026-12-21T12:59:57+00:00						PreToolUse:Bash
+hook	2026-12-21T12:59:59+00:00						PreToolUse:Bash
+hook	2026-12-21T13:00:07+00:00						PreToolUse:Edit
+hook	2026-12-21T13:00:17+00:00						PreToolUse:Edit
+hook	2026-12-21T13:00:23+00:00						PreToolUse:Bash
+hook	2026-12-21T13:04:26+00:00						PreToolUse:Bash
+hook	2026-12-21T13:04:50+00:00						PreToolUse:Bash
+hook	2026-12-21T13:04:52+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:00+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:02+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:13+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:26+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:29+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:32+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:38+00:00						PreToolUse:Write
+hook	2026-12-21T13:05:40+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:42+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:44+00:00						PreToolUse:Edit
+hook	2026-12-21T13:05:45+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:48+00:00						PreToolUse:Bash
+hook	2026-12-21T13:05:55+00:00						PreToolUse:Write
+hook	2026-12-21T13:05:59+00:00						PreToolUse:Bash
+hook	2026-12-21T13:06:06+00:00						PreToolUse:Bash
+hook	2026-12-21T13:06:12+00:00						PreToolUse:Bash
+hook	2026-12-21T13:06:27+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T13:06:27+00:00						git-pre-commit:
+hook	2026-12-21T13:06:27+00:00						Refus:git-pre-commit:hooks.filtre
+hook	2026-12-21T13:06:30+00:00						PreToolUse:Bash
+hook	2026-12-21T13:06:30+00:00						git-pre-commit:
+hook	2026-12-21T13:06:45+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T13:06:46+00:00						git-commit-msg:
+hook	2026-12-21T13:06:49+00:00						PreToolUse:Bash
+hook	2026-12-21T13:06:49+00:00						git-pre-commit:
+hook	2026-12-21T13:07:05+00:00						git-prepare-commit-msg:/home/user/chess
+hook	2026-12-21T13:07:05+00:00						git-commit-msg:
+hook	2026-12-21T13:07:07+00:00						PreToolUse:Bash
+hook	2026-12-21T13:07:08+00:00						git-pre-push:
+hook	2026-12-21T13:11:00+00:00						PreToolUse:Bash
+hook	2026-12-21T13:11:19+00:00						PreToolUse:Bash
+hook	2026-12-21T13:11:51+00:00						PreToolUse:Bash
+hook	2026-12-21T13:11:53+00:00						PreToolUse:Bash
+hook	2026-12-21T13:12:01+00:00						PreToolUse:Bash
+hook	2026-12-21T13:12:10+00:00						PreToolUse:Bash
+hook	2026-12-21T13:12:19+00:00						PreToolUse:Bash
+hook	2026-12-21T13:12:22+00:00						PreToolUse:Bash
+hook	2026-12-21T13:12:36+00:00						PreToolUse:Bash
+hook	2026-12-21T13:12:41+00:00						PreToolUse:mcp__claude-code-remote__list_events
+hook	2026-12-21T13:12:51+00:00						PreToolUse:Bash
+hook	2026-12-21T13:13:05+00:00						PreToolUse:Bash
+hook	2026-12-21T13:13:09+00:00						PreToolUse:Bash
+hook	2026-12-21T13:13:16+00:00						PreToolUse:Write
+hook	2026-12-21T13:13:21+00:00						PreToolUse:Bash
+hook	2026-12-21T13:13:33+00:00						PreToolUse:Bash
+hook	2026-12-21T13:13:35+00:00						PreToolUse:Bash
+hook	2026-12-21T13:13:44+00:00						PreToolUse:mcp__claude-code-remote__delete_trigger
+hook	2026-12-21T13:13:44+00:00						PreToolUse:mcp__claude-code-remote__delete_trigger
+hook	2026-12-21T13:13:48+00:00						PreToolUse:Bash
