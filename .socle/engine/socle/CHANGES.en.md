@@ -14,6 +14,140 @@ asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
 
+## 2026-12-21-n — A `#[cfg(test)]` on a field or a statement no longer makes the code after it count as tests
+
+In Rust, the `#[cfg(test)]` of a struct field or of a statement made the
+whole next block, an `impl` for instance, read as a test module:
+`tests.regression` put that code on the parent commit, where it did not
+compile, and refused a correct fix. The attribute now covers only the item
+it marks: a module, a function or an `impl` as a whole; a field, a statement
+or a `use`, alone. Likewise, `tests.creux` no longer takes an `assert!` in
+production code for one in a test helper.
+
+To do: nothing.
+
+## 2026-12-21-m — A due direction review is enough to schedule the next session
+
+In scheduled-session mode, `socle handoff write --scheduled` refused when
+no task was ready, even when the direction review was due: the agent asked
+the human to write “resume” for work it does alone. The command now
+accepts it; the bound on batches run without a message from the human
+stays. The `socle-handoff` skill says so.
+
+To do: nothing.
+
+## 2026-12-21-l — The whole compaction window also covers the 5.6 generation, and any model to come
+
+The list of models the installer sets stopped at the 5.5 generation: a
+session on Claude Opus 5.6 could compact at 380,000 tokens instead of a
+million. It now names Opus 5.6 and Sonnet 5.6. So that a new model no
+longer waits for a version of the socle, the installer also sets the
+general key `autoCompactWindow = 1000000`, which Claude Code caps at the
+model's window. A window the project chose, general or for one model, is
+kept, and the installer names it; under a general window of the project's
+own, it adds no model, which would override it.
+
+To do: `.claude/settings.json`, a protected file, changes at this update:
+count it among the protected files the human approves.
+
+## 2026-12-21-k — The `socle-request` skill says how to bring in a protected file the human committed themselves
+
+Nothing told the agent in which order to go about it: merging the human's
+branch first runs into the pre-commit hook, and the staged file can no
+longer be restored once the request cites it. The skill now gives the
+path, on the agent's branch, never in a detached copy: the request written
+by `--protected --from origin/<their branch>`, committed and pushed; the
+answer recorded, committed and pushed; then `git merge --no-edit
+origin/<their branch>`.
+
+To do: nothing; the skill serves the next time the human commits a
+protected file themselves.
+
+## 2026-12-21-j — The approval request reads the protected files the human committed themselves on a branch
+
+`socle new request "<decision>" --protected` saw only uncommitted changes:
+a protected file the human had committed from GitHub's web editor, on a
+branch of their own, had its fingerprint line written by hand. `--from
+<ref>`, a branch or a commit, now lists the protected files that merging
+that reference would bring, each with its fingerprint there, the one the CI
+will expect after the merge; a file it deletes has its word. What the
+default branch already has is not listed. An unknown reference, or one that
+changes no protected file, is refused, as is a file also changed on the
+agent's branch, which would not have that fingerprint once merged.
+
+To do: nothing; the option serves the next time the human commits a
+protected file themselves.
+
+## 2026-12-21-i — A scheduled handoff is rewritten without reading the windows again while its departure is still to come
+
+A commit needed after a scheduled handoff has it rewritten in that same
+commit, and `socle handoff write --scheduled` required `--usage` each
+time, the usage of both windows to read again, even when only “what is
+waiting” changed. Without `--usage`, `--cost` or `--start`, the command
+now keeps the departure of the same branch's scheduled handoff while it
+is still to come, with its usage, its cost and its ceiling: only “what
+is waiting”, the chain and the time written change, and the scheduled
+task, already at that time, need not move. Departure past, another
+branch or a handoff that is not scheduled: `--usage` is still required.
+The `socle-handoff` skill says so.
+
+To do: nothing; the next rewrite of a scheduled handoff can leave out
+`--usage`.
+
+## 2026-12-21-h — The scheduled session is always created on the default branch
+
+The `socle-handoff` skill created the scheduled session on the work
+branch, or on the default branch when the merge had deleted it. A merge
+by the agent made after the creation deleted that branch too: the
+session would have started on a branch that no longer existed, and the
+chain would have broken without anything saying so. The skill now says
+`source_revision` the default branch, always, which does not disappear;
+the guard places the new session on the handoff's reference in any case,
+the work branch while it carries the handoff, the default branch once
+the pull request is merged.
+
+To do: nothing; the next scheduled handoff follows the skill.
+
+## 2026-12-21-g — The state warns of a canonical memory or directives file that its next entry would overflow
+
+The `memoire.budgets` refusal fell without warning, at the commit of the
+one fact or directive too many. The state now says, with what calls for
+action, the canonical memory or the directives file, public as well as
+private when it is readable here, that its next entry would push over its
+budget: its size, its budget, the next entry estimated at the longest of
+its last five, and its way out. For facts: archive in the journal those
+that no longer serve, or ask the human for a larger budget. For
+directives, whose text is never tightened: move the lifted ones with
+`socle archive`, otherwise ask for a larger budget, or to lift those that
+no longer hold.
+
+To do: if the state says so at start-up, follow the way out it gives
+before the layer's next entry; raising a budget goes through a request.
+
+## 2026-12-21-f — The direction review's computed part says what is still open, and sees the needs that went through the reserve
+
+The dossier wrote “entries opened: N” for everything opened during the
+window, even if closed since: at a project's first review, the number read
+as today's open backlog. A line now follows it, “of which still open
+today”. The reserve was only compared between the two ends of the window:
+a need that entered and left in between counted nowhere, and at the first
+review, compared with an empty memory, nothing ever left it. The needs
+whose backlog file carried the `reserve` field in a commit of the window
+now count among those that entered and left.
+
+To do: nothing; the next direction review reads these lines.
+
+## 2026-12-21-e — The direction review's dossier leads to the directives in force, where the human often writes the goal
+
+The goal's sources, in the direction review's dossier, were the
+instructions file, the canonical memory, the open milestones and the
+archives: never the directives, although the human often dictates the
+project's goal there, word for word. The reviewer only received it if one
+of the adapter's own inputs cited it. The directives file is now listed,
+as soon as a directive is in force.
+
+To do: nothing; the next direction review reads it.
+
 ## 2026-12-21-d — A session that the resumption would keep for unpushed work is first judged on its last message
 
 The resumption kept every finished session that had unpushed work:

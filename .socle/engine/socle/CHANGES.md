@@ -15,6 +15,143 @@ titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
 
+## 2026-12-21-n — Un `#[cfg(test)]` sur un champ ou une instruction ne fait plus passer le code qui suit pour du test
+
+En Rust, le `#[cfg(test)]` d'un champ de structure ou d'une instruction
+faisait lire le bloc suivant entier, un `impl` par exemple, comme un module
+de tests : `tests.regression` posait ce code sur le commit parent, où il ne
+compilait pas, et refusait un correctif juste. L'attribut ne couvre plus que
+l'item qu'il marque : un module, une fonction ou un `impl` en entier ; un
+champ, une instruction ou un `use`, seuls. De même, `tests.creux` ne prend
+plus un `assert!` du code de production pour celui d'une aide de test.
+
+À faire : rien.
+
+## 2026-12-21-m — Une revue de cap due suffit à programmer la session suivante
+
+En session programmée, `socle handoff write --scheduled` refusait quand
+aucune tâche n'était prête, même quand la revue de cap était due : l'agent
+demandait à l'humain d'écrire « reprends » pour un travail qu'il mène
+seul. La commande l'accepte maintenant ; la borne des lots menés sans
+message de l'humain reste. Le skill `socle-handoff` le dit.
+
+À faire : rien.
+
+## 2026-12-21-l — La fenêtre de compactage entière vaut aussi pour la génération 5.6, et pour tout modèle à venir
+
+La liste des modèles que pose l'installeur s'arrêtait à la génération
+5.5 : une session sous Claude Opus 5.6 pouvait compacter à 380 000 jetons
+au lieu d'un million. Elle nomme maintenant Opus 5.6 et Sonnet 5.6. Pour
+qu'un modèle nouveau n'attende plus une version du socle, l'installeur
+pose aussi la clé générale `autoCompactWindow = 1000000`, que Claude Code
+borne à la fenêtre du modèle. Une fenêtre que le projet a choisie, générale
+ou d'un modèle, se garde, et l'installeur la nomme ; sous une fenêtre
+générale du projet, il n'ajoute aucun modèle, qui l'emporterait sur elle.
+
+À faire : `.claude/settings.json`, fichier protégé, change à cette mise
+à jour : le compter parmi les fichiers protégés que l'humain approuve.
+
+## 2026-12-21-k — Le skill `socle-request` dit comment faire entrer un fichier protégé que l'humain a commité lui-même
+
+Rien ne disait à l'agent dans quel ordre s'y prendre : fusionner d'abord la
+branche de l'humain bute sur le hook avant commit, et le fichier indexé ne
+se restaure plus une fois cité par la demande. Le skill dit maintenant le
+chemin, sur la branche de l'agent, jamais dans une copie détachée : la
+demande posée par `--protected --from origin/<sa branche>`, commitée et
+poussée ; la réponse consignée, commitée et poussée ; puis `git merge
+--no-edit origin/<sa branche>`.
+
+À faire : rien ; le skill sert la prochaine fois que l'humain commite
+lui-même un fichier protégé.
+
+## 2026-12-21-j — La demande d'approbation lit les fichiers protégés que l'humain a commités lui-même sur une branche
+
+`socle new request "<décision>" --protected` ne voyait que les changements
+non commités : un fichier protégé que l'humain avait commité depuis
+l'éditeur web de GitHub, sur une branche à lui, obligeait à écrire sa ligne
+d'empreinte à la main. `--from <ref>`, une branche ou un commit, liste
+maintenant les fichiers protégés que fusionner cette référence apporterait,
+chacun avec son empreinte là-bas, celle que la CI attendra après la fusion ;
+un fichier qu'elle supprime y a son mot. Ce que la branche par défaut a déjà
+ne se liste pas. Une référence inconnue, ou qui ne change aucun fichier
+protégé, est refusée, comme un fichier changé aussi sur la branche de
+l'agent, qui n'aurait pas cette empreinte une fois fusionné.
+
+À faire : rien ; l'option sert la prochaine fois que l'humain commite
+lui-même un fichier protégé.
+
+## 2026-12-21-i — Une passation programmée se récrit sans relire les fenêtres tant que son départ est à venir
+
+Un commit nécessaire après une passation programmée la fait récrire dans
+ce même commit, et `socle handoff write --scheduled` exigeait chaque fois
+`--usage`, l'utilisation des deux fenêtres à relire, même quand seul
+« ce qui attend » changeait. Sans `--usage`, `--cost` ni `--start`, la
+commande garde maintenant le départ de la passation programmée de la
+même branche tant qu'il est à venir, avec son utilisation, son coût et
+son plafond : seuls « ce qui attend », la chaîne et l'heure d'écriture
+changent, et la tâche programmée, déjà à cette heure, n'a pas à bouger.
+Départ passé, autre branche ou passation non programmée : `--usage` reste
+exigé. Le skill `socle-handoff` le dit.
+
+À faire : rien ; la prochaine récriture d'une passation programmée peut
+omettre `--usage`.
+
+## 2026-12-21-h — La session programmée se crée toujours sur la branche par défaut
+
+Le skill `socle-handoff` créait la session programmée sur la branche de
+travail, ou sur la branche par défaut quand la fusion l'avait supprimée.
+Une fusion par l'agent faite après la création supprimait aussi cette
+branche : la session serait partie sur une branche disparue, et la chaîne
+se serait rompue sans que rien le dise. Le skill dit maintenant
+`source_revision` la branche par défaut, toujours, qui ne disparaît pas ;
+la garde place de toute façon la session neuve sur la référence de la
+passation, la branche de travail tant qu'elle la porte, la branche par
+défaut une fois la pull request fusionnée.
+
+À faire : rien ; la prochaine passation programmée suit le skill.
+
+## 2026-12-21-g — L'état prévient d'une mémoire canonique ou de consignes que leur entrée suivante ferait déborder
+
+Le refus de `memoire.budgets` tombait sans prévenir, au commit du fait ou
+de la consigne de trop. L'état dit maintenant, avec ce qui demande
+d'agir, la mémoire canonique ou le fichier des consignes, public comme
+privé quand il se lit, que son entrée suivante ferait dépasser son
+budget : sa taille, son budget, l'entrée suivante estimée à la plus
+longue de ses cinq dernières, et sa voie. Pour les faits : archiver dans
+le journal ceux qui ne servent plus, ou demander à l'humain un budget plus
+grand. Pour les consignes, dont le texte ne se resserre pas : ranger les
+levées par `socle archive`, sinon demander un budget plus grand, ou de
+lever celles qui ne valent plus.
+
+À faire : si l'état le dit au démarrage, suivre la voie qu'il donne
+avant la prochaine entrée de la couche ; relever un budget passe par une
+demande.
+
+## 2026-12-21-f — La part calculée de la revue de cap dit ce qui reste ouvert, et voit les besoins passés par la réserve
+
+Le dossier écrivait « entrées ouvertes : N » pour tout ce qui s'était
+ouvert pendant la fenêtre, même clos depuis : à la première revue d'un
+projet, le nombre se lisait comme le backlog ouvert d'aujourd'hui. Une
+ligne le suit désormais, « dont encore ouvertes aujourd'hui ». La réserve
+ne se comparait qu'entre les deux bouts de la fenêtre : un besoin entré
+puis sorti entre eux ne comptait nulle part, et à la première revue,
+comparée à une mémoire vide, rien n'en sortait jamais. Les besoins dont
+un fichier du backlog a porté le champ `réserve` dans un commit de la
+fenêtre comptent maintenant parmi les entrés et les sortis.
+
+À faire : rien ; la prochaine revue de cap lit ces lignes.
+
+## 2026-12-21-e — Le dossier de la revue de cap mène aux consignes en vigueur, où l'humain écrit souvent le but
+
+Les sources du but, dans le dossier de la revue de cap, étaient le
+fichier d'instructions, la mémoire canonique, les jalons ouverts et les
+archives : jamais les consignes, alors que l'humain y dicte souvent le
+but du projet, mot pour mot. Le relecteur ne le recevait que si une
+entrée propre de l'adaptateur le citait. Le fichier des consignes y
+figure désormais, dès qu'une consigne est en vigueur.
+
+À faire : rien ; la prochaine revue de cap le lit.
+
 ## 2026-12-21-d — Une session que la reprise garderait pour du travail non poussé se juge d'abord sur son dernier message
 
 La reprise gardait toute session finie qui avait du travail non poussé :
