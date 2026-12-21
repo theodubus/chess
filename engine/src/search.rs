@@ -6891,6 +6891,24 @@ mod tests {
         assert_ne!(best(fen, 1), "f1f7", "la recherche pate à l'horizon");
     }
 
+    /// Le filtre du pat de la quiescence : seul le roi peut bouger hors des
+    /// captures. Une pièce, ou un pion qui avance d'une case, dans chaque sens
+    /// selon le camp, l'écartent ; le pion bloqué devant, non, et la case
+    /// derrière lui ne compte pas.
+    #[test]
+    fn seul_le_roi_bouge_sans_piece_ni_avance_de_pion() {
+        for (fen, attendu) in [
+            ("7k/8/8/8/8/8/8/K7 w - - 0 1", true),
+            ("7k/8/8/8/8/8/8/KN6 w - - 0 1", false),
+            ("7k/8/8/4p3/4P3/4K3/8/8 w - - 0 1", true),
+            ("7k/8/8/8/4P3/4K3/8/8 w - - 0 1", false),
+            ("8/8/4k3/4p3/4P3/8/8/K7 b - - 0 1", true),
+            ("8/8/4k3/4p3/8/8/8/K7 b - - 0 1", false),
+        ] {
+            assert_eq!(only_king_moves_quietly(&board(fen)), attendu, "{fen}");
+        }
+    }
+
     /// C27 : ce qui est stocké dans la table reste dans ±MATE, même quand un
     /// mat trouvé ailleurs fait hériter aux nœuds profonds une borne qu'ils ne
     /// peuvent pas atteindre. Les Noirs, au trait, sont matés en un quoi
