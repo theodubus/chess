@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0088 — Lancer la séance de B-0139 sur la carte de Théo
 
-> statut : ouvert · origine : J-2026-12-18-AA · besoin : B-0139 · pour : humain · après : T-0083 · lu : backlog@d114ec39
+> statut : fait · origine : J-2026-12-18-AA · besoin : B-0139 · pour : humain · après : T-0083 · lu : backlog@d114ec39 · ref : J-2026-12-21-A
 
 `pour : humain`. Théo lance `bash tools/seance-b139.sh essai`, puis, si
 l'essai passe, `bash tools/seance-b139.sh tout veille`. Une séance
@@ -56,4 +56,4 @@ commande reprend où il s'est arrêté.
 
 ## Fait quand
 
-- [ ] la séance finie, `reseau/b139` poussée, ou son échec rapporté avec `resume.txt`
+- [x] la séance finie, `reseau/b139` poussée, ou son échec rapporté avec `resume.txt`
