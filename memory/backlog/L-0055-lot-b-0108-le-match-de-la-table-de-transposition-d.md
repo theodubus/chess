@@ -12,3 +12,13 @@ contexte, puis son match de quatre jobs à `8+0,08` et son verdict. Il
 touche `engine/src/search.rs`, `engine/src/tt.rs`, les deux références
 du banc et la table de l'attic, le temps du commit candidat ; le
 journal et le chantier actif ensuite.
+
+## Revues
+
+### Passe 1 — 2026-12-21
+
+Commits : 11b85b45..c05e15c4
+
+Relue sans contexte sur `11b85b45..bd5185a7`, le candidat bâti dans une copie jetable, que `e9f8f4b` reprend au commentaire de `score_move` près (Claude Opus 5.5) : aucun bloquant, six constats écartés (J-2026-12-21-AG).
+
+- Ouvre : rien
