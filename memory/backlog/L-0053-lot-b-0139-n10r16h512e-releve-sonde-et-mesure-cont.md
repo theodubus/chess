@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0053 — Lot B-0139 : n10r16h512e relevé, sondé et mesuré contre le réseau qui joue à 8+0,08
 
-> statut : ouvert · origine : J-2026-12-21-C · après : T-0084 · lu : backlog@703d6030
+> statut : en cours · origine : J-2026-12-21-C · après : T-0084 · lu : backlog@703d6030 · utilisation-début : 2 % @ 2026-12-21T17:30:00Z, 5 % @ 2026-12-28T02:00:00Z
 
 T-0084 seule, le dernier pas de B-0139 dans JA-0004 : le réseau que la
 séance de Théo a poussé sur `reseau/b139` (J-2026-12-21-A), N10r16h512
