@@ -15,5 +15,5 @@ plafond de mutation se relisent.
 ## Fait quand
 
 - [x] des tests qui échouent sur l'ancien code et passent sur le nouveau, chacun avec son témoin (`f9d3d65`, J-2026-12-21-W)
-- [ ] les pats manqués comptés sur un journal de parties, avec ce qu'ils changent au coup rendu
+- [x] les pats manqués comptés sur un journal de parties, avec ce qu'ils changent au coup rendu (J-2026-12-21-X, J-2026-12-21-Y)
 - [ ] le match à `8+0,08` lancé, son critère et sa puissance écrits avant ; son verdict au journal
