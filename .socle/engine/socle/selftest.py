@@ -538,6 +538,33 @@ def etage_stop_au_contexte(a: Atelier, c: Path, contextes: list[int]) -> str:
     return sortie.get("reason", "") if sortie.get("decision") == "block" else ""
 
 
+def _etage_stop_puis_outil(a: Atelier, c: Path, dernier_message: str) -> str:
+    """Le hook de fin de tour sur `dernier_message`, puis le hook avant outil
+    sur un appel ordinaire de la même session : ce que celui-ci rend à
+    l'agent (`additionalContext`), si la fin de tour n'a pas relancé le tour
+    et a dit les liens à l'humain (B-0464, ADR-0144). Sinon, ce qui manque,
+    qu'aucun contrôle ne nomme : jamais la sortie des hooks, qui porte les
+    mots que le défaut attend (revue de L-0087)."""
+    transcript = c.parent / f"{c.name}-transcript.jsonl"
+    transcript.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in (
+        {"type": "user", "message": {"role": "user", "content": "fais le travail"}},
+        {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": dernier_message}]}},
+    )) + "\n")
+    r = a.socle(c, "hook", "stop", entree=json.dumps({"session_id": "autotest", "stop_hook_active": False,
+                                                      "transcript_path": str(transcript)}))
+    fin = json.loads(r.stdout) if r.stdout.strip() else {}
+    if fin.get("decision") == "block":
+        return "le tour est relancé"
+    if "lien(s) du dernier message" not in fin.get("systemMessage", ""):
+        return "l'humain ne lit pas les constats " + r.stderr
+    r = a.socle(c, "hook", "pre-tool-use", entree=json.dumps(
+        {"session_id": "autotest", "tool_name": "Bash", "tool_input": {"command": "true"}}))
+    sortie = json.loads(r.stdout).get("hookSpecificOutput", {}) if r.stdout.strip() else {}
+    if "permissionDecision" in sortie:
+        return f"l'appel suivant reçoit une décision : {sortie['permissionDecision']}"
+    return sortie.get("additionalContext", "") or "l'appel suivant ne reçoit rien " + r.stderr
+
+
 def etage_stop_avertit(a: Atelier, c: Path) -> str:
     """Le hook de fin de tour, son message à l'humain (`systemMessage`) : un
     avertissement, qui ne refuse rien."""
@@ -547,24 +574,32 @@ def etage_stop_avertit(a: Atelier, c: Path) -> str:
     return json.loads(r.stdout).get("systemMessage", "")
 
 
-def _etage_stop_apres_refus(a: Atelier, c: Path, refuse: str, corrige: str) -> str:
+def _etage_stop_apres_refus(a: Atelier, c: Path, refuse: str, corrige: str,
+                            contextes: list[int] | None = None) -> str:
     """Deux fins de tour du même tour, au format de Claude Code : `refuse`,
     que le hook doit refuser, puis, après la pièce jointe de ce refus,
     `corrige`, jugé à la relance du hook (`stop_hook_active`). Rend ce que la
     relance dit à l'humain, ou pourquoi le premier message n'est pas
-    refusé (B-0371)."""
+    refusé (B-0371). `contextes` : les jetons que relisent les appels du
+    modèle jusqu'au message refusé, qui le portent tous (B-0439)."""
     transcript = c.parent / f"{c.name}-transcript.jsonl"
 
-    def agent(texte: str) -> dict:
-        return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": texte}]}}
+    def agent(texte: str, i: int | None = None) -> dict:
+        x = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": texte}]}}
+        if i is not None:
+            x.update({"requestId": f"r{i}", "timestamp": f"2026-12-15T07:{i:02d}:30Z"})
+            x["message"].update({"model": "essai", "usage": {"input_tokens": contextes[i], "output_tokens": 10}})
+        return x
 
     def fin(relance: bool) -> dict:
         r = a.socle(c, "hook", "stop", entree=json.dumps({"session_id": "autotest", "stop_hook_active": relance,
                                                           "transcript_path": str(transcript)}))
         return json.loads(r.stdout) if r.stdout.strip() else {}
 
+    debut = {"type": "user", "message": {"role": "user", "content": "fais le travail"},
+             "timestamp": "2026-12-15T07:00:00Z"}
     transcript.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in (
-        {"type": "user", "message": {"role": "user", "content": "fais le travail"}}, agent(refuse))) + "\n")
+        [debut] + ([agent(refuse, i) for i in range(len(contextes))] if contextes else [agent(refuse)]))) + "\n")
     premier = fin(False)
     if premier.get("decision") != "block":
         return f"le premier message n'est pas refusé : {premier}"
@@ -1165,11 +1200,12 @@ def maj_memoire(c: Path, texte: str = "Travail en cours sur l'essai."):
     remplacer(c, "memory/active.md", "## En cours\n\nRien pour l'instant.", f"## En cours\n\n{texte}")
 
 
-def _clone_d_un_clone(a: Atelier, c: Path, ref: str | None) -> Path:
+def _clone_d_un_clone(a: Atelier, c: Path, ref: str | None, etiquettes: bool = True) -> Path:
     """Un commit de `c` que seul `ref` garde (aucun ref, s'il est `None`),
     cité par la mémoire du clone ; puis un clone de `c` tel qu'un agent le
     fait hors de GitHub, qui ne reçoit pas les objets qu'aucun ref
-    n'atteint (`--no-local`, B-0175)."""
+    n'atteint (`--no-local`, B-0175), sans les étiquettes de `c` si
+    `etiquettes` est faux, comme le clone d'une session cloud (B-0452)."""
     a.git(c, "checkout", "-q", "-b", "piste")
     (c / "piste.txt").write_text("piste\n")
     a.commit(c, "piste")
@@ -1181,7 +1217,7 @@ def _clone_d_un_clone(a: Atelier, c: Path, ref: str | None) -> Path:
     maj_memoire(c, f"Repris de la piste (commit:{sha[:7]}).")
     a.commit(c, "essai")
     d = c.parent / f"{c.name}-clone"
-    a.git(a.dossier, "clone", "-q", "--no-local", str(c), str(d))
+    a.git(a.dossier, "clone", "-q", "--no-local", *([] if etiquettes else ["--no-tags"]), str(c), str(d))
     a.git(d, "config", "core.hooksPath", ".socle/git-hooks")
     return d
 
@@ -1412,6 +1448,11 @@ def _cas() -> list[Cas]:
     def _(a, c):
         return etage_ci(a, _clone_d_un_clone(a, c, None))
 
+    @defaut("commit-hors-de-cite", "commit cité que seule une étiquette hors de `cite/*` garde, absent d'un clone "
+            "sans étiquettes", "ci", "memoire.references")
+    def _(a, c):
+        return etage_ci(a, _clone_d_un_clone(a, c, "refs/tags/autre/piste", etiquettes=False))
+
     @defaut("code-sans-doc", "code modifié sans doc associée", "agent", "docs.correspondance")
     def _(a, c):
         remplacer(c, "calc.py", "return FACTEUR * x", "return x * FACTEUR")
@@ -1498,6 +1539,12 @@ def _cas() -> list[Cas]:
     @defaut("seuil-rapide-releve", "seuil de durée des étapes rapides relevé", "ci", "cliquet.garde-fous")
     def _(a, c):
         remplacer(c, ".socle/guardrails.toml", "fast_max_seconds = 300", "fast_max_seconds = 900")
+        return etage_ci(a, c)
+
+    @defaut("rythme-revue-de-cap-releve", "rythme de la revue de cap relevé", "ci", "cliquet.garde-fous")
+    def _(a, c):
+        # Relevé, il espacerait la revue de cap en silence (B-0466).
+        remplacer(c, ".socle/guardrails.toml", "every_batches = 5", "every_batches = 50")
         return etage_ci(a, c)
 
     @defaut("seuil-rapide-nan-releve", "seuil de durée des étapes rapides à `nan` en base, puis relevé",
@@ -3116,6 +3163,12 @@ def _cas() -> list[Cas]:
             "multiSelect": False, "options": [{"label": "Approuver", "description": "La spécification est validée."},
                                               {"label": "Refuser", "description": "Elle se réécrit."}]}]})
 
+    @defaut("attente-au-premier-plan", "boucle d'attente lancée au premier plan, qui retient les messages de "
+            "l'humain", "agent", "attente au premier plan")
+    def _(a, c):
+        return etage_outil(a, c, "Bash", {"command": "until gh run view 1 --json status | grep -q completed; do "
+                                                     "sleep 30; done"})
+
     @defaut("fin-sans-recap", "fin d'intervention sans dire ce qui revient à l'humain", "agent", "récap")
     def _(a, c):
         maj_memoire(c, "Travail du tour.")
@@ -3150,14 +3203,14 @@ def _cas() -> list[Cas]:
     @defaut("chemin-inexistant", "chemin donné à l'humain qui n'existe pas dans le dépôt", "agent", "liens")
     def _(a, c):
         maj_memoire(c, "Travail du tour.")
-        return etage_stop(a, c, "La doc est dans `docs/calcul.md`." + RECAP)
+        return _etage_stop_puis_outil(a, c, "La doc est dans `docs/calcul.md`." + RECAP)
 
     @defaut("chemin-nom-nu", "nom nu d'un fichier suivi donné à l'humain entre accents graves, sans son chemin",
             "agent", "chemin complet")
     def _(a, c):
         # B-0371 : le refus donne le chemin complet du seul fichier suivi.
         maj_memoire(c, "Travail du tour.")
-        return etage_stop(a, c, "La doc est dans `calc.md`." + RECAP)
+        return _etage_stop_puis_outil(a, c, "La doc est dans `calc.md`." + RECAP)
 
     @defaut("recap-absent-apres-refus-du-recap", "message sans récap qui suit, dans le même tour, un message refusé "
             "pour son récap et ses liens", "agent", "récap malgré un rappel")
@@ -3169,24 +3222,40 @@ def _cas() -> list[Cas]:
 
     @defaut("lien-relatif", "lien relatif, que l'humain ne peut pas suivre hors du conteneur", "agent", "liens")
     def _(a, c):
-        return etage_stop(a, c, "Voir [la doc](docs/calc.md)." + RECAP)
+        return _etage_stop_puis_outil(a, c, "Voir [la doc](docs/calc.md)." + RECAP)
 
     @defaut("pr-sans-lien", "pull request à fusionner citée sans son lien", "agent", "liens")
     def _(a, c):
-        return etage_stop(a, c, "La pull request 2 reste à fusionner." + RECAP)
+        return _etage_stop_puis_outil(a, c, "La pull request 2 reste à fusionner." + RECAP)
 
     @defaut("lien-non-pousse", "permalien vers un fichier absent de la version poussée", "agent", "liens")
     def _(a, c):
         ajouter(c, "docs/nouveau.md", "# Nouveau\n")
         sha = a.git(c, "rev-parse", "origin/main").strip()
-        return etage_stop(a, c, f"Voir [la doc]({DEPOT_ESSAI}/blob/{sha}/docs/nouveau.md)." + RECAP)
+        return _etage_stop_puis_outil(a, c, f"Voir [la doc]({DEPOT_ESSAI}/blob/{sha}/docs/nouveau.md)." + RECAP)
 
     @defaut("demande-sans-lien", "demande en attente citée sans son lien", "agent", "lien de demande")
     def _(a, c):
         (c / "memory/requests/D-0001-refactor.md").write_text(demande_bonne(a, c))
         maj_memoire(c, "Demande D-0001 posée.")
         pousser(a, c)
-        return etage_stop(a, c, "J'ai posé la demande D-0001.\n\nPour toi : répondre à D-0001.\nEnsuite : rien.")
+        return _etage_stop_puis_outil(a, c, "J'ai posé la demande D-0001.\n\nPour toi : répondre à D-0001.\n"
+                                     "Ensuite : rien.")
+
+    @defaut("branche-sans-page", "branche donnée à supprimer à l'humain sans la page des branches du dépôt", "agent",
+            "page des branches")
+    def _(a, c):
+        # B-0472 (ADR-0150) : Théo cherchait la page où la supprimer.
+        a.git(c, "push", "-q", "--no-verify", "origin", f"HEAD:refs/heads/morceau-{c.name}")
+        maj_memoire(c, "Travail du tour.")
+        return _etage_stop_puis_outil(a, c, f"Lot clos.\n\nPour toi : supprimer la branche distante "
+                                      f"`morceau-{c.name}`, déjà fusionnée.\nEnsuite : rien.")
+
+    @defaut("fichier-sans-lien", "fichier donné à modifier à l'humain sans son lien", "agent", "lien du fichier")
+    def _(a, c):
+        # B-0476 (ADR-0150) : Théo cherchait le fichier à régler.
+        maj_memoire(c, "Travail du tour.")
+        return _etage_stop_puis_outil(a, c, "Lot clos.\n\nPour toi : régler `docs/calc.md`.\nEnsuite : rien.")
 
     @defaut("branche-a-supprimer-absente", "branche donnée à supprimer à l'humain que l'origine n'a plus", "agent",
             "branche absente")
@@ -3554,6 +3623,14 @@ def _temoins() -> list[tuple[str, Callable]]:
                                                          "for f in *.log; do grep -q E \"$f\" && break; done; cd ..; "
                                                          "done; echo ok > notes.txt"}))
 
+    @temoin("une attente lancée en arrière-plan, une boucle de reprise courte et une boucle d'un délai calculé passent le "
+            "hook de l'agent (B-0456)")
+    def _(a, c):
+        attente = "until gh run view 1 --json status | grep -q completed; do sleep 30; done"
+        return (etage_outil(a, c, "Bash", {"command": attente, "run_in_background": True})
+                or etage_outil(a, c, "Bash", {"command": "for i in 1 2 3; do test -f notes.txt && break; sleep 2; done"})
+                or etage_outil(a, c, "Bash", {"command": "d=30; until test -f notes.txt; do sleep \"$d\"; done"}))
+
     @temoin("un `#` dans un mot, une redirection dans un commentaire et une substitution aux guillemets imbriqués "
             "qui lit un fichier protégé passent le hook de l'agent (B-0207)")
     def _(a, c):
@@ -3811,6 +3888,11 @@ def _temoins() -> list[tuple[str, Callable]]:
             "clone neuf hors de GitHub (B-0175)")
     def _(a, c):
         return etage_ci(a, _clone_d_un_clone(a, c, "refs/socle/pull/7"))
+
+    @temoin("un commit cité que l'origine ne garde que par une étiquette `cite/*` passe la CI d'un clone sans "
+            "étiquettes (B-0452)")
+    def _(a, c):
+        return etage_ci(a, _clone_d_un_clone(a, c, "refs/tags/cite/piste", etiquettes=False))
 
     @temoin("un skill du projet bien formé, qui cite dans son texte une commande à ne pas lancer, passe le "
             "commit et la CI")
@@ -4076,6 +4158,11 @@ def _temoins() -> list[tuple[str, Callable]]:
                         etat=etat[-1500:], rappel=rappel[-1500:])
         phrase = RAISONS_AGENT["lot trop long"]
         return etat + rappel if phrase in etat or phrase in rappel else ""
+
+    @temoin("baisser le rythme de la revue de cap est libre : la CI passe")
+    def _(a, c):
+        remplacer(c, ".socle/guardrails.toml", "every_batches = 5", "every_batches = 3")
+        return etage_ci(a, c)
 
     @temoin("baisser le seuil de durée des étapes rapides est libre : la CI passe")
     def _(a, c):
@@ -4412,11 +4499,40 @@ def _temoins() -> list[tuple[str, Callable]]:
         return etage_stop(a, c, "J'ai posé la demande D-0001, sur le module `calc.py` et sa doc `docs/calc.md`.\n\n"
                           + r.stdout + "\nPour toi : répondre à D-0001.\nEnsuite : rien.")
 
-    @temoin("un message qui ne corrige que les liens d'un message refusé pour eux seuls, qui portait le récap, passe "
-            "le hook de fin de tour sans redire le récap (B-0371)")
+    @temoin("un message qui ne corrige que les liens d'un message refusé pour eux et le contexte de la session, qui "
+            "portait le récap, passe le hook de fin de tour sans redire le récap (B-0371)")
+    def _(a, c):
+        # Les liens seuls ne relancent plus le tour (B-0464, ADR-0144) : le
+        # message refusé l'est aussi pour le contexte où changer de session
+        # paie (ADR-0140).
+        maj_memoire(c, "Travail du tour.")
+        return _etage_stop_apres_refus(a, c, "La doc est dans `calc.md`." + RECAP, "La doc est dans `docs/calc.md`.",
+                                       contextes=[50_000, 120_000, 300_000])
+
+    @temoin("des liens que la fin de tour a laissé passer sont rendus une fois à l'agent, à son appel d'outil "
+            "suivant, ni à celui d'un sous-agent ni après une fin de tour aux liens sains (B-0464)")
     def _(a, c):
         maj_memoire(c, "Travail du tour.")
-        return _etage_stop_apres_refus(a, c, "La doc est dans `calc.md`." + RECAP, "La doc est dans `docs/calc.md`.")
+
+        def outil(**plus) -> str:
+            r = a.socle(c, "hook", "pre-tool-use", entree=json.dumps(
+                {"session_id": "autotest", "tool_name": "Bash", "tool_input": {"command": "true"}, **plus}))
+            return json.loads(r.stdout).get("hookSpecificOutput", {}).get("additionalContext", "") \
+                if r.stdout.strip() else ""
+
+        rendu = _etage_stop_puis_outil(a, c, "La doc est dans `docs/calcul.md`." + RECAP)
+        if "Ton message de la fin du tour précédent" not in rendu:
+            return "le premier appel ne reçoit pas les liens : " + rendu
+        if outil():
+            return "les liens sont rendus deux fois"
+        etage_stop(a, c, "La doc est dans `docs/calcul.md`." + RECAP)
+        if outil(agent_id="sous-agent", agent_type="general-purpose"):
+            return "un sous-agent reçoit les liens de l'agent"
+        if not outil():
+            return "l'agent ne reçoit plus les liens après l'appel d'un sous-agent"
+        etage_stop(a, c, "La doc est dans `docs/calcul.md`." + RECAP)
+        sain = etage_stop(a, c, "La doc est dans `docs/calc.md`." + RECAP)
+        return sain or ("une fin de tour aux liens sains laisse ceux d'avant" if outil() else "")
 
     @temoin("une branche donnée à supprimer que l'origine a encore passe le hook de fin de tour")
     def _(a, c):
@@ -4424,6 +4540,25 @@ def _temoins() -> list[tuple[str, Callable]]:
         maj_memoire(c, "Travail du tour.")
         return etage_stop(a, c, f"Lot clos.\n\nPour toi : supprimer la branche distante `morceau-{c.name}`, déjà "
                           "fusionnée.\nEnsuite : rien.")
+
+    @temoin("une branche à supprimer et un fichier à modifier que « Pour toi » donne avec leur lien passent le "
+            "hook de fin de tour sans constat (ADR-0150)")
+    def _(a, c):
+        a.git(c, "push", "-q", "--no-verify", "origin", f"HEAD:refs/heads/morceau-{c.name}")
+        maj_memoire(c, "Travail du tour.")
+        r = a.socle(c, "url", "--edit", "docs/calc.md")
+        if r.returncode != 0:
+            return r.stdout + r.stderr
+        transcript = c.parent / f"{c.name}-transcript.jsonl"
+        transcript.write_text(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": f"Lot clos.\n\nPour toi :\n- régler `docs/calc.md` ({r.stdout.strip()}) ;\n"
+                                     f"- supprimer la branche distante `morceau-{c.name}` ({DEPOT_ESSAI}/branches)."
+                                     "\nEnsuite : rien."}]}}, ensure_ascii=False) + "\n")
+        r = a.socle(c, "hook", "stop", entree=json.dumps({"session_id": "autotest", "stop_hook_active": False,
+                                                          "transcript_path": str(transcript)}))
+        fin = json.loads(r.stdout) if r.stdout.strip() else {}
+        return fin.get("reason", "") or ("lien(s) du dernier message" in fin.get("systemMessage", "")
+                                         and fin["systemMessage"]) or ""
 
     @temoin("un lot clos par `socle close` dont le dernier message colle la sortie de `socle roadmap` passe le hook "
             "de fin de tour (B-0392)")
@@ -4960,6 +5095,9 @@ RAISONS_AGENT = {
     "récap malgré un rappel": "fin d'intervention sans Pour toi :",
     "lien de demande": "sans son lien",
     "branche absente": "que l'origine n'a plus",
+    # B-0472, B-0476 (ADR-0150) : le lien de ce que « Pour toi » donne à faire.
+    "page des branches": "sans la page des branches du dépôt",
+    "lien du fichier": "nommé dans « Pour toi » sans son lien",
     # B-0392 : la feuille de route recopiée sous une autre forme que sa
     # sortie, ou absente après la clôture d'un lot.
     "feuille recopiée": "donne la feuille de route sous une autre forme que sa sortie",
@@ -4978,6 +5116,7 @@ RAISONS_AGENT = {
     "commit sans filtre": "commit d'agent sans aucun passage du filtre",
     "geste sans valider": "que seule une réponse `valider` autorise à changer",
     "question en widget": "widget de questions de l'agent",
+    "attente au premier plan": "attente au premier plan",
     # `socle review` ne nomme pas de contrôle non plus : il refuse le dossier
     # court d'un lot qui touche un garde-fou (B-0288).
     "revue courte refusée": "le lot touche un garde-fou",

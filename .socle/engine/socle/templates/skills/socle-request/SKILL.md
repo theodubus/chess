@@ -12,7 +12,9 @@ réponse mot pour mot, sans jamais la choisir.
 
 1. `python3 .socle/socle new request "<décision>"` pose le squelette,
    donne l'identifiant, et imprime le contrat que le lint jugera.
-2. Remplir les huit champs :
+2. Remplir les huit champs, d'un bloc, toutes les sections à la fois :
+   le hook juge la demande entière à chaque écriture, et refuse celle
+   dont une section garde le gabarit.
    - **Décision demandée** : en une phrase.
    - **Contexte** : pour l'humain absent depuis des semaines, trois
      paragraphes ouverts par leur nom en gras : **Le projet.** (ce qu'il
@@ -59,6 +61,15 @@ réponse mot pour mot, sans jamais la choisir.
 4. Commiter et pousser la demande telle quelle, puis donner son lien
    (`python3 .socle/socle url D-NNNN`) dans la conversation. Travailler sur
    autre chose en attendant la réponse (politique, point 8).
+
+## Attendre la réponse
+
+Une demande posée, ou une question dans la conversation : le tour qui
+finit sur l'attente de la réponse, qui n'a pas d'heure, prépare d'abord
+la passation (skill `socle-handoff`), sans heure de départ. L'humain
+répond ici, ou dans une session neuve, où il écrit « reprends » puis sa
+réponse ; le récap lui dit les deux. S'il répond ici, la session retire
+la passation à son premier commit, et continue.
 
 ## Relayer une réponse
 

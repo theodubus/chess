@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 
@@ -120,6 +121,30 @@ def depart_de_la_session(racine: Path, environnement: dict | None = None) -> dat
     return None
 
 
+# L'identifiant d'une session cloud, dans le trailer `Claude-Session` que
+# Claude Code met à ses commits (`https://claude.ai/code/session_…`) ; la
+# variable `CLAUDE_CODE_REMOTE_SESSION_ID` de la session en cours porte le
+# même suffixe, sous un autre préfixe (`cse_…`).
+SESSION_CLOUD = re.compile(r"\bsession_([A-Za-z0-9]+)\b")
+
+
+def du_commit(racine: Path, sha: str, environnement: dict | None = None) -> str | None:
+    """La session cloud qui a fait le commit `sha`, par son identifiant
+    (`session_…`), lu dans son dernier trailer `Claude-Session` ; `None`
+    sans ce trailer, ou quand c'est la session en cours (B-0469). Le format
+    est celui de Claude Code, que le moteur ne fait que lire."""
+    environnement = os.environ if environnement is None else environnement
+    message = outils.git(racine, "log", "-1", "--format=%B", sha, "--", check=False)
+    valeurs = outils.trailers(message).get("claude-session", [])
+    m = SESSION_CLOUD.search(valeurs[-1]) if valeurs else None
+    if m is None:
+        return None
+    courante = environnement.get("CLAUDE_CODE_REMOTE_SESSION_ID", "")
+    if courante and courante.rpartition("_")[2] == m.group(1):
+        return None
+    return m.group(0)
+
+
 def depot(projet: config.Projet) -> str:
     """Le nom du dépôt : le dernier morceau de son adresse web, sinon le nom
     du dossier du projet."""
@@ -195,17 +220,24 @@ def nom(statut: str, depart: datetime, fuseau_: tzinfo, depot_: str, lot_: str |
     return texte
 
 
+# La valeur de `--batch` qui nomme une session hors lot, une mise à jour
+# du socle par exemple, quand une autre session mène le lot en cours (B-0454).
+SANS_LOT = "none"
+
+
 def nom_de_la_session(projet: config.Projet, statut: str, sujet: str | None = None,
                       depart: datetime | None = None, suite: datetime | None = None,
                       lot_: str | None = None, fuseau_nom: str | None = None,
                       environnement: dict | None = None) -> str:
     """Le nom de la session, chaque morceau absent calculé : son départ lu
     dans la transcription, le lot de l'état (`lot`), son sujet tiré du
-    titre du lot."""
+    titre du lot. `lot_` à `SANS_LOT` : aucun lot, ni son sujet."""
     tz = fuseau(projet, fuseau_nom)
     depart = depart or depart_de_la_session(projet.racine, environnement) or datetime.now(timezone.utc)
     entree = None
-    if lot_ is None:
+    if lot_ == SANS_LOT:
+        lot_ = None
+    elif lot_ is None:
         entree = lot(projet, statut, depart)
         lot_ = entree.id if entree else None
     elif sujet is None:

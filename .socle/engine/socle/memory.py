@@ -1007,7 +1007,8 @@ class Ordre:
     # Le prochain jalon n'a rien de prêt ni rien d'attendu de l'humain
     # (B-0425).
     jalon_sans_rien: bool = False
-    # Les jalons qui se suivent rangés par leur seul numéro (D-0270).
+    # Les jalons qui se suivent rangés par leur seul numéro, sans le même
+    # rang posé aux deux (D-0270, B-0461).
     jalons_par_numero: list[tuple[str, str]] = field(default_factory=list)
 
 
@@ -1095,6 +1096,13 @@ class Graphe:
                 if a not in self.attendus(b) and b not in self.attendus(a)
                 and self._rang(a)[:3] == self._rang(b)[:3]]
 
+    def a_demander(self, est) -> list[tuple[str, str]]:
+        """Ceux de `par_numero` dont l'ordre reste à demander à l'humain : un
+        même rang qu'il a posé aux deux les mène de front, un ordre donné
+        (B-0461)."""
+        return [(a, b) for a, b in self.par_numero(est)
+                if rang(self.entrees[a]) is None or rang(self.entrees[b]) is None]
+
     def ou_en_est(self, i: str) -> str:
         """Où en est une entrée qu'on attend, en mot interne : le statut d'une
         tâche qui n'est plus ouverte, sinon `pret` ou `attend` ; pour une
@@ -1174,7 +1182,7 @@ def ordre_de(g: Graphe) -> Ordre:
     return Ordre([entrees[i] for i in prets], entrees[jalon] if jalon else None, restants, len(attendus_ouverts),
                  [entrees[i] for i in basses], lot, avancement, attente_entree, attente_demande,
                  [entrees[i] for i in sorted(a_decouper, key=cle)], [entrees[i] for i in a_fermer],
-                 _sans_rien(g, restants, taches, {*prets, *basses}), g.par_numero(est_jalon))
+                 _sans_rien(g, restants, taches, {*prets, *basses}), g.a_demander(est_jalon))
 
 
 def _sans_rien(g: "Graphe", restants: list[str], taches: dict[str, list[Entree]], pretes: set[str]) -> bool:
@@ -1311,6 +1319,42 @@ def champs_de_reserve(mem: "Memoire", prive: bool = False) -> str:
     s'il en est un."""
     tri = tri_a_ecrire(mem, prive)
     return trad("`réserve : <raison> · trié : {tri}`", tri=tri) if tri else trad("`réserve : <raison>`")
+
+
+# --------------------------------------------------------------------------
+# La revue de cap (B-0466) : l'entrée du journal qui la consigne porte le
+# champ `revue-de-cap`, le plus haut lot de chaque zone au moment de la
+# revue, comme le `trié` d'un besoin de la réserve. Les lots clos au-delà
+# comptent ; à `[direction_review] every_batches`, la suivante est due.
+# --------------------------------------------------------------------------
+
+
+def lots_de_la_revue_de_cap(mem: "Memoire") -> dict[bool, int]:
+    """Par zone (`True` : la privée), le plus haut numéro de lot que nomme
+    un champ `revue-de-cap` du journal ; 0 sans lui."""
+    res = {False: 0, True: 0}
+    for e in mem.entrees("J"):
+        for t, c in e.refs("revue-de-cap"):
+            for prive in (False, True):
+                n = _numero_de_lot(c, prive) if t == "id" else None
+                if n is not None:
+                    res[prive] = max(res[prive], n)
+    return res
+
+
+def lots_clos_depuis_la_revue_de_cap(mem: "Memoire") -> list[Entree]:
+    """Les lots clos (`fait`), non basculés, dont le numéro dépasse, dans
+    leur zone, le plus haut lot que nomme un champ `revue-de-cap` du
+    journal ; sans lui, tous les lots clos de la zone."""
+    depuis = lots_de_la_revue_de_cap(mem)
+    return [e for prive in (False, True) for n, e in sorted(_lots(mem, prive).items())
+            if n > depuis[prive] and e.statut == "fait" and not e.basculee]
+
+
+def valeur_de_revue_de_cap(mem: "Memoire") -> str | None:
+    """Ce qu'écrit le champ `revue-de-cap` d'une revue tenue maintenant :
+    le plus haut lot de chaque zone ; `None` sans lot."""
+    return ", ".join(i for i in (tri_a_ecrire(mem, p) for p in (False, True)) if i) or None
 
 
 # Où en est ce qu'un lot attend, tel que l'état le dit ; une tâche close ou

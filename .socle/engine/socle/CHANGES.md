@@ -15,6 +15,385 @@ titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
 
+## 2026-12-21-d — Une session que la reprise garderait pour du travail non poussé se juge d'abord sur son dernier message
+
+La reprise gardait toute session finie qui avait du travail non poussé :
+l'archiver aurait perdu ce travail avec son conteneur. Mais ce travail
+avait parfois été remis à une autre session, qui l'avait livré ; garder
+la session ne protégeait alors plus rien, et elle restait dans la liste
+de l'humain. L'étape qui passe les sessions à ✅ lit d'abord le dernier
+message d'une telle session, comme une donnée : s'il dit ce travail
+remis à une autre session, et que le lot qui le portait est clos depuis,
+elle s'archive comme les autres. Sinon, le récap dit, pour chacune, ce
+que ce message dit du travail qui reste, pour que l'humain décide sans
+aller le lire.
+
+À faire : rien ; la prochaine reprise applique l'étape.
+
+## 2026-12-21-c — Le dossier de la revue de cap porte les entrées propres au projet, que déclare son adaptateur
+
+Le dossier de la revue de cap ne portait que ce qui se calcule pour tout
+projet, le mouvement du backlog : rien des mesures de son domaine, la
+force d'un moteur de jeu ou la précision d'un modèle, qui disent s'il
+approche son but.
+L'adaptateur peut désormais les déclarer, une table
+`[[direction_review.inputs]]` par entrée : `title`, `about`, ce qu'elle
+mesure et comment la lire contre le but, puis `command`, une commande qui
+lit des mesures déjà faites, dont la sortie entre au dossier (4 000
+octets au plus, 60 secondes de délai par défaut, réglable par `timeout`),
+ou `path`, un fichier que le relecteur lit lui-même. Le dossier les donne
+dans une section « Les entrées propres au projet », après « Le but
+écrit » ; une entrée mal formée y paraît comme telle, sans se lancer.
+Sans entrée déclarée, le dossier est inchangé. La spécification des
+adaptateurs le détaille, section « Les entrées de la revue de cap ».
+
+À faire : rien ; l'humain seul peut déclarer des entrées, dans
+l'adaptateur, qui devient alors une copie adaptée que les mises à jour
+gardent.
+
+## 2026-12-21-b — La reprise archive aussi les sessions finies du projet que sa chaîne n'atteint pas
+
+La reprise archivait les sessions finies en remontant sa chaîne, de
+créatrice en créatrice, et depuis la session qui avait écrit la
+passation. Quand cette remontée cassait, une session introuvable ou
+ouverte par l'humain, les sessions plus anciennes restaient dans la
+liste de l'humain : l'étape qui les passe à ✅ ne les archivait pas.
+Elle les archive désormais, celles qu'elle renomme et celles du projet
+déjà à ✅, aux mêmes conditions (elles ne travaillent pas, aucune tâche
+programmée ne les vise) et sans travail non poussé ; le récap nomme
+celles qu'elle garde pour du travail non poussé, que l'humain seul
+décide d'archiver.
+
+À faire : rien ; la prochaine reprise applique l'étape.
+
+## 2026-12-21-a — Avant de finir un tour sur l'attente de la réponse de l'humain, la session prépare sa passation
+
+Une session qui finissait son tour en attendant la réponse de l'humain,
+à une demande ou à une question, ne laissait aucune passation : il ne
+pouvait répondre que dans elle, lourde de son contexte. Le skill
+`socle-request` le dit dans une section nouvelle, « Attendre la
+réponse » : la passation s'écrit avant cette attente, sans
+`--scheduled`, puisqu'elle n'a pas d'heure, et le récap dit à l'humain
+de répondre dans la session même ou dans une session neuve, en y
+écrivant « reprends » puis sa réponse. S'il répond dans la session même,
+elle retire la passation à son premier commit et continue. Les skills
+`socle-batch` (« Changer de session ») et `socle-handoff` (« Le moment »)
+nomment l'attente ; pour leur garder leur marge, deux phrases qu'un
+autre texte dit déjà en sortent : le lot qui ne part qu'une fois ses
+bloquants corrigés (le skill `socle-review`), et le lot trop gros pour
+une fenêtre entière (la commande le refuse en le disant).
+
+À faire : rien ; les skills sont rafraîchis par la mise à jour.
+
+## 2026-12-20-h — La revue de cap : tous les cinq lots clos, un relecteur sans contexte juge si le projet va vers son but
+
+Le suivi du backlog dit si les tâches avancent, pas si elles servent le
+but du projet. Un skill nouveau, `socle-direction-review`, que pose
+l'installeur, tient la revue de cap : un relecteur sans contexte reçoit
+son dossier (`socle direction` : la fenêtre depuis la dernière revue,
+ce qui a changé depuis dans le backlog, les fichiers où le projet écrit
+son but, les commandes du reste), juge si
+l'effort va vers ce but, et le fond, puis rend au plus trois suggestions,
+preuves à l'appui, que l'humain retient ou écarte. L'entrée du journal de
+la revue porte le champ `revue-de-cap` (`direction-review`), le plus haut
+lot du backlog ; l'état compte les lots clos au-delà, et dit la revue due
+au rythme de `[direction_review] every_batches` des garde-fous, 5 par
+défaut. Sans aucune revue au journal, tous les lots clos comptent : un
+projet qui en a déjà cinq la voit due dès la mise à jour. Le relever
+exige une demande validée.
+
+À faire : quand l'état dit la revue de cap due, la tenir, à la clôture du
+lot, par le skill `socle-direction-review`, avant d'annoncer le suivant.
+Un projet qui tenait déjà une revue de cap à lui consigne d'abord au
+journal la dernière, avec le champ `revue-de-cap` du plus haut lot de
+l'époque : le compte part de là.
+
+## 2026-12-20-g — La feuille de route collée dans la conversation vient dans un bloc marqué `diff`, sans coupure, qu'un téléphone fait défiler
+
+Sur un téléphone, l'application recoupait vers 34 caractères le bloc de
+code marqué `text` où l'agent colle la feuille de route ; elle fait
+défiler un bloc marqué `diff`. La sortie de `socle roadmap --format
+markdown`, que l'agent colle dans la conversation et que la CI met dans
+son résumé, vient donc dans un bloc marqué `diff`, chaque entrée sur sa
+ligne, sans coupure ; les besoins d'un jalon y restent à 3 espaces, sous
+le crochet de son compte. Aucune ligne n'y commence par une marque que
+le rendu `diff` colore. Le rendu du terminal garde ses 48 caractères. La
+fin de tour reconnaît la sortie collée sans coupure ou coupée à 48, mais
+plus celle coupée à 34.
+
+À faire : rien.
+
+## 2026-12-20-f — La feuille de route collée dans la conversation passe à la ligne à 34 caractères, chaque suite sous sa colonne
+
+Sur un téléphone, l'application ne fait pas défiler le bloc de code où
+l'agent colle la feuille de route : elle coupe chaque ligne vers 34
+caractères, et sa suite repart tout à gauche, sous le numéro ou la
+marque. La sortie de `socle roadmap --format markdown`, que l'agent colle
+dans la conversation et que la CI met dans son résumé, passe donc
+elle-même à la ligne à 34 caractères, chaque suite sous sa colonne ; les
+besoins d'un jalon y viennent à 3 espaces, sous le crochet de son compte,
+au lieu de s'aligner sous son titre. Les marques ▶ et ✓, qu'un téléphone
+dessine plus larges qu'un caractère, comptent pour deux. L'en-tête reste
+sur sa ligne. Le rendu du terminal garde ses 48 caractères. La fin de
+tour reconnaît la sortie collée coupée à 34 ou à 48, mais plus celle qui
+ne passait pas à la ligne.
+
+À faire : rien.
+
+## 2026-12-20-e — La fin de tour rappelle le lien d'une branche à supprimer et d'un fichier que « Pour toi » nomme ; `socle url --edit` donne la page de modification
+
+Le récap de l'agent donnait à l'humain une branche à supprimer sans la
+page des branches du dépôt, ou un fichier à régler sans son lien :
+l'humain les cherchait sur GitHub. Le contrôle des liens de la fin de
+tour signale désormais, dans la partie « Pour toi » du dernier message,
+une branche donnée à supprimer sans la page des branches
+(`<dépôt>/branches`), qu'il donne, et un fichier suivi nommé sans une
+adresse qui porte son chemin. Comme les autres constats de liens, ils ne
+relancent pas le tour : l'humain les lit, et l'agent les reçoit au
+premier appel d'outil suivant. `socle url --edit <chemin>` donne la page
+de modification d'un fichier sur la branche par défaut,
+`<dépôt>/edit/<branche>/<chemin>`, et refuse un fichier qu'elle n'a pas.
+
+À faire : rien.
+
+## 2026-12-20-d — La passation programmée ne bloque plus sur un lot qui n'attend que sa livraison
+
+`socle handoff write --scheduled` refusait de programmer la session
+suivante quand le prochain lot n'avait aucune tâche prête, même quand
+toutes ses tâches étaient closes et qu'il n'attendait plus que sa revue
+et sa livraison, ou qu'une tâche était prête hors de lui. À l'inverse,
+sans lot, une tâche prête pour l'humain (`pour : humain`) suffisait à la
+faire partir. La borne compte désormais ce que l'agent mène sans
+l'humain : une tâche du lot à reprendre, le lot dont tout ce qu'il
+attend est clos, ou une tâche prête hors de lui qui ne revient pas à
+l'humain. Le message du refus ne change pas.
+
+À faire : rien.
+
+## 2026-12-20-c — Sous la fusion par l'agent, la session qui reprend sur la branche d'une autre fusionne sa propre pull request, qui porte celle de l'autre
+
+Quand la passation est sur la branche d'une autre session et que la
+politique permet la fusion à l'agent, les étapes de la garde
+(`socle handoff check`) disaient de fusionner d'abord la pull request de
+l'autre « si l'outil GitHub de la session le peut », ce que le hook ne
+laisse jamais faire en session cloud, puis renvoyaient la fusion à
+l'humain. Elles disent désormais à la session d'ouvrir sa propre pull
+request, qui porte les commits de l'autre, et de la fusionner aux
+conditions de la fusion par l'agent ; GitHub tient alors l'autre pour
+fusionnée. Le skill `socle-handoff` le redit. Sans la fusion par
+l'agent, rien ne change.
+
+À faire : rien.
+
+## 2026-12-20-b — Une reprise que l'humain demande archive la chaîne qui a écrit la passation
+
+Jusqu'ici, seule la session réveillée par sa passation programmée
+archivait les sessions terminées de sa chaîne. Quand l'humain demande
+lui-même la reprise, dans une session neuve, la garde de la passation
+(`socle handoff check`) lit la session qui l'a écrite dans le trailer
+`Claude-Session` de son commit, et ses étapes font archiver cette
+session, si elle ne travaille pas et n'a rien de non poussé, puis ses
+créatrices. Sans ce trailer, rien ne change.
+
+À faire : rien.
+
+## 2026-12-20-a — La feuille de route collée dans la conversation ne passe plus à la ligne
+
+La sortie de `socle roadmap --format markdown`, que l'agent colle dans
+la conversation et que la CI met dans son résumé, ne passe plus à la
+ligne à 48 caractères : chaque entrée tient sur sa ligne, ses retraits
+gardés, que l'application d'un téléphone fait défiler, au lieu de la
+recouper une seconde fois sous un retrait. Le rendu du terminal garde sa
+largeur. La fin de tour reconnaît la sortie collée, avec ou sans
+retours à la ligne.
+
+À faire : rien.
+
+## 2026-12-19-d — Une passation ne programme plus une session au bout de la lignée de la plateforme
+
+Chaque session que crée une passation programmée est un cran de plus
+dans la lignée de la plateforme, bornée (`lineage` de `get_session` :
+`depth`, `limit`, 8 ce jour-là). La session créée au bout de la lignée
+ne pouvait ni armer ses réveils de reprise ni passer la main, et rien ne
+le disait avant ; un message de l'humain, qui remet la chaîne à 0, ne
+remet pas la lignée. Le skill `socle-handoff` en fait une borne : la
+session dont la suivante serait au bout de la lignée ne programme rien,
+et son récap dit de demander la reprise dans une session neuve, qui
+repart à 0.
+
+À faire : rien.
+
+## 2026-12-19-b — Un arbitrage « pour l'instant » n'écarte plus seul un sujet, et « Pour toi » ne porte jamais une proposition que l'humain peut ignorer
+
+Deux règles de plus dans la section du socle d'`AGENTS.md`. Un arbitrage
+de l'humain posé « pour l'instant », ou sous une condition qu'il juge,
+n'écarte pas seul un sujet qui revient : la question lui revient, au
+lieu d'être tranchée par l'agent sur un ancien arbitrage. La ligne
+`Pour toi :` du récap ne porte jamais une proposition que l'humain peut
+ignorer ; ce que l'agent fera seul va sous `Ensuite :`. Pour garder la
+taille de la section, trois précisions qu'un contrôle ou une autre règle
+dit déjà en sortent : le contenu de l'en-tête `description` d'un skill,
+le fait de la mémoire qui dit le choix d'une pull request par tâche, et
+la tâche de priorité basse qu'un lot peut prendre.
+
+À faire : rien ; la mise à jour repose la section.
+
+## 2026-12-19-a — Un lien que l'humain ne pourra pas suivre ne relance plus le tour : l'agent le reçoit au tour suivant
+
+La fin de tour relançait le tour pour tout lien du dernier message que
+l'humain ne pourrait pas suivre (un chemin inexistant, un lien relatif, un
+fichier pas encore poussé) et pour toute demande en attente citée sans
+son lien : un tour entier relu pour un défaut de forme. Quand aucun autre
+contrôle ne relance le tour, elle dit maintenant ces liens à l'humain
+dans son message, les garde pour la session dans le dossier de trace
+(`.socle/trace/liens/`, que git ignore), et le hook avant outil les rend
+à l'agent, joints au résultat de son premier appel d'outil qui suit, une
+fois, jamais à un sous-agent. L'agent les redonne corrigés dans sa
+réponse. Quand un autre contrôle relance le tour, ils se joignent à sa
+raison, comme avant. Aucun réglage de Claude Code ne change.
+
+À faire : rien ; un constat de liens qui arrive joint au résultat d'un
+outil se corrige dans la réponse suivante, sans redire le reste.
+
+## 2026-12-16-l — Une passation programmée prend l'heure de départ que l'humain demande
+
+`socle handoff write --scheduled` calculait toujours l'heure de départ :
+quand l'humain demandait une autre heure (« après la remise à zéro »),
+la passation et la garde disaient l'heure calculée, et l'agent
+programmait la session à la main, à une autre. `--start <heure>`, en
+secondes depuis 1970 ou en heure ISO, en UTC, écrit l'heure demandée
+comme départ, sans calcul ; la garde l'imprime avec le nom de la
+session à cette heure. Une heure passée est refusée. Le skill
+`socle-handoff` le dit.
+
+À faire : rien.
+
+## 2026-12-16-k — Une branche gardée, contenue, sans commit sur un chemin tiers revient à l'humain
+
+`[human] keep_branches` gardait une branche par son seul nom : une
+branche d'une session du projet poussée sous le préfixe d'un autre
+agent, déjà contenue dans la branche par défaut, ne revenait jamais à
+l'humain comme supprimable. L'état la lui dit maintenant, quand le projet
+déclare des chemins tiers (`[thirdparty] paths`) et qu'aucun commit
+propre à la branche n'en touche ; une branche gardée qui en touche un
+reste tue, et l'agent ne supprime jamais une branche gardée.
+
+À faire : rien ; sans chemin tiers déclaré, une branche gardée reste tue.
+
+## 2026-12-16-j — Deux jalons au même rang ne demandent plus leur ordre
+
+Deux jalons auxquels l'humain avait donné le même rang, pour les mener
+de front, restaient signalés comme rangés par leur numéro, dans l'état
+(« en demander l'ordre à l'humain ») et dans la feuille de route. Un
+même rang posé aux deux est un ordre donné : ils ne se signalent plus.
+Deux jalons sans rang le sont toujours.
+
+À faire : rien.
+
+## 2026-12-16-i — Le contrat des demandes ne prend pour un trou que ceux du squelette
+
+Le contrat des demandes prenait pour un trou du gabarit tout texte entre
+chevrons qui contient une espace, comme « <le lot en cours> » écrit par
+l'auteur, et un identifiant d'exemple comme `L-NNNN` pour un identifiant
+à décrire dans « Éléments cités », quand un motif du projet le
+reconnaissait. Il ne refuse plus qu'un trou des squelettes de
+`socle new request` et des questions, en français ou en anglais, laissé
+tel quel ; un identifiant dont les chiffres sont remplacés par une
+lettre répétée n'a rien à décrire.
+
+À faire : rien.
+
+## 2026-12-16-h — Des rangs numérotés dans un bloc de code ne recopient pas la feuille de route
+
+La fin de tour prenait pour la feuille de route recopiée les lignes de
+rang numérotées d'un bloc de code, un texte à copier dont les constats
+numérotés nommaient trois jalons, et exigeait de coller la feuille de
+route. Elle ne lit plus ces lignes que hors des blocs de code ; hors
+d'un bloc, trois étapes nommées sur des rangs numérotés restent
+refusées, comme une ligne qui porte un compte d'avancement.
+
+À faire : rien.
+
+## 2026-12-16-g — Les fichiers protégés en attente d'une demande se disent en une ligne
+
+Pendant l'attente d'une demande des fichiers protégés, chaque commit et
+chaque push imprimaient une ligne par fichier en attente, une quarantaine
+après une mise à jour du socle, sous lesquelles le vrai refus se
+cherchait. `protege.fichiers` les dit maintenant en une ligne par
+demande : leur nombre, la demande et le premier d'entre eux ; leur liste
+reste dans la demande. Un autre refus reste dit à sa ligne.
+
+À faire : rien.
+
+## 2026-12-16-f — Un commit que garde une étiquette cite/* de l'origine est retrouvé
+
+Dans une session cloud, `memoire.references` refusait un commit que seule
+une étiquette `cite/*` de l'origine garde : le clone ne récupère pas ces
+étiquettes, et le contrôle ne récupérait que les têtes de pull requests.
+Il récupère maintenant aussi les étiquettes `cite/*` de l'origine avant
+de dire un commit absent ; un commit que rien ne garde reste refusé.
+
+À faire : rien.
+
+## 2026-12-16-e — Le hook refuse une attente lancée au premier plan
+
+Une boucle d'attente lancée au premier plan, sur une CI, un run ou un
+fichier, retenait un message de l'humain tout le temps qu'elle durait.
+Le hook avant outil refuse maintenant une boucle `while`, `until`, `for`
+ou `select` qui dort au moins 20 secondes écrites en nombre, `gh run
+watch` et `gh pr checks --watch`, lancés au premier plan ; il dit de les
+relancer en arrière-plan, ou de suivre leur condition par l'outil
+`Monitor`, puis de rendre la main. La même commande en arrière-plan, une
+boucle de reprise courte et une boucle d'un délai calculé passent. Les
+skills `socle-batch` et `socle-handoff` disent d'attendre en
+arrière-plan, la main rendue.
+
+À faire : rien.
+
+## 2026-12-16-d — Un message relayé de l'humain remet la chaîne à 0
+
+La chaîne des sessions programmées ne comptait qu'un message que
+l'humain écrivait dans la session elle-même : sa réponse donnée dans la
+session d'avant, et relayée par elle, laissait la session croire la
+borne atteinte, et la suite n'était pas programmée. Le skill
+`socle-handoff` et l'étape « Chaîne » de la garde comptent maintenant
+aussi un message de l'humain relayé mot pour mot par une autre session,
+ou écrit dans la session d'avant depuis la passation.
+
+À faire : rien.
+
+## 2026-12-16-c — Une demande s'écrit d'un bloc
+
+Le hook juge une demande entière à chaque écriture : remplie section par
+section, elle était refusée tant qu'une autre gardait son gabarit. Le
+skill `socle-request` dit maintenant de remplir ses huit champs d'un
+bloc, toutes les sections à la fois.
+
+À faire : rien.
+
+## 2026-12-16-b — Une session hors lot se nomme sans le lot en cours
+
+`socle session-title` mettait dans le nom d'une session le lot en cours,
+même mené par une autre session, et rien ne nommait une session hors
+lot. `--batch none` nomme maintenant une session sans lot ni sujet de
+lot ; le skill `socle-update` fait nommer ainsi la session d'une mise à
+jour du socle, en session cloud, une fois l'installeur passé.
+
+À faire : rien.
+
+## 2026-12-16-a — La mise à jour du socle devant la pull request d'une autre session
+
+Le skill `socle-update` faisait partir la mise à jour de la branche de la
+pull request ouverte, quelle qu'elle soit ; celle d'une autre session,
+sur la branche de laquelle un agent cloud ne peut pas pousser, l'arrêtait
+en chemin. Il distingue maintenant la pull request de la session, ou
+celle que sa passation a faite sienne, de celle d'une autre : devant
+celle-ci, l'agent pose d'emblée la question à l'humain, la fusionner
+d'abord ou ouvrir une pull request pour la seule mise à jour, sur une
+branche neuve depuis la branche par défaut.
+
+À faire : rien.
+
 ## 2026-12-15-e — Le skill socle-update mène la mise à jour du socle
 
 Mettre à jour le socle demandait un prompt écrit pour le projet, qui

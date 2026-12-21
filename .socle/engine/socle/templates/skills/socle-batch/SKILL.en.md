@@ -67,20 +67,19 @@ findings. A blocking finding goes back to whoever implemented, if it
 still answers. A stopped subagent (a background check whose thread it
 did not pick up) is resumed from its isolated copy, by the orchestrating
 agent; likewise, without asking them, one that an interruption by the
-human stops, unless they say to stop. A batch leaves only once its
-blocking findings are fixed.
+human stops, unless they say to stop.
 
 ## Integrating, pushing, delivering
 
-1. On the work branch: `git merge --ff-only` of the subagent's branch if
-   its commit follows the head, otherwise `git merge --squash`, then a
-   commit that reuses its message.
+1. On the work branch: `git merge --ff-only` of the subagent's branch,
+   otherwise `git merge --squash`, then a commit that reuses its message.
 2. Remove the isolated copy and its branch;
    `python3 .socle/socle verify --fast`.
 3. Push; open the pull request if there is none, only one open. Wait for
-   the CI of the pushed commit (`gh run list --commit <sha>`). An
-   announced wait has its wake-up in a cloud session (`send_later`);
-   elsewhere, `Next:` says so, and the human restarts the agent.
+   the CI of the pushed commit (`gh run list --commit <sha>`). The wait
+   runs in the background, control handed back. An announced wait has its
+   wake-up in a cloud session (`send_later`); elsewhere, `Next:` says so,
+   and the human restarts the agent.
 4. Who merges: by default the human, and the next batch is added to the
    same pull request; the agent, its own, if the policy allows it: green
    CI on the head commit, which it gives, review done, no pending request
@@ -148,8 +147,8 @@ blocking findings are fixed.
 
 ## Changing sessions
 
-When the next batch does not fit, near a limit or before a wait of more
-than an hour. Tidy up first:
+When the next batch does not fit, near a limit, before a wait of more
+than an hour or the wait for the human's answer. Tidy up first:
 
 1. the active work gives the batch and what is waiting, the journal the
    handoff;

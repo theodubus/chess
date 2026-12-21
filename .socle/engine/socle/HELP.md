@@ -206,9 +206,12 @@ Pour toi : Copier les données d'entraînement sur
 En réserve : 12 besoins, dont 2 prioritaires
 ```
 
-Avec `--format markdown`, le même texte vient dans un bloc de code :
-c'est ainsi que la conversation et le résumé de chaque exécution de la CI
-le donnent, alignés, sur un téléphone comme ailleurs.
+Avec `--format markdown`, le même texte vient dans un bloc de code marqué
+`diff`, qu'un téléphone fait défiler, quand il recoupe un bloc marqué
+`text` à sa largeur : chaque entrée y tient sur sa ligne, sans coupure,
+et les besoins d'un jalon y viennent à 3 espaces, sous le crochet de son
+compte, au lieu de s'aligner sous son titre. C'est ainsi que la
+conversation et le résumé de chaque exécution de la CI le donnent.
 L'agent vous la donne telle quelle, sans que vous ayez à la réclamer :
 la fin de tour refuse un message qui en recopie les étapes sous une
 autre forme, sans sa ligne de titre (un compte `[1/4]` à côté d'un
@@ -273,6 +276,29 @@ pourquoi chacun est écarté.
 ses passes de revue et leurs bloquants : une session neuve qui reprend le
 lot y lit où en est sa revue.
 
+**La revue de cap.** Le suivi du backlog dit si les tâches avancent, pas
+si elles servent le but du projet. Tous les cinq lots clos, réglage
+`[direction_review] every_batches` des garde-fous, l'état dit la revue de
+cap due ; elle se tient aussi à la clôture d'un jalon, ou quand vous la
+demandez. Un relecteur sans contexte reçoit son dossier
+(`python3 .socle/socle direction`) : la fenêtre depuis la dernière revue,
+ce qui a changé depuis dans le backlog (les entrées ouvertes et closes,
+les besoins rouverts, les lots repoussés, la réserve), les fichiers où le
+projet écrit son but, ses entrées propres, et les commandes du reste. Les
+entrées propres sont des mesures du domaine du projet, la force d'un
+moteur de jeu ou la précision d'un modèle, que son adaptateur déclare,
+chacune une
+commande qui lit des mesures déjà faites ou un fichier à lire (la
+[spécification des adaptateurs](adapters/README.md), « Les entrées de la
+revue de cap ») : seul l'humain les écrit, comme tout l'adaptateur. Il
+juge si l'effort va vers ce but, et le fond : les boucles d'un lot à
+l'autre, les angles morts, les améliorations que personne ne propose. Il
+rend au plus trois suggestions, preuves à l'appui, que l'agent vérifie
+puis vous donne : vous retenez ou écartez chacune, et rien n'entre au
+backlog sans votre accord. L'entrée du journal de la revue porte le champ
+`revue-de-cap`, d'où l'état compte les lots de la suivante. Baisser le
+rythme est libre ; le relever exige une demande validée.
+
 **Livrer.** Par défaut, l'agent fait tout sur une branche de
 développement et garde une seule pull request ouverte, à laquelle chaque
 lot fini s'ajoute : la fusionner quand on veut, une fois sa CI verte. Une
@@ -331,11 +357,15 @@ calcule elle-même, sur l'utilisation des deux fenêtres que l'agent lit
 dans Claude Code et le coût mesuré des derniers lots : l'agent inscrit
 l'utilisation de chaque fenêtre au départ et à la clôture d'un lot
 (`socle start`, `socle close`), et note au journal ce qu'il a coûté ; la
-passation dit sur quels chiffres elle part. La chaîne s'arrête sans
-vous, et le récap vous dit de demander la reprise, quand le lot suivant
-n'a aucune tâche prête (une décision vous revient, par exemple), après
+passation dit sur quels chiffres elle part. Une heure que vous lui demandez
+(« après la remise à zéro ») s'écrit telle quelle à la place de la sienne. La chaîne s'arrête sans
+vous, et le récap vous dit de demander la reprise, quand rien n'avance
+sans vous (une décision vous revient, par exemple), après
 deux lots menés sans message de votre part, ou si Claude Code refuse de
-créer la session. Le **prompt à copier** : vous ouvrez une session neuve
+créer la session. Une session qui finit son tour en attendant votre
+réponse prépare d'abord sa passation : vous répondez dans la session
+même, ou dans une session neuve, en y écrivant « reprends » puis votre
+réponse. Le **prompt à copier** : vous ouvrez une session neuve
 quand vous voulez, d'un compte comme d'un autre, et y demandez la
 reprise : « reprends », « continue », ou tout autre message qui le dise ;
 c'est le mode de qui a plusieurs comptes ou veut garder la main. Pour changer de mode, dites-le à l'agent (« passe au prompt à
@@ -375,8 +405,9 @@ suivi de « → <heure> » quand une suite est programmée. L'agent le pose à
 la fin de chaque tour qui agit (`python3 .socle/socle session-title`).
 Une session réveillée par sa passation programmée archive les sessions
 terminées qui l'ont précédée dans la chaîne : votre liste garde la
-session finie juste avant une session programmée, ou la dernière d'une
-chaîne finie.
+session finie juste avant une session programmée. Quand vous demandez
+vous-même la reprise (« reprends »), la session neuve archive la chaîne
+qui a écrit la passation, celle qui attendait votre geste comprise.
 
 Un prototype qu'on ne compte pas fusionner se fait sur une branche
 jetable, nommée `proto/…` (ou d'un autre préfixe déclaré dans
@@ -847,7 +878,10 @@ conclure, `python3 .socle/socle verify --fast` passe (le hook `Stop` le
 vérifie). L'état calcule ce qui revient à l'humain ; le hook `Stop` refuse
 de conclure sans les deux lignes. Un fichier à lire, ou une pull request,
 se donne par son lien : l'humain lit dans la conversation ou sur GitHub,
-pas dans le conteneur de l'agent. Ce que l'agent ne fait jamais, des hooks
+pas dans le conteneur de l'agent. La fin de tour le rappelle aussi pour
+ce que « Pour toi » donne à faire : une branche à supprimer, avec la page
+des branches du dépôt, un fichier, avec son permalien ou sa page de
+modification (`socle url --edit <chemin>`). Ce que l'agent ne fait jamais, des hooks
 le refusent : compléter un SHA de tête, inventer un identifiant ou une
 référence : le hook les refuse ; contourner un hook (`--no-verify`) : le
 hook de l'agent le refuse sur le dépôt du projet, et la CI exécute tout ;
@@ -857,7 +891,9 @@ hook le refuse.
 **Le skill `socle-batch`.** Un lot ne part qu'après la correction de ses
 bloquants : une fois poussées, une décision et une entrée de journal ne se
 réécrivent plus. L'agent attend la CI du commit poussé
-(`gh run list --commit <sha>`) : la ligne « CI » de l'état suit la tête.
+(`gh run list --commit <sha>`) : la ligne « CI » de l'état suit la tête. Il l'attend en
+arrière-plan, la main rendue : au premier plan, un message de l'humain
+resterait en file tout le temps qu'elle dure.
 
 **Le skill `socle-resume`.** Une limite d'usage, sur cinq heures ou sept
 jours, coupe la session jusqu'au message suivant de l'humain : deux

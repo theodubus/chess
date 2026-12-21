@@ -12,9 +12,11 @@ ne s'y écrit pas.
 
 ## À transmettre
 
-Version du socle en place : 0.2.0, mise à jour du 16 déc. 2026 (notes
-jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
-(J-2026-12-16-K).
+Version du socle en place : 0.2.0, mise à jour du 21 déc. 2026 (notes
+jusqu'à 2026-12-21-d) ; les douze constats d'avant transmis le 16 déc.
+(J-2026-12-16-K). Les constats 21 à 25, écrits ici depuis, sont corrigés
+par cette mise à jour (« Corrigés ») ; le 20 reste, aucune note ne le
+nommant.
 
 20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
     retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à
@@ -45,94 +47,40 @@ jusqu'à 2026-12-15-e) ; les douze constats d'avant transmis le 16 déc.
     Revu le 17 déc. à 12 h 10 : troisième fois, même `a2b5a4b`, 75
     commits derrière ; même refus, même `git merge --ff-only`.
 
-21. (16 déc. 2026) Les sessions programmées ne comptent pas la
-    profondeur de lignée de la plateforme. `get_session` la donne
-    (`lineage` : `depth` 6, `limit` 8 pour la session du 16 déc. à
-    21 h 50) ; chaque session créée par `create_session` l'augmente
-    d'un. Une tranche qui passe la main à chaque attente (chez chess,
-    une génération en douze vagues de 5 h 31, une session par vague)
-    atteint la borne en quelques vagues, et rien ne le dit avant que la
-    plateforme refuse la session. Proposé : que la garde ou `handoff
-    write --scheduled` lise la profondeur, et dise à l'humain, une
-    session à l'avance, qu'il devra lancer lui-même la suivante.
-    (Le reste du constat d'abord écrit ici, que la règle « changer de
-    session avant une attente » ne pèserait pas ce que la session neuve
-    relit, était faux : la règle de consommation le pèse, et son
-    contrôle de fin de tour l'a montré à chess le soir même,
-    J-2026-12-16-V.) Le 17 déc., la session de 9 h 18 est à `depth` 7
-    sur 8 : sa garde n'en a rien dit.
-    Revu le 17 déc. à 12 h 10 : à `depth` 8 sur 8, la plateforme refuse
-    aussi `send_later` (« cannot start sessions, or create, fire or
-    re-arm routines and reminders »). La garde imprimait pourtant deux
-    « Réveils de reprise » à armer, et la passation un réveil de relève :
-    aucun ne s'arme. La session ne peut ni reprendre seule après une
-    limite d'usage ni passer la main ; une attente se tient par une
-    commande en arrière-plan. Proposé en plus : qu'à la borne, la garde
-    le dise et n'imprime pas de réveils, et que la passation de la
-    profondeur 7 prévienne que sa suivante n'aura aucun réveil.
-
-22. (17 déc. 2026) Une chaîne de sessions renvoie chaque fusion à
-    l'humain, alors que la politique la permet à l'agent (chez chess,
-    D-0002). La session qui reprend ne pousse que sur sa branche ; le
-    hook lui refuse la fusion par `gh api` de la pull request de la
-    session d'avant (« le commit de tête n'est pas un de ceux que ce
-    clone a poussés ») ; et la garde lui interdit d'ouvrir la sienne
-    tant que l'autre est ouverte (« n'en ouvrir aucune avant sa fusion,
-    que « Pour toi » demande à l'humain »). La pull request 405 de chess
-    en est restée là, verte, et Théo l'a relevé le 17 déc. à 18 h 58 :
-    « plusieurs fois ». Contournement employé : ouvrir sa propre pull
-    request, qui contient tous les commits de l'autre, et la fusionner,
-    ce qui fusionne l'autre. Proposé : que la garde le prescrive quand
-    la politique permet la fusion à l'agent et que la branche de la
-    session contient celle de l'autre, au lieu de renvoyer à l'humain.
-
-23. (17 déc. 2026) L'état demande à chaque démarrage l'ordre de deux
-    jalons que l'humain a mis au même rang exprès : « jalons rangés par
-    leur numéro : JA-0004 avant JA-0009, sans `après` ni rang entre eux
-    — en demander l'ordre à l'humain, qui pose un rang ». Chez chess,
-    D-0080 (validée le 15 déc.) les mène de front, tous deux au rang 1,
-    parce qu'ils ne consomment pas la même ressource. Le 17 déc. au
-    soir, l'agent a reposé la question à Théo sur cet avertissement, et
-    Théo l'a relevé : « Il me semble que ça avait déjà été tranché ».
-    Proposé : que des jalons au même rang, posé par l'humain, se lisent
-    comme menés de front et ne déclenchent plus la demande ; ou un champ
-    qui le dise, que l'état respecte.
-
-24. (18 déc. 2026) Le constat 2, les sessions finies qui s'accumulent,
-    corrigé en 2026-12-14-k et 2026-12-15-d, ne l'est pas quand l'humain
-    demande la reprise. L'étape « chaîne » de la garde n'archive que
-    « réveillée par la tâche programmée », de créatrice en créatrice
-    (`parent_session_id`) depuis la session elle-même. La session que
-    l'humain ouvre pour écrire « reprends » n'a pas de créatrice : elle
-    n'archive rien, et la chaîne d'avant n'est plus jamais atteinte — la
-    session programmée suivante remonte jusqu'à elle, puis s'arrête.
-    Chez chess, le 18 déc. : la chaîne de la veille s'est arrêtée à sa
-    borne, Théo a demandé la reprise dans une session neuve, et les deux
-    sessions finies de 04 h 25 et 05 h 05 sont restées non archivées,
-    seulement passées à ✅ ; Théo l'a relevé : « Pourquoi tu n'as pas
-    archivé les sessions précédentes ? ». Proposé : qu'une reprise
-    demandée par l'humain parte de la session qui a écrit la passation
-    (son identifiant dans la passation, ou la session de la branche)
-    et archive sa chaîne aux mêmes conditions.
-
-25. (19 déc. 2026) La feuille de route coupe ses lignes à 48 caractères,
-    et l'humain qui la lit sur téléphone préfère les faire défiler.
-    `socle roadmap --format markdown` les coupe lui-même (`LARGEUR` = 48,
-    `roadmap.py`, par `textwrap.wrap`), pour « ce qu'un téléphone montre
-    d'un bloc de code sans le faire défiler ». Les retours à la ligne sont
-    donc dans le texte, et aucun réglage de l'application ne les défait.
-    La fin de tour exige la sortie collée telle quelle, donc l'agent n'y
-    peut rien. Théo, mot pour mot : « La roadmap s'est affichée dans ton
-    message mais avec les lignes wrappées alors que sur telephone c'est
-    moins lisible, c'est mieux de scroller horizontalement — J'ai pourtant
-    le "wrap long lines" désactivé dans les paramètres claude ». Chez
-    chess, une coupure revient à chaque clôture de lot ; un titre en
-    occupe trois lignes, avec ses retraits. Proposé : ne pas couper dans
-    le format `markdown`, que la conversation montre dans un bloc qui
-    défile, et garder la coupure pour le terminal ; ou une largeur
-    réglable par le projet dans les garde-fous, 0 pour ne pas couper.
-
 ## Corrigés
+
+Par la mise à jour du 21 déc. 2026 (notes jusqu'à 2026-12-21-d) ; le
+texte entier de chaque constat est dans l'historique de ce fichier, au
+commit de la mise à jour (J-2026-12-21-N).
+
+- 21, la lignée de la plateforme que les sessions programmées ne
+  comptaient pas : 2026-12-19-d (la passation ne programme plus au bout
+  de la lignée, et le récap dit de demander la reprise).
+- 22, la fusion renvoyée à l'humain par la session qui reprend :
+  2026-12-20-c (elle ouvre et fusionne sa propre pull request).
+- 23, deux jalons au même rang dont l'état demandait l'ordre :
+  2026-12-16-j ; l'état du 21 déc., au moteur nouveau, ne le dit plus.
+- 24, l'archivage de la chaîne quand l'humain demande la reprise :
+  2026-12-20-b et 2026-12-21-b.
+- 25, la feuille de route coupée à 48 caractères : 2026-12-20-a, puis
+  2026-12-20-g (un bloc `diff`, sans coupure).
+
+Des constats transmis le 16 déc. (« Transmis »), cette mise à jour
+corrige : 6, la branche gardée par son nom seul (2026-12-16-k ; l'état
+du 21 déc. donne `reseau/b139` à supprimer) ; 7, l'attente au premier
+plan (2026-12-16-e) ; 8, les liens qui bloquaient le tour (2026-12-19-a) ;
+9, l'heure de départ d'une passation (2026-12-16-l) ; 11, la revue de
+cap (2026-12-20-h, 2026-12-21-c) ; 12, les jalons au même rang
+(2026-12-16-j) ; 13, la chaîne après un message relayé (2026-12-16-d) ;
+17, le contrat des demandes jugé à chaque écriture (2026-12-16-c,
+2026-12-16-i) ; 19, des rangs numérotés dans un bloc de code
+(2026-12-16-h). Le 4 l'est en partie : 2026-12-19-b écrit la règle de
+« Pour toi » dans `AGENTS.md`, sans le contrôle proposé. Restent
+ouverts, sans note qui les nomme : 4 (le contrôle), 10 (la part du
+socle notée à la clôture d'un lot, que chess mesure par B-0132) et 16
+(l'empreinte d'une consigne exigée à chaque mention, revu le 21 déc. :
+un commit refusé pour `C-0023` cité sans elle sur la ligne de
+références d'une entrée du journal).
 
 Par la mise à jour du 16 déc. 2026 (notes jusqu'à 2026-12-15-e), hors du
 bloc à transmettre ; le texte entier de chaque constat est dans

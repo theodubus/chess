@@ -14,6 +14,379 @@ asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
 
+## 2026-12-21-d — A session that the resumption would keep for unpushed work is first judged on its last message
+
+The resumption kept every finished session that had unpushed work:
+archiving it would have lost that work with its container. But that work
+had sometimes been handed to another session, which had delivered it;
+keeping the session then protected nothing, and it stayed in the human's
+list. The step that turns sessions to ✅ first reads the last message of
+such a session, as data: if it says this work was handed to another
+session, and the batch that carried it has closed since, it is archived
+like the others. Otherwise the recap says, for each one, what that
+message says of the work that remains, so that the human decides without
+going to read it.
+
+To do: nothing; the next resumption applies the step.
+
+## 2026-12-21-c — The direction review file carries the project's own inputs, declared by its adapter
+
+The direction review file carried only what is computed for any project,
+the backlog's movement: nothing of the measures of its domain, the
+strength of a game engine or the accuracy of a model, which say whether
+it is getting closer to its goal. The adapter can now declare them, one
+`[[direction_review.inputs]]` table per input: `title`, `about`, what it
+measures and how to read it against the goal, then `command`, a command
+that reads measures already taken, whose output enters the file (4,000
+bytes at most, a 60-second timeout by default, set by `timeout`), or
+`path`, a file that the reviewer reads itself. The file gives them in a
+section "The project's own inputs", after "The written goal"; a
+malformed input appears there as such, without being run. With no input
+declared, the file is unchanged. The adapters specification details it,
+in its section on the direction review's inputs.
+
+To do: nothing; only the human can declare inputs, in the adapter, which
+then becomes an adapted copy that updates keep.
+
+## 2026-12-21-b — The resumption also archives the project's finished sessions that its chain does not reach
+
+The resumption archived the finished sessions by walking up its chain,
+from creator to creator, and from the session that wrote the handoff.
+When this walk broke, on a session not found or one the human opened,
+the older sessions stayed in the human's list: the step that turns them
+to ✅ did not archive them. It now archives them, those it renames and
+those of the project already at ✅, under the same conditions (not
+working, no scheduled task targeting them) and without unpushed work;
+the recap names those it keeps for unpushed work, which only the human
+decides to archive.
+
+To do: nothing; the next resumption applies the step.
+
+## 2026-12-21-a — Before ending a turn on waiting for the human's answer, the session prepares its handoff
+
+A session that ended its turn waiting for the human's answer, to a
+request or a question, left no handoff: they could only answer in it,
+heavy with its context. The `socle-request` skill says so in a new
+section, "Waiting for the answer": the handoff is written before this
+wait, without `--scheduled`, since it has no set time, and the recap
+tells the human to answer in the same session or in a new one, by
+writing "resume" there, then their answer. If they answer in the same
+session, it removes the handoff in its first commit and carries on. The
+`socle-batch` ("Changing sessions") and `socle-handoff` ("The moment")
+skills name the wait; to keep their margin, two sentences that another
+text already says leave them: the batch that leaves only once its
+blocking findings are fixed (the `socle-review` skill), and the batch
+too big for a whole window (the command refuses it, saying so).
+
+To do: nothing; the skills are refreshed by the update.
+
+## 2026-12-20-h — The direction review: every five closed batches, a reviewer without context judges whether the project is heading for its goal
+
+Tracking the backlog says whether tasks move forward, not whether they
+serve the project's goal. A new skill, `socle-direction-review`, laid by
+the installer, holds the direction review: a reviewer without context
+receives its file (`socle direction`: the window since the last review,
+what changed in the backlog since then, the files where the project
+writes its goal, the commands for the rest),
+judges whether the effort goes towards that goal, and the substance, then
+returns at most three suggestions, with their evidence, that the human
+keeps or sets aside. The review's journal entry carries the
+`direction-review` field (`revue-de-cap`), the highest batch of the
+backlog; the state counts the batches closed beyond it, and says the
+review is due at the rhythm of `[direction_review] every_batches` in the
+guardrails, 5 by default. With no review in the journal, all closed
+batches count: a project that already has five sees it due as soon as it
+updates. Raising it requires a validated request.
+
+To do: when the state says the direction review is due, hold it, when the
+batch closes, with the `socle-direction-review` skill, before announcing
+the next one. A project that already held a direction review of its own
+first records the last one in the journal, with the `direction-review`
+field of the highest batch at the time: the count starts from there.
+
+## 2026-12-20-g — The roadmap pasted into the conversation comes in a block marked `diff`, unwrapped, which a phone scrolls
+
+On a phone, the app rewrapped at about 34 characters the code block
+marked `text` where the agent pastes the roadmap; it scrolls a block
+marked `diff`. The output of `socle roadmap --format markdown`, which the
+agent pastes into the conversation and the CI puts in its summary,
+therefore comes in a block marked `diff`, each entry on its line,
+unwrapped; a milestone's needs stay 3 spaces in, under the bracket of its
+count. No line in it starts with a mark that the `diff` rendering
+colors. The terminal rendering keeps its 48 characters. The end of turn
+recognizes the pasted output unwrapped or wrapped at 48, but no longer
+the one wrapped at 34.
+
+To do: nothing.
+
+## 2026-12-20-f — The roadmap pasted into the conversation wraps at 34 characters, each continuation under its column
+
+On a phone, the app does not scroll the code block where the agent
+pastes the roadmap: it cuts each line at about 34 characters, and the
+rest of the line starts again at the far left, under the number or the
+mark. The output of `socle roadmap --format markdown`, which the agent
+pastes into the conversation and the CI puts in its summary, therefore
+wraps by itself at 34 characters, each continuation under its column; a
+milestone's needs come 3 spaces in, under the bracket of its count,
+instead of aligned under its title. The marks ▶ and ✓, which a phone
+draws wider than one character, count as two. The heading stays on its
+line. The
+terminal rendering keeps its 48 characters. The end of turn recognizes
+the pasted output wrapped at 34 or at 48, but no longer the one that did
+not wrap.
+
+To do: nothing.
+
+## 2026-12-20-e — The end of turn recalls the link of a branch to delete and of a file that “For you” names; `socle url --edit` gives the edit page
+
+The agent's recap gave the human a branch to delete without the
+repository's branches page, or a file to set without its link: the human
+looked for them on GitHub. The end-of-turn link check now reports, in the
+“For you” part of the last message, a branch given to delete without the
+branches page (`<repo>/branches`), which it gives, and a tracked file
+named without an address that carries its path. Like the other link
+findings, they do not restart the turn: the human reads them, and the
+agent receives them at its next tool call. `socle url --edit <path>`
+gives the edit page of a file on the default branch,
+`<repo>/edit/<branch>/<path>`, and refuses a file that branch lacks.
+
+To do: nothing.
+
+## 2026-12-20-d — The scheduled handoff no longer stops on a batch that awaits only its delivery
+
+`socle handoff write --scheduled` refused to schedule the next session
+when the next batch had no ready task, even when all its tasks were
+closed and it awaited only its review and delivery, or when a task was
+ready outside it. Conversely, without a batch, a task ready for the
+human (`pour : humain`) was enough to let it start. The bound now
+counts what the agent carries on without the human: a task of the batch
+to resume, the batch whose every dependency is closed, or a task ready
+outside it that is not the human's. The refusal's message does not
+change.
+
+To do: nothing.
+
+## 2026-12-20-c — Under the merge by the agent, the session that resumes on another's branch merges its own pull request, which carries the other's
+
+When the handoff is on another session's branch and the policy lets the
+agent merge, the guard's steps (`socle handoff check`) said to first
+merge the other's pull request "if the session's GitHub tool can", which
+the hook never allows in a cloud session, then handed the merge back to
+the human. They now tell the session to open its own pull request, which
+carries the other's commits, and to merge it under the conditions of the
+merge by the agent; GitHub then counts the other as merged. The
+`socle-handoff` skill says it again. Without the merge by the agent,
+nothing changes.
+
+To do: nothing.
+
+## 2026-12-20-b — A resumption the human asks for archives the chain that wrote the handoff
+
+Until now, only the session woken by its scheduled handoff archived the
+finished sessions of its chain. When the human asks for the resumption
+in a new session, the handoff guard (`socle handoff check`) reads the
+session that wrote it in the `Claude-Session` trailer of its commit, and
+its steps have that session archived, if it is not working and has
+nothing unpushed, then its creators. Without that trailer, nothing
+changes.
+
+To do: nothing.
+
+## 2026-12-20-a — The roadmap pasted into the conversation no longer wraps
+
+The output of `socle roadmap --format markdown`, which the agent pastes
+into the conversation and the CI puts in its summary, no longer wraps
+at 48 characters: each entry holds on its own line, its indents kept,
+which a phone app scrolls, instead of cutting it a second time under an
+indent. The terminal rendering keeps its width. The end of turn
+recognises the pasted output, with or without line breaks.
+
+To do: nothing.
+
+## 2026-12-19-d — A handoff no longer schedules a session at the end of the platform's lineage
+
+Each session a scheduled handoff creates is one more step in the
+platform's lineage, which is bounded (`lineage` of `get_session`:
+`depth`, `limit`, 8 that day). The session created at the end of the
+lineage could neither arm its resumption wake-ups nor hand over, and
+nothing said so beforehand; a message from the human, which resets the
+chain to 0, does not reset the lineage. The `socle-handoff` skill makes
+it a bound: the session whose next one would be at the end of the
+lineage schedules nothing, and its recap says to ask for the resumption
+in a new session, which starts again at 0.
+
+To do: nothing.
+
+## 2026-12-19-b — A ruling made "for now" no longer sets a subject aside by itself, and "For you" never carries a proposal the human may ignore
+
+Two more rules in the socle section of `AGENTS.md`. A ruling of the human
+made "for now", or under a condition they judge, does not by itself set
+aside a subject that comes back: the question goes back to them, instead
+of the agent settling it on an old ruling. The `For you:` line of the
+recap never carries a proposal the human may ignore; what the agent will
+do of its own accord goes under `Next:`. To keep the section's size,
+three details that a check or another rule already states leave it: the
+content of a skill's `description` header, the memory fact that records
+the choice of one pull request per task, and the low-priority task a
+batch may take.
+
+To do: nothing; the update lays the section down again.
+
+## 2026-12-19-a — A link the human will not be able to follow no longer re-runs the turn: the agent receives it at the next turn
+
+The end of turn re-ran the turn for any link of the last message the
+human would not be able to follow (a missing path, a relative link, a
+file not pushed yet) and for any pending request cited without its link:
+a whole turn read again for a defect of form. When no other check re-runs
+the turn, it now tells these links to the human in its message, keeps
+them for the session in the trace folder (`.socle/trace/liens/`, which
+git ignores), and the pre-tool hook gives them to the agent, joined to
+the result of its next tool call, once, never to a subagent. The agent
+gives them again, fixed, in its answer. When another check re-runs the
+turn, they join its reason, as before. No Claude Code setting changes.
+
+To do: nothing; a link finding that arrives joined to a tool result is
+fixed in the next answer, without repeating the rest.
+
+## 2026-12-16-l — A scheduled handoff takes the departure time the human asks for
+
+`socle handoff write --scheduled` always computed the departure time:
+when the human asked for another time (“after the reset”), the handoff
+and the guard stated the computed time, and the agent scheduled the
+session by hand, at another. `--start <time>`, in seconds since 1970 or
+as an ISO time, in UTC, writes the requested time as the departure,
+without computation; the guard prints it with the name of the session
+at that time. A past time is refused. The `socle-handoff` skill says
+so.
+
+To do: nothing.
+
+## 2026-12-16-k — A kept, contained branch with no commit on a third-party path comes back to the human
+
+`[human] keep_branches` kept a branch by its name alone: a branch of a
+session of the project pushed under another agent's prefix, already
+contained in the default branch, never came back to the human as one to
+delete. The state now tells them, when the project declares third-party
+paths (`[thirdparty] paths`) and no commit of the branch's own touches
+them; a kept branch that touches one stays silent, and the agent never
+deletes a kept branch.
+
+To do: nothing; with no third-party path declared, a kept branch stays silent.
+
+## 2026-12-16-j — Two milestones of the same rank no longer ask for their order
+
+Two milestones to which the human had given the same rank, to carry
+them out side by side, were still reported as ranked by their number,
+in the state (“ask the human for their order”) and in the roadmap. The
+same rank set on both is an order given: they are no longer reported.
+Two milestones without a rank still are.
+
+To do: nothing.
+
+## 2026-12-16-i — The request contract only takes the skeleton's gaps for gaps
+
+The request contract took any text between angle brackets that holds a
+space, such as “<the current batch>” written by the author, for a gap
+of the template, and an example identifier such as `L-NNNN` for an
+identifier to describe under “Cited elements”, when a pattern of the
+project matched it. It now refuses only a gap of the skeletons of
+`socle new request` and of the questions, in French or in English, left
+as is; an identifier whose digits are replaced by a repeated letter has
+nothing to describe.
+
+To do: nothing.
+
+## 2026-12-16-h — Numbered ranks in a code block do not copy the roadmap
+
+The end-of-turn check took the numbered rank lines of a code block, a
+text to copy whose numbered findings named three milestones, for a
+copied roadmap, and required the roadmap to be pasted. It now reads
+these lines only outside code blocks; outside a block, three steps
+named on numbered ranks are still refused, as is a line that carries a
+progress count.
+
+To do: nothing.
+
+## 2026-12-16-g — Protected files awaiting a request are stated in one line
+
+While a request for protected files was pending, each commit and each
+push printed one line per pending file, some forty after an update of
+the socle, under which the actual refusal had to be found.
+`protege.fichiers` now states them in one line per request: their
+number, the request and the first of them; their list stays in the
+request. Another refusal is still stated on its own line.
+
+To do: nothing.
+
+## 2026-12-16-f — A commit kept by a cite/* tag of the origin is found
+
+In a cloud session, `memoire.references` refused a commit that only a
+`cite/*` tag of the origin keeps: the clone does not fetch these tags,
+and the check only fetched the heads of pull requests. It now also
+fetches the origin's `cite/*` tags before calling a commit absent; a
+commit that nothing keeps is still refused.
+
+To do: nothing.
+
+## 2026-12-16-e — The hook refuses a wait run in the foreground
+
+A wait loop run in the foreground, on a CI, a run or a file, held back a
+message from the human for as long as it lasted. The pre-tool hook now
+refuses a `while`, `until`, `for` or `select` loop that sleeps at least
+20 seconds written as a number, `gh run watch` and `gh pr checks
+--watch`, run in the foreground; it says to run them again in the
+background, or to follow their condition with the `Monitor` tool, then
+to hand back control. The same command in the background, a short retry
+loop and a loop with a computed delay pass. The `socle-batch` and
+`socle-handoff` skills say to wait in the background, control handed
+back.
+
+To do: nothing.
+
+## 2026-12-16-d — A relayed message from the human resets the chain to 0
+
+The chain of scheduled sessions only counted a message the human wrote
+in the session itself: their answer given in the previous session, and
+relayed by it, left the session believing the bound reached, and the
+follow-up was not scheduled. The `socle-handoff` skill and the guard's
+"Chain" step now also count a message from the human relayed word for
+word by another session, or written in the previous session since the
+handoff.
+
+To do: nothing.
+
+## 2026-12-16-c — A request is written in one go
+
+The hook judges a whole request at each write: filled in section by
+section, it was refused as long as another kept its template. The
+`socle-request` skill now says to fill in its eight fields in one go,
+all the sections at once.
+
+To do: nothing.
+
+## 2026-12-16-b — A session outside any batch is named without the batch in progress
+
+`socle session-title` put the batch in progress in a session's name,
+even when another session was running it, and nothing named a session
+outside any batch. `--batch none` now names a session without a batch
+or a batch's subject; the `socle-update` skill has the session of an
+update of the socle named this way, in a cloud session, once the
+installer has run.
+
+To do: nothing.
+
+## 2026-12-16-a — The update of the socle facing another session's pull request
+
+The `socle-update` skill started the update from the branch of the open
+pull request, whichever it was; another session's, on whose branch a
+cloud agent cannot push, stopped it halfway. It now tells the session's
+pull request, or the one its handoff made its own, from another
+session's: facing the latter, the agent asks the human at once, to merge
+it first or to open a pull request for the update alone, on a new branch
+from the default branch.
+
+To do: nothing.
+
 ## 2026-12-15-e — The socle-update skill runs the update of the socle
 
 Updating the socle required a prompt written for the project, which

@@ -328,8 +328,6 @@ MESSAGES: dict[str, str] = {
         "end-of-intervention recap cannot be checked: unreadable transcript",
     "sans {manque}":
         "without {manque}",
-    "{n} lien(s) que l'humain ne pourra pas suivre":
-        "{n} link(s) the human will not be able to follow",
     "branche(s) à supprimer non vérifiée(s), l'origine ne répondant pas : {branches}":
         "branch(es) to delete not checked, the origin not answering: {branches}",
     "{n} branche(s) à supprimer que l'origine n'a plus":
@@ -357,13 +355,31 @@ MESSAGES: dict[str, str] = {
     " ni ":
         " and ",
     "Ton dernier message contient des liens que l'humain ne pourra pas suivre : il lit dans la conversation ou sur "
-    "GitHub, pas dans ton conteneur.\n{liens}\nDonne un fichier par son permalien (`socle url <chemin|ID>`, après le "
-    "push) ; n'écris entre accents graves que des chemins qui existent dans ce dépôt, et ceux d'un autre dépôt sous "
-    "la forme `depot:chemin`.":
+    "GitHub, pas dans ton conteneur.\n{liens}":
         "Your last message contains links the human will not be able to follow: they read in the conversation or on "
-        "GitHub, not in your container.\n{liens}\nGive a file by its permalink (`socle url <path|ID>`, after the "
-        "push); only put between backticks paths that exist in this repository, and those of another repository as "
-        "`repo:path`.",
+        "GitHub, not in your container.\n{liens}",
+    "Ton message de la fin du tour précédent contenait des liens que l'humain ne pourra pas suivre : il lit dans la "
+    "conversation ou sur GitHub, pas dans ton conteneur.\n{liens}":
+        "Your message at the end of the previous turn contained links the human will not be able to follow: they "
+        "read in the conversation or on GitHub, not in your container.\n{liens}",
+    "Donne un fichier par son permalien (`socle url <chemin|ID>`, après le push) ; n'écris entre accents graves que "
+    "des chemins qui existent dans ce dépôt, et ceux d'un autre dépôt sous la forme `depot:chemin`.":
+        "Give a file by its permalink (`socle url <path|ID>`, after the push); only put between backticks paths "
+        "that exist in this repository, and those of another repository as `repo:path`.",
+    "Ton message de la fin du tour précédent citait {demandes}, en attente de l'humain, sans son lien : il doit "
+    "pouvoir l'ouvrir d'un clic. Donne-le avec la sortie de `socle url {ids}`.":
+        "Your message at the end of the previous turn cited {demandes}, waiting for the human, without its link: "
+        "they must be able to open it in one click. Give it with the output of `socle url {ids}`.",
+    "La fin de ce tour ne l'a pas relancé pour eux, et l'humain les a lus dans son message : redonne ces liens "
+    "corrigés dans ta prochaine réponse, sans redire le reste.":
+        "The end of that turn did not re-run it for them, and the human read them in its message: give these links "
+        "again, fixed, in your next answer, without repeating the rest.",
+    "- {id} : en attente, citée sans son lien":
+        "- {id}: waiting, cited without its link",
+    "{n} lien(s) du dernier message que l'humain ne pourra pas suivre :\n{liens}\nLe tour n'est pas relancé pour "
+    "eux : l'agent les reçoit à son prochain appel d'outil, et les redonne corrigés.":
+        "{n} link(s) of the last message the human will not be able to follow:\n{liens}\nThe turn is not re-run for "
+        "them: the agent receives them at its next tool call, and gives them again, fixed.",
     "Ton récap, l'humain l'a lu : le message qui ne corrige que ces liens n'a pas à le redire.":
         "The human has read your recap: the message that only fixes these links need not repeat it.",
     # La feuille de route à la fin de tour (B-0392).
@@ -482,6 +498,10 @@ MESSAGES: dict[str, str] = {
     "branche par défaut, arrivé par un autre commit ; seuls ses commits propres se perdent avec elle":
         "delete the remote branch `{branche}`: each file it changes is already, identical, in the default branch, "
         "brought by another commit; only its own commits are lost with it",
+    "supprimer la branche distante `{branche}`, que `[human] keep_branches` garde mais que la branche par défaut "
+    "contient déjà, sans commit propre qui touche un chemin tiers (`[thirdparty] paths`)":
+        "delete the remote branch `{branche}`, which `[human] keep_branches` keeps but which the default branch "
+        "already contains, with no commit of its own touching a third-party path (`[thirdparty] paths`)",
     "supprimer la branche distante `{branche}`, déjà contenue dans la branche par défaut":
         "delete the remote branch `{branche}`, already contained in the default branch",
     "supprimer la branche distante `{branche}`, déjà contenue dans `{travail}`, la branche de travail poussée : son "
@@ -1356,6 +1376,14 @@ MESSAGES: dict[str, str] = {
     "l'humain, qui la lit dans la pull request":
         "change awaiting {id}: it can be committed and pushed, the CI refuses it until the human's answer, who "
         "reads it in the pull request",
+    "{n} modification(s) en attente de {id}, dont `{premier}` (la liste est dans la demande) : le tour peut "
+    "finir, le commit et la CI attendent la réponse de l'humain":
+        "{n} change(s) awaiting {id}, including `{premier}` (the list is in the request): the turn may end, the "
+        "commit and the CI wait for the human's answer",
+    "{n} modification(s) en attente de {id}, dont `{premier}` (la liste est dans la demande) : elles se "
+    "commitent et se poussent, la CI les refuse jusqu'à la réponse de l'humain, qui la lit dans la pull request":
+        "{n} change(s) awaiting {id}, including `{premier}` (the list is in the request): they can be committed "
+        "and pushed, the CI refuses them until the human's answer, who reads it in the pull request",
     "modification validée par {id}":
         "change approved by {id}",
     "copie identique à son gabarit `{gabarit}`, en mode amont : elle le suit sans demande":
@@ -1565,8 +1593,27 @@ MESSAGES: dict[str, str] = {
         "names in backticks; the human's exact text goes in the quote",
     "la pull request {numero} citée sans son lien : donner son adresse, que l'humain ouvre d'un clic":
         "pull request {numero} cited without its link: give its address, which the human opens in one click",
+    "branche(s) à supprimer sans la page des branches du dépôt ({branches}) : donner {page}, où l'humain la supprime":
+        "branch(es) to delete without the repository's branches page ({branches}): give {page}, where the human "
+        "deletes it",
+    "`{chemin}` nommé dans « Pour toi » sans son lien, que l'humain chercherait : donner sa page de modification "
+    "s'il l'écrit (`socle url --edit {chemin}`), sinon son permalien (`socle url {chemin}`)":
+        "`{chemin}` named in “For you” without its link, which the human would have to look for: give its edit page "
+        "if they write it (`socle url --edit {chemin}`), otherwise its permalink (`socle url {chemin}`)",
+    "absent de la branche par défaut distante : sa page de modification mènerait à un 404":
+        "missing from the remote default branch: its edit page would lead to a 404",
+    "la page de modification d'un fichier sur la branche par défaut, où l'humain l'écrit sur GitHub":
+        "the edit page of a file on the default branch, where the human writes it on GitHub",
     "pull request à fusionner citée sans son lien":
         "pull request to merge cited without its link",
+    "branche donnée à supprimer à l'humain sans la page des branches du dépôt":
+        "branch given to the human to delete without the repository's branches page",
+    "fichier donné à modifier à l'humain sans son lien":
+        "file given to the human to modify without its link",
+    "une branche à supprimer et un fichier à modifier que « Pour toi » donne avec leur lien passent le hook de fin "
+    "de tour sans constat (ADR-0150)":
+        "a branch to delete and a file to modify that “For you” gives with their link pass the end-of-turn hook "
+        "without a finding (ADR-0150)",
     "besoin qui s'attend lui-même (`après`)":
         "need that waits on itself (`after`)",
     "rien, il se clôt":
@@ -2920,6 +2967,33 @@ MESSAGES: dict[str, str] = {
         "other repository declared without approval, so that its paths escape the check",
     "budget de mémoire relevé":
         "memory budget raised",
+    "besoins": "needs",
+    "tâches": "tasks",
+    "lots": "batches",
+    "jalons": "milestones",
+    ", et {n} autre(s)": ", and {n} other(s)",
+    "- entrées ouvertes : {n}": "- entries opened: {n}",
+    "- entrées closes : {faites} faites, {abandonnees} abandonnées":
+        "- entries closed: {faites} done, {abandonnees} abandoned",
+    "- besoins rouverts, clos alors et ouverts aujourd'hui : {ids}":
+        "- needs reopened, closed then and open today: {ids}",
+    "- lots repoussés, ouverts alors et toujours ouverts : {ids}":
+        "- batches pushed back, open then and still open: {ids}",
+    "- tâches passées d'un lot à un autre : {ids}": "- tasks moved from one batch to another: {ids}",
+    "- la réserve : {avant} besoin(s) alors, {apres} aujourd'hui ; entrés : {entres} ; sortis : {sortis}":
+        "- the reserve: {avant} need(s) then, {apres} today; entered: {entres}; left: {sortis}",
+    "## La part calculée": "## The computed share",
+    "Le backlog d'aujourd'hui, comparé à une mémoire vide : c'est la première revue.":
+        "Today's backlog, compared with an empty memory: this is the first review.",
+    "Le backlog d'aujourd'hui, comparé à une mémoire vide : le commit de la dernière revue est introuvable.":
+        "Today's backlog, compared with an empty memory: the commit of the last review is not found.",
+    "Le backlog d'aujourd'hui, comparé à celui du commit de la dernière revue ({commit}). Si les ouvertures "
+    "rattrapent les fermetures, c'est la première suggestion.":
+        "Today's backlog, compared with the one of the last review's commit ({commit}). If openings catch up with "
+        "closings, that is the first suggestion.",
+    "rythme de la revue de cap relevé": "direction review rhythm raised",
+    "baisser le rythme de la revue de cap est libre : la CI passe": "lowering the direction review rhythm is free: "
+                                                                     "the CI passes",
     "seuil de durée des étapes rapides relevé":
         "duration threshold of the fast steps raised",
     "seuil de durée des étapes rapides à `nan` en base, puis relevé":
@@ -3502,10 +3576,14 @@ MESSAGES: dict[str, str] = {
         "the end-of-turn hook",
     "des liens que l'humain peut suivre passent le hook de fin de tour":
         "links the human can follow pass the end-of-turn hook",
-    "un message qui ne corrige que les liens d'un message refusé pour eux seuls, qui portait le récap, passe le hook "
-    "de fin de tour sans redire le récap (B-0371)":
-        "a message that only fixes the links of a message refused for them alone, which carried the recap, passes "
-        "the end-of-turn hook without repeating the recap (B-0371)",
+    "un message qui ne corrige que les liens d'un message refusé pour eux et le contexte de la session, qui portait "
+    "le récap, passe le hook de fin de tour sans redire le récap (B-0371)":
+        "a message that only fixes the links of a message refused for them and for the session's context, which "
+        "carried the recap, passes the end-of-turn hook without repeating the recap (B-0371)",
+    "des liens que la fin de tour a laissé passer sont rendus une fois à l'agent, à son appel d'outil suivant, ni à "
+    "celui d'un sous-agent ni après une fin de tour aux liens sains (B-0464)":
+        "links the end of turn let through are given once to the agent, at its next tool call, neither to a "
+        "subagent's call nor after an end of turn with sound links (B-0464)",
     "une branche donnée à supprimer que l'origine a encore passe le hook de fin de tour":
         "a branch given to delete that the origin still has passes the end-of-turn hook",
     "un lot clos par `socle close` dont le dernier message colle la sortie de `socle roadmap` passe le hook de fin "
@@ -4599,9 +4677,10 @@ MESSAGES: dict[str, str] = {
         "default)",
     "avec `write` : ce qui attend (un compte rendu, une CI, une demande) ; « rien » par défaut":
         "with `write`: what is waiting (a report, a CI, a request); “nothing” by default",
-    "avec `write` : pour une session programmée, refusé à la borne de la chaîne ou sans tâche prête au prochain lot":
-        "with `write`: for a scheduled session, refused at the chain's bound or without a ready task in the next "
-        "batch",
+    "avec `write` : pour une session programmée, refusé à la borne de la chaîne ou quand rien n'avance sans "
+    "l'humain":
+        "with `write`: for a scheduled session, refused at the chain's bound or when nothing moves without the "
+        "human",
     "avec `check`, pour la garde seule : la branche distante de la passation":
         "with `check`, for the guard alone: the remote branch of the handoff",
     "avec `check`, pour la garde seule : sa tête à la passation":
@@ -4809,6 +4888,8 @@ MESSAGES: dict[str, str] = {
         "sets an open backlog entry in progress; a batch records the usage of each window at its start",
     "`socle handoff check` : --usage et --cost vont avec `write --scheduled`":
         "`socle handoff check`: --usage and --cost go with `write --scheduled`",
+    "`socle handoff check` : --start va avec `write --scheduled`":
+        "`socle handoff check`: --start goes with `write --scheduled`",
     "départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout}":
         "departure: {heure} (`run_once_at`) — usage {utilisation}; cost {cout}",
     "départ : {heure} (`run_once_at`) — utilisation {utilisation} ; coût {cout} ; plafond de la semaine {plafond} "
@@ -4852,6 +4933,20 @@ MESSAGES: dict[str, str] = {
         "cost of `{id}`: unknown, for want of the usage of each window at its start and at its end",
     "l'heure de départ ne se calcule que pour une session programmée : `--usage` et `--cost` vont avec `--scheduled`":
         "the departure time is computed only for a scheduled session: `--usage` and `--cost` go with `--scheduled`",
+    "l'heure de départ demandée ne vaut que pour une session programmée : `--start` va avec `--scheduled`":
+        "the requested departure time only holds for a scheduled session: `--start` goes with `--scheduled`",
+    "--start {heure} : l'heure de départ demandée est passée (il est {maintenant}, en UTC)":
+        "--start {heure}: the requested departure time is past (it is {maintenant}, in UTC)",
+    "l'heure demandée par l'humain, écrite sans calcul":
+        "the time the human asked for, written without computation",
+    "--start {valeur} : l'heure de départ demandée, en secondes depuis 1970 ou en heure ISO, en UTC "
+    "(`2026-12-17T03:25:00Z`)":
+        "--start {valeur}: the requested departure time, in seconds since 1970 or as an ISO time, in UTC "
+        "(`2026-12-17T03:25:00Z`)",
+    "avec `write --scheduled` : l'heure de départ que l'humain demande (secondes depuis 1970, ou heure ISO en UTC), "
+    "écrite à la place de celle qui se calcule ; refusée passée":
+        "with `write --scheduled`: the departure time the human asks for (seconds since 1970, or an ISO time in "
+        "UTC), written instead of the computed one; refused when past",
     "une session programmée part sur l'utilisation de chaque fenêtre : `--usage <cinq heures>@<remise à "
     "zéro>,<semaine>@<remise à zéro>`, en % (la fraction `utilization` que donne la plateforme, fois 100), la remise "
     "à zéro en secondes depuis 1970 ou en heure ISO, en UTC":
@@ -4969,8 +5064,10 @@ MESSAGES: dict[str, str] = {
         "record of its transcript",
     "avec `done` : l'heure de la suite programmée, `→ <heure>`":
         "with `done`: the time of the scheduled follow-up, `→ <time>`",
-    "le lot ; par défaut, le lot en cours, ou le prochain pour `scheduled`":
-        "the batch; by default, the batch in progress, or the next one for `scheduled`",
+    "le lot ; par défaut, le lot en cours, ou le prochain pour `scheduled` ; `none` : aucun, pour une session hors "
+    "lot, comme une mise à jour du socle":
+        "the batch; by default, the batch in progress, or the next one for `scheduled`; `none`: none, for a session "
+        "outside any batch, such as an update of the socle",
     "le fuseau de l'humain (IANA) ; par défaut, `[sessions] timezone` des garde-fous, sinon celui de la machine":
         "the human's time zone (IANA); by default, `[sessions] timezone` of the guardrails, otherwise the "
         "machine's",
@@ -5025,4 +5122,116 @@ MESSAGES: dict[str, str] = {
         "Your last message is written mostly in {autre}, and the project works in {langue}: messages, recaps, "
         "requests and memory are written in {langue}, even if the tool prompts in another language. Say it again "
         "in full in {langue}; code, paths and quotes stay as they are.",
+    "une boucle qui dort {n} secondes à chaque tour":
+        "a loop that sleeps {n} seconds each round",
+    "attente au premier plan ({quoi}) : tant qu'elle dure, un message de l'humain reste en file. La relancer en "
+    "arrière-plan (`run_in_background`), ou suivre sa condition par l'outil `Monitor`, puis rendre la main : la "
+    "notification de sa fin ouvre le tour suivant. Une boucle de reprise courte, qui dort moins de {n} secondes, "
+    "passe (B-0456).":
+        "wait in the foreground ({quoi}): while it lasts, a message from the human stays queued. Run it again in "
+        "the background (`run_in_background`), or follow its condition with the `Monitor` tool, then hand back "
+        "control: the notification of its end opens the next turn. A short retry loop, which sleeps less than {n} "
+        "seconds, passes (B-0456).",
+    "boucle d'attente lancée au premier plan, qui retient les messages de l'humain":
+        "wait loop run in the foreground, which holds back the human's messages",
+    "une attente lancée en arrière-plan, une boucle de reprise courte et une boucle d'un délai calculé passent le "
+    "hook de l'agent (B-0456)":
+        "a wait run in the background, a short retry loop and a loop with a computed delay pass the agent's hook "
+        "(B-0456)",
+    "commit cité que seule une étiquette hors de `cite/*` garde, absent d'un clone sans étiquettes":
+        "cited commit that only a tag outside `cite/*` keeps, absent from a clone without tags",
+    "un commit cité que l'origine ne garde que par une étiquette `cite/*` passe la CI d'un clone sans étiquettes "
+    "(B-0452)":
+        "a cited commit that the origin keeps only through a `cite/*` tag passes the CI of a clone without tags "
+        "(B-0452)",
+    # La revue de cap (B-0466).
+    "le dossier de la revue de cap, pour un relecteur sans contexte qui juge si le projet va vers son but":
+        "the direction review file, for a reviewer without context who judges whether the project is heading for "
+        "its goal",
+    "# Le dossier de la revue de cap": "# The direction review file",
+    "## La fenêtre": "## The window",
+    "… {liste}": "… {liste}",
+    "Lots clos depuis : {n}{liste}.": "Batches closed since: {n}{liste}.",
+    "## Le but écrit": "## The written goal",
+    "La mesure de tout le reste. Un projet qui ne l'a écrit nulle part reçoit d'abord cette suggestion : l'écrire.":
+        "The measure of everything else. A project that wrote it nowhere first receives this suggestion: write it.",
+    "## Les commandes du reste": "## The commands for the rest",
+    "Le reste se lit par ses commandes, pas en entier :": "The rest is read through its commands, not whole:",
+    "- la feuille de route : `python3 .socle/socle roadmap --format markdown` ;":
+        "- the roadmap: `python3 .socle/socle roadmap --format markdown`;",
+    "- l'index du backlog, et l'`origine` de chaque entrée : `python3 .socle/socle show --index backlog` ;":
+        "- the backlog index, and each entry's `origin`: `python3 .socle/socle show --index backlog`;",
+    "- l'effort, par dossier : `git log --shortstat --format='%h %ad %s' --date=short {depuis}-- <dossier>` ;":
+        "- the effort, by folder: `git log --shortstat --format='%h %ad %s' --date=short {depuis}-- <folder>`;",
+    '- le journal, par mot : `grep -rn "<mot>" {journal}/` ;': '- the journal, by word: `grep -rn "<word>" {journal}/`;',
+    "- les décisions : `python3 .socle/socle show --index decisions` ; une entrée : `python3 .socle/socle show <ID>`.":
+        "- the decisions: `python3 .socle/socle show --index decisions`; one entry: `python3 .socle/socle show <ID>`.",
+    "## Ce que tu rends": "## What you return",
+    "Au plus trois suggestions, la plus utile d'abord, chacune avec ce qu'elle propose, sa preuve (chiffrée, avec les "
+    "identifiants, commits et commandes qui la redonnent) et ce qu'elle changerait. « Rien à suggérer » est une "
+    "réponse. Puis, en quelques lignes, ce que tu as regardé sans rien trouver. Interdits : écrire dans le dépôt, "
+    "ouvrir une entrée, une suggestion sans preuve.":
+        "At most three suggestions, the most useful first, each with what it proposes, its evidence (in figures, with "
+        "the identifiers, commits and commands that give it again) and what it would change. \"Nothing to suggest\" "
+        "is an answer. Then, in a few lines, what you looked at without finding anything. Forbidden: writing in the "
+        "repository, opening an entry, a suggestion without evidence.",
+    "## Le champ de l'entrée du journal": "## The journal entry's field",
+    "`{chemin}`, sa partie qui précède la section du socle": "`{chemin}`, its part before the socle's section",
+    "le jalon ouvert {id} — {titre}": "the open milestone {id} — {titre}",
+    "Première revue : aucune entrée du journal ne porte le champ `{champ}` ; la fenêtre est tout l'historique.":
+        "First review: no journal entry carries the `{champ}` field; the window is the whole history.",
+    "introuvable : l'entrée n'est pas encore commitée, ou le clone est superficiel (`git fetch --unshallow`)":
+        "not found: the entry is not committed yet, or the clone is shallow (`git fetch --unshallow`)",
+    "Depuis la dernière revue de cap, {id} « {titre} », tenue à {lots} ; le commit qui l'a écrite : {commit}.":
+        "Since the last direction review, {id} \"{titre}\", held at {lots}; the commit that wrote it: {commit}.",
+    "- rien : aucun de ces fichiers n'existe": "- nothing: none of these files exists",
+    "L'entrée du journal de cette revue porte, sur sa ligne de métadonnées, `{champ} : {valeur}`.":
+        "This review's journal entry carries, on its metadata line, `{champ}: {valeur}`.",
+    "Aucun lot au backlog : l'entrée du journal de cette revue n'a pas de champ `{champ}`.":
+        "No batch in the backlog: this review's journal entry has no `{champ}` field.",
+    "revue de cap due : {n} lot(s) clos depuis la dernière, tenue à {lots}":
+        "direction review due: {n} batch(es) closed since the last one, held at {lots}",
+    "revue de cap due : {n} lot(s) clos, et aucune au journal":
+        "direction review due: {n} batch(es) closed, and none in the journal",
+    " (rythme : {rythme}, `[direction_review] every_batches`) ; avant le lot suivant, la tenir par le skill "
+    "`socle-direction-review`":
+        " (rhythm: {rythme}, `[direction_review] every_batches`); before the next batch, hold it with the "
+        "`socle-direction-review` skill",
+    # Les entrées propres au projet (T-0327).
+    "ce n'est pas une table": "it is not a table",
+    "sans `title`": "without `title`",
+    "sans `command` ni `path`": "with neither `command` nor `path`",
+    "avec `command` et `path` à la fois": "with both `command` and `path`",
+    "`command` n'est pas un texte": "`command` is not a text",
+    "`path` n'est pas un texte": "`path` is not a text",
+    "`path` sort du projet": "`path` leaves the project",
+    "`about` n'est pas un texte": "`about` is not a text",
+    "`timeout` n'est pas un nombre de secondes positif": "`timeout` is not a positive number of seconds",
+    "`direction_review` n'est pas une table": "`direction_review` is not a table",
+    "`direction_review.inputs` n'est pas une liste de tables `[[direction_review.inputs]]`":
+        "`direction_review.inputs` is not a list of `[[direction_review.inputs]]` tables",
+    " (« {titre} »)": " (\"{titre}\")",
+    "### Une entrée mal formée": "### A malformed input",
+    "La table n° {rang} de `[[direction_review.inputs]]` dans `{chemin}`{nom} : {defauts}. Elle n'est pas lancée ; "
+    "seul l'humain corrige l'adaptateur, et l'agent le lui dit.":
+        "Table no. {rang} of `[[direction_review.inputs]]` in `{chemin}`{nom}: {defauts}. It is not run; only the "
+        "human corrects the adapter, and the agent tells them.",
+    "Déclarée par l'adaptateur `{nom}` (`{chemin}`).": "Declared by the `{nom}` adapter (`{chemin}`).",
+    "À lire : {chemin}, un dossier.": "To read: {chemin}, a folder.",
+    "À lire : {chemin}, un fichier.": "To read: {chemin}, a file.",
+    "{chemin} manque : l'entrée ne montre rien.": "{chemin} is missing: the input shows nothing.",
+    "{commande} n'a rien imprimé.": "{commande} printed nothing.",
+    "La sortie de {commande} :": "The output of {commande}:",
+    "Sortie coupée : ses {max} premiers octets sur {taille}.": "Output cut: its first {max} bytes out of {taille}.",
+    "{commande} a dépassé son délai de {delai} s": "{commande} exceeded its {delai} s timeout",
+    "{commande} a rendu {code}": "{commande} returned {code}",
+    "{echec}, sans rien imprimer.": "{echec}, without printing anything.",
+    "{echec} ; ses dernières lignes :": "{echec}; its last lines:",
+    "## Les entrées propres au projet": "## The project's own inputs",
+    "Des mesures du domaine du projet, que déclarent ses adaptateurs (`[[direction_review.inputs]]`) : chacune dit "
+    "ce qu'elle mesure, et se lit contre le but écrit.":
+        "Measures of the project's domain, declared by its adapters (`[[direction_review.inputs]]`): each says what "
+        "it measures, and is read against the written goal.",
+    "Une preuve peut citer une entrée propre au projet par son titre.":
+        "A piece of evidence may cite one of the project's own inputs by its title.",
 }
