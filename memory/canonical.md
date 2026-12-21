@@ -17,37 +17,37 @@ le n° 21 le 24, le n° 22 le 29, B-0023 du 8 au 11 mars 2027, B-0024
 du 15 au 18 mars. Passé ces dates, la machine de Théo porte la seule
 copie. La copie de ce qui sert encore : D-0025, B-0077.
 
-## F-0007 — L'évaluation qui joue est le réseau embarqué N10r16h512, depuis le 12 déc. 2026
+## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h512e, depuis le 21 déc. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-11-L, J-2026-12-12-A · source : ses deux matchs contre N10r10h512, `match.yml`, seize jobs · date : 2026-12-12
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-21-AE · source : son match contre N10r16h512, `match.yml`, huit jobs · date : 2026-12-21
 
-Le binaire embarque `reseaux/n10r16h512-768x16hm-512-s8-800.bin`
+Le binaire embarque `reseaux/n10r16h512e-768x16hm-512-s8-800.bin`
 (constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 16 → 512) × 2 →
 1`, seize seaux de roi en miroir, huit seaux de sortie, appris sur les
-16,81 G positions des n° 21 et 22 à la recette de N10r10h512, qu'il a
-battu de +2,81 ± 2,20 Elo sur 22 400 parties à `8+0,08`, au facteur
-2,85, son coût par nœud compris (J-2026-12-11-L). L'évaluation faite
-main reste (`EvalFile <none>`) : c'est elle qu'évaluent le banc et les
-tests de recherche, pas celle qui joue. Ses prédécesseurs :
+16,81 G positions des n° 21 et 22, 800 superlots, à la recette en
+étapes (B-0139). Il a battu N10r16h512, même architecture et mêmes
+données au cosinus, de +11,50 ± 2,23 Elo sur 22 400 parties à
+`8+0,08`, au facteur 2,85 (J-2026-12-21-AE). L'évaluation faite main reste
+(`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
+recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-11-L,
 J-2026-11-30-C, J-2026-11-18-CL, J-2026-11-17-N.
 
 ## F-0008 — Le facteur des marges du réseau qui joue vaut 2,85
 
-> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G, J-2026-12-11-L · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-12-12
+> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G, J-2026-12-11-L, J-2026-12-21-G, J-2026-12-21-AE · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-12-21
 
 L'aspiration et l'élagage delta passent par `scaled_margin`, multipliés
 par `NETWORK_MARGIN_PERCENT` / 100 quand un réseau joue : 285, soit 2,85,
 depuis N5l (14 oct. 2026). La futilité et la marge singulière, mesurées au
 réseau, passent par `network_margin` ; la futilité inverse ne passe par
-aucune des deux. Le facteur appartient au réseau : de N6r4 à N10r10h512,
-chacun l'a sondé dans la plage (J-2026-11-18-CL, J-2026-11-29-G) ;
-N10r16h512 en sortait (× 1,27), mais à 3,62, son facteur relatif, il ne
-démontrait rien (J-2026-12-11-L) : il joue à 2,85.
+aucune des deux. Le facteur appartient au réseau ; son histoire, de N6r4
+à N10r16h512, est au journal (J-2026-12-21-AE). n10r16h512e, sondé dans
+la plage (J-2026-12-21-G), a gagné son match à 2,85 (J-2026-12-21-AE).
 La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 18 déc. · date : 2026-12-18
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 21 déc. · date : 2026-12-18
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -57,7 +57,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 |---|---|---|---|---|
 | superlots | 800 | 400 → 800 +5,43 ± 3,34 à 4,63 G | +2 à +5 au doublement | 1 600, en dernier (B-0028) |
 | poids du résultat | 0,5, au cosinus | 0,625 −1,86, 0,75 −2,95 (± 3,3) | rien au-dessus (m) | 0,375 ; rouvert si passes ou données changent |
-| forme du pas | en étapes (B-0123) dès le réseau suivant | contre le cosinus, +4,59 ± 3,33 à 400 superlots ; au cosinus, pas × 2 −4,90 à 100, final × 0,1 +1,40, × 10 −13,13 | 0 à +8 à 800 | B-0139 |
+| forme du pas | en étapes, 36, 36, 582, 146 sur 800 (B-0123) | contre le cosinus, +4,59 ± 3,33 à 400 superlots, +11,50 ± 2,23 à 800 | inconnue : proportions jamais variées | aucun test |
 | perte | écart au carré | exposant 2,5 +0,84 ± 3,28 | ~0 ± 3 (m) | rouvert si les données changent |
 | taille de lot | 16 384 | 8 192 −5,43, 32 768 +2,30 (± 3,3) | 0 à +3 vers les grands | 32 768 avec son pas |
 | filtre des positions | ply ≥ 16 | 8 −3,78, 24 −4,37 (± 3,3) | fine (m) | 12 et 20 |
