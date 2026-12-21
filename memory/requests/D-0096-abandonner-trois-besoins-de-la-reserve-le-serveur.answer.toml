@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0096-abandonner-trois-besoins-de-la-reserve-le-serveur.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-21"
+canal = "conversation"
+citation = "Les trois éléments que tu proposes d'abandonner sont sans gain elo ? Si oui alors valider"
+empreinte = "sha256:d2a38352c4104edff05b49616497c6bf85ee3d10586806f2384154545bea6745"

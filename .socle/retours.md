@@ -90,22 +90,6 @@ nommant ; 26 à 29 viennent de la session qui l'a faite.
     d'abord, et elle se lit « 291 ouvertes contre 221 closes ». Proposé :
     « ouvertes pendant la fenêtre : 291, dont 70 encore ouvertes ».
 
-30. (21 déc. 2026) **Bloquant, donné à Théo en prompt le 21 déc.**
-    (J-2026-12-21-AN). `tests.regression` greffe sur le parent d'un
-    correctif Rust les lignes qu'il croit de test, et `zones_de_test`
-    compte pour un module de tests chaque ligne `#[cfg(test)]` jusqu'à
-    la fin du premier bloc d'accolades qui suit. Un `#[cfg(test)]` posé
-    sur un champ de structure (`path_base` dans `Search`) ou sur une
-    instruction lui fait prendre le bloc `impl` suivant entier pour du
-    test : chez chess, les lignes 477 à 2504 de `engine/src/search.rs`.
-    Le correctif du pat (`23e334b`) y voit son appel greffé sans la
-    fonction appelée, hors du bloc : `error[E0425]`, refus « son test ne
-    se charge pas sur le parent », sans exemption possible. Deux pull
-    requests bloquées (#422, #423). Proposé : qu'un `#[cfg(test)]` n'ouvre
-    une zone que s'il précède `mod` (ou un item à accolades sur la ligne
-    suivante), et qu'un attribut de champ ou d'instruction ne couvre que
-    sa ligne et l'item qu'il marque.
-
 ## Corrigés
 
 Par la mise à jour du 21 déc. 2026 (notes jusqu'à 2026-12-21-d) ; le
@@ -160,6 +144,23 @@ de session ; 15, les lignes d'attente imprimées à chaque commit d'une
 mise à jour ; 18, la lecture d'un fichier protégé par un script en ligne.
 
 ## Transmis
+
+30. (21 déc. 2026) **Bloquant, transmis par Théo le 21 déc. au
+    soir** (J-2026-12-21-AN, J-2026-12-21-AO), en prompt.
+    `tests.regression` greffe sur le parent d'un correctif Rust les
+    lignes qu'il croit de test, et `zones_de_test` compte pour un module
+    de tests chaque ligne `#[cfg(test)]` jusqu'à la fin du premier bloc
+    d'accolades qui suit. Un `#[cfg(test)]` posé sur un champ de
+    structure (`path_base` dans `Search`) ou sur une instruction lui fait
+    prendre le bloc `impl` suivant entier pour du test : chez chess, les
+    lignes 477 à 2504 de `engine/src/search.rs`. Le correctif du pat
+    (`23e334b`) y voit son appel greffé sans la fonction appelée, hors du
+    bloc : `error[E0425]`, refus « son test ne se charge pas sur le
+    parent », sans exemption possible. Deux pull requests bloquées (#422,
+    #423). Proposé : qu'un `#[cfg(test)]` n'ouvre une zone que s'il
+    précède `mod` (ou un item à accolades sur la ligne suivante), et
+    qu'un attribut de champ ou d'instruction ne couvre que sa ligne et
+    l'item qu'il marque.
 
 Les douze constats ouverts au 16 déc. 2026, transmis par Théo le 16 déc.
 vers 13 h 25 (J-2026-12-16-K), une mise à jour du socle en préparation.
