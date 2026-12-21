@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0093 — Passer à l'écran la table de transposition dans la quiescence, et l'esquive tranquille en échec, l'attendu de chaque variante écrit avant
 
-> statut : ouvert · origine : J-2026-12-21-V · besoin : B-0108 · lu : backlog@202ea4b1
+> statut : fait · origine : J-2026-12-21-V · besoin : B-0108 · lu : backlog@202ea4b1 · ref : J-2026-12-21-AB
 
 L'écran de B-0108 (skill `passer-a-l-ecran`) : la table de
 transposition dans la quiescence, en trois variantes — la sonde, sa
@@ -13,5 +13,5 @@ l'attendu écrit avant ; les candidats qu'il désigne, leur match à
 
 ## Fait quand
 
-- [ ] chaque variante passée à l'écran, son mécanisme, ses dégâts et son arbre comptés, l'attendu écrit avant
-- [ ] les candidats que l'écran désigne, chacun avec son attendu et son critère, au journal
+- [x] chaque variante passée à l'écran, son mécanisme, ses dégâts et son arbre comptés, l'attendu écrit avant
+- [x] les candidats que l'écran désigne, chacun avec son attendu et son critère, au journal
