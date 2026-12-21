@@ -11,7 +11,7 @@
 -    /// part sur la pile, et ce stockage attend la mémoire comme une vraie
 -    /// lecture (`tools/attic/t0089-prechargement-atomique.patch`).
 -    ///
--    /// C'est le seul `unsafe` hors de l'inférence (ADR-0050). Ailleurs
+-    /// Le seul `unsafe` du moteur hors de l'inférence (ADR-0050). Ailleurs
 -    /// qu'en `x86_64`, la fonction ne fait rien : les binaires y cherchent
 -    /// le même arbre, sans le gain.
 -    #[allow(unsafe_code)]
