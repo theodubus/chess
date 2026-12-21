@@ -198,9 +198,12 @@ For you: Copy the training data to a hard
 In reserve: 12 needs, 2 of them high priority
 ```
 
-With `--format markdown`, the same text comes in a code block: this is
-how the conversation and the summary of each CI run give it, aligned, on
-a phone as elsewhere.
+With `--format markdown`, the same text comes in a code block marked
+`diff`, which a phone scrolls, where it rewraps a block marked `text` at
+its width: each entry stays on its line, unwrapped, and a milestone's
+needs come 3 spaces in, under the bracket of its count, instead of
+aligned under its title. This is how the conversation and the summary of
+each CI run give it.
 The agent gives it to you as is, without your having to ask: the end of
 turn refuses a message that copies its steps in another form, without
 its title line (a `[1/4]` count next to an identifier, or three steps
@@ -263,6 +266,30 @@ dismissed.
 review passes and their blockers: a new session that resumes the batch
 reads there where its review stands.
 
+**The direction review.** Tracking the backlog says whether tasks move
+forward, not whether they serve the project's goal. Every five closed
+batches, the `[direction_review] every_batches` setting of the
+guardrails, the state says the direction review is due; it is also held
+when a milestone closes, or when you ask for it. A reviewer without
+context receives its file (`python3 .socle/socle direction`): the window
+since the last review, what changed in the backlog since then (entries
+opened and closed, needs reopened, batches pushed back, the reserve), the
+files where the project writes its goal, its own inputs, and the commands
+for the rest. Its own inputs are measures of the project's domain, the
+strength of a game engine or the accuracy of a model, that its adapter
+declares, each a command that reads measures already taken or a file to
+read (the [adapters specification](adapters/README.md), its section on
+the direction review's inputs): only the human writes them, like the
+whole adapter. It judges
+whether the effort goes towards that goal, and the substance: loops from
+one batch to the next, blind spots, improvements nobody proposes. It
+returns at most three suggestions, with
+their evidence, that the agent checks and then gives you: you keep or set
+aside each one, and nothing enters the backlog without your agreement.
+The review's journal entry carries the `direction-review` field, from
+which the state counts the batches of the next one. Lowering the rhythm
+is free; raising it requires a validated request.
+
 **Delivering.** By default, the agent does everything on one development
 branch and keeps only one pull request open, to which each finished batch
 is added: merge it whenever you want, once its CI is green. One pull
@@ -315,11 +342,15 @@ this time itself, on the usage of the two windows that the agent reads
 in Claude Code and the measured cost of the last batches: the agent
 records the usage of each window at a batch's start and closure (`socle
 start`, `socle close`), and notes in the journal what it cost; the
-handoff states the figures it leaves on. The chain
-stops without you, and the recap tells you to ask for the resumption, when the
-next batch has no ready task (a decision is up to you, for example),
+handoff states the figures it leaves on. A time you ask it for (“after the
+reset”) is written as is, in place of its own. The chain
+stops without you, and the recap tells you to ask for the resumption, when
+nothing moves without you (a decision is up to you, for example),
 after two batches run without a message from you, or if Claude Code
-refuses to create the session. The **prompt to copy**: you open a new
+refuses to create the session. A session that ends its turn waiting for
+your answer first prepares its handoff: you answer in the same session,
+or in a new one, by writing "resume" there, then your answer. The
+**prompt to copy**: you open a new
 session whenever you want, from one account or another, and ask there
 for the resumption: "resume", "continue", or any other message that says
 so; it is the mode of whoever has several accounts or wants to keep
@@ -359,8 +390,9 @@ without you, a decision, an action or a blocker that the subject names;
 agent sets it at the end of each turn that acts (`python3 .socle/socle
 session-title`). A session woken by its scheduled handoff archives the
 finished sessions that preceded it in the chain: your list keeps the
-finished session just before a scheduled one, or the last one of a
-finished chain.
+finished session just before a scheduled one. When you ask for the
+resumption yourself (“reprends”), the new session archives the chain
+that wrote the handoff, including the one that was waiting for you.
 
 A prototype not meant to be merged is done on a disposable branch, named
 `proto/…` (or with another prefix declared in `[branches] disposable` of the
@@ -826,7 +858,10 @@ judge it on push. Before concluding, `python3 .socle/socle verify --fast`
 passes (the `Stop` hook checks it). The state computes what is up to the
 human; the `Stop` hook refuses to conclude without the two lines. A file
 to read, or a pull request, is given by its link: the human reads in the
-conversation or on GitHub, not in the agent's container. What the agent
+conversation or on GitHub, not in the agent's container. The end of turn
+also recalls it for what “For you” gives them to do: a branch to delete,
+with the repository's branches page, a file, with its permalink or its
+edit page (`socle url --edit <path>`). What the agent
 never does, hooks refuse: complete a head SHA, invent an identifier or a
 reference: the hook refuses them; bypass a hook (`--no-verify`): the
 agent's hook refuses it on the project's repository, and the CI runs
@@ -837,7 +872,9 @@ hook refuses it.
 findings are fixed: once pushed, a decision and a journal entry are no
 longer rewritten. The agent waits for the CI of the pushed commit
 (`gh run list --commit <sha>`): the "CI" line of the state follows the
-head.
+head. It waits in the
+background, control handed back: in the foreground, a message from the
+human would stay queued for as long as it lasts.
 
 **The `socle-resume` skill.** A usage limit of the account, over five
 hours or seven days, cuts the session off; the agent then resumes only at

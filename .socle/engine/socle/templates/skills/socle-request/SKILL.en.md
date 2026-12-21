@@ -13,7 +13,9 @@ never choosing it.
 
 1. `python3 .socle/socle new request "<decision>"` lays out the skeleton,
    gives the identifier, and prints the contract the lint will judge.
-2. Fill in the eight fields:
+2. Fill in the eight fields in one go, all the sections at once: the
+   hook judges the whole request at each write, and refuses one where
+   a section keeps the template.
    - **Decision requested**: in one sentence.
    - **Context**: for the human who comes back to the project after
      weeks, three paragraphs first, each led by its name in bold: **The
@@ -62,6 +64,15 @@ never choosing it.
 4. Commit and push the request as is, then give its link
    (`python3 .socle/socle url D-NNNN`) in the conversation. Work on
    something else while waiting for the answer (policy, point 8).
+
+## Waiting for the answer
+
+A request posed, or a question in the conversation: the turn that ends
+on waiting for the answer, which has no set time, first prepares the
+handoff (the `socle-handoff` skill), with no start time. The human
+answers here, or in a new session, where they write "resume", then
+their answer; the recap tells them both. If they answer here, the
+session removes the handoff in its first commit, and carries on.
 
 ## Relaying an answer
 

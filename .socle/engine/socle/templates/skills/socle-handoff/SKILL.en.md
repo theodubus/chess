@@ -37,34 +37,37 @@ at a bound.
 | Batch delivered | right away: the next minute |
 | Tidying up ten points from a limit (`socle-batch`) | the reset of that window, plus five minutes |
 | Before a wait of more than an hour (a long CI, a given time) | the end of the wait |
+| Before waiting for the human's answer | none: without `--scheduled` |
+
+A shorter wait runs in the background, control handed back.
 
 A session starts only if its batch's estimated cost fits in what
 remains of the five-hour window, the tidying-up margin included, and
 never on a week beyond 75% (the default of `[handoff] week_ceiling`,
 which the policy sets; at 100, the week sets no bound): otherwise, its
 time moves back to the reset of that window, plus five minutes. The
-command computes this time: with
-`--scheduled`, `--usage <five hours>@<reset>,<week>@<reset>`, the usage
-in % (each window's `utilization`, a fraction, times 100) and the reset
-in seconds since 1970 or as an ISO time, in UTC, read as for the
-wake-ups (the `socle-resume` skill). The cost is the largest
+command computes this time, or takes the one the human asks for
+(`--start`): with `--scheduled`, `--usage <five hours>@<reset>,<week>@<reset>`, read as for
+the wake-ups (`--help`). The cost is the largest
 of the last three measured closed batches; without a measure, `--cost
-<five hours>,<week>` gives it. A batch that fits in no whole window is
-refused: split it.
+<five hours>,<week>` gives it.
 
 ## The bounds
 
 Nothing is scheduled, and the recap says to ask for the resumption:
 
-- when the next batch has no ready task in the state, because a
-  decision is up to the human or nothing is ready; a pending request
-  that does not block it does not stop it;
+- when the next batch has no ready task in the state, nor the backlog
+  outside the human's, unless it awaits only its review and delivery; a
+  request that does not block it does not stop it;
 - after two batches run without a message from the human, the current
   batch included;
-- when the platform refuses to create the session.
+- when the platform refuses to create the session, or would create it at
+  the end of its lineage (`lineage` of `get_session`: `depth` + 1 =
+  `limit`), where neither a wake-up nor a handoff can be armed.
 
 The chain (`--chain`) counts these batches: 0 if the human wrote in the
-session; otherwise, that of its handoff, plus one. The prompt to copy
+session; otherwise, that of its handoff, plus one. Their message
+relayed, or written in the previous session since the handoff, counts. The prompt to copy
 carries 0. With `--scheduled`, the command refuses the handoff at the
 first two bounds, saying so.
 
@@ -107,8 +110,7 @@ The handoff written with `--scheduled` (above, `socle-batch` tidied up):
    `title` and the `instruction` the guard prints; `tags` `["passation"]`.
 2. `create_trigger`: `name` "Handoff — <repository>";
    `persistent_session_id` the created session; `run_once_at` the
-   departure time the guard prints (`departure`), otherwise that of the
-   moment; `prompt` "resume — scheduled session"; `initiation`
+   `departure` the guard prints; `prompt` "resume — scheduled session"; `initiation`
    `own_followup`.
 3. `Next:`, never `For you:`, gives the link of the created session, its
    time and how to stop it.
@@ -119,8 +121,7 @@ replaces the scheduled handoff, the recap saying why.
 ## The prompt to copy
 
 The recap says it, with the reason for changing sessions: "In a new
-session, write "resume""; any message that asks to resume or continue
-will do.
+session, write "resume"".
 
 ## The new session
 
@@ -147,20 +148,20 @@ the conditions of `socle-batch`; otherwise the human merges it.
 
 Carried by another session's branch, where the new session does not push
 (a cloud session pushes only to its own), the pull request becomes its
-own all the same, without its pushing there. If the policy allows the
-agent to merge and the session's GitHub tool can, the session merges it
-first, under the conditions of `socle-batch`: CI green on its head, which
-it gives, the last batch's review done, no request pending on its
-content; then it reruns `git fetch --prune origin` and the guard, which
-finds the handoff on the default branch. Otherwise, it places itself on
-that branch, starts its own from it, and removes the handoff there in its
-first commit, pushed at once; it opens no pull request, and runs no
-`prune-branches`, until the other is merged: "For you" asks the human to
-merge it, with its link. Merging through `gh api` remains refused on a
-head this clone did not push. With no open pull request on the other
-branch, no merge is awaited: the session opens its own, which also
-carries the other branch's commits, and runs `prune-branches` after its
-merge.
+own all the same, without its pushing there. The session places itself
+on that branch, starts its own from it, and removes the handoff there in
+its first commit, pushed at once. Merging through `gh api` remains
+refused on a head this clone did not push, the other's. If the policy
+allows the agent to merge, the session therefore opens its own pull
+request, which carries the other's commits, and merges it under the
+conditions of `socle-batch`: CI green on its head, which it gives, the
+last batch's review done, no request pending on its content; GitHub then
+counts the other as merged, and its recap says so. Otherwise, it opens
+no pull request, and runs no `prune-branches`, until the other is
+merged: "For you" asks the human to merge it, with its link. With no
+open pull request on the other branch, no merge is awaited: the session
+opens its own, which also carries the other branch's commits, and runs
+`prune-branches` after its merge.
 
 ## Seeing and stopping
 

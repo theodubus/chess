@@ -37,6 +37,9 @@ et à une borne.
 | Lot livré | tout de suite : la minute qui suit |
 | Rangement à dix points d'une limite (`socle-batch`) | la remise à zéro de cette fenêtre, plus cinq minutes |
 | Avant une attente de plus d'une heure (une CI longue, une heure donnée) | la fin de l'attente |
+| Avant d'attendre la réponse de l'humain | aucune : sans `--scheduled` |
+
+Une attente plus courte part en arrière-plan, la main rendue.
 
 Une session ne part que si le coût estimé de son lot tient dans ce qui
 reste de la fenêtre de cinq heures, la marge du rangement comprise, et
@@ -44,28 +47,28 @@ jamais sur une semaine au-delà de 75 % (le défaut de `[handoff]
 week_ceiling`, que la politique règle ; à 100, la semaine ne borne pas) :
 sinon, son heure recule à la remise à zéro de cette fenêtre, plus cinq
 minutes. La commande calcule
-cette heure : avec `--scheduled`, `--usage <cinq heures>@<remise à
-zéro>,<semaine>@<remise à zéro>`, l'utilisation en % (`utilization` de
-chaque fenêtre, une fraction, fois 100) et la remise à zéro en secondes
-depuis 1970 ou en heure ISO, en UTC, lues comme pour les réveils (skill
-`socle-resume`). Le coût est le plus grand des trois
+cette heure, ou prend celle que l'humain demande (`--start`) : avec `--scheduled`, `--usage <cinq heures>@<remise à
+zéro>,<semaine>@<remise à zéro>`, lues comme pour les réveils
+(`--help`). Le coût est le plus grand des trois
 derniers lots clos mesurés ; sans mesure, `--cost <cinq heures>,<semaine>`
-le donne. Un lot qui ne tient dans aucune fenêtre entière est refusé :
-le découper.
+le donne.
 
 ## Les bornes
 
 Rien ne se programme, et le récap dit de demander la reprise :
 
-- quand le prochain lot n'a aucune tâche prête dans l'état, parce
-  qu'une décision revient à l'humain ou que rien n'est prêt ; une
-  demande en attente qui ne le bloque pas ne l'arrête pas ;
+- quand le prochain lot n'a aucune tâche prête dans l'état, ni le
+  backlog hors de celles de l'humain, sauf s'il n'attend que sa revue
+  et sa livraison ; une demande qui ne le bloque pas ne l'arrête pas ;
 - après deux lots menés sans message de l'humain, le lot en cours
   compris ;
-- quand la plateforme refuse de créer la session.
+- quand la plateforme refuse de créer la session, ou la créerait au bout
+  de sa lignée (`lineage` de `get_session` : `depth` + 1 = `limit`), où
+  ni réveil ni passation ne s'arment.
 
 La chaîne (`--chain`) compte ces lots : 0 si l'humain a écrit dans la
-session ; sinon, celle de sa passation, plus un. Le prompt à copier
+session ; sinon, celle de sa passation, plus un. Son message relayé, ou
+écrit dans la précédente depuis la passation, compte. Le prompt à copier
 porte 0. Avec `--scheduled`, la commande refuse la passation aux deux
 premières bornes, en le disant.
 
@@ -108,8 +111,8 @@ La passation écrite avec `--scheduled` (plus haut, `socle-batch` rangé) :
    se refait sans lui) ; `title` et `append_system_prompt`, le `titre` et
    la `consigne` que la garde imprime ; `tags` `["passation"]`.
 2. `create_trigger` : `name` « Passation — <dépôt> » ;
-   `persistent_session_id` la session créée ; `run_once_at` l'heure de
-   départ que la garde imprime (`départ`), sinon celle du moment ;
+   `persistent_session_id` la session créée ; `run_once_at` le `départ`
+   que la garde imprime ;
    `prompt` « reprends — session programmée » ; `initiation`
    `own_followup`.
 3. `Ensuite :`, jamais `Pour toi :`, donne le lien de la session créée,
@@ -121,8 +124,7 @@ remplace la passation programmée, le récap disant pourquoi.
 ## Le prompt à copier
 
 Le récap le dit, avec la raison du changement de session : « Dans une
-session neuve, écrivez « reprends » » ; tout message qui demande de
-reprendre ou de continuer convient.
+session neuve, écrivez « reprends » ».
 
 ## La session neuve
 
@@ -151,20 +153,20 @@ fusionne.
 
 Portée par la branche d'une autre session, où la session neuve ne pousse
 pas (une session cloud ne pousse que sur la sienne), la pull request
-devient la sienne de même, sans qu'elle y pousse. Si la politique permet
-à l'agent de fusionner et que l'outil GitHub de la session le peut, la
-session la fusionne d'abord, aux conditions de `socle-batch` : CI verte
-sur sa tête, qu'elle donne, revue du dernier lot faite, aucune demande
-en attente sur son contenu ; puis elle relance `git fetch --prune origin`
-et la garde, qui trouve la passation sur la branche par défaut. Sinon,
-elle se place sur cette branche, part la sienne d'elle, et y retire la
-passation au premier commit, poussé aussitôt ; elle n'ouvre aucune pull
-request, et ne lance `prune-branches`, qu'après la fusion de l'autre :
-« Pour toi » demande à l'humain de la fusionner, avec son lien. La fusion
-par `gh api` reste refusée sur une tête que ce clone n'a pas poussée.
-Sans pull request ouverte sur l'autre branche, rien n'attend de fusion :
-la session ouvre la sienne, qui porte aussi les commits de l'autre
-branche, et lance `prune-branches` après sa fusion.
+devient la sienne de même, sans qu'elle y pousse. La session se place
+sur cette branche, part la sienne d'elle, et y retire la passation au
+premier commit, poussé aussitôt. La fusion par `gh api` reste refusée
+sur une tête que ce clone n'a pas poussée, celle de l'autre. Si la
+politique permet à l'agent de fusionner, la session ouvre donc sa
+propre pull request, qui porte les commits de l'autre, et la fusionne
+aux conditions de `socle-batch` : CI verte sur sa tête, qu'elle donne,
+revue du dernier lot faite, aucune demande en attente sur son contenu ;
+GitHub tient alors l'autre pour fusionnée, et son récap le dit. Sinon,
+elle n'ouvre aucune pull request, et ne lance `prune-branches`, qu'après
+la fusion de l'autre : « Pour toi » demande à l'humain de la fusionner,
+avec son lien. Sans pull request ouverte sur l'autre branche, rien
+n'attend de fusion : la session ouvre la sienne, qui porte aussi les
+commits de l'autre branche, et lance `prune-branches` après sa fusion.
 
 ## Voir et arrêter
 
