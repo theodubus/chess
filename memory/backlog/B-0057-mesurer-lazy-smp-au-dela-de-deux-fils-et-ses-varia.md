@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0057 — Mesurer Lazy SMP au-delà de deux fils, et ses variantes
 
-> statut : ouvert · origine : J-2026-11-17-AI · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; elle demande aussi la machine de Théo, à plus de deux cœurs · trié : L-0038
+> statut : ouvert · origine : J-2026-11-17-AI · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : le jeu à plusieurs fils est la cible d'un jour de Théo (B-0090), et seule une machine à plus de deux cœurs physiques le mesure ; déclencheur : la clôture de JA-0005, le dernier jalon de force à un fil (D-0048, la version 1 CPU d'abord) ; la machine de Théo, huit cœurs, se demande alors · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : le jeu à plusieurs fils est la cible d'un jour de Théo (B-0090), et seule une machine à plus de deux cœurs physiques le mesure ; déclencheur : la clôture de JA-0005, le dernier jalon de force à un fil (D-0048, la version 1 CPU d'abord) ; la machine de Théo, huit cœurs, se demande alors.
 
 Lazy SMP au-delà de deux fils, et ses variantes : décalage de profondeur
 entre fils, coup du meilleur fil, historiques partagés, fils gardés d'un

@@ -1,10 +1,15 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0055 — Écrire un banc qui emploie le réseau
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; le rejeu (skill `mesurer-l-inference`) mesure l'inférence en attendant · trié : L-0052
+> statut : abandonné · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Abandonnée au tri de B-0065** (T-0094, J-2026-12-21-AL) : ce qu'elle devait
+mesurer l'est sans elle — la vitesse de l'inférence par le rejeu (skill
+`mesurer-l-inference`), l'arbre du réseau qui joue par les écrans au rejeu
+(skill `passer-a-l-ecran`) et par l'empreinte de `tools/binaires.sh`, six
+positions au réseau embarqué ; rien en usage ne l'a demandée depuis le
+29 sept. Un banc au réseau déplacerait aussi sa référence à chaque réseau
+embarqué.
 
 Le banc et `tools/timing.sh` évaluent à la main, le moteur joue avec le
 réseau (`AGENTS.md`, « c'est plus rapide ») : proposé le 29 sept. 2026,

@@ -1,10 +1,10 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0061 — Ajouter l'option MultiPV
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; une option d'analyse, sans Elo, hors des jalons de force · trié : L-0038
+> statut : ouvert · origine : J-2026-11-17-AF · après : D-0096 · priorité : basse · lu : backlog@c40befb4 · réserve : une option d'analyse, sans Elo, hors des jalons de force ; proposée à l'abandon par D-0096 (la proposition de Théo du 2 oct.), déclencheur : sa réponse · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Proposée à l'abandon au tri de B-0065** (T-0094, J-2026-12-21-AL),
+par D-0096 : une proposition de Théo, sans Elo ; elle attend sa réponse.
 
 L'option UCI `MultiPV`, une option d'analyse, sans Elo : proposée par
 Théo le 2 oct. 2026, « pas tout de suite ». Ce qui a été écrit avant

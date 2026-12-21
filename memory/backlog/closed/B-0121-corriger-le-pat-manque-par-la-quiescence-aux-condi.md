@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0121 — Corriger le pat manqué par la quiescence, aux conditions de Stockfish 19
 
-> statut : ouvert · origine : J-2026-12-14-M · lu : backlog@c3b82055
+> statut : fait · origine : J-2026-12-14-M · lu : backlog@c3b82055 · ref : J-2026-12-21-AK
 
 Relevé de T-0063 (J-2026-12-14-J), ligne 41, écartée comme rare, reprise
 sur la question de Théo (J-2026-12-14-M). La quiescence du moteur, hors
@@ -26,6 +26,6 @@ exécutées avant d'entrer.
 
 ## Satisfait quand
 
-- [ ] des tests qui échouent sur l'ancien code et passent sur le nouveau, chacun avec son témoin
-- [ ] les pats manqués comptés sur un journal de parties, avec ce qu'ils changent au coup rendu
-- [ ] un match à `8+0,08`, son critère écrit avant : entré sauf si la borne haute est sous zéro
+- [x] des tests qui échouent sur l'ancien code et passent sur le nouveau, chacun avec son témoin (`23e334b`, J-2026-12-21-W)
+- [x] les pats manqués comptés sur un journal de parties, avec ce qu'ils changent au coup rendu (J-2026-12-21-X)
+- [x] un match à `8+0,08`, son critère écrit avant : entré sauf si la borne haute est sous zéro (J-2026-12-21-AK)

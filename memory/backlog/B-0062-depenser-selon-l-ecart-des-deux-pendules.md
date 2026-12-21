@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0062 — Dépenser selon l'écart des deux pendules
 
-> statut : ouvert · origine : J-2026-11-17-AI · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; la gestion du temps, la famille de B-0060, que JA-0005 porte désormais par B-0131, la pendule mesurée selon la cadence : elle se rejuge après le verdict de B-0131 · trié : L-0039
+> statut : ouvert · origine : J-2026-11-17-AI · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2) ; le signal est petit, et il se mesure contre le parent de `ebe93ad`, jamais contre soi-même ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2) ; le signal est petit, et il se mesure contre le parent de `ebe93ad`, jamais contre soi-même ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence.
 
 Dépenser le temps selon l'écart des deux pendules. Écran passé :
 petit, signe inconnu, l'écart dépasse 20 % sur 1,6 % des coups. Même

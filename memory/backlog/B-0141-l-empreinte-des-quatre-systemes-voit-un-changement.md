@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0141 — L'empreinte des quatre systèmes voit un changement d'arrondi d'un réseau à couches : les six positions de binaires.sh n'en voient pas un de la taille de B
 
-> statut : ouvert · origine : J-2026-12-19-I · lu : backlog@ccf9c09c · réserve : ne sert qu'à un réseau à couches embarqué, et l'axe est arrêté (D-0093) ; revient dans JA-0004 si B-0021 rouvre · trié : L-0053
+> statut : ouvert · origine : J-2026-12-19-I · lu : backlog@ccf9c09c · réserve : ne sert qu'à un réseau à couches embarqué, et l'axe est arrêté (D-0093) ; déclencheur : la réouverture de B-0021, avant tout réseau à couches embarqué · trié : L-0056
 
 Le job « Le même arbre sur chaque système » de la CI compare
 l'empreinte de `tools/binaires.sh` : 87 283 nœuds au banc fait main et

@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0073 — Mesurer un livre d'ouvertures plus déséquilibré
 
-> statut : ouvert · origine : J-2026-11-18-EG · après : B-0065 · priorité : basse · lu : backlog@8b6ae098 · réserve : idée non décidée, de priorité basse : B-0065 la tranche avant tout rang ; une condition de mesure qu'aucun jalon ouvert ne porte · trié : L-0040
+> statut : ouvert · origine : J-2026-11-18-EG · priorité : basse · lu : backlog@8b6ae098 · réserve : retenue, priorité basse : la bande de 250 à 400 n'a rien rendu de net (× 1,11 [0,85 ; 1,44]), la bande de 400 à 600 jamais jouée ; un levier du débit de mesure ; déclencheur : la clôture de B-0112, la dernière des grosses marges de JA-0009 (D-0080) : avant les matchs de sa queue, de 0 à +5 Elo, où un livre plus rendant paierait le plus · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : la bande de 250 à 400 n'a rien rendu de net (× 1,11 [0,85 ; 1,44]), la bande de 400 à 600 jamais jouée ; un levier du débit de mesure ; déclencheur : la clôture de B-0112, la dernière des grosses marges de JA-0009 (D-0080) : avant les matchs de sa queue, de 0 à +5 Elo, où un livre plus rendant paierait le plus.
 
 Le livre déséquilibré du n° 23 (`tools/book-desequilibre.epd`, positions
 cotées de 250 à 400) ne mesure pas mieux que le nôtre : × 1,11 [0,85 ;

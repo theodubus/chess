@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0054 — Lot B-0121 et B-0108 : la quiescence, son pat et sa table, pendant le match de L-0053
 
-> statut : en cours · origine : J-2026-12-21-V · après : T-0092, T-0093 · lu : backlog@202ea4b1 · utilisation-début : 1 % @ 2026-12-21T20:30:00Z, 0 % @ 2026-12-28T14:00:00Z
+> statut : fait · origine : J-2026-12-21-V · après : T-0092, T-0093 · lu : backlog@202ea4b1 · utilisation-début : 1 % @ 2026-12-21T20:30:00Z, 0 % @ 2026-12-28T14:00:00Z · ref : J-2026-12-21-AK · utilisation-fin : 27 % @ 2026-12-22T01:30:00Z, 14 % @ 2026-12-28T14:00:00Z
 
 Le premier lot de la règle d'allocation de JA-0009 (D-0093), lancé
 pendant le match de n10r16h512e (L-0053). Ses deux tâches touchent la
