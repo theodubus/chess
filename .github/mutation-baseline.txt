@@ -26,7 +26,7 @@
 
 position.rs 0
 uci.rs 0
-tt.rs 6
+tt.rs 7
 main.rs 0
 perft.rs 1
 bench.rs 2
@@ -603,6 +603,28 @@ syzygy.rs 0
 #   `engine/tests/bench_reference.rs`. Les nœuds par seconde ne sont un critère
 #   de rien sur ce projet — ils varient d'un run à l'autre, c'est écrit dans
 #   AGENTS.md.
+#
+# tt.rs — 7, RELEVÉ le 21 déc. 2026 avec T-0089 (L-0052, ADR-0050) : le
+#   préchargement du seau de table, `TranspositionTable::prefetch`, ajoute
+#   trois mutants, mesurés depuis l'arbre du lot par `tools/mutants.sh
+#   --file engine/src/tt.rs --file engine/src/search.rs --re …` (-j 2) :
+#     · 1 survivant, `replace TranspositionTable::prefetch with ()`.
+#       ÉQUIVALENT PAR CONSTRUCTION : `prefetcht0` ne lit ni n'écrit rien
+#       que le programme observe, et le vider ne change ni une sonde ni
+#       l'arbre. Il ne se voit qu'au temps, au rejeu (J-2026-12-19-P) ;
+#       aucun test ne peut l'attraper sans mesurer une durée ;
+#     · 2 attrapés, `&` en `|` et en `^` dans l'indice du seau :
+#       `precharger_un_seau_ne_change_aucune_sonde` précharge `u64::MAX`,
+#       hors de la table sous l'un ou l'autre, et le test panique.
+#   Les 179 autres mutants de `tt.rs` sont ceux du balayage du 15 déc.
+#   (run 49618860779, `a10d8f1`) : 6 survivants, les `|` contre `^` de
+#   `pack_move` et `pack_data` ci-dessous ; leur code n'a pas changé.
+#   La condition du préchargement dans `search_node` passe par
+#   `has_depth_left`, partagée avec l'aiguillage vers la quiescence : ses
+#   cinq mutants et le `delete !` de l'aiguillage sont attrapés ou
+#   expirés, et `search.rs` reste à 48 — le `- extension` de `new_depth`,
+#   survivant au balayage du 15 déc. (ligne 2128), y est le même mutant,
+#   déplacé, noté plus haut.
 #
 # tt.rs — 6, mesuré le 23 sept. 2026 au soir (run 35912951112, après C23 :
 #   168 mutants, 121 attrapés, 40 inviables, 1 expiré).  La prédiction du

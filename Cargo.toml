@@ -10,9 +10,10 @@ repository = "https://github.com/theodubus/chess"
 authors    = ["theodubus"]
 
 [workspace.lints.rust]
-# `deny` et non `forbid` : un seul module peut l'autoriser, le produit
-# scalaire AVX2 de `engine/src/nnue.rs` (Théo, 20 oct. 2026, `AGENTS.md`,
-# Style). Partout ailleurs, `unsafe` reste refusé.
+# `deny` et non `forbid` : deux endroits seulement peuvent l'autoriser, le
+# module AVX2 de `engine/src/nnue.rs` (ADR-0039, Théo, 20 oct. 2026) et
+# `TranspositionTable::prefetch` de `engine/src/tt.rs` (ADR-0050), selon
+# `AGENTS.md`, Style. Partout ailleurs, `unsafe` reste refusé.
 unsafe_code = "deny"
 missing_docs = "warn"
 

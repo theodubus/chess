@@ -19,6 +19,6 @@ l'idée close sur sa mesure, ses rustines à l'attic.
 
 ## Fait quand
 
-- [ ] U et S cherchent le même arbre que la base, au nœud près : le banc, les six positions au réseau et le corpus du rejeu
-- [ ] leur temps au rejeu, apparié, l'attendu et la puissance écrits avant, au journal
-- [ ] la variante retenue entre si elle rend du temps, avec l'ADR que demande U ; sinon l'idée est close sur sa mesure, et les deux rustines vont à l'attic
+- [x] U et S cherchent le même arbre que la base, au nœud près : le banc, les six positions au réseau et le corpus du rejeu
+- [x] leur temps au rejeu, apparié, l'attendu et la puissance écrits avant, au journal
+- [x] la variante retenue entre si elle rend du temps, avec l'ADR que demande U ; sinon l'idée est close sur sa mesure, et les deux rustines vont à l'attic

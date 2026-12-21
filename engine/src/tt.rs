@@ -405,13 +405,30 @@ impl TranspositionTable {
     /// Amène en cache le seau de `key`, sans rien rendre, pour que la sonde
     /// qui suivra le trouve (T-0089, B-0120) : la recherche l'appelle dès
     /// qu'un enfant est joué, et sa latence mémoire se recouvre avec la
-    /// dérivation de son accumulateur. Une lecture atomique de la première
-    /// entrée, sans `unsafe` : un seau tient dans une ligne de cache, et la
-    /// lire l'amène entière. Le processeur, qui n'attend pas une valeur que
-    /// rien n'emploie, continue pendant ce temps.
+    /// dérivation de son accumulateur. Un seau tient dans une ligne de cache.
+    ///
+    /// `prefetcht0` ne lit rien que le programme observe et se retire
+    /// aussitôt : rien n'attend la mémoire. Au rejeu, × 0,928 du temps à
+    /// arbre identique (J-2026-12-19-P). La lecture atomique sans `unsafe`
+    /// ne rendait rien de démontré : la valeur lue, gardée par `black_box`,
+    /// part sur la pile, et ce stockage attend la mémoire comme une vraie
+    /// lecture (`tools/attic/t0089-prechargement-atomique.patch`).
+    ///
+    /// C'est le seul `unsafe` hors de l'inférence (ADR-0050). Ailleurs
+    /// qu'en `x86_64`, la fonction ne fait rien : les binaires y cherchent
+    /// le même arbre, sans le gain.
+    #[allow(unsafe_code)]
     pub fn prefetch(&self, key: u64) {
-        let bucket = &self.buckets[key as usize & self.mask];
-        std::hint::black_box(bucket.entries[0].data.load(Ordering::Relaxed));
+        let bucket: *const Bucket = &self.buckets[key as usize & self.mask];
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY : un préchargement ne lit ni n'écrit rien que le programme
+        // observe, ne peut fauter même sur une adresse invalide, et celle-ci
+        // est celle d'un seau vivant de la table, empruntée par `&self`.
+        unsafe {
+            std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(bucket.cast());
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        let _ = bucket;
     }
 
     /// Enregistre ce que la recherche vient d'établir.

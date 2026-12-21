@@ -23,6 +23,6 @@ l'entrée, qui touche sa ligne de cache), puis on arbitre.
 
 ## Satisfait quand
 
-- [ ] les deux variantes, l'`unsafe` et la lecture atomique, cherchent le même arbre que la base, au nœud près
-- [ ] leur temps au rejeu, apparié et à la puissance écrite avant, au journal
-- [ ] la variante retenue entre si elle rend du temps, et une ADR dit ce qu'elle change à ADR-0039, ou l'idée est close sur sa mesure
+- [x] les deux variantes, l'`unsafe` et la lecture atomique, cherchent le même arbre que la base, au nœud près
+- [x] leur temps au rejeu, apparié et à la puissance écrite avant, au journal
+- [x] la variante retenue entre si elle rend du temps, et une ADR dit ce qu'elle change à ADR-0039, ou l'idée est close sur sa mesure
