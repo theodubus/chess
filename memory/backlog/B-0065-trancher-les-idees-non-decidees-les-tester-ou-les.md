@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0065 — Trancher les idées non décidées : les tester ou les abandonner
 
-> statut : ouvert · origine : D-0020 · après : B-0044 · priorité : basse · lu : backlog@bc169f2b · réserve : le tri des idées non décidées, de priorité basse : il se mène quand aucun jalon ouvert n'a de besoin prêt, sans rang dans un jalon de force · trié : L-0039
+> statut : ouvert · origine : D-0020 · après : B-0044 · priorité : haute · lu : backlog@bc169f2b · réserve : le tri des idées non décidées et des déclencheurs de la réserve, hors des jalons de force ; priorité haute depuis D-0093, il se mène au premier lot sans match en attente · trié : L-0053
 
 Les idées non décidées sont au backlog (D-0020, réponse
 `idees-au-backlog`), B-0053 à B-0064 et B-0066 ; chacune attend ce sujet,
@@ -17,6 +17,15 @@ machine, une dépense, ou ce qui rouvrirait une décision structurante.
 Une idée retenue perd ce sujet de ses `après` et prend son rang ; une idée
 écartée est abandonnée, avec sa raison.
 
+**Monté par D-0093** (la première suggestion de la revue de cap,
+J-2026-12-21-T) : la condition d'avant, « quand aucun jalon ouvert n'a
+de besoin prêt », n'arrivait jamais, et dix-sept besoins de la réserve
+l'attendaient. Le tri porte aussi **la réserve entière** : chaque
+besoin y reçoit un déclencheur qui arrive — un jalon qui l'attend, ou
+un événement nommé qui survient en travaillant (un réseau embarqué, une
+mesure, une version de bullet) —, ou se propose à Théo pour abandon.
+
 ## Satisfait quand
 
 - [ ] chaque idée est retenue ou abandonnée, avec sa raison
+- [ ] chaque besoin de la réserve a un déclencheur qui arrive, ou est proposé à l'abandon par une demande

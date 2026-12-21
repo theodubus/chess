@@ -28,6 +28,13 @@ technique à +3 Elo coûte ~20 000 parties (F-0014), sept jobs de cinq
 heures à `8+0,08`. **Il avance de front avec JA-0004**, chaque fois que
 celui-ci attend la carte de Théo ou une génération.
 
+**La règle d'allocation** (D-0093, la deuxième suggestion de la revue
+de cap, J-2026-12-21-T) : « de front » n'avait rendu qu'un lot de ce
+jalon sur dix-sept depuis D-0080. **Chaque lot lancé pendant qu'un lot
+de JA-0004 attend — une séance de la carte, une génération, un match —
+est de ce jalon**, et le premier fut B-0121, puis l'écran de B-0108,
+pendant le match de n10r16h512e (L-0053).
+
 ## Fait quand
 
 - [ ] chaque rustine écartée de l'attic est classée par ce qui a changé depuis son verdict, et les mieux placées ont leur nouveau verdict
