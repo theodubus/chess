@@ -5,8 +5,10 @@
 
 Le candidat de l'écran (`tools/attic/b0108-table-quiescence.patch`),
 commité puis révoqué aussitôt, le nombre de nœuds du banc recopié dans
-`larbre_de_recherche_ne_bouge_pas_en_silence` si D-0095 l'autorise, la
-référence de la profondeur 7 corrigée dans `AGENTS.md` et `README.md`,
+`larbre_de_recherche_ne_bouge_pas_en_silence` si D-0095 l'autorise (33 018), la
+référence de la profondeur 7 corrigée dans `AGENTS.md` et `README.md` (72 896),
+la colonne de l'attic à « non » pour les six rustines de la quiescence
+qui cessent de s'appliquer (J-2026-12-21-AC), que la révocation remet,
 `tools/verify.sh` vert, relu sans contexte (plus de 150 lignes), puis son
 match de quatre jobs à `8+0,08` contre son parent, l'attendu, le critère
 et la puissance de J-2026-12-21-AB ; le verdict par le skill

@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index d8656da..a20f5f3 100644
+index d8656da..dc952a6 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -33,7 +33,7 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
@@ -214,7 +214,7 @@ index d8656da..a20f5f3 100644
  fn has_depth_left(depth: i32) -> bool {
      depth > 0
  }
-@@ -5847,6 +5932,114 @@ mod tests {
+@@ -5847,6 +5932,110 @@ mod tests {
          assert_eq!(i32::from(hit.depth), IIR_MIN_DEPTH - 1);
      }
  
@@ -243,9 +243,7 @@ index d8656da..a20f5f3 100644
 +        let b = board("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
 +        let mut s = search();
 +        let score = s.quiescence(&b, -INFINITY, INFINITY, 1, &mut ardoise());
-+        let hit =
-+            s.tt.probe(b.hash(), 1)
-+                .unwrap();
++        let hit = s.tt.probe(b.hash(), 1).unwrap();
 +        assert_eq!(i32::from(hit.depth), QS_DEPTH);
 +        assert_eq!(hit.bound, Bound::Upper);
 +        assert_eq!(hit.score, score);
@@ -259,9 +257,7 @@ index d8656da..a20f5f3 100644
 +        let mut s = search();
 +        let score = s.quiescence(&b, 0, 1, 1, &mut ardoise());
 +        assert!(score >= 1, "prendre la dame coupe : {score}");
-+        let hit =
-+            s.tt.probe(b.hash(), 1)
-+                .unwrap();
++        let hit = s.tt.probe(b.hash(), 1).unwrap();
 +        assert_eq!(i32::from(hit.depth), QS_DEPTH);
 +        assert_eq!(hit.bound, Bound::Lower);
 +        assert_eq!(hit.mv, Some("e4d5".parse().unwrap()));
