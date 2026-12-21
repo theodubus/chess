@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0089 — Le préchargement de l'entrée de table de l'enfant : la variante unsafe et la lecture atomique, au nœud près, mesurées au rejeu
 
-> statut : ouvert · origine : J-2026-12-14-M · besoin : B-0120 · lu : backlog@7fc149ab
+> statut : fait · origine : J-2026-12-14-M · besoin : B-0120 · lu : backlog@7fc149ab · ref : J-2026-12-21-B
 
 B-0120 entier, premier de JA-0009 dans l'ordre de D-0080. Le seau de
 table de l'enfant se précharge dès que l'enfant est joué

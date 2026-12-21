@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0120 — Mesurer le préchargement de l'entrée de table, à arbre identique
 
-> statut : ouvert · origine : J-2026-12-14-M · lu : backlog@c3b82055
+> statut : fait · origine : J-2026-12-14-M · lu : backlog@c3b82055 · ref : J-2026-12-21-B
 
 Relevé de T-0063 (J-2026-12-14-J), ligne 37, écartée puis reprise sur la
 question de Théo (J-2026-12-14-M, C-0017). Stockfish 19 (`sf_19`, commit
