@@ -13,7 +13,7 @@ qui cessent de s'appliquer (J-2026-12-21-AC), que la révocation remet,
 match de quatre jobs à `8+0,08` contre son parent, l'attendu, le critère
 et la puissance de J-2026-12-21-AB ; le verdict par le skill
 `rendre-un-verdict`, et s'il gagne, la révocation révoquée et le plafond
-de mutation relu. Attend la réponse à D-0095.
+de mutation relu. D-0095 validée par Théo (J-2026-12-21-AD).
 
 ## Fait quand
 
