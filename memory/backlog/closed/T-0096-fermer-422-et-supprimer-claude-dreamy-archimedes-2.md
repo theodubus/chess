@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0096 — Fermer #422 et supprimer claude/dreamy-archimedes-2kgddy
 
-> statut : ouvert · origine : J-2026-12-21-AF · besoin : B-0146 · pour : humain · lu : backlog@e43798d0
+> statut : fait · origine : J-2026-12-21-AF · besoin : B-0146 · pour : humain · lu : backlog@e43798d0 · ref : J-2026-12-21-AP
 
 Pour Théo, une minute, quand tu veux : rien n'en dépend. La pull
 request #422 est remplacée par #423, au même contenu sans le correctif
@@ -20,4 +20,4 @@ supprimes la branche.
 
 ## Fait quand
 
-- [ ] #422 est fermée sans fusion, et `git ls-remote origin refs/pull/422/head` rend encore `c18927d`, constaté par l'agent
+- [x] #422 est fermée sans fusion, et `git ls-remote origin refs/pull/422/head` rend encore `c18927d`, constaté par l'agent (J-2026-12-21-AP)
