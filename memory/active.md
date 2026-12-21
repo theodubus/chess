@@ -24,12 +24,12 @@ prédiction écrite avant.
 3 h 20 ; critère : J-2026-12-21-AH. S'il gagne, il se rebâtit sur
 `23e334b` et se remesure avant d'entrer (J-2026-12-21-AG, point 5).
 
-**L-0056** : T-0094, le tri de B-0065, fait (J-2026-12-21-AL) ;
+**L-0056 close** : le tri de B-0065 (J-2026-12-21-AL) ;
 D-0096 attend Théo.
 
 ## Prochaines étapes
 
 1. #423 à CI verte, fusionnée ; le balayage de mutation sur `main`.
-2. La clôture de L-0056, sa revue faite.
+2. D-0096 : consigner la réponse de Théo quand elle vient.
 3. Vers 3 h 20, le verdict de T-0095, la clôture de L-0055.
 4. Ensuite : T-0090 (B-0132), dans un lot à part.

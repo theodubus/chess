@@ -20,5 +20,5 @@ bricole pas.
 
 ## Satisfait quand
 
-- [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)
+- [x] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021) : abandonnée (J-2026-12-21-AL)
 - [ ] si décidé : un banc mesure la vitesse de l'évaluation qui joue, et `AGENTS.md` le dit
