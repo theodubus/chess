@@ -11,3 +11,13 @@ de transposition et de l'esquive en échec (B-0108). Chacune change
 l'arbre : la référence du banc et le plafond de mutation se relisent,
 et chacune se mesure par son propre match. T-0092 d'abord, la plus
 petite, dont le match peut partir pendant que l'écran se mène.
+
+## Revues
+
+### Passe 1 — 2026-12-21
+
+Commits : fcfef79..f9d3d65
+
+Relue par l'agent sur le dossier court (moins de 150 lignes de code et de tests) : aucun constat.
+
+- Ouvre : rien
