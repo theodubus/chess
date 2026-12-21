@@ -1746,7 +1746,7 @@ impl Search {
             }
         }
 
-        if depth <= 0 {
+        if !has_depth_left(depth) {
             return self.quiescence(board, alpha, beta, ply, scratch);
         }
 
@@ -2063,6 +2063,14 @@ impl Search {
                 continue;
             }
 
+            // Le seau de l'enfant, préchargé avant la dérivation de son
+            // accumulateur (T-0089) : seul `search_node` sonde la table, et un
+            // enfant sans profondeur restante va droit en quiescence. Une
+            // réduction peut l'y envoyer quand même : un préchargement perdu.
+            let new_depth = depth - 1 + extension;
+            if has_depth_left(new_depth) {
+                self.tt.prefetch(child.hash());
+            }
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
@@ -2125,7 +2133,6 @@ impl Search {
             // était propre n'était presque jamais atteinte, et onze mutants y
             // survivaient (balayage du 7 oct.). Partagée, la règle « une
             // réduction se rattrape toujours » est exercée à chaque coup.
-            let new_depth = depth - 1 + extension;
             let (low, high) = if first {
                 (-beta, -alpha)
             } else {
@@ -2877,6 +2884,16 @@ fn frontier_futile(static_eval: i32, margin: i32, alpha: i32) -> bool {
 fn mate_distance_window(alpha: i32, beta: i32, ply: usize) -> (i32, i32) {
     let reach = i32::try_from(ply).unwrap_or(0);
     (alpha.max(-MATE + reach), beta.min(MATE - reach - 1))
+}
+
+/// Un nœud qui garde de la profondeur se cherche en entier, et sonde la
+/// table ; sans elle, il passe en quiescence, qui ne la sonde pas. Écrite
+/// une fois pour l'aiguillage de `search_node` et le préchargement du seau
+/// de l'enfant (T-0089) : sans quoi le préchargement pourrait suivre une
+/// autre règle que l'aiguillage, sans qu'aucun test ne le voie, puisqu'un
+/// préchargement ne change rien qu'on observe.
+fn has_depth_left(depth: i32) -> bool {
+    depth > 0
 }
 
 const LMR_TABLE_SIDE: usize = 64;

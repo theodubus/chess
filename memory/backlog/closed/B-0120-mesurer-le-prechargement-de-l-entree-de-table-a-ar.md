@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0120 — Mesurer le préchargement de l'entrée de table, à arbre identique
 
-> statut : ouvert · origine : J-2026-12-14-M · lu : backlog@c3b82055
+> statut : fait · origine : J-2026-12-14-M · lu : backlog@c3b82055 · ref : J-2026-12-21-B
 
 Relevé de T-0063 (J-2026-12-14-J), ligne 37, écartée puis reprise sur la
 question de Théo (J-2026-12-14-M, C-0017). Stockfish 19 (`sf_19`, commit
@@ -23,6 +23,6 @@ l'entrée, qui touche sa ligne de cache), puis on arbitre.
 
 ## Satisfait quand
 
-- [ ] les deux variantes, l'`unsafe` et la lecture atomique, cherchent le même arbre que la base, au nœud près
-- [ ] leur temps au rejeu, apparié et à la puissance écrite avant, au journal
-- [ ] la variante retenue entre si elle rend du temps, et une ADR dit ce qu'elle change à ADR-0039, ou l'idée est close sur sa mesure
+- [x] les deux variantes, l'`unsafe` et la lecture atomique, cherchent le même arbre que la base, au nœud près
+- [x] leur temps au rejeu, apparié et à la puissance écrite avant, au journal
+- [x] la variante retenue entre si elle rend du temps, et une ADR dit ce qu'elle change à ADR-0039, ou l'idée est close sur sa mesure

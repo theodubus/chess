@@ -614,7 +614,8 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
         .sum()
 }
 
-/// Le produit scalaire en instructions AVX2 écrites à la main — le seul
+/// Le produit scalaire en instructions AVX2 écrites à la main — avec le
+/// préchargement de `TranspositionTable::prefetch` (ADR-0050), le seul
 /// `unsafe` du dépôt. Théo, 20 oct. 2026 : « *Si annuler cette décision
 /// augmente l'elo long terme, je le fais. Le but absolu est la perf* ». Les
 /// conditions écrites le même jour (`AGENTS.md`, Style) : confiné à ce

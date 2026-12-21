@@ -8,23 +8,20 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 **N10r16h512 joue sur `main`** (F-0007), facteur 2,85 ; 3 455 ± 18 sur
 la liste 40/15 (F-0011).
 
-**L-0051 clos** (J-2026-12-19-J), B-0140 avec lui : la deuxième couche
-au bit près (−7,3 % du temps d'un nœud), la troisième sur huit voies,
-× 1,011 de nœuds par seconde, IC × 1,003 à × 1,017 (J-2026-12-19-I,
-ADR-0049). n10r16h512l passe à ≈ × 0,559 du réseau qui joue. Sa pull
-request reste à fusionner à CI verte. **B-0141** est ouvert :
-l'empreinte des quatre systèmes ne verrait pas un écart d'arrondi des
-couches denses, à faire avant qu'un réseau à couches ne joue.
+**L-0052 clos** (J-2026-12-21-B), T-0089 et B-0120 avec lui : U entre
+par ADR-0050 (× 0,928 du temps au rejeu, J-2026-12-19-P), S à l'attic,
+`has_depth_left` partagé avec l'aiguillage ; le même arbre que `main`.
+Sa pull request reste à fusionner à CI verte.
 
-**B-0139** : la séance lancée par Théo vers 13 h le 19 déc.
-(J-2026-12-19-C), fin attendue vers 6 h le 20 ; **T-0088** attend sa
-fin (`FIN : ok`, ou le fichier de reprise de la séance). Puis T-0084 :
-le relevé, la sonde des marges, le match.
+**B-0139** : la séance a fini le 20 déc. à 6 h 46, RÉSEAU PRÊT,
+n10r16h512e sur `reseau/b139` (J-2026-12-21-A) ; T-0088 close. **T-0084**
+suit L-0052 : le relevé dans les attendus de la séance, la sonde des
+marges, le match à `8+0,08` contre le réseau qui joue.
 
 **Lichess** (B-0103) : en pause (J-2026-12-15-D).
 
 ## Prochaines étapes
 
-1. La pull request de L-0051 fusionnée à CI verte.
-2. La séance de B-0139 relevée à sa fin (T-0088, puis T-0084).
-3. JA-0009 de front : B-0120, B-0121, B-0097, B-0124.
+1. La pull request de L-0052 fusionnée à CI verte, les quatre systèmes.
+2. T-0084 : n10r16h512e relevé, sondé, mesuré contre le réseau qui joue.
+3. JA-0009 : B-0121, puis B-0097 ; B-0124 à découper (D-0088 validée).

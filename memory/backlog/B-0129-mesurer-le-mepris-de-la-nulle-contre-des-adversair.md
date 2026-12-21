@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0129 — Mesurer le mépris de la nulle contre des adversaires classés
 
-> statut : ouvert · origine : J-2026-12-14-R · lu : backlog@db6d0e82 · réserve : relevé de T-0064, repris sur la question de Théo (J-2026-12-14-R) : contre notre jumeau il ne se mesure pas, seul classes.yml le verrait, à un coût de séries entières · trié : L-0036
+> statut : ouvert · origine : J-2026-12-14-R · lu : backlog@db6d0e82 · réserve : relevé de T-0064, repris sur la question de Théo (J-2026-12-14-R) : contre notre jumeau il ne se mesure pas, seul classes.yml le verrait, à un coût de séries entières · trié : L-0051
 
 Relevé de T-0064 (J-2026-12-14-P), laissé sans besoin puis mis en
 réserve sur la question de Théo (J-2026-12-14-R). Leela (`33195d5`,

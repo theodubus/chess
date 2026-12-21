@@ -402,6 +402,35 @@ impl TranspositionTable {
         None
     }
 
+    /// Amène en cache le seau de `key`, sans rien rendre, pour que la sonde
+    /// qui suivra le trouve (T-0089, B-0120) : la recherche l'appelle dès
+    /// qu'un enfant est joué, et sa latence mémoire se recouvre avec la
+    /// dérivation de son accumulateur. Un seau tient dans une ligne de cache.
+    ///
+    /// `prefetcht0` ne lit rien que le programme observe et se retire
+    /// aussitôt : rien n'attend la mémoire. Au rejeu, × 0,928 du temps à
+    /// arbre identique (J-2026-12-19-P). La lecture atomique sans `unsafe`
+    /// ne rendait rien de démontré : la valeur lue, gardée par `black_box`,
+    /// part sur la pile, et ce stockage attend la mémoire comme une vraie
+    /// lecture (`tools/attic/t0089-prechargement-atomique.patch`).
+    ///
+    /// Le seul `unsafe` du moteur hors de l'inférence (ADR-0050). Ailleurs
+    /// qu'en `x86_64`, la fonction ne fait rien : les binaires y cherchent
+    /// le même arbre, sans le gain.
+    #[allow(unsafe_code)]
+    pub fn prefetch(&self, key: u64) {
+        let bucket: *const Bucket = &self.buckets[key as usize & self.mask];
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY : un préchargement ne lit ni n'écrit rien que le programme
+        // observe, ne peut fauter même sur une adresse invalide, et celle-ci
+        // est celle d'un seau vivant de la table, empruntée par `&self`.
+        unsafe {
+            std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(bucket.cast());
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        let _ = bucket;
+    }
+
     /// Enregistre ce que la recherche vient d'établir.
     ///
     /// **La même position** garde sa place : son entrée est remplacée si elle
@@ -610,6 +639,32 @@ mod tests {
         tt.store(7, Some(mv("e2e4")), 100, 4, Bound::Exact, 0);
         tt.store(7, None, 50, 6, Bound::Upper, 0);
         assert_eq!(tt.probe(7, 0).unwrap().mv, Some(mv("e2e4")));
+    }
+
+    /// Le préchargement ne fait que toucher la mémoire : aucune sonde ne doit
+    /// voir la différence, sur une clé présente, absente, ou qui partage le
+    /// seau d'une autre. Ce test ne mesure pas le gain en temps, qui se
+    /// mesure au rejeu (T-0089), seulement que rien ne change.
+    #[test]
+    fn precharger_un_seau_ne_change_aucune_sonde() {
+        let tt = TranspositionTable::new(1);
+        tt.new_search();
+        tt.store(7, Some(mv("e2e4")), 100, 4, Bound::Exact, 0);
+        let voisine = 7 + tt.mask as u64 + 1;
+        let avant: Vec<_> = [7, voisine, 0x1234, u64::MAX]
+            .iter()
+            .map(|&key| tt.probe(key, 0).map(|hit| (hit.mv, hit.score, hit.depth)))
+            .collect();
+        for key in [7, voisine, 0x1234, u64::MAX] {
+            tt.prefetch(key);
+        }
+        let apres: Vec<_> = [7, voisine, 0x1234, u64::MAX]
+            .iter()
+            .map(|&key| tt.probe(key, 0).map(|hit| (hit.mv, hit.score, hit.depth)))
+            .collect();
+        assert_eq!(avant, apres);
+        assert_eq!(apres[0], Some((Some(mv("e2e4")), 100, 4)));
+        assert!(apres[1..].iter().all(Option::is_none));
     }
 
     #[test]

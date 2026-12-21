@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0087-poser-la-demande-de-b-0124-maintenant-et-pour-cett.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-19"
+canal = "conversation"
+citation = "Ok, pose la demande de B-0124\nTu termineras ce que tu as à faire ici bien sur mais cette fois ci exceptionnellement ne lance pas la session suivante toi-même, prépare plutôt une passation manuelle que je lancerai en tapant \"reprends\" dans une nouvelle session"
+empreinte = "sha256:cfb5570b5dc2b9737392d2e6ebc3562e0119d7549d14b0a815d250c446330155"

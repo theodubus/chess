@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0130 — Mesurer un réseau de politique pour ordonner les coups près de la racine
 
-> statut : ouvert · origine : J-2026-12-14-R · lu : backlog@db6d0e82 · réserve : relevé de T-0064, repris sur la question de Théo (J-2026-12-14-R) : un réseau neuf à entraîner sur la carte, d'un coût d'inférence que seuls les nœuds profonds amortissent ; marge inconnue · trié : L-0036
+> statut : ouvert · origine : J-2026-12-14-R · lu : backlog@db6d0e82 · réserve : relevé de T-0064, repris sur la question de Théo (J-2026-12-14-R) : un réseau neuf à entraîner sur la carte, d'un coût d'inférence que seuls les nœuds profonds amortissent ; marge inconnue · trié : L-0051
 
 Relevé de T-0064 (J-2026-12-14-P), écarté comme « d'un autre
 paradigme », repris sur la question de Théo (J-2026-12-14-R). La
