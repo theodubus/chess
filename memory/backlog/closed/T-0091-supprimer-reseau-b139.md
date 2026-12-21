@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0091 — Supprimer reseau/b139
 
-> statut : ouvert · origine : J-2026-12-21-M · besoin : B-0142 · pour : humain · lu : backlog@202ea4b1
+> statut : fait · origine : J-2026-12-21-M · besoin : B-0142 · pour : humain · lu : backlog@202ea4b1 · ref : J-2026-12-21-P
 
 Pour Théo, une minute, quand tu veux : rien n'en dépend. `reseau/b139`
 porte n10r16h512e, de la séance de B-0139 ; ses trois fichiers sont sur
@@ -15,4 +15,4 @@ origin --delete reseau/b139`. Ce que tu dois voir : `git ls-remote
 
 ## Fait quand
 
-- [ ] `reseau/b139` est absente de l'origine, constaté à `git ls-remote` par l'agent
+- [x] `reseau/b139` est absente de l'origine, constaté à `git ls-remote` par l'agent (J-2026-12-21-P)

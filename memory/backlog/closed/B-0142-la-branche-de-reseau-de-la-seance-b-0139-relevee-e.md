@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0142 — La branche de réseau de la séance B-0139 relevée est supprimée (D-0073)
 
-> statut : ouvert · origine : J-2026-12-21-M · lu : backlog@202ea4b1 · réserve : une action que le jeton de session ne peut faire, réservée à Théo, sans lot de l'agent · trié : L-0053 · ref : D-0073, J-2026-12-21-D
+> statut : fait · origine : J-2026-12-21-M · lu : backlog@202ea4b1 · réserve : une action que le jeton de session ne peut faire, réservée à Théo, sans lot de l'agent · trié : L-0053 · ref : D-0073, J-2026-12-21-D, J-2026-12-21-P
 
 D-0073 (Théo, 14 déc.) : une branche `reseau/…` se signale à Théo pour
 suppression quand sa séance est relevée, tous ses fichiers sont sur
@@ -14,4 +14,4 @@ de session ne supprime pas de branche (ADR-0033) : T-0091, pour Théo.
 
 ## Satisfait quand
 
-- [ ] `reseau/b139` est absente de l'origine, constaté à `git ls-remote` par l'agent
+- [x] `reseau/b139` est absente de l'origine, constaté à `git ls-remote` par l'agent (J-2026-12-21-P)
