@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0089-passer-b-0132-la-mesure-du-cout-du-processus-et-de.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-21"
+canal = "conversation"
+citation = "Oui rang 1"
+empreinte = "sha256:5b23fffdc817e066cf3d47595e6e1713010cd2df985e7dc12aa98b29e3646376"
