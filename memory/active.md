@@ -12,15 +12,16 @@ J-2026-12-22-H. Puis le match du `θ`, sur l'intervalle « A LIRE ».
 **L-0059** : T-0099, la table dans la quiescence reprise avec
 l'évaluation rangée dans l'entrée, candidat `f090eb5`, révoqué par
 `b451067` ; × 0,967 du temps à arbre identique ; son match, douze jobs
-de 1 400 parties, écrit avant (J-2026-12-22-K). En revue, pas lancé.
+de 1 400 parties, écrit avant (J-2026-12-22-K). Vérifié et relu, pas
+lancé.
 
 **Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :
 un critère se juge sur la ligne « A LIRE ».
 
 ## Prochaines étapes
 
-1. Le tri de la revue de L-0059, puis pousser, sa pull request, et le
-   match par vagues de six quand le balayage de mutation libère la place.
+1. La pull request de la branche, puis le match de T-0099 par vagues de
+   six quand le balayage de mutation libère la place.
 2. Le balayage `51010725091`, contre J-2026-12-21-AM.
 3. Le relevé de la campagne vers 16 h, puis le match du `θ`.
 4. Ensuite : la spécification de B-0117, le lot de T-0090 avec B-0080 et

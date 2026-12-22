@@ -237,11 +237,11 @@ vingt-cinq tours (J-2026-12-22-K).
 
 ## F-0022 — Chaque job d'un match porte un écart propre d'écart-type 1,87 Elo, que ses parties n'expliquent pas
 
-> statut : mesuré · preuve : J-2026-12-22-J, fichier:tools/references/dispersion-matchs-2026-12-22.tsv · source : `tools/dispersion-matchs.py`, les 511 jobs groupés de `match.yml`, 25 sept. au 22 déc. · date : 2026-12-22
+> statut : mesuré · preuve : J-2026-12-22-J, fichier:tools/references/dispersion-matchs-2026-12-22.tsv · source : `tools/dispersion-matchs.py`, les 537 jobs groupés de `match.yml`, 23 sept. au 22 déc. · date : 2026-12-22
 
-Sur 124 groupes de jobs du même match, Σχ² / Σddl = 1,30 (à 95 %, 1,11 à
-1,50), soit un écart propre à chaque job d'écart-type τ = 1,87 Elo (1,12
-à 2,41). Il tient au job entier : ni aux processus, ni au moment du
+Sur 136 groupes de jobs du même match, Σχ² / Σddl = 1,30 (à 95 %, 1,11 à
+1,49), soit un écart propre à chaque job d'écart-type τ = 1,87 Elo (1,16
+à 2,40). Il tient au job entier : ni aux processus, ni au moment du
 match, ni au modèle du runner. Sa cause, l'instance de machine par
 élimination, est supposée. L'intervalle à lire est √(se² + τ²/k) à k jobs
 égaux (ADR-0051) : quatre jobs de 2 800 rendent ± 3,5 au lieu de ± 2,9.

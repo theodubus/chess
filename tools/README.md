@@ -1003,7 +1003,7 @@ l'intervalle plus 5.
 ### L'écart propre à chaque job : l'intervalle à lire
 
 **Un même match rend, d'un job à l'autre, des écarts plus grands que ses
-parties ne l'expliquent** (F-0022) : sur les 511 jobs relevés de septembre
+parties ne l'expliquent** (F-0022) : sur les 537 jobs relevés de septembre
 à décembre 2026, chaque job porte un écart propre d'écart-type 1,87 Elo,
 que l'intervalle pentanomial ignore. `mettre-en-commun.sh` imprime donc
 deux intervalles : « EN COMMUN », celui des parties seules, et **« A LIRE »,

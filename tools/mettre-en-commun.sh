@@ -36,7 +36,7 @@
 # qu'un pli peut INVERSER un verdict. Mettre en commun deux matchs joués à des points de fonctionnement
 # différents moyenne deux régimes ; le script le dit au lieu de le cacher.
 # **L'intervalle à lire est la ligne « A LIRE », pas « EN COMMUN »** : sur les
-# 511 jobs de septembre à décembre 2026, un même match rend d'un job à
+# 537 jobs de septembre à décembre 2026, un même match rend d'un job à
 # l'autre des écarts plus grands que ses parties ne l'expliquent. Chaque job
 # ajoute un écart propre, d'écart-type 1,87 Elo (F-0022, ADR-0051), que
 # l'intervalle pentanomial ignore et que seul le nombre de JOBS réduit.

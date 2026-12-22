@@ -44,7 +44,7 @@ mesure ») ; ce skill en est la procédure, celle des relèves de septembre
   (le runner, son étalonnage) et se dit inexpliqué s'il l'est. **Un job ne
   se retire jamais après avoir vu son score** ; un groupe trop serré se
   contrôle aussi, graines et vecteurs distincts. Sous un seul effet, un
-  groupe sur vingt-deux serait refusé ; dans les faits un sur sept, chaque
+  groupe sur vingt-deux serait refusé ; dans les faits un sur neuf, chaque
   job portant son écart propre (F-0022).
 - **Un job perdu** (runner perdu, sans résumé) se relance à la même graine
   si le plan en écrivait N, rien n'en ayant été compté ; avant, calculer

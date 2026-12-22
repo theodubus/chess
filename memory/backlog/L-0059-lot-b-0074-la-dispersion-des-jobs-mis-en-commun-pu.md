@@ -16,3 +16,6 @@ rejeu de T-0099 demande un conteneur au repos.
 ### Passe 1 — 2026-12-22
 
 Commits : 4422fb5..b451067
+- Bloquant : le χ² et le p de chaque groupe dans aucun fichier, les refus du script pas comptés — corrigé
+- Bloquant : des groupes de septembre écartés sans le dire, la période fausse — corrigé
+- Ouvre : rien
