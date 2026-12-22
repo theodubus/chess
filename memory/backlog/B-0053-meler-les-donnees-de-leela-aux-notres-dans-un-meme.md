@@ -1,9 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0053 — Mêler les données de Leela aux nôtres dans un même entraînement
 
-> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : les données de Leela nourrissent les réseaux des moteurs de tête, et le mélange coûte un réseau de plus dans une séance déjà prévue, `--melange` étant écrit ; l'attendu a baissé avec le réglage fin (−11,42 ± 3,73), qui n'est pas le mélange ; déclencheur : la prochaine séance de JA-0004 qui entraîne depuis zéro (B-0117), où un réseau au mélange s'ajoute à côté du sien · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : les données de Leela nourrissent les réseaux des moteurs de tête, et le mélange coûte un réseau de plus dans une séance déjà prévue, `--melange` étant écrit ; l'attendu a baissé avec le réglage fin (−11,42 ± 3,73), qui n'est pas le mélange ; déclencheur : la prochaine séance de JA-0004 qui entraîne depuis zéro (B-0148), où un réseau au mélange s'ajoute à côté du sien · trié : L-0056 · ref : J-2026-12-21-AL
 
-**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : les données de Leela nourrissent les réseaux des moteurs de tête, et le mélange coûte un réseau de plus dans une séance déjà prévue, `--melange` étant écrit ; l'attendu a baissé avec le réglage fin (−11,42 ± 3,73), qui n'est pas le mélange ; déclencheur : la prochaine séance de JA-0004 qui entraîne depuis zéro (B-0117), où un réseau au mélange s'ajoute à côté du sien.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : les données de Leela nourrissent les réseaux des moteurs de tête, et le mélange coûte un réseau de plus dans une séance déjà prévue, `--melange` étant écrit ; l'attendu a baissé avec le réglage fin (−11,42 ± 3,73), qui n'est pas le mélange ; déclencheur : la prochaine séance de JA-0004 qui entraîne depuis zéro (B-0148), où un réseau au mélange s'ajoute à côté du sien.
 
 Entraîner depuis zéro sur nos données et le binpack de Leela Chess Zero
 dans le même entraînement (`--melange`, écrit le 19 oct. 2026), admis par
