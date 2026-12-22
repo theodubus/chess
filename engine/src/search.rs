@@ -539,12 +539,6 @@ pub struct Search {
     /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
     /// remise à zéro n'est nécessaire entre deux recherches.
     moved: Vec<Option<usize>>,
-    /// Par ply : le coup TRANQUILLE qui y a mené et son rang parmi les coups
-    /// de son nœud, `None` après une capture, une promotion ou un coup nul.
-    /// Ce que ce nœud apprend juge ce coup : [`Search::learn_from_table_cut`]
-    /// et [`Search::learn_from_eval_swing`]. Même contrat que `moved` : écrit par le parent
-    /// avant d'être lu par l'enfant, jamais à la racine.
-    led_quietly: Vec<Option<(Move, usize)>>,
     /// L'évaluation statique de chaque ply du chemin, `None` quand le nœud
     /// était en échec : le point de comparaison du drapeau `improving` —
     /// voir [`is_improving`]. Écrite à chaque nœud de `negamax` avant ses
@@ -666,7 +660,6 @@ impl Search {
             histories: Histories::new(),
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
-            led_quietly: vec![None; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
             excluded: vec![None; MAX_PLY + 1],
             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
@@ -1417,12 +1410,18 @@ impl Search {
         depth: i32,
         context: [Option<usize>; 2],
     ) {
-        self.remember_killer(mv, ply);
-        self.credit_quiet(board, mv, history_bonus(depth), context);
-    }
+        let bonus = history_bonus(depth);
+        let target = piece_to(board, mv);
+        for previous in context.into_iter().flatten() {
+            if let Some(value) = self
+                .histories
+                .continuation
+                .get_mut(previous * PIECE_TO + target)
+            {
+                gravity(value, bonus, CONTINUATION_CAP);
+            }
+        }
 
-    /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
-    fn remember_killer(&mut self, mv: Move, ply: usize) {
         let packed = pack_move(mv);
         if let Some(slot) = self.killers.get_mut(ply)
             && slot[0] != packed
@@ -1430,82 +1429,9 @@ impl Search {
             slot[1] = slot[0];
             slot[0] = packed;
         }
-    }
-
-    /// Ajoute `delta` aux notes d'un coup tranquille joué depuis `board` : le
-    /// papillon, et la continuation sachant chacun des deux coups de
-    /// `context`. La gravité borne chacune.
-    fn credit_quiet(&mut self, board: &Board, mv: Move, delta: i32, context: [Option<usize>; 2]) {
-        self.credit_butterfly(mv, delta);
-        self.credit_continuation(piece_to(board, mv), delta, context);
-    }
-
-    /// La part du papillon de [`Search::credit_quiet`].
-    fn credit_butterfly(&mut self, mv: Move, delta: i32) {
         let index = mv.from as usize * 64 + mv.to as usize;
         if let Some(value) = self.histories.butterfly.get_mut(index) {
-            gravity(value, delta, BUTTERFLY_CAP);
-        }
-    }
-
-    /// La part de la continuation de [`Search::credit_quiet`] ; `target` est
-    /// l'index [`piece_to`] du coup.
-    fn credit_continuation(&mut self, target: usize, delta: i32, context: [Option<usize>; 2]) {
-        for previous in context.into_iter().flatten() {
-            if let Some(value) = self
-                .histories
-                .continuation
-                .get_mut(previous * PIECE_TO + target)
-            {
-                gravity(value, delta, CONTINUATION_CAP);
-            }
-        }
-    }
-
-    /// Les deux coups qui précèdent le nœud du ply `ply` : celui qui y a mené,
-    /// et celui d'avant. La continuation note chaque tranquille sachant l'un
-    /// et l'autre.
-    fn context(&self, ply: usize) -> [Option<usize>; 2] {
-        [
-            self.moved.get(ply).copied().flatten(),
-            ply.checked_sub(1)
-                .and_then(|p| self.moved.get(p).copied().flatten()),
-        ]
-    }
-
-    /// Ce qu'une COUPURE PAR LA TABLE au ply `ply` apprend aux historiques
-    /// (B-0110, le septième de Stockfish 19), comme l'aurait fait la recherche
-    /// qu'elle épargne : le tranquille de la table, `mv`, gagne la moitié du
-    /// bonus de la profondeur ; le tranquille adverse qui a mené ici, s'il
-    /// était parmi les [`TABLE_CUT_EARLY_MOVES`] premiers cherchés, y perd à
-    /// la continuation — il vient d'être réfuté.
-    fn learn_from_table_cut(&mut self, board: &Board, mv: Option<Move>, ply: usize, depth: i32) {
-        // Une collision de clés peut rendre un coup d'une autre position.
-        if let Some(mv) = mv.filter(|&mv| {
-            board.is_legal(mv) && captured_piece(board, mv).is_none() && mv.promotion.is_none()
-        }) {
-            self.credit_quiet(board, mv, history_bonus(depth) / 2, self.context(ply));
-        }
-        if let Some((_, rank)) = self.led_quietly.get(ply).copied().flatten()
-            && rank < TABLE_CUT_EARLY_MOVES
-            && let Some(target) = self.moved.get(ply).copied().flatten()
-            && let Some(parent) = ply.checked_sub(1)
-        {
-            let context = self.context(parent);
-            self.credit_continuation(target, -history_bonus(depth + 1), context);
-        }
-    }
-
-    /// Juge le tranquille adverse qui a mené au ply `ply` par ce qu'il a changé
-    /// à l'évaluation statique (B-0110, le sixième de Stockfish 19) : `here`,
-    /// celle de ce nœud, contre celle du nœud d'avant. Au papillon seul.
-    fn learn_from_eval_swing(&mut self, ply: usize, here: i32) {
-        if let Some((mv, _)) = self.led_quietly.get(ply).copied().flatten()
-            && let Some(before) = ply
-                .checked_sub(1)
-                .and_then(|p| self.evals.get(p).copied().flatten())
-        {
-            self.credit_butterfly(mv, eval_swing_bonus(before, here));
+            gravity(value, bonus, BUTTERFLY_CAP);
         }
     }
 
@@ -1550,7 +1476,23 @@ impl Search {
     ) {
         let malus = history_bonus(depth);
         for &mv in tried {
-            self.credit_quiet(board, mv, -malus, context);
+            let target = piece_to(board, mv);
+            if let Some(value) = self
+                .histories
+                .butterfly
+                .get_mut(mv.from as usize * 64 + mv.to as usize)
+            {
+                gravity(value, -malus, BUTTERFLY_CAP);
+            }
+            for previous in context.into_iter().flatten() {
+                if let Some(value) = self
+                    .histories
+                    .continuation
+                    .get_mut(previous * PIECE_TO + target)
+                {
+                    gravity(value, -malus, CONTINUATION_CAP);
+                }
+            }
         }
     }
 
@@ -1762,12 +1704,6 @@ impl Search {
                 by_null,
                 "le coup qui mène au ply {ply} est mal noté (coup nul : {by_null})"
             );
-            // De même pour le tranquille que ce nœud jugera : un coup nul qui
-            // ne l'effacerait pas ferait punir le coup d'un cousin.
-            assert!(
-                !by_null || self.led_quietly.get(ply).copied().flatten().is_none(),
-                "un coup nul mène au ply {ply}, et un tranquille y reste noté"
-            );
         }
 
         self.pv.clear(ply);
@@ -1860,9 +1796,6 @@ impl Search {
                 Bound::Upper => hit.score <= alpha,
             };
             if usable {
-                if hit.score >= beta {
-                    self.learn_from_table_cut(board, hit.mv, ply, depth);
-                }
                 return hit.score;
             }
         }
@@ -1907,13 +1840,6 @@ impl Search {
                 .and_then(|p| self.evals.get(p).copied().flatten())
         };
         let improving = is_improving(static_eval, back(2), back(4));
-        // Pas dans une recherche singulière : c'est le même nœud, dont le coup
-        // d'avant a déjà été jugé.
-        if excluded.is_none()
-            && let Some(here) = static_eval
-        {
-            self.learn_from_eval_swing(ply, here);
-        }
         if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
             return score;
         }
@@ -1949,9 +1875,6 @@ impl Search {
             self.null_marks.push(self.path.len());
             self.path.push(passed.hash());
             if let Some(slot) = self.moved.get_mut(ply + 1) {
-                *slot = None;
-            }
-            if let Some(slot) = self.led_quietly.get_mut(ply + 1) {
                 *slot = None;
             }
             self.push_null(ply);
@@ -1997,7 +1920,14 @@ impl Search {
         };
 
         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
-        let context = self.context(ply);
+        // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
+        // nôtre avant lui. La continuation note chaque tranquille sachant
+        // l'un et l'autre.
+        let context = [
+            self.moved.get(ply).copied().flatten(),
+            ply.checked_sub(1)
+                .and_then(|p| self.moved.get(p).copied().flatten()),
+        ];
         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
 
         let original_alpha = alpha;
@@ -2157,9 +2087,6 @@ impl Search {
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
-            if let Some(slot) = self.led_quietly.get_mut(ply + 1) {
-                *slot = quiet.then_some((mv, index));
-            }
             self.push_move(board, mv, ply);
 
             // Réduction des coups tardifs.
@@ -2263,9 +2190,7 @@ impl Search {
                     if alpha >= beta {
                         // Un coup tranquille qui réfute une variante en réfute
                         // souvent d'autres : on s'en souvient.
-                        if quiet && is_trivial_cut(tried_count, depth) {
-                            self.remember_killer(mv, ply);
-                        } else if quiet {
+                        if quiet {
                             self.remember_quiet(board, mv, ply, depth, context);
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
                         }
@@ -3428,34 +3353,6 @@ const _: () = assert!(
 /// Le bonus — et le malus — d'une coupure à la profondeur `depth`.
 fn history_bonus(depth: i32) -> i32 {
     (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX)
-}
-
-/// La profondeur jusqu'à laquelle une coupure du PREMIER tranquille cherché
-/// n'apprend rien — voir [`is_trivial_cut`].
-const TRIVIAL_CUT_MAX_DEPTH: i32 = 4;
-
-/// Vrai si la coupure d'un tranquille ne dit rien de lui : aucun autre
-/// tranquille n'a été cherché avant lui, `tried` à zéro, et la recherche est
-/// courte (B-0110 ; Berserk `3e475ed`). L'ordre l'avait déjà mis en tête ;
-/// lui donner un bonus à chaque fois ne ferait que saturer sa note, et la LMR
-/// lit cette note.
-fn is_trivial_cut(tried: usize, depth: i32) -> bool {
-    tried == 0 && depth <= TRIVIAL_CUT_MAX_DEPTH
-}
-
-/// Le rang, compté de zéro, sous lequel un tranquille adverse est puni par une
-/// coupure de la table — voir [`Search::learn_from_table_cut`].
-const TABLE_CUT_EARLY_MOVES: usize = 4;
-
-/// Le bonus ou le malus du tranquille qui mène d'un nœud évalué `before` à un
-/// nœud évalué `here`, chacun du point de vue de son camp au trait : leur somme
-/// est ce que le coup a coûté à qui l'a joué. Bornée, décalée — un coup qui ne
-/// change rien garde un léger bonus, le trait passant à l'autre —, puis portée
-/// à l'échelle du papillon. La forme est de Stockfish 19 ; les nombres, en
-/// unités d'évaluation, sont ceux de l'écran (T-0105), mesurés sur le réseau
-/// qui joue : en changer l'échelle demande de les relire.
-fn eval_swing_bonus(before: i32, here: i32) -> i32 {
-    ((-(before + here)).clamp(-189, 194) + 60) * 11
 }
 
 /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
@@ -5401,146 +5298,6 @@ mod tests {
             s.histories.continuation.iter().any(|&v| v < 0),
             "aucune continuation punie"
         );
-    }
-
-    #[test]
-    fn une_coupure_triviale_ne_dit_rien_du_coup() {
-        assert!(is_trivial_cut(0, 1));
-        assert!(is_trivial_cut(0, TRIVIAL_CUT_MAX_DEPTH));
-        assert!(!is_trivial_cut(0, TRIVIAL_CUT_MAX_DEPTH + 1));
-        assert!(!is_trivial_cut(1, 1));
-    }
-
-    /// Un roi en échec dont toutes les parades sont tranquilles, et un `bêta`
-    /// que la première dépasse. En échec, ni futilité inverse ni coup nul ni
-    /// saut d'évaluation : seule la coupure écrit dans les historiques.
-    fn premiere_parade_qui_coupe(depth: i32) -> (Search, Move) {
-        let b = board("k3r3/8/8/8/8/8/8/4K3 w - - 0 1");
-        let mut s = search();
-        let score = s.negamax(&b, depth, 1, -5_001, -5_000, &mut ardoise());
-        assert!(score >= -5_000, "la première parade doit couper : {score}");
-        let coupeur = unpack_move(s.killers[1][0]).unwrap();
-        assert!(captured_piece(&b, coupeur).is_none());
-        (s, coupeur)
-    }
-
-    #[test]
-    fn une_coupure_triviale_retient_le_killer_et_laisse_les_historiques() {
-        let (s, _) = premiere_parade_qui_coupe(2);
-        assert!(
-            s.histories.butterfly.iter().all(|&v| v == 0),
-            "une coupure triviale a nourri le papillon"
-        );
-        // Le témoin : plus profond, le même coup gagne sa note. Deux plis de
-        // plus, la réduction interne en ôtant un au nœud sans coup de table.
-        let (s, coupeur) = premiere_parade_qui_coupe(TRIVIAL_CUT_MAX_DEPTH + 2);
-        let papillon = coupeur.from as usize * 64 + coupeur.to as usize;
-        assert!(s.histories.butterfly[papillon] > 0);
-    }
-
-    #[test]
-    fn le_contexte_d_un_noeud_est_fait_des_deux_coups_qui_y_menent() {
-        let mut s = search();
-        s.moved[1] = Some(11);
-        s.moved[2] = Some(22);
-        s.moved[3] = Some(33);
-        assert_eq!(s.context(3), [Some(33), Some(22)]);
-        assert_eq!(s.context(1), [Some(11), None]);
-        assert_eq!(s.context(0), NO_CONTEXT);
-    }
-
-    #[test]
-    fn une_coupure_de_la_table_credite_son_tranquille_et_punit_le_precedent() {
-        // Les noirs au trait au ply 3, après 1. e4 : `e2e4` a mené ici.
-        let b = board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
-        let table = cozy_chess::util::parse_uci_move(&b, "g8f6").unwrap();
-        let e4 = cozy_chess::util::parse_uci_move(&Board::default(), "e2e4").unwrap();
-        let mene = piece_to_index(Color::White, Piece::Pawn, Square::E4);
-        let (cible, papillon) = (
-            piece_to(&b, table),
-            table.from as usize * 64 + table.to as usize,
-        );
-        let depart = |rang: usize| {
-            let mut s = search();
-            s.moved[1] = Some(11);
-            s.moved[2] = Some(22);
-            s.moved[3] = Some(mene);
-            s.led_quietly[3] = Some((e4, rang));
-            s
-        };
-
-        let mut s = depart(TABLE_CUT_EARLY_MOVES - 1);
-        s.learn_from_table_cut(&b, Some(table), 3, 5);
-        let gain = history_bonus(5) / 2;
-        assert_eq!(s.histories.butterfly[papillon], gain);
-        assert_eq!(s.histories.continuation[mene * PIECE_TO + cible], gain);
-        assert_eq!(s.histories.continuation[22 * PIECE_TO + cible], gain);
-        // Le coup adverse, sous les deux coups qui précédaient SON nœud, et à
-        // la continuation seule.
-        let perte = -history_bonus(6);
-        assert_eq!(s.histories.continuation[22 * PIECE_TO + mene], perte);
-        assert_eq!(s.histories.continuation[11 * PIECE_TO + mene], perte);
-        let ecrites = |s: &Search| s.histories.continuation.iter().filter(|&&v| v != 0).count();
-        assert_eq!(ecrites(&s), 4);
-        assert_eq!(s.histories.butterfly.iter().filter(|&&v| v != 0).count(), 1);
-
-        // Joué tard, le coup adverse n'est pas puni.
-        let mut s = depart(TABLE_CUT_EARLY_MOVES);
-        s.learn_from_table_cut(&b, Some(table), 3, 5);
-        assert_eq!(ecrites(&s), 2);
-
-        // Un coup de table illégal ici, une collision de clés, ne gagne rien.
-        let mut s = depart(TABLE_CUT_EARLY_MOVES);
-        s.learn_from_table_cut(&b, Some(e4), 3, 5);
-        assert_eq!(ecrites(&s), 0);
-        assert!(s.histories.butterfly.iter().all(|&v| v == 0));
-    }
-
-    #[test]
-    fn seule_une_coupure_beta_de_la_table_nourrit_les_historiques() {
-        let b = Board::default();
-        let coup = cozy_chess::util::parse_uci_move(&b, "g1f3").unwrap();
-        let papillon = coup.from as usize * 64 + coup.to as usize;
-        let cherche = |score: i32, bound: Bound| {
-            let mut s = search();
-            s.tt.store(b.hash(), Some(coup), score, 6, bound, 1);
-            assert_eq!(s.negamax(&b, 5, 1, 0, 1, &mut ardoise()), score);
-            s.histories.butterfly[papillon]
-        };
-        assert_eq!(cherche(300, Bound::Lower), history_bonus(5) / 2);
-        // Sous `alpha`, la table coupe aussi, et son coup n'a rien réfuté.
-        assert_eq!(cherche(-300, Bound::Upper), 0);
-    }
-
-    #[test]
-    fn le_saut_d_evaluation_juge_le_tranquille_qui_mene_ici() {
-        // Un coup qui ne change rien, d'où qu'on parte, garde un léger bonus.
-        assert_eq!(eval_swing_bonus(0, 0), 660);
-        assert_eq!(eval_swing_bonus(500, -500), 660);
-        // Il gagne d'autant plus qu'il a servi son camp, et perd sinon.
-        assert_eq!(eval_swing_bonus(0, -100), 1_760);
-        assert_eq!(eval_swing_bonus(0, 100), -440);
-        // Borné des deux côtés, et toujours sous le plafond du papillon.
-        assert_eq!(eval_swing_bonus(0, -5_000), 2_794);
-        assert_eq!(eval_swing_bonus(0, 5_000), -1_419);
-        assert!(eval_swing_bonus(0, -5_000) < BUTTERFLY_CAP);
-
-        let e4 = cozy_chess::util::parse_uci_move(&Board::default(), "e2e4").unwrap();
-        let papillon = e4.from as usize * 64 + e4.to as usize;
-        let mut s = search();
-        s.led_quietly[2] = Some((e4, 0));
-        // Sans évaluation au nœud d'avant — il était en échec —, rien.
-        s.learn_from_eval_swing(2, 100);
-        assert_eq!(s.histories.butterfly[papillon], 0);
-        s.evals[1] = Some(0);
-        s.learn_from_eval_swing(2, 100);
-        assert_eq!(s.histories.butterfly[papillon], -440);
-        assert_eq!(s.histories.butterfly.iter().filter(|&&v| v != 0).count(), 1);
-        assert!(s.histories.continuation.iter().all(|&v| v == 0));
-        // Après une capture ou un coup nul, personne à juger.
-        s.led_quietly[2] = None;
-        s.learn_from_eval_swing(2, -100);
-        assert_eq!(s.histories.butterfly[papillon], -440);
     }
 
     #[test]
