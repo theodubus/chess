@@ -1,8 +1,8 @@
 diff --git a/.github/mutation-baseline.txt b/.github/mutation-baseline.txt
-index 386cc3a1..80e61360 100644
+index 3587d666..b2b295af 100644
 --- a/.github/mutation-baseline.txt
 +++ b/.github/mutation-baseline.txt
-@@ -35,6 +35,7 @@ nnue.rs 2
+@@ -35,6 +35,7 @@ nnue.rs 3
  search.rs 48
  eval.rs 75
  syzygy.rs 0
@@ -23,19 +23,28 @@ index e64fa6a9..73572967 100644
        # L'entrée de la matrice, lue une fois : le fichier, son morceau s'il
        # est découpé, et l'étiquette qui nomme son résumé et son artefact —
 diff --git a/AGENTS.md b/AGENTS.md
-index 5ee0dd28..265e37be 100644
+index 5ee0dd28..f1e1279b 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -512,7 +512,8 @@ journal sous le même titre (J-2026-11-17-T).
+@@ -511,12 +511,12 @@ journal sous le même titre (J-2026-11-17-T).
+ - Tests écrits en même temps que le code, pas après.
  - Pas d'`unwrap()` ni d'`expect()` hors des tests — la lint les signale.
  - Pas d'`unsafe` : la lint l'interdit — **sauf le SIMD de l'inférence**
-   (ADR-0039), UN module de `engine/src/nnue.rs`, **et le préchargement
+-  (ADR-0039), UN module de `engine/src/nnue.rs`, **et le préchargement
 -  de la table** (ADR-0050), `TranspositionTable::prefetch` : chacun sous
-+  de la table** (ADR-0050), `TranspositionTable::prefetch`, **et les
-+  grandes pages** (ADR-0052), `engine/src/memory.rs` : chacun sous
-   `#[allow(unsafe_code)]`, la lint à `deny` pour que tout le reste
-   refuse encore, chaque bloc derrière la détection du jeu d'instructions
-   ou la cible, le SIMD **confronté en test à la version scalaire**, et
+-  `#[allow(unsafe_code)]`, la lint à `deny` pour que tout le reste
+-  refuse encore, chaque bloc derrière la détection du jeu d'instructions
+-  ou la cible, le SIMD **confronté en test à la version scalaire**, et
+-  entré seulement s'il rend du temps à arbre identique.
++  (ADR-0039), UN module de `engine/src/nnue.rs`, **le préchargement de la
++  table** (ADR-0050), `TranspositionTable::prefetch`, **et les grandes
++  pages** (ADR-0052), `engine/src/memory.rs` : chacun sous
++  `#[allow(unsafe_code)]`, chaque bloc derrière la détection du jeu
++  d'instructions ou la cible, le SIMD **confronté en test à la version
++  scalaire**, et entré seulement s'il rend du temps à arbre identique.
+ - Commentaires en français, code et identifiants en anglais.
+ - **Les heures s'écrivent à l'heure de Paris** (ADR-0040) — messages,
+   journal, documentation. Celles d'avant le 6 oct. 2026 sont en UTC ; les
 diff --git a/Cargo.lock b/Cargo.lock
 index 2279b91e..a001c33a 100644
 --- a/Cargo.lock
@@ -325,7 +334,7 @@ index 2862137b..2ba3d013 100644
                  .map_err(|_| "biais de la couche cachée mal découpés".to_owned())?,
              output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 859450ef..a9dd3c39 100644
+index 859450ef..b35ed5c8 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
@@ -817,6 +826,15 @@ index 859450ef..a9dd3c39 100644
                      "{avant}, {dernier} : {index} hors table"
                  );
                  assert!(vues.insert(index), "{avant}, {dernier} : {index} partagé");
+@@ -7230,7 +7251,7 @@ mod tests {
+         assert_eq!((s.threads(), s.helpers.len()), (1, 0), "borné à un fil");
+ 
+         // La borne haute se vérifie sur la fonction pure : la traverser par
+-        // `set_threads` créerait mille auxiliaires, ~345 Mio.
++        // `set_threads` créerait mille auxiliaires, ~4,7 Gio.
+         assert_eq!(thread_count(0), 1);
+         assert_eq!(thread_count(7), 7);
+         assert_eq!(thread_count(MAX_THREADS), MAX_THREADS);
 @@ -7813,7 +7834,7 @@ mod move_picker_tests {
          // décroissant — et jamais un coup tactique après un tranquille, ce
          // qui rend licite le `break` de l'élagage par compte de coups.
@@ -827,7 +845,7 @@ index 859450ef..a9dd3c39 100644
          }
          partout(|b| {
 diff --git a/engine/src/tt.rs b/engine/src/tt.rs
-index f7f64ee3..b3b919b5 100644
+index f7f64ee3..c021ec0e 100644
 --- a/engine/src/tt.rs
 +++ b/engine/src/tt.rs
 @@ -329,8 +329,10 @@ impl TranspositionTable {
@@ -851,16 +869,34 @@ index f7f64ee3..b3b919b5 100644
      /// qu'en `x86_64`, la fonction ne fait rien : les binaires y cherchent
      /// le même arbre, sans le gain.
      #[allow(unsafe_code)]
+@@ -550,6 +552,17 @@ mod tests {
+         text.parse().unwrap()
+     }
+ 
++    #[test]
++    fn une_table_dun_nombre_dentrees_impose_nait_vide_et_entiere() {
++        // Arrondie vers le haut, à un nombre de seaux puissance de deux.
++        for (demande, attendu) in [(0, 4), (1, 4), (5, 8), (4_096, 4_096), (4_097, 8_192)] {
++            let tt = TranspositionTable::with_entry_count(demande);
++            assert_eq!(tt.capacity(), attendu, "{demande} entrées");
++            assert_eq!(tt.entries().count(), attendu);
++            assert!(tt.entries().all(|entry| entry.load() == (0, empty_data())));
++        }
++    }
++
+     #[test]
+     fn un_coup_survit_a_laller_retour() {
+         for text in ["e2e4", "a1h8", "e7e8q", "b2b1n", "h7h8r", "a7a8b", "e1h1"] {
 diff --git a/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
 new file mode 100644
-index 00000000..83d9009b
+index 00000000..eda8eab9
 --- /dev/null
 +++ b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
 @@ -0,0 +1,64 @@
 +<!-- socle: couche=decisions zone=publique -->
 +# ADR-0052 — Demander de grandes pages emploie unsafe, dans le seul module memory.rs, et les historiques d'un fil tiennent en un bloc
 +
-+> statut : acceptée · date : 2026-12-22 · ref : ADR-0039@7e068c39, ADR-0050@4957b113, C-0017@ce90b6f7, B-0147@0cf034b2, T-0102@aaeed53d, J-2026-12-22-X@b3c28f1b, J-2026-12-22-AB@b00ae767, J-2026-12-22-AF, ADR-0036@4ed19145, F-0015@53b952b5 · lu : decisions@6453db17
++> statut : acceptée · date : 2026-12-22 · ref : ADR-0039@7e068c39, ADR-0050@4957b113, C-0017@ce90b6f7, B-0147@0cf034b2, T-0102@aaeed53d, J-2026-12-22-X@b3c28f1b, J-2026-12-22-AB@b00ae767, J-2026-12-22-AF@41d693b7, ADR-0036@4ed19145, F-0015@53b952b5 · lu : decisions@6453db17
 +
 +## Contexte
 +
