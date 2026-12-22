@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0022 — Entraîner un réseau plus large que 512 unités
 
-> statut : ouvert · origine : D-0004 · après : B-0021, B-0117 · priorité : basse · lu : backlog@28b946bb
+> statut : ouvert · origine : D-0004 · après : B-0117 · priorité : basse · lu : backlog@28b946bb
 
 Troisième axe d'architecture. De 384 à 512 unités, le gain n'était plus
 que d'environ +8 Elo, et chaque pas de largeur double à peu près la durée

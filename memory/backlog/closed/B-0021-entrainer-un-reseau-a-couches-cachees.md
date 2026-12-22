@@ -1,11 +1,22 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0021 — Entraîner un réseau à couches cachées
 
-> statut : ouvert · origine : D-0004 · après : B-0020, B-0140 · lu : backlog@8a5a3c25
+> statut : abandonné · origine : D-0004 · après : B-0020, B-0140 · lu : backlog@8a5a3c25 · ref : D-0093, J-2026-12-21-T
 
 Deuxième axe d'architecture. L'inférence multicouche est écrite dans le
 moteur depuis le 2 nov. 2026 et n'a jamais été confrontée à l'entraîneur :
 aucun réseau de cette forme n'existe. Marge inconnue.
+
+**Arrêté sur h512 par Théo** (D-0093, la troisième suggestion de la
+revue de cap, J-2026-12-21-T). n10r16h512l perdait −65,9 ± 4,7 à temps
+égal au rapport des n/s de 0,484 du réseau qui joue, et gagnait
++18,7 ± 3,3 à temps compensé (× 2,07) ; les deux leviers de B-0140
+l'ont porté à 0,559, × 1,155. Interpolé entre les deux matchs (~81 Elo
+par doublement à cette base), ≈ −49 à 0,559 ; l'équilibre vers 0,85,
+encore × 1,52 à trouver, et aucun levier suivant au backlog.
+**Condition de réouverture** : un levier mesuré au rejeu (`--nps`) qui
+porte le rapport d'un réseau à couches au-dessus de ~0,8 du réseau qui
+joue ; le match à temps égal se refait alors, son attendu écrit avant.
 
 ## Satisfait quand
 

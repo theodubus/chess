@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0143 — Tenir la première revue de cap de chess, due depuis la mise à jour du socle du 21 déc., sur la validation de Théo
 
-> statut : bloqué · origine : J-2026-12-21-L · lu : backlog@202ea4b1 · réserve : attend la validation de Théo, qui l'a demandée pour cette revue-ci (J-2026-12-21-L), et les entrées de l'adaptateur qu'il déclarera (J-2026-12-21-P) · trié : L-0053 · ref : B-0135, B-0136, J-2026-12-21-P
+> statut : fait · origine : J-2026-12-21-L · lu : backlog@202ea4b1 · réserve : attend la validation de Théo, qui l'a demandée pour cette revue-ci (J-2026-12-21-L), et les entrées de l'adaptateur qu'il déclarera (J-2026-12-21-P) · trié : L-0053 · ref : B-0135, B-0136, J-2026-12-21-P, J-2026-12-21-T
 
 La mise à jour du socle du 21 déc. 2026 apporte la revue de cap (note
 2026-12-20-h, skill `socle-direction-review`) : tous les cinq lots
@@ -25,6 +25,6 @@ deux entrées proposées, éprouvées hors de l'adaptateur, sont au journal
 
 ## Satisfait quand
 
-- [ ] Théo a déclaré ses entrées de la revue de cap dans `.socle/adapter.toml`, et `socle direction` les imprime sans entrée mal formée
-- [ ] Théo a validé la tenue de cette revue, sa réponse consignée au journal
-- [ ] la revue tenue par le skill `socle-direction-review`, son entrée au journal portant le champ `revue-de-cap`
+- [x] Théo a déclaré ses entrées de la revue de cap dans `.socle/adapter.toml`, et `socle direction` les imprime sans entrée mal formée (`07a71f7`, D-0092, J-2026-12-21-Q)
+- [x] Théo a validé la tenue de cette revue, sa réponse consignée au journal (J-2026-12-21-S)
+- [x] la revue tenue par le skill `socle-direction-review`, son entrée au journal portant le champ `revue-de-cap` (J-2026-12-21-T)

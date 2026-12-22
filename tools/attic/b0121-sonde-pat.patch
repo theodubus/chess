@@ -1,0 +1,188 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 859450e..1791cd4 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -33,6 +33,16 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
+ use crate::nnue::{Accumulators, Network, RefreshCache};
+ use crate::position::{Position, repetitions};
+ use crate::see;
++// SONDE jetable (B-0121) — ne jamais fusionner. Remises à zéro à chaque
++// bestmove. 0 nœuds de quiescence hors échec sans capture ni promotion,
++// 1 dont le filtre du pat passe, 2 dont pats (aucun coup légal).
++// `SONDE_B0121_SANS` rend l'ancien `alpha` en comptant les mêmes pats.
++pub static SONDES: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
++fn sonde(i: usize) {
++    SONDES[i].fetch_add(1, Ordering::Relaxed);
++}
++static SANS: std::sync::LazyLock<bool> =
++    std::sync::LazyLock::new(|| std::env::var_os("SONDE_B0121_SANS").is_some());
+ use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
+ 
+ /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
+@@ -2303,7 +2313,16 @@ impl Search {
+         if count == 0 {
+             return if in_check {
+                 -MATE + i32::try_from(ply).unwrap_or(0)
+-            } else if only_king_moves_quietly(board) && !board.generate_moves(|_| true) {
++            } else if {
++                sonde(0);
++                only_king_moves_quietly(board) && {
++                    sonde(1);
++                    !board.generate_moves(|_| true) && {
++                        sonde(2);
++                        !*SANS
++                    }
++                }
++            } {
+                 // Le pat (B-0121). Sans lui, la quiescence rendait l'évaluation
+                 // d'un camp qui n'a plus de coup : prendre sa dernière pièce,
+                 // ou l'enfermer à l'horizon, valait un gain écrasant au lieu
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a..210c6b1 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,13 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-b0121 {} {}", search.nodes(), v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
+diff --git a/tools/sonde-b0121/lire.py b/tools/sonde-b0121/lire.py
+new file mode 100644
+index 0000000..099860d
+--- /dev/null
++++ b/tools/sonde-b0121/lire.py
+@@ -0,0 +1,46 @@
++"""Lecteur de la sonde de B-0121 : trois rejeux du même corpus.
++
++    python3 lire.py ref.jsonl sans.jsonl avec.jsonl
++
++`ref` : le binaire de `main` ; `sans` : le binaire sondé sous
++`SONDE_B0121_SANS`, qui doit rendre l'arbre de `ref` au nœud près ; `avec` :
++le binaire sondé, le correctif actif. Rend les compteurs, les recherches qui
++voient un pat, la première divergence de chaque partie et les coups changés.
++"""
++import json
++import sys
++
++
++def lire(chemin):
++    return [json.loads(l) for l in open(chemin, encoding="utf-8")]
++
++
++ref, sans, avec = (lire(c) for c in sys.argv[1:4])
++assert len(ref) == len(sans) == len(avec), "les rejeux n'ont pas le même nombre de positions"
++ecarts = [(r["partie"], r["ply"]) for r, s in zip(ref, sans) if r["noeuds"] != s["noeuds"] or r["coup"] != s["coup"]]
++print(f"{len(ref)} positions ; sans contre ref : {len(ecarts)} écarts d'arbre ou de coup"
++      + (f", le premier {ecarts[0]}" if ecarts else " — la sonde rend main au nœud près"))
++for nom, rejeu in (("sans (main)", sans), ("avec (correctif)", avec)):
++    t = [sum(x["sonde"][i] for x in rejeu) for i in range(3)]
++    voient = sum(1 for x in rejeu if x["sonde"][2])
++    noeuds = sum(x["noeuds"] for x in rejeu)
++    print(f"{nom:17s} : {noeuds} nœuds ; sans capture hors échec {t[0]}, filtre {t[1]}, "
++          f"pats {t[2]} ; {voient} recherches en voient un ({100 * voient / len(rejeu):.2f} %)")
++parties = sorted({x["partie"] for x in ref})
++change, change_pat, change_apres = 0, 0, 0
++for n in parties:
++    r = [x for x in sans if x["partie"] == n]
++    a = [x for x in avec if x["partie"] == n]
++    premiere = next((i for i in range(len(r)) if r[i]["noeuds"] != a[i]["noeuds"]), None)
++    premier_pat = next((i for i in range(len(r)) if r[i]["sonde"][2]), None)
++    if premiere is not None or premier_pat is not None:
++        print(f"partie {n:2d} : première divergence au ply {premiere}, premier pat manqué par main au ply {premier_pat}")
++    for i in range(len(r)):
++        if r[i]["coup"] != a[i]["coup"]:
++            change += 1
++            if r[i]["sonde"][2] or a[i]["sonde"][2]:
++                change_pat += 1
++            else:
++                change_apres += 1
++print(f"coups changés : {change}, dont {change_pat} dans une recherche qui voit un pat, "
++      f"{change_apres} ailleurs (la table et les historiques d'une recherche d'avant)")
+diff --git a/tools/sonde-b0121/rejouer.py b/tools/sonde-b0121/rejouer.py
+new file mode 100644
+index 0000000..a6c9691
+--- /dev/null
++++ b/tools/sonde-b0121/rejouer.py
+@@ -0,0 +1,73 @@
++"""Sonde de B-0121 : le pat de la quiescence, rejoué sur un corpus.
++
++Rejoue un corpus de parties (PGN en notation UCI) dans le régime qui joue :
++le réseau embarqué, chaque partie dans l'ordre, la table conservée d'un coup
++à l'autre, `ucinewgame` entre deux parties, `go depth` fixe. Écrit, par
++position, une ligne JSON : partie, ply, nœuds, coup rendu et, si le binaire
++est sondé, ses trois compteurs (`info string sonde-b0121`).
++
++    python3 rejouer.py corpus.pgn PROFONDEUR sortie.jsonl binaire
++
++L'environnement passe au binaire tel quel : `SONDE_B0121_SANS=1` le fait
++rendre l'ancien `alpha`, en comptant les mêmes pats.
++"""
++import json
++import re
++import subprocess
++import sys
++
++
++def lire_corpus(chemin):
++    parties = []
++    texte = open(chemin, encoding="utf-8").read()
++    for bloc in re.split(r"\n(?=\[Event )", texte):
++        fen = re.search(r'\[FEN "([^"]+)"\]', bloc)
++        corps = re.sub(r"\{[^}]*\}", " ", bloc.split("\n\n", 1)[-1])
++        coups = [t for t in corps.split() if re.fullmatch(r"[a-h][1-8][a-h][1-8][qrbn]?", t)]
++        if coups:
++            parties.append((fen.group(1) if fen else None, coups))
++    return parties
++
++
++def main():
++    corpus, profondeur, sortie, binaire = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
++    p = subprocess.Popen([binaire], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                         text=True, bufsize=1)
++
++    def envoie(s):
++        p.stdin.write(s + "\n")
++        p.stdin.flush()
++
++    def attend(prefixe):
++        noeuds, sonde = None, None
++        while True:
++            ligne = p.stdout.readline()
++            if not ligne:
++                raise RuntimeError(f"{binaire} s'est tu")
++            if ligne.startswith("info string sonde-b0121"):
++                sonde = [int(x) for x in ligne.split()[4:]]
++            elif ligne.startswith("info") and " nodes " in ligne:
++                t = ligne.split()
++                noeuds = int(t[t.index("nodes") + 1])
++            if ligne.startswith(prefixe):
++                return noeuds, sonde, ligne.split()[1:2]
++
++    envoie("uci")
++    attend("uciok")
++    with open(sortie, "w", encoding="utf-8") as f:
++        for numero, (fen, coups) in enumerate(lire_corpus(corpus)):
++            envoie("ucinewgame")
++            envoie("isready")
++            attend("readyok")
++            base = f"position fen {fen}" if fen else "position startpos"
++            for i in range(len(coups)):
++                envoie(base + (" moves " + " ".join(coups[:i]) if i else ""))
++                envoie(f"go depth {profondeur}")
++                noeuds, sonde, coup = attend("bestmove")
++                f.write(json.dumps({"partie": numero, "ply": i, "noeuds": noeuds,
++                                    "coup": coup[0] if coup else None, "sonde": sonde}) + "\n")
++    envoie("quit")
++    p.wait()
++
++
++main()

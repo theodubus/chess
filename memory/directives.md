@@ -119,3 +119,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > J'ai pourtant le "wrap long lines" désactivé dans les paramètres claude
 >
 > Tu y peux quelque chose ?
+
+## C-0025 — Les mesures de consommation tiennent compte des quotas doublés par Anthropic jusqu'au 4 janvier 2027
+
+> statut : en vigueur · source : J-2026-12-21-AP · date : 2026-12-21
+
+> Fais juste gaffe si tu fais les mesures de consommation dont on s'est parlé, depuis tout à l'heure anthropic a mis en place des quotas ×2 jusqu'au 4 janvier

@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0069 — Mesurer deux formes non essayées de techniques fermées
 
-> statut : ouvert · origine : J-2026-11-18-BH · après : B-0065 · priorité : basse · lu : backlog@57d38fe9 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; deux techniques de recherche qu'aucun jalon ouvert ne porte · trié : L-0040
+> statut : ouvert · origine : J-2026-11-18-BH · priorité : basse · lu : backlog@57d38fe9 · réserve : retenue, priorité basse : chacune des deux techniques n'a été fermée que sous une forme, et l'écran les élimine pour des minutes de rejeu ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009 : les deux formes passent à l'écran avec B-0115 et B-0128 · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : chacune des deux techniques n'a été fermée que sous une forme, et l'écran les élimine pour des minutes de rejeu ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009 : les deux formes passent à l'écran avec B-0115 et B-0128.
 
 Deux techniques fermées au n° 9 l'ont été sous UNE forme, et leur récit
 nomme l'autre sans la mesurer :

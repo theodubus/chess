@@ -21,6 +21,11 @@ main, ou si l'outil les relit sur la plateforme (`list_events` des
 sessions archivées, à vérifier complet). Pour L-0053, la session qui
 l'a commencé en garde un extrait à sa passation.
 
+**Les quotas doublés** par Anthropic du 21 déc. 2026 au 4 janv. 2027
+(C-0025@31febc47, J-2026-12-21-AP) : un point de fenêtre y vaut deux fois
+plus de jetons ; l'outil le dit pour chaque lot qu'ils touchent, et ne
+compare pas des points de part et d'autre de ces dates.
+
 ## Fait quand
 
 - [ ] l'outil rend, pour L-0053, ses points de chaque fenêtre, ses appels du modèle dans la conversation et chez ses sous-agents, la part prise par le socle et la liste de ses refus ; ses tests le confrontent à une transcription fabriquée dont les comptes sont connus

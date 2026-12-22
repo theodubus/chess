@@ -694,6 +694,28 @@ MESSAGES: dict[str, str] = {
         "!! the budget of {chemin} ({budget} bytes, public and private together) exceeds the active work's share of "
         "the start-up output ({permis} bytes, headers deducted): at its budget, it would be cut there in every "
         "session; lower it to {permis} at most, which tightens and stays free, and tighten the active work",
+    "!! {chemin} : {taille} octets pour un budget de {budget} ; son entrée suivante, estimée à {estimee} octets "
+    "({mesure}), le ferait refuser par `memoire.budgets` : {voie}":
+        "!! {chemin}: {taille} bytes for a budget of {budget}; its next entry, estimated at {estimee} bytes "
+        "({mesure}), would make `memoire.budgets` refuse it: {voie}",
+    "la plus longue de ses {n} dernière(s)":
+        "the longest of its last {n}",
+    "faute d'entrée à mesurer":
+        "no entry to measure",
+    "archiver dans le journal les faits qui ne servent plus, les réfutés d'abord, ou demander à l'humain un budget "
+    "plus grand, par une demande : relever un budget assouplit un garde-fou":
+        "archive in the journal the facts that no longer serve, the refuted ones first, or ask the human for a larger "
+        "budget, through a request: raising a budget loosens a guardrail",
+    "ranger ses {n} consigne(s) levée(s) dans le journal (`python3 .socle/socle archive`), ou demander à l'humain un "
+    "budget plus grand, par une demande : relever un budget assouplit un garde-fou":
+        "move its {n} lifted directive(s) to the journal (`python3 .socle/socle archive`), or ask the human for a "
+        "larger budget, through a request: raising a budget loosens a guardrail",
+    "le texte d'une consigne en vigueur ne se resserre pas : demander à l'humain un budget plus grand, ou de lever "
+    "celles qui ne valent plus, par une demande : relever un budget assouplit un garde-fou":
+        "the text of a directive in force is never tightened: ask the human for a larger budget, or to lift those "
+        "that no longer hold, through a request: raising a budget loosens a guardrail",
+    "couches bornées : incalculables ({erreur})":
+        "bounded layers: cannot be computed ({erreur})",
     "{nom} posé":
         "{nom} installed",
     "mémoire initiale posée, journal ouvert par {ident}":
@@ -2973,6 +2995,7 @@ MESSAGES: dict[str, str] = {
     "jalons": "milestones",
     ", et {n} autre(s)": ", and {n} other(s)",
     "- entrées ouvertes : {n}": "- entries opened: {n}",
+    "- dont encore ouvertes aujourd'hui : {n}": "- of which still open today: {n}",
     "- entrées closes : {faites} faites, {abandonnees} abandonnées":
         "- entries closed: {faites} done, {abandonnees} abandoned",
     "- besoins rouverts, clos alors et ouverts aujourd'hui : {ids}":
@@ -3630,6 +3653,27 @@ MESSAGES: dict[str, str] = {
     "empreinte nouvelle, sur sa ligne":
         "with `request`: writes into “Cited elements” each protected file to approve, its path and its new "
         "fingerprint, on its own line",
+    "`--from` ne vaut qu'avec `--protected` : il dit d'où viennent les fichiers protégés à approuver":
+        "`--from` applies only with `--protected`: it says where the protected files to approve come from",
+    "refus : `--from {ref}` : ni une branche ni un commit que ce clone connaît ; `git fetch origin`, puis la nommer "
+    "`origin/<branche>`":
+        "refused: `--from {ref}`: neither a branch nor a commit this clone knows; `git fetch origin`, then name it "
+        "`origin/<branch>`",
+    "refus : `--from {ref}` : aucun ancêtre commun avec la tête dans ce clone (`git fetch --unshallow` s'il est "
+    "partiel)":
+        "refused: `--from {ref}`: no common ancestor with the head in this clone (`git fetch --unshallow` if it is "
+        "partial)",
+    "refus : `--from {ref}` : {liste} a changé aussi sur cette branche, et n'aurait pas, une fois fusionné, "
+    "l'empreinte qu'il a à cette référence ; l'humain refait son changement sur la version de cette branche, "
+    "poussée":
+        "refused: `--from {ref}`: {liste} has changed on this branch too, and would not have, once merged, the "
+        "fingerprint it has at that reference; the human makes their change again on this branch's version, pushed",
+    "refus : `--from {ref}` : cette référence ne change aucun fichier protégé à approuver":
+        "refused: `--from {ref}`: this reference changes no protected file to approve",
+    "avec `--protected` : les fichiers protégés que l'humain a commités lui-même sur cette branche ou ce commit, à "
+    "leur empreinte là-bas, avant de la fusionner":
+        "with `--protected`: the protected files the human committed themselves on this branch or commit, with "
+        "their fingerprint there, before merging it",
     "besoin d'une priorité ni haute ni basse":
         "need with a priority neither high nor low",
     "besoin fait alors que la demande qu'il attend est sans réponse":
@@ -4939,6 +4983,9 @@ MESSAGES: dict[str, str] = {
         "--start {heure}: the requested departure time is past (it is {maintenant}, in UTC)",
     "l'heure demandée par l'humain, écrite sans calcul":
         "the time the human asked for, written without computation",
+    "le départ de la passation écrite à {heure}, gardé avec ses chiffres : il est à venir, sur la même branche":
+        "the departure of the handoff written at {heure}, kept with its figures: it is still to come, on the same "
+        "branch",
     "--start {valeur} : l'heure de départ demandée, en secondes depuis 1970 ou en heure ISO, en UTC "
     "(`2026-12-17T03:25:00Z`)":
         "--start {valeur}: the requested departure time, in seconds since 1970 or as an ISO time, in UTC "
@@ -5177,6 +5224,8 @@ MESSAGES: dict[str, str] = {
         "repository, opening an entry, a suggestion without evidence.",
     "## Le champ de l'entrée du journal": "## The journal entry's field",
     "`{chemin}`, sa partie qui précède la section du socle": "`{chemin}`, its part before the socle's section",
+    "`{chemin}`, les consignes de l'humain en vigueur ({n}), sa parole mot pour mot":
+        "`{chemin}`, the human's directives in force ({n}), their words verbatim",
     "le jalon ouvert {id} — {titre}": "the open milestone {id} — {titre}",
     "Première revue : aucune entrée du journal ne porte le champ `{champ}` ; la fenêtre est tout l'historique.":
         "First review: no journal entry carries the `{champ}` field; the window is the whole history.",

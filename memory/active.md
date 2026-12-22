@@ -5,26 +5,24 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**N10r16h512 joue sur `main`** (F-0007), facteur 2,85 ; 3 455 ± 18 sur
-la liste 40/15 (F-0011).
+**L-0057** : T-0097, la table dans la quiescence rebâtie sur le pat
+(`d0dfebf`, révoqué par `e200569`), en match contre `8a9b931` : runs
+50958452577, 50958455315, 50958458145 et 50958460962, fin vers 9 h à
+9 h 15 le 22 déc. ; critère : J-2026-12-22-C. Seule, sans le pat, elle
+rend +7,38 ± 2,92 Elo à `8+0,08` (J-2026-12-22-B).
 
-**L-0053 en cours** (T-0084, B-0139) : le candidat n10r16h512e
-(`a7a5c30`, révoqué, #419 fusionnée) **en match** contre `76e468a`,
-huit jobs à `8+0,08` lancés le 21 déc. à 14 h 11, fin vers 19 h 15 à
-20 h 05 ; attendu et critère écrits avant (J-2026-12-21-H).
-
-**Le socle mis à jour** (J-2026-12-21-N), D-0091 validée : #420 à
-fusionner à CI verte. La première revue de cap attend les entrées
-d'adaptateur que Théo déclarera, puis sa validation (B-0143).
-
-**JA-0011, au rang 1** (D-0089) : T-0090 au lot suivant, L-0053 le
-premier lot mesuré.
+**Le travail de [#423](https://github.com/theodubus/chess/pull/423)**
+(n10r16h512e, le pat, le tri, le socle aux notes 2026-12-21-n) entre
+par la pull request de la session du 22 déc., 8 h 07 : D-0098 validée,
+D-0097 retirée (J-2026-12-22-E).
 
 ## Prochaines étapes
 
-1. #420 fusionnée à CI verte.
-2. Le match relevé (skill `rendre-un-verdict`) ; s'il ne s'embarque pas,
-   le commentaire de `CONFRONTATION` à corriger (J-2026-12-21-E).
-   L-0053 clos ; la revue de cap sur la validation de Théo.
-3. T-0090 ; chaque session de L-0053 garde l'extrait de ses sources.
-4. JA-0009 : B-0121, puis B-0097 ; B-0124 à découper (D-0088).
+1. La fusion à CI verte, par un commit de fusion ; `prune-branches` ;
+   le balayage de mutation (J-2026-12-21-AM).
+2. Le verdict de T-0097 (skill `rendre-un-verdict`) ; s'il passe,
+   `e200569` révoquée ; la clôture de L-0057.
+3. La mémoire canonique à 12 octets de son budget : avant le prochain
+   fait, en archiver au journal un qui ne sert plus.
+4. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.
+5. Le lot de T-0090 (B-0132), avec B-0080 et B-0081.

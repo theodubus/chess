@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0117 — Entraîner un réseau à entrées de menaces et de paires de pions
 
-> statut : ouvert · origine : J-2026-12-14-J · après : B-0021, B-0024 · lu : backlog@2ea3edd0 · ref : D-0080
+> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080
 
 Relevé de T-0063 (J-2026-12-14-J). Le réseau qui joue lit 768 entrées
 par seau de roi (F-0007). Stockfish 19 (`sf_19`, commit `edb0d9db6731`) y ajoute deux jeux : **les menaces**
@@ -19,7 +19,7 @@ menaces à jour à chaque coup dans le moteur (une pièce qui bouge change
 ses attaques, et celles des pièces qu'elle masque ou démasque), leur
 confrontation à l'entraîneur comme celle de `nnue::feature` ; un
 nouveau programme d'entraînement ; une séance de la carte de Théo ; un
-réseau plus lent par nœud. Après B-0021.
+réseau plus lent par nœud. Après B-0021, arrêté depuis (D-0093).
 
 **Sorti de la réserve par D-0080** (Théo, 15 déc.) : dans JA-0004,
 après les couches cachées (B-0021) et les données neuves (B-0024),

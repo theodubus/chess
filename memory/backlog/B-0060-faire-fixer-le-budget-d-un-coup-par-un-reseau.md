@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0060 — Faire fixer le budget d'un coup par un réseau
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; la gestion du temps, que JA-0005 porte désormais par B-0131, la pendule mesurée selon la cadence : elle se rejuge après le verdict de B-0131, et son premier geste reste la sonde d'allocation rejouée · trié : L-0038
+> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2), et son premier geste, la sonde d'allocation rejouée, ne coûte qu'un rejeu ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2), et son premier geste, la sonde d'allocation rejouée, ne coûte qu'un rejeu ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence.
 
 Un réseau qui fixe le budget d'un coup selon la pendule et la position :
 question de Théo, 6 oct. 2026. Avis de l'agent, pas une décision : petit

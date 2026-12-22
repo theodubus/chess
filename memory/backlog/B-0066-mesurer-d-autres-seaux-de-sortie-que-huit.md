@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0066 — Mesurer d'autres seaux de sortie que huit
 
-> statut : ouvert · origine : J-2026-11-18-B · après : B-0065 · priorité : basse · lu : backlog@bc169f2b · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; une fois retenue, elle irait à JA-0004, l'architecture et les données suivantes · trié : L-0039
+> statut : ouvert · origine : J-2026-11-18-B · priorité : basse · lu : backlog@bc169f2b · réserve : retenue, priorité basse : huit seaux n'ont jamais été comparés qu'à un seul (F-0009), et un réseau de plus dans une séance prévue coûte peu ; déclencheur : la prochaine séance de JA-0004 (B-0117), où un réseau à d'autres seaux de sortie s'ajoute à côté du sien · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée : sa première étape est la décision de la tester ou de
-l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : huit seaux n'ont jamais été comparés qu'à un seul (F-0009), et un réseau de plus dans une séance prévue coûte peu ; déclencheur : la prochaine séance de JA-0004 (B-0117), où un réseau à d'autres seaux de sortie s'ajoute à côté du sien.
 
 Les seaux de sortie du réseau, huit selon le matériel restant, n'ont été
 comparés qu'à un seul ; aucune autre valeur n'a été mesurée (F-0009).

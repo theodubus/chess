@@ -1,10 +1,16 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0054 — Rendre l'évaluation statique depuis la table de transposition
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0065 · priorité : basse · lu : backlog@c40befb4 · réserve : idée non décidée de la longue traîne, de priorité basse : B-0065 la tranche avant tout rang ; sa vitesse ne se mesure qu'au réseau, après B-0055 · trié : L-0052
+> statut : ouvert · origine : J-2026-11-17-AF · après : B-0108 · priorité : basse · lu : backlog@c40befb4 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL), dans JA-0009 après B-0108 :
+le mot de données d'une entrée garde quatorze bits libres (50 à 63,
+`engine/src/tt.rs` à `ab3de2c`) ; une évaluation brute qui y tient
+(± 8 191), relue seulement quand la clé concorde, est celle qu'on
+recalculerait, et une autre ne s'y range pas : l'entrée garde sa taille,
+l'arbre ne bouge pas, et le rejeu (skill `mesurer-l-inference`) mesure
+le gain sans match. Stockfish range ainsi l'évaluation statique. Elle attend
+B-0108, qui récrit la table et la quiescence.
 
 Une entrée de la table de transposition trouvée rend aussi l'évaluation
 statique de sa position, sans la recalculer (file, phase 2). Pur seulement

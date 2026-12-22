@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0071 — Ordonner les matchs d'une séance par la perte tenue à l'écart
 
-> statut : ouvert · origine : J-2026-11-18-CN · après : B-0065 · priorité : basse · lu : backlog@6e7fa681 · réserve : idée non décidée, de priorité basse : B-0065 la tranche avant tout rang ; une méthode de séance que JA-0004 porterait une fois retenue · trié : L-0040
+> statut : ouvert · origine : J-2026-11-18-CN · priorité : basse · lu : backlog@6e7fa681 · réserve : retenue : le test ne coûte qu'une ligne écrite avant chaque match de séance, et un point de plus par séance ; déclencheur : la prochaine séance de plusieurs réseaux (JA-0004, B-0117) : l'ordre prédit par la perte s'écrit avant leurs matchs · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue : le test ne coûte qu'une ligne écrite avant chaque match de séance, et un point de plus par séance ; déclencheur : la prochaine séance de plusieurs réseaux (JA-0004, B-0117) : l'ordre prédit par la perte s'écrit avant leurs matchs.
 
 Le 29 oct. 2026, les six réseaux de C2c — pas final, taille de lot,
 premier demi-coup gardé, à données, perte et architecture fixées — se

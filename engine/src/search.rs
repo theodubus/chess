@@ -27,7 +27,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cozy_chess::{Board, Color, Move, Piece, Rank, Square};
+use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::nnue::{Accumulators, Network, RefreshCache};
@@ -2303,6 +2303,18 @@ impl Search {
         if count == 0 {
             return if in_check {
                 -MATE + i32::try_from(ply).unwrap_or(0)
+            } else if only_king_moves_quietly(board) && !board.generate_moves(|_| true) {
+                // Le pat (B-0121). Sans lui, la quiescence rendait l'évaluation
+                // d'un camp qui n'a plus de coup : prendre sa dernière pièce,
+                // ou l'enfermer à l'horizon, valait un gain écrasant au lieu
+                // de la nulle que `negamax` aurait rendue un ply plus tôt.
+                // Deux des trois filtres de Stockfish 19 (`qsearch`, étape 9)
+                // gardent la génération rare, et la réduisent au roi ; le
+                // troisième, le dernier coup a pris une pièce, n'est qu'un coût
+                // de plus, qui demanderait ici un état par ply : sans lui, le
+                // pat se voit aussi après un coup tranquille ou une prise de
+                // pion, et jamais à tort — la génération seule décide.
+                DRAW
             } else {
                 alpha
             };
@@ -3023,6 +3035,27 @@ pub fn has_non_pawn_material(board: &Board) -> bool {
     let side = board.side_to_move();
     let pieces = board.colors(side) & !board.pieces(Piece::Pawn) & !board.pieces(Piece::King);
     !pieces.is_empty()
+}
+
+/// Vrai si, hors des captures et des promotions, seul le roi du camp au
+/// trait peut encore bouger : ni pièce autre que pions et roi, ni pion qui
+/// avance d'une case — l'avance de deux cases passe par la première.
+///
+/// Le filtre du pat de la quiescence (B-0121). Il ne dit rien de la
+/// légalité : il dit qu'un pat y est assez probable pour payer une
+/// génération de coups, qui n'y trouve plus que ceux du roi. Une avance
+/// géométriquement libre mais illégale, d'un pion cloué, suffit à
+/// l'écarter : le pat qu'elle cacherait se manque, comme chez
+/// Stockfish.
+#[must_use]
+fn only_king_moves_quietly(board: &Board) -> bool {
+    let side = board.side_to_move();
+    let pawns = board.colored_pieces(side, Piece::Pawn).0;
+    let ahead = match side {
+        Color::White => pawns << 8,
+        Color::Black => pawns >> 8,
+    };
+    !has_non_pawn_material(board) && (BitBoard(ahead) & !board.occupied()).is_empty()
 }
 
 /// La case d'arrivée d'une prise en passant, si elle est disponible.
@@ -6788,6 +6821,92 @@ mod tests {
             DRAW,
             "zéro coup sans échec est un pat, pas un mat"
         );
+    }
+
+    /// B-0121 : la quiescence voit le pat. Le même pat que ci-dessus, roi
+    /// noir seul, et un autre avec un pion bloqué : sans capture à jouer, la
+    /// quiescence rendait l'évaluation d'un camp sans coup — écrasante contre
+    /// lui au premier — au lieu de la nulle. Témoin : le même roi et le même pion, le roi
+    /// libre de bouger, rend son évaluation, pas zéro.
+    #[test]
+    fn la_quiescence_voit_le_pat() {
+        let mut s = search();
+        for fen in [
+            "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+            "k7/p1K5/P7/8/8/8/8/8 b - - 0 1",
+        ] {
+            let pat = board(fen);
+            assert_eq!(pat.status(), cozy_chess::GameStatus::Drawn, "{fen}");
+            assert_ne!(
+                stand_pat(fen),
+                DRAW,
+                "{fen} : le témoin doit valoir autre chose"
+            );
+            assert_eq!(
+                s.quiescence(&pat, -INFINITY, INFINITY, 1, &mut ardoise()),
+                DRAW,
+                "{fen} : zéro coup sans échec est un pat"
+            );
+        }
+        let libre = "k7/p7/P7/8/8/8/8/7K b - - 0 1";
+        assert_eq!(board(libre).status(), cozy_chess::GameStatus::Ongoing);
+        assert_eq!(
+            s.quiescence(&board(libre), -INFINITY, INFINITY, 1, &mut ardoise()),
+            stand_pat(libre),
+            "un roi qui peut bouger n'est pas pat"
+        );
+    }
+
+    /// B-0121, le cas réel : prendre la dernière pièce adverse pate. Les
+    /// Blancs, au trait, n'ont qu'une capture, Dxf7, qui laisse le roi noir
+    /// sans coup. L'ancienne quiescence la croyait gagnante — l'évaluation
+    /// d'une dame contre un roi seul, au-dessus de celle d'une dame contre une
+    /// tour ; elle vaut la nulle, et la quiescence se tient à son évaluation.
+    /// À la profondeur 1, la recherche ne la joue plus : c'est la feuille
+    /// d'horizon qui la voyait gagnante.
+    #[test]
+    fn prendre_la_derniere_piece_qui_pate_ne_gagne_rien() {
+        let fen = "7k/5r2/8/8/8/8/8/K4Q2 w - - 0 1";
+        let b = board(fen);
+        let mut captures = Vec::new();
+        b.generate_moves(|set| {
+            captures.extend(
+                set.into_iter()
+                    .filter(|&mv| captured_piece(&b, mv).is_some()),
+            );
+            false
+        });
+        assert_eq!(captures, ["f1f7".parse::<Move>().unwrap()]);
+        let mut apres = b.clone();
+        apres.play_unchecked(captures[0]);
+        assert_eq!(apres.status(), cozy_chess::GameStatus::Drawn);
+        assert!(stand_pat(fen) > 0, "la dame contre la tour mène");
+
+        let score = search().quiescence(&b, -INFINITY, INFINITY, 1, &mut ardoise());
+        assert_eq!(
+            score,
+            stand_pat(fen),
+            "le pat ne vaut rien de plus que zéro"
+        );
+        assert_ne!(best(fen, 1), "f1f7", "la recherche pate à l'horizon");
+    }
+
+    /// Le filtre du pat de la quiescence : seul le roi peut bouger hors des
+    /// captures. Une pièce, ou un pion qui avance d'une case, dans chaque sens
+    /// selon le camp, l'écartent ; le pion bloqué devant, non, et la case
+    /// derrière lui ne compte pas.
+    #[test]
+    fn seul_le_roi_bouge_sans_piece_ni_avance_de_pion() {
+        for (fen, attendu) in [
+            ("7k/8/8/8/8/8/8/K7 w - - 0 1", true),
+            ("7k/8/8/8/8/8/8/KN6 w - - 0 1", false),
+            ("7k/8/8/4p3/4P3/4K3/8/8 w - - 0 1", true),
+            ("7k/8/8/8/4P3/4K3/8/8 w - - 0 1", false),
+            ("8/8/4k3/4p3/4P3/8/8/K7 b - - 0 1", true),
+            ("8/8/4k3/4p3/8/8/8/K7 b - - 0 1", false),
+        ] {
+            assert_eq!(only_king_moves_quietly(&board(fen)), attendu, "{fen}");
+        }
     }
 
     /// C27 : ce qui est stocké dans la table reste dans ±MATE, même quand un

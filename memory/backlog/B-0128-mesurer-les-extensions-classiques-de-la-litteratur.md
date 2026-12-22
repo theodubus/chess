@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0128 — Mesurer les extensions classiques de la littérature : menace de mat, réponse unique, reprise, pion passé
 
-> statut : ouvert · origine : J-2026-12-14-P · lu : backlog@56847829 · réserve : relevé de T-0064 (J-2026-12-14-P) : marges de 0 à +3, la plupart absorbées par l'extension singulière et la LMR dans les moteurs de tête ; l'écran d'abord · trié : L-0051
+> statut : ouvert · origine : J-2026-12-14-P · lu : backlog@56847829 · réserve : relevé de T-0064 (J-2026-12-14-P) : marges de 0 à +3, la plupart absorbées par l'extension singulière et la LMR dans les moteurs de tête ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009, où elles passent à l'écran · trié : L-0056
 
 Relevé de T-0064 (J-2026-12-14-P), en réserve. Le Chess Programming Wiki
 (page « Extensions », lue le 14 déc. 2026) range neuf familles

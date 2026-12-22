@@ -1,0 +1,582 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index d8656da..a5c74b8 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -33,7 +33,84 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
+ use crate::nnue::{Accumulators, Network, RefreshCache};
+ use crate::position::{Position, repetitions};
+ use crate::see;
+-use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
++use crate::tt::{Bound, TranspositionTable, pack_move, sonde, unpack_move};
++
++// SONDE jetable (B-0108, T-0093) — ne jamais fusionner. Les variantes de
++// l'écran de la table de transposition dans la quiescence, choisies par la
++// variable d'environnement `B0108`, combinables par `+` ; sans elle, `main`
++// au nœud près :
++// - `coupe` : la quiescence sonde la table et coupe aux nœuds non PV quand
++//   la borne le permet (Stockfish 19, `qsearch`, étape 3) ;
++// - `coup` : le coup de la table, s'il est parmi les coups que la
++//   quiescence cherche, en tête ;
++// - `ecrit` : la quiescence écrit sa borne et son meilleur coup en sortie,
++//   à la profondeur 0, distincte de toute profondeur de la recherche (une
++//   borne inférieure si elle coupe, supérieure sinon, comme Stockfish), et
++//   borne sa fenêtre à la distance au mat, comme `search_node` ;
++// - `valeur` : la valeur de la table remplace l'évaluation au stand pat
++//   quand sa borne le permet, hors mat (Stockfish 19, étape 4) ; l'élagage
++//   delta garde l'évaluation ;
++// - `ombre` : `coupe` comptée sans couper, et ses dégâts : la quiescence
++//   cherchée rend un score de l'autre côté de la fenêtre que la coupure ;
++// - `esquive` : en échec, plus aucune esquive tranquille dès qu'un coup a
++//   rendu mieux qu'une perte (Obsidian 19554e1, Berserk d81bf31) ;
++// - `esquive-ombre` : comptée sans sauter, et ses dégâts : l'esquive
++//   sautée, cherchée, monte `alpha` ;
++// - trois interrupteurs pour séparer ce que l'écriture fait à la recherche
++//   (ajoutés après le premier relevé, à la profondeur 10) : `isole`, la
++//   recherche ignore toute entrée de profondeur 0 ; `iir0`, la réduction
++//   itérative interne ne compte pas le coup d'une entrée de profondeur 0 ;
++//   `garde` (dans `tt.rs`), une écriture de quiescence ne récrit jamais
++//   une entrée plus profonde de la même position.
++// Une variante qui sonde précharge aussi le seau de chaque enfant de
++// quiescence, comme `search_node` celui d'un enfant avec profondeur.
++// Compteurs (`crate::tt::SONDES`) : 0 nœuds de quiescence ; 1 sondes ;
++// 2 trouvées ; 3 coupures ; 4 coupures en ombre ; 5 dont fausses ; 6 coup
++// de la table en tête ; 7 dont coupure bêta par lui ; 8 écritures ; 9 voir
++// `tt.rs` ; 10 stand pat remplacé par la table ; 11 dont stand pat qui
++// coupe à cause d'elle ; 12 nœuds de quiescence en échec ; 13 esquives
++// tranquilles sautées (ou qui le seraient) ; 14 dont qui montent `alpha`,
++// cherchées ; 15 nœuds de la recherche dont la table rend une entrée de
++// quiescence ; 16 trouvées de quiescence dans la quiescence ; 17 montées
++// d'`alpha` dans la quiescence en échec ; 18 et 19 voir `tt.rs`.
++#[derive(Default)]
++struct B0108 {
++    coupe: bool,
++    coup: bool,
++    ecrit: bool,
++    valeur: bool,
++    ombre: bool,
++    esquive: bool,
++    esquive_ombre: bool,
++    isole: bool,
++    iir0: bool,
++}
++impl B0108 {
++    fn sonde(&self) -> bool {
++        self.coupe || self.coup || self.valeur || self.ombre
++    }
++}
++static B0108: std::sync::LazyLock<B0108> = std::sync::LazyLock::new(|| {
++    let mut v = B0108::default();
++    if let Ok(texte) = std::env::var("B0108") {
++        for mot in texte.split('+').filter(|m| !m.is_empty()) {
++            match mot {
++                "coupe" => v.coupe = true,
++                "coup" => v.coup = true,
++                "ecrit" => v.ecrit = true,
++                "valeur" => v.valeur = true,
++                "ombre" => v.ombre = true,
++                "esquive" => v.esquive = true,
++                "esquive-ombre" => v.esquive_ombre = true,
++                "isole" => v.isole = true,
++                "iir0" => v.iir0 = true,
++                "garde" => {}
++                autre => panic!("B0108 : variante inconnue « {autre} »"),
++            }
++        }
++    }
++    v
++});
+ 
+ /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
+ /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
+@@ -1766,6 +1843,14 @@ impl Search {
+         let key = board.hash();
+         let ply_i32 = i32::try_from(ply).unwrap_or(0);
+         let hit = self.tt.probe(key, ply_i32);
++        if hit.is_some_and(|hit| hit.depth == 0) {
++            sonde(15);
++        }
++        let hit = if B0108.isole {
++            hit.filter(|hit| hit.depth > 0)
++        } else {
++            hit
++        };
+ 
+         // Coupure par la table, jamais à la racine : il y faut un coup à jouer,
+         // pas seulement un score. Ni dans une recherche singulière : la table
+@@ -1898,7 +1983,11 @@ impl Search {
+         // racine : l'approfondissement itératif y garde toujours un coup.
+         let depth = if ply > 0 {
+             // Une recherche singulière a son coup de la table : exclu.
+-            iir_depth(depth, tt_move.is_some() || excluded.is_some())
++            iir_depth(
++                depth,
++                (tt_move.is_some() && !(B0108.iir0 && hit.is_some_and(|hit| hit.depth == 0)))
++                    || excluded.is_some(),
++            )
+         } else {
+             depth
+         };
+@@ -2068,7 +2157,7 @@ impl Search {
+             // enfant sans profondeur restante va droit en quiescence. Une
+             // réduction peut l'y envoyer quand même : un préchargement perdu.
+             let new_depth = depth - 1 + extension;
+-            if has_depth_left(new_depth) {
++            if has_depth_left(new_depth) || B0108.sonde() {
+                 self.tt.prefetch(child.hash());
+             }
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+@@ -2278,20 +2367,128 @@ impl Search {
+             return self.static_eval(board, ply);
+         }
+         let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
++        sonde(0);
++        let b = &*B0108;
++        let mut beta = beta;
++        if b.ecrit {
++            (alpha, beta) = mate_distance_window(alpha, beta, ply);
++            if alpha >= beta {
++                return alpha;
++            }
++        }
++        let key = board.hash();
++        let ply_i32 = i32::try_from(ply).unwrap_or(0);
++        let original_alpha = alpha;
++        let pv_node = i64::from(beta) - i64::from(alpha) > 1;
++        let hit = if b.sonde() {
++            sonde(1);
++            let hit = self.tt.probe(key, ply_i32);
++            if let Some(h) = hit {
++                sonde(2);
++                if h.depth == 0 {
++                    sonde(16);
++                }
++            }
++            hit
++        } else {
++            None
++        };
++        let mut would_cut = None;
++        if !pv_node
++            && (b.coupe || b.ombre)
++            && let Some(h) = hit
++        {
++            let usable = match h.bound {
++                Bound::Exact => true,
++                Bound::Lower => h.score >= beta,
++                Bound::Upper => h.score <= alpha,
++            };
++            if usable {
++                if b.ombre {
++                    sonde(4);
++                    would_cut = Some(h.score);
++                } else {
++                    sonde(3);
++                    return h.score;
++                }
++            }
++        }
++
++        let (value, best_move, store) = self.quiescence_body(board, alpha, beta, ply, buffer, rest, hit);
+ 
++        if let Some(cut) = would_cut
++            && !self.aborted
++        {
++            let side = |v: i32| {
++                if v <= original_alpha {
++                    -1
++                } else if v >= beta {
++                    1
++                } else {
++                    0
++                }
++            };
++            if side(cut) != side(value) {
++                sonde(5);
++            }
++        }
++        if b.ecrit && store && !self.aborted {
++            let bound = if value >= beta {
++                Bound::Lower
++            } else {
++                Bound::Upper
++            };
++            sonde(8);
++            self.tt.store(key, best_move, value, 0, bound, ply_i32);
++        }
++        value
++    }
++
++    /// Le corps de la quiescence de la sonde B-0108 : rend la valeur, le
++    /// coup qui a monté `alpha`, et s'il y a lieu d'écrire.
++    #[allow(clippy::too_many_arguments)]
++    fn quiescence_body(
++        &mut self,
++        board: &Board,
++        mut alpha: i32,
++        beta: i32,
++        ply: usize,
++        buffer: &mut [(Move, i32)],
++        rest: &mut [(Move, i32)],
++        hit: Option<crate::tt::Hit>,
++    ) -> (i32, Option<Move>, bool) {
++        let b = &*B0108;
+         let in_check = !board.checkers().is_empty();
+         let mut stand_pat = -INFINITY;
+ 
+-        if !in_check {
++        if in_check {
++            sonde(12);
++        } else {
+             // « Stand pat » : ne rien jouer est une option, et la plupart des
+             // positions sont déjà au moins aussi bonnes que ce qu'une capture
+             // forcée donnerait.
+             stand_pat = self.static_eval(board, ply);
+-            if stand_pat >= beta {
+-                return stand_pat;
++            let mut stand = stand_pat;
++            if b.valeur
++                && let Some(h) = hit
++                && h.score.abs() < MATE_THRESHOLD
++                && match h.bound {
++                    Bound::Exact => h.score != stand,
++                    Bound::Lower => h.score > stand,
++                    Bound::Upper => h.score < stand,
++                }
++            {
++                sonde(10);
++                if h.score >= beta && stand < beta {
++                    sonde(11);
++                }
++                stand = h.score;
++            }
++            if stand >= beta {
++                return (stand, None, false);
+             }
+-            if stand_pat > alpha {
+-                alpha = stand_pat;
++            if stand > alpha {
++                alpha = stand;
+             }
+         }
+ 
+@@ -2302,14 +2499,25 @@ impl Search {
+         };
+         if count == 0 {
+             return if in_check {
+-                -MATE + i32::try_from(ply).unwrap_or(0)
++                (-MATE + i32::try_from(ply).unwrap_or(0), None, false)
+             } else {
+-                alpha
++                (alpha, None, true)
+             };
+         }
+ 
++        let mut tt_first = false;
++        if b.coup
++            && let Some(mv) = hit.and_then(|h| h.mv)
++            && let Some(i) = buffer[..count].iter().position(|&(m, _)| m == mv)
++        {
++            buffer[..=i].rotate_right(1);
++            sonde(6);
++            tt_first = true;
++        }
++
+         let mut best = if in_check { -INFINITY } else { alpha };
+-        for &(mv, _) in &buffer[..count] {
++        let mut best_move = None;
++        for (index, &(mv, _)) in buffer[..count].iter().enumerate() {
+             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
+                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
+                 // victime, celle de l'agresseur et la promotion, donc une
+@@ -2319,33 +2527,60 @@ impl Search {
+             if see_prunable(board, mv, in_check) {
+                 continue;
+             }
++            let mut shadow_skip = false;
++            if in_check
++                && (b.esquive || b.esquive_ombre)
++                && best > -MATE_THRESHOLD
++                && captured_piece(board, mv).is_none()
++                && mv.promotion.is_none()
++            {
++                sonde(13);
++                if b.esquive_ombre {
++                    shadow_skip = true;
++                } else {
++                    continue;
++                }
++            }
+ 
+             // Le coup qui mène à l'enfant, que lit la continuation de la
+             // correction de son évaluation.
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
+-            self.push_move(board, mv, ply);
+             let mut child = board.clone();
+             child.play_unchecked(mv);
++            if b.sonde() {
++                self.tt.prefetch(child.hash());
++            }
++            self.push_move(board, mv, ply);
+ 
+             let score = -self.quiescence(&child, -beta, -alpha, ply + 1, rest);
+ 
+             if self.aborted {
+-                return 0;
++                return (0, None, false);
++            }
++            if shadow_skip && score > alpha {
++                sonde(14);
+             }
+             if score > best {
+                 best = score;
+                 if score > alpha {
++                    if in_check {
++                        sonde(17);
++                    }
+                     alpha = score;
++                    best_move = Some(mv);
+                     self.pv.push(ply, mv);
+                     if alpha >= beta {
++                        if tt_first && index == 0 {
++                            sonde(7);
++                        }
+                         break;
+                     }
+                 }
+             }
+         }
+-        best
++        (best, best_move, true)
+     }
+ 
+     /// Le score à rendre si la futilité inverse coupe ici, sinon `None`.
+diff --git a/engine/src/tt.rs b/engine/src/tt.rs
+index f7f64ee..a3244f4 100644
+--- a/engine/src/tt.rs
++++ b/engine/src/tt.rs
+@@ -50,6 +50,21 @@ use cozy_chess::{Move, Piece, Square};
+ 
+ use crate::eval::MATE_THRESHOLD;
+ 
++// SONDE jetable (B-0108, T-0093) — ne jamais fusionner. Les compteurs de
++// l'écran de la table dans la quiescence, remis à zéro à chaque bestmove
++// (`info string sonde-b0108`) ; leur sens est écrit dans `search.rs`, où
++// la plupart s'incrémentent. Ici : 9 et 18, une entrée de profondeur ≥ 1
++// d'une autre position chassée par une écriture de quiescence (profondeur
++// 0) ou de la recherche ; 19, la même position, plus profonde et d'une
++// recherche antérieure, récrite par la quiescence.
++pub static SONDES: [AtomicU64; 20] = [const { AtomicU64::new(0) }; 20];
++pub fn sonde(i: usize) {
++    SONDES[i].fetch_add(1, Ordering::Relaxed);
++}
++static GARDE: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
++    std::env::var("B0108").is_ok_and(|v| v.split('+').any(|m| m == "garde"))
++});
++
+ /// Ce qu'un score stocké dit de la vraie valeur de la position.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub enum Bound {
+@@ -459,6 +474,7 @@ impl TranspositionTable {
+ 
+         let mut victim = &bucket.entries[0];
+         let mut victim_worth = i32::MAX;
++        let mut victim_depth = -1;
+         for entry in &bucket.entries {
+             let (existing_key, existing_data) = entry.load();
+             let (_, existing_mv, existing_depth, _, existing_gen) = unpack_data(existing_data);
+@@ -471,6 +487,12 @@ impl TranspositionTable {
+                 if existing_gen == generation && depth < existing_depth {
+                     return;
+                 }
++                if depth == 0 && existing_depth >= 1 {
++                    sonde(19);
++                    if *GARDE {
++                        return;
++                    }
++                }
+                 // Ne pas effacer un coup connu quand la nouvelle entrée n'en a
+                 // pas : même sans score exploitable, un coup à essayer en
+                 // premier vaut cher.
+@@ -481,8 +503,12 @@ impl TranspositionTable {
+             if value < victim_worth {
+                 victim = entry;
+                 victim_worth = value;
++                victim_depth = existing_depth;
+             }
+         }
++        if victim_depth >= 1 {
++            sonde(if depth == 0 { 9 } else { 18 });
++        }
+         victim.store(key, data(mv.map_or(0, pack_move)));
+     }
+ }
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a..28c598c 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,13 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::tt::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-b0108 {} {}", search.nodes(), v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
+diff --git a/tools/sonde-b0108/lire.py b/tools/sonde-b0108/lire.py
+new file mode 100644
+index 0000000..85488ae
+--- /dev/null
++++ b/tools/sonde-b0108/lire.py
+@@ -0,0 +1,59 @@
++"""Lecteur de la sonde de B-0108 : des rejeux du même corpus, contre un témoin.
++
++    python3 lire.py temoin.jsonl variante.jsonl [variante.jsonl ...]
++
++Le premier fichier est le témoin (le binaire sondé sans `B0108`, ou celui de
++`main`) ; chaque autre, une variante rejouée sur le même corpus à la même
++profondeur et à la même table. Rend, par rejeu : les nœuds et leur rapport au
++témoin, le temps, et les compteurs de `info string sonde-b0108` rapportés à ce
++qu'ils mesurent.
++"""
++import json
++import sys
++
++
++def lire(chemin):
++    return [json.loads(l) for l in open(chemin, encoding="utf-8")]
++
++
++def pc(a, b):
++    return f"{100 * a / b:.2f} %" if b else "—"
++
++
++rejeux = [(c, lire(c)) for c in sys.argv[1:]]
++_, temoin = rejeux[0]
++n0 = sum(x["noeuds"] for x in temoin)
++t0 = sum(x["temps"] or 0 for x in temoin)
++for chemin, r in rejeux:
++    assert len(r) == len(temoin), f"{chemin} : {len(r)} positions contre {len(temoin)}"
++    n = sum(x["noeuds"] for x in r)
++    t = sum(x["temps"] or 0 for x in r)
++    s = [sum((x["sonde"] or [0] * 20)[i] for x in r) for i in range(20)]
++    change = sum(1 for a, b in zip(r, temoin) if a["coup"] != b["coup"])
++    arbre_egal = all(a["noeuds"] == b["noeuds"] for a, b in zip(r, temoin))
++    print(f"== {chemin}")
++    print(f"   nœuds {n} (× {n / n0:.4f} du témoin{', au nœud près' if arbre_egal else ''}), "
++          f"temps {t} ms (× {t / t0:.4f}), coups changés {change} sur {len(r)}")
++    q = s[0]
++    print(f"   quiescence {q} nœuds ({pc(q, n)} des nœuds), dont en échec {s[12]} ({pc(s[12], q)})")
++    if s[1]:
++        print(f"   sondes {s[1]} ; trouvées {s[2]} ({pc(s[2], s[1])}), dont d'une entrée de quiescence {s[16]} "
++              f"({pc(s[16], s[2])})")
++    if s[3] or s[4]:
++        print(f"   coupures {s[3]} ({pc(s[3], q)} de la quiescence) ; en ombre {s[4]} ({pc(s[4], q)}), "
++              f"fausses {s[5]} ({pc(s[5], s[4])} des coupures en ombre)")
++    if s[6]:
++        print(f"   coup de la table en tête {s[6]} ({pc(s[6], q)}), dont coupure bêta {s[7]} ({pc(s[7], s[6])})")
++    if s[8]:
++        print(f"   écritures {s[8]} ({pc(s[8], q)}) ; entrées de profondeur ≥ 1 chassées par la quiescence {s[9]}, "
++              f"par la recherche {s[18]} ; la même position récrite {s[19]}")
++    else:
++        print(f"   entrées de profondeur ≥ 1 chassées par la recherche {s[18]}")
++    if s[15]:
++        print(f"   nœuds de la recherche qui trouvent une entrée de quiescence {s[15]} ({pc(s[15], n - q)})")
++    if s[10]:
++        print(f"   stand pat remplacé par la table {s[10]} ({pc(s[10], q)}), dont qui coupe par elle {s[11]}")
++    if s[13]:
++        print(f"   esquives tranquilles sautées {s[13]} ({pc(s[13], s[12])} des nœuds en échec), "
++              f"dont qui montent alpha, cherchées {s[14]} ({pc(s[14], s[13])}) ; montées d'alpha en échec {s[17]}, "
++              f"détruites {pc(s[14], s[17])}")
+diff --git a/tools/sonde-b0108/rejouer.py b/tools/sonde-b0108/rejouer.py
+new file mode 100644
+index 0000000..b908d88
+--- /dev/null
++++ b/tools/sonde-b0108/rejouer.py
+@@ -0,0 +1,79 @@
++"""Sonde de B-0108 : la table de transposition dans la quiescence, rejouée.
++
++Rejoue un corpus de parties (PGN en notation UCI) dans le régime qui joue :
++le réseau embarqué, chaque partie dans l'ordre, la table conservée d'un coup
++à l'autre, `ucinewgame` entre deux parties, `go depth` fixe. Écrit, par
++position, une ligne JSON : partie, ply, nœuds, temps (ms, la dernière ligne
++`info` qui le porte), coup rendu et, si le binaire est sondé, ses compteurs
++(`info string sonde-b0108`).
++
++    python3 rejouer.py corpus.pgn PROFONDEUR sortie.jsonl binaire [HASH]
++
++L'environnement passe au binaire tel quel : `B0108=coupe+coup+ecrit`, etc.
++`HASH`, en Mio, règle l'option `Hash` (64 par défaut, celle du moteur).
++"""
++import json
++import re
++import subprocess
++import sys
++
++
++def lire_corpus(chemin):
++    parties = []
++    texte = open(chemin, encoding="utf-8").read()
++    for bloc in re.split(r"\n(?=\[Event )", texte):
++        fen = re.search(r'\[FEN "([^"]+)"\]', bloc)
++        corps = re.sub(r"\{[^}]*\}", " ", bloc.split("\n\n", 1)[-1])
++        coups = [t for t in corps.split() if re.fullmatch(r"[a-h][1-8][a-h][1-8][qrbn]?", t)]
++        if coups:
++            parties.append((fen.group(1) if fen else None, coups))
++    return parties
++
++
++def main():
++    corpus, profondeur, sortie, binaire = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
++    taille = int(sys.argv[5]) if len(sys.argv) > 5 else None
++    p = subprocess.Popen([binaire], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                         text=True, bufsize=1)
++
++    def envoie(s):
++        p.stdin.write(s + "\n")
++        p.stdin.flush()
++
++    def attend(prefixe):
++        noeuds, temps, sonde = None, None, None
++        while True:
++            ligne = p.stdout.readline()
++            if not ligne:
++                raise RuntimeError(f"{binaire} s'est tu")
++            if ligne.startswith("info string sonde-b0108"):
++                sonde = [int(x) for x in ligne.split()[4:]]
++            elif ligne.startswith("info") and " nodes " in ligne:
++                t = ligne.split()
++                noeuds = int(t[t.index("nodes") + 1])
++                if "time" in t:
++                    temps = int(t[t.index("time") + 1])
++            if ligne.startswith(prefixe):
++                return noeuds, temps, sonde, ligne.split()[1:2]
++
++    envoie("uci")
++    attend("uciok")
++    if taille:
++        envoie(f"setoption name Hash value {taille}")
++    with open(sortie, "w", encoding="utf-8") as f:
++        for numero, (fen, coups) in enumerate(lire_corpus(corpus)):
++            envoie("ucinewgame")
++            envoie("isready")
++            attend("readyok")
++            base = f"position fen {fen}" if fen else "position startpos"
++            for i in range(len(coups)):
++                envoie(base + (" moves " + " ".join(coups[:i]) if i else ""))
++                envoie(f"go depth {profondeur}")
++                noeuds, temps, sonde, coup = attend("bestmove")
++                f.write(json.dumps({"partie": numero, "ply": i, "noeuds": noeuds, "temps": temps,
++                                    "coup": coup[0] if coup else None, "sonde": sonde}) + "\n")
++    envoie("quit")
++    p.wait()
++
++
++main()

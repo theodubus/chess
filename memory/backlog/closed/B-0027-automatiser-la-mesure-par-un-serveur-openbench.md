@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0027 — Automatiser la mesure par un serveur OpenBench
 
-> statut : ouvert · origine : D-0004 · après : B-0017 · lu : backlog@2e196a1d · réserve : un outil de mesure, hors des jalons de force : son déclencheur, la première campagne SPSA, a tourné sans lui sur `spsa.yml` (L-0017), la seconde aussi (L-0032) ; son serveur reviendrait à Théo, et il ne se reprend que si l'outillage des runners bute · trié : L-0052
+> statut : abandonné · origine : D-0004 · après : B-0017, D-0096 · lu : backlog@2e196a1d · ref : D-0096, J-2026-12-21-AO
 
 Un serveur OpenBench enchaîne les matchs, les tests séquentiels et SPSA
 sans relève à la main ; Théo en a validé l'approche le 29 oct. 2026, le
@@ -15,3 +15,5 @@ prépare le reste.
 - [ ] ce qui revient à Théo est posé en sujets à son nom, avec leur mode d'emploi
 - [ ] le moteur se construit comme OpenBench l'attend
 - [ ] un test séquentiel est joué de bout en bout sans relève à la main
+
+**Abandonné** par D-0096, validée par Théo le 21 déc. (J-2026-12-21-AO) : le serveur OpenBench, sans gain d'Elo : les workflows des runners mènent déjà matchs et campagnes.

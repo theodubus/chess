@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0070 — Remesurer l'AVX-512 au réseau plus large
 
-> statut : ouvert · origine : J-2026-11-18-BD · après : B-0065, B-0013 · priorité : basse · lu : backlog@6e7fa681 · réserve : idée non décidée, de priorité basse : B-0065 la tranche avant tout rang ; une vitesse d'inférence qui suivrait le réseau plus large (B-0022, dans JA-0004) une fois retenue, JA-0003 étant clos · trié : L-0040
+> statut : ouvert · origine : J-2026-11-18-BD · après : B-0013 · priorité : basse · lu : backlog@6e7fa681 · réserve : retenue, priorité basse : la couche cachée est passée de 128 à 512 unités depuis la mesure du 6 oct., mais les boucles chaudes sont écrites à la main en AVX2 (ADR-0039) et un binaire `x86-64-v4` ne les touche pas : le gain demande une voie AVX-512 écrite, qui croît avec la largeur ; la plupart des runners récents auraient l'AVX-512, d'après leur modèle (F-0017) ; déclencheur : B-0022 tranché, le réseau plus large que 512, ou la clôture de JA-0004 : la vitesse d'une voie AVX-512 se mesure alors au réseau qui joue · trié : L-0056 · ref : J-2026-12-21-AL
 
-Idée non décidée de la longue traîne : sa première étape est la décision
-de la tester ou de l'abandonner (B-0065, D-0020, D-0021). L'agent ne s'y met pas avant.
+**Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : la couche cachée est passée de 128 à 512 unités depuis la mesure du 6 oct., mais les boucles chaudes sont écrites à la main en AVX2 (ADR-0039) et un binaire `x86-64-v4` ne les touche pas : le gain demande une voie AVX-512 écrite, qui croît avec la largeur ; la plupart des runners récents auraient l'AVX-512, d'après leur modèle (F-0017) ; déclencheur : B-0022 tranché, le réseau plus large que 512, ou la clôture de JA-0004 : la vitesse d'une voie AVX-512 se mesure alors au réseau qui joue.
 
 Le 6 oct. 2026, à 128 unités, un binaire `x86-64-v4` (AVX-512) n'a rien
 rendu contre le binaire AVX2 : × 0,95 de nœuds par seconde, plus rapide

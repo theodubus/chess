@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0139 — Réentraîner le réseau qui joue à la recette en étapes, et le mesurer contre lui
 
-> statut : ouvert · origine : J-2026-12-18-C · lu : backlog@8057cd0a · ref : B-0123, F-0007, F-0009
+> statut : fait · origine : J-2026-12-18-C · lu : backlog@8057cd0a · ref : B-0123, F-0007, F-0009, J-2026-12-21-AE
 
 La recette en étapes a battu la décroissance en cosinus, +4,59 ± 3,33
 Elo à `8+0,08`, mais à 400 superlots et sur les 7,18 G positions de
@@ -29,5 +29,5 @@ carte étant libre jusqu'aux données de B-0024 (J-2026-12-18-AA).
 
 ## Satisfait quand
 
-- [ ] le réseau entraîné aux étapes sur les données et les superlots du réseau qui joue, dans ses attendus de séance
-- [ ] son match contre le réseau qui joue, à `8+0,08`, et le verdict au journal, embarqué ou non
+- [x] le réseau entraîné aux étapes sur les données et les superlots du réseau qui joue, dans ses attendus de séance
+- [x] son match contre le réseau qui joue, à `8+0,08`, et le verdict au journal, embarqué ou non
