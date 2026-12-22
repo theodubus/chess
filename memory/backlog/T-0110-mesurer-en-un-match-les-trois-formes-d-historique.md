@@ -12,5 +12,5 @@ L'attendu (+2 à +12), le critère et la puissance : J-2026-12-22-AS.
 
 ## Fait quand
 
-- [ ] le candidat commité et révoqué, ses tests, `tools/verify.sh` vert, son arbre celui de sa variante au rejeu
+- [x] le candidat commité et révoqué, ses tests, `tools/verify.sh` vert, son arbre celui de sa variante au rejeu : `9de234b` (J-2026-12-22-AS, J-2026-12-22-AT)
 - [ ] le verdict de ses douze jobs à `8+0,08`, au critère écrit avant ; gagnant, il est sur `main`
