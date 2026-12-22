@@ -61,14 +61,6 @@ pub enum Bound {
     Upper,
 }
 
-/// La profondeur d'une entrée écrite par la quiescence (B-0108, T-0093),
-/// distincte de toute profondeur de la recherche : un nœud qui garde de la
-/// profondeur en a au moins un pli, et un nœud qui n'en a plus passe en
-/// quiescence (`has_depth_left`). La recherche ne prend donc jamais une
-/// telle entrée pour une coupure, seulement pour son coup ; la quiescence,
-/// elle, coupe sur toute entrée. C'est le `DEPTH_QS` de Stockfish 19.
-pub const QS_DEPTH: i32 = 0;
-
 /// Ce que la table sait d'une position.
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
@@ -80,10 +72,6 @@ pub struct Hit {
     pub depth: i8,
     /// Ce que le score garantit.
     pub bound: Bound,
-    /// L'évaluation statique BRUTE de la position, si l'entrée la porte :
-    /// celle que l'évaluation qui joue rendrait, sans la recalculer (B-0054).
-    /// Brute, donc avant la correction, qui change d'un nœud à l'autre.
-    pub eval: Option<i32>,
 }
 
 impl Bound {
@@ -109,8 +97,8 @@ impl Bound {
 }
 
 /// Répartition des 64 bits de données : score aux bits 0 à 15, coup 16 à 31,
-/// profondeur 32 à 39, borne 40 et 41, génération 42 à 49, évaluation
-/// statique brute 50 à 63 (B-0054) — les soixante-quatre sont pris.
+/// profondeur 32 à 39, borne 40 et 41, génération 42 à 49. Cinquante bits
+/// utilisés sur soixante-quatre ; les quatorze restants sont libres.
 ///
 /// **Le score n'a pas de décalage**, il occupe les bits de poids faible. Un
 /// décalage nul écrit pour la symétrie se mute en décalage nul dans l'autre
@@ -135,36 +123,9 @@ const MV_SHIFT: u32 = 16;
 const DEPTH_SHIFT: u32 = 32;
 const BOUND_SHIFT: u32 = 40;
 const GEN_SHIFT: u32 = 42;
-const EVAL_SHIFT: u32 = 50;
-
-/// La plus grande évaluation, en valeur absolue, que rangent les quatorze
-/// bits libres d'une entrée.
-const EVAL_LIMIT: i32 = 8_191;
-
-/// L'évaluation sur quatorze bits : décalée de 8 192, zéro disant « aucune ».
-/// Une évaluation qui n'y tient pas ne se range pas : elle se recalculera,
-/// jamais elle ne se relit bornée.
-fn pack_eval(eval: Option<i32>) -> u64 {
-    eval.filter(|eval| eval.abs() <= EVAL_LIMIT)
-        .and_then(|eval| u64::try_from(eval + EVAL_LIMIT + 1).ok())
-        .unwrap_or(0)
-}
-
-/// Opération inverse de [`pack_eval`].
-fn unpack_eval(bits: u64) -> Option<i32> {
-    let bits = i32::try_from(bits & 0x3FFF).unwrap_or(0);
-    (bits != 0).then(|| bits - EVAL_LIMIT - 1)
-}
 
 /// Empaquette les données d'une entrée.
-fn pack_data(
-    score: i32,
-    mv: u16,
-    depth: i8,
-    bound: Bound,
-    generation: u8,
-    eval: Option<i32>,
-) -> u64 {
+fn pack_data(score: i32, mv: u16, depth: i8, bound: Bound, generation: u8) -> u64 {
     debug_assert!(
         score.abs() <= crate::eval::MATE,
         "score hors bornes au stockage : {score}"
@@ -176,7 +137,6 @@ fn pack_data(
         | (u64::from(u8::from_ne_bytes(depth.to_ne_bytes())) << DEPTH_SHIFT)
         | (bound.to_bits() << BOUND_SHIFT)
         | (u64::from(generation) << GEN_SHIFT)
-        | (pack_eval(eval) << EVAL_SHIFT)
 }
 
 /// Opération inverse de [`pack_data`].
@@ -195,7 +155,7 @@ fn unpack_data(data: u64) -> (i32, u16, i8, Bound, u8) {
 /// vaut exactement zéro y correspondrait — c'est pourquoi le contrôle de
 /// profondeur reste nécessaire, exactement comme dans la version non atomique.
 fn empty_data() -> u64 {
-    pack_data(0, 0, -1, Bound::Exact, 0, None)
+    pack_data(0, 0, -1, Bound::Exact, 0)
 }
 
 /// Une entrée : deux mots atomiques, seize octets.
@@ -437,7 +397,6 @@ impl TranspositionTable {
                 score: score_from_tt(score, ply),
                 depth,
                 bound,
-                eval: unpack_eval(data >> EVAL_SHIFT),
             });
         }
         None
@@ -493,37 +452,10 @@ impl TranspositionTable {
         bound: Bound,
         ply: i32,
     ) {
-        self.store_eval(key, mv, score, depth, bound, ply, None);
-    }
-
-    /// [`TranspositionTable::store`], avec l'évaluation brute de la position.
-    /// Elle ne dépend que de la position et de l'évaluation qui joue : relue
-    /// sous la même clé, elle vaut celle qu'on recalculerait, et l'arbre ne
-    /// bouge pas. En échec, il n'y en a pas : `None`.
-    #[allow(clippy::too_many_arguments)] // `store`, plus l'évaluation
-    pub fn store_eval(
-        &self,
-        key: u64,
-        mv: Option<Move>,
-        score: i32,
-        depth: i32,
-        bound: Bound,
-        ply: i32,
-        eval: Option<i32>,
-    ) {
         let bucket = &self.buckets[key as usize & self.mask];
         let generation = self.generation.load(Ordering::Relaxed);
         let depth = i8::try_from(depth.clamp(0, i32::from(i8::MAX))).unwrap_or(i8::MAX);
-        let data = |packed| {
-            pack_data(
-                score_to_tt(score, ply),
-                packed,
-                depth,
-                bound,
-                generation,
-                eval,
-            )
-        };
+        let data = |packed| pack_data(score_to_tt(score, ply), packed, depth, bound, generation);
 
         let mut victim = &bucket.entries[0];
         let mut victim_worth = i32::MAX;
@@ -537,16 +469,6 @@ impl TranspositionTable {
                 // Le tester en plus donnerait une branche que rien ne peut
                 // distinguer, et qu'aucun test ne pourrait donc protéger.
                 if existing_gen == generation && depth < existing_depth {
-                    return;
-                }
-                // Une entrée de quiescence ne récrit jamais une entrée de la
-                // recherche de la même position, même d'une recherche
-                // antérieure (B-0108, T-0093) : à l'écran, ces récritures
-                // chassaient le résultat profond du coup d'avant, et la
-                // recherche le recalculait — l'arbre +5,2 % à la profondeur
-                // 12 avec elles, −7,6 % sans (J-2026-12-21-AB). Stockfish 19
-                // les permet ; ici, elles coûtent.
-                if i32::from(depth) == QS_DEPTH && existing_depth > depth {
                     return;
                 }
                 // Ne pas effacer un coup connu quand la nouvelle entrée n'en a
@@ -837,29 +759,6 @@ mod tests {
     }
 
     #[test]
-    fn une_entree_de_quiescence_ne_recrit_jamais_la_recherche() {
-        // B-0108 : même d'une recherche antérieure, l'entrée de la recherche
-        // reste, score, profondeur et coup.
-        let tt = TranspositionTable::new(1);
-        tt.store(11, Some(mv("e2e4")), 40, 6, Bound::Exact, 0);
-        tt.new_search();
-        tt.store(11, Some(mv("d2d4")), -5, QS_DEPTH, Bound::Upper, 0);
-        let hit = tt.probe(11, 0).unwrap();
-        assert_eq!((hit.depth, hit.score, hit.mv), (6, 40, Some(mv("e2e4"))));
-        // Témoin : une écriture de la recherche, même d'un pli, récrit
-        // l'entrée d'une recherche antérieure.
-        tt.store(11, Some(mv("d2d4")), -5, 1, Bound::Upper, 0);
-        assert_eq!(tt.probe(11, 0).unwrap().depth, 1);
-        // Une entrée de quiescence cède à toute recherche, et à une autre
-        // de quiescence.
-        tt.store(12, None, 3, QS_DEPTH, Bound::Upper, 0);
-        tt.store(12, None, 7, QS_DEPTH, Bound::Lower, 0);
-        assert_eq!(tt.probe(12, 0).unwrap().score, 7);
-        tt.store(12, None, 9, 1, Bound::Lower, 0);
-        assert_eq!(tt.probe(12, 0).unwrap().depth, 1);
-    }
-
-    #[test]
     fn une_entree_superficielle_est_ecrasee_par_une_profonde() {
         // Le pendant du test existant, qui ne couvrait que le refus. Sans ce
         // sens-ci, remplacer le `&&` du refus par `||` passait inaperçu : une
@@ -1095,38 +994,6 @@ mod tests {
                 octets > mb * 1024 * 1024 / 2,
                 "{mb} Mio : la table n'utilise que {octets} octets"
             );
-        }
-    }
-
-    /// Les quatorze bits de l'évaluation (B-0054) : chaque valeur qui y tient
-    /// revient telle quelle, sans toucher aux autres champs ; une valeur plus
-    /// grande ne se range pas, elle ne se borne jamais.
-    #[test]
-    fn l_evaluation_rangee_revient_telle_quelle_ou_pas_du_tout() {
-        for eval in -EVAL_LIMIT..=EVAL_LIMIT {
-            assert_eq!(unpack_eval(pack_eval(Some(eval))), Some(eval));
-        }
-        for hors in [EVAL_LIMIT + 1, -EVAL_LIMIT - 1, i32::MAX, -i32::MAX] {
-            assert_eq!(unpack_eval(pack_eval(Some(hors))), None, "{hors}");
-        }
-        assert_eq!(unpack_eval(pack_eval(None)), None);
-
-        let tt = TranspositionTable::new(1);
-        for eval in [None, Some(0), Some(-1), Some(EVAL_LIMIT), Some(-EVAL_LIMIT)] {
-            tt.clear();
-            // La plus grande génération, voisine des bits de l'évaluation.
-            for _ in 0..255 {
-                tt.new_search();
-            }
-            tt.store_eval(7, Some(mv("e2e4")), -123, 9, Bound::Upper, 0, eval);
-            let hit = tt.probe(7, 0).unwrap();
-            assert_eq!(hit.eval, eval);
-            assert_eq!(hit.mv, Some(mv("e2e4")));
-            assert_eq!((hit.score, hit.depth, hit.bound), (-123, 9, Bound::Upper));
-            // La génération se relit intacte : même recherche, moins profond,
-            // l'entrée ne cède pas.
-            tt.store(7, None, 50, 3, Bound::Exact, 0);
-            assert_eq!(tt.probe(7, 0).unwrap().score, -123);
         }
     }
 }

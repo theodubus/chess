@@ -33,7 +33,7 @@ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::nnue::{Accumulators, Network, RefreshCache};
 use crate::position::{Position, repetitions};
 use crate::see;
-use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
+use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
 
 /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
 /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
@@ -759,15 +759,7 @@ impl Search {
     /// `None` — l'option UCI `EvalFile`. Les auxiliaires suivent : un fil qui
     /// évaluerait autrement que les autres remplirait la table partagée de
     /// scores d'une autre échelle.
-    ///
-    /// **Et la table se vide** : ses entrées portent l'évaluation brute du
-    /// réseau d'avant (B-0054), que la recherche relirait pour celle du
-    /// nouveau. Un auxiliaire n'y touche pas : il naît avec le réseau de la
-    /// recherche principale, sur une table qu'elle remplit déjà.
     pub fn set_network(&mut self, network: Option<Arc<Network>>) {
-        if !self.is_helper {
-            self.tt.clear();
-        }
         self.accumulators = if network.is_some() {
             vec![Accumulators::default(); MAX_PLY + 1]
         } else {
@@ -970,23 +962,6 @@ impl Search {
             count.set(count.get() + 1);
         }
         network_eval(network, accumulators, board)
-    }
-
-    /// L'évaluation brute de `board` au ply `ply`, lue dans l'entrée de la
-    /// table quand elle la porte, calculée sinon (B-0054) : la dernière
-    /// couche du réseau épargnée, à arbre identique. Sous les tests, chaque
-    /// valeur relue se confronte à celle qu'on recalcule, dans toute la suite.
-    fn known_eval(&self, board: &Board, ply: usize, hit: Option<Hit>) -> i32 {
-        let Some(stored) = hit.and_then(|hit| hit.eval) else {
-            return self.raw_eval(board, ply);
-        };
-        #[cfg(test)]
-        assert_eq!(
-            stored,
-            self.raw_eval(board, ply),
-            "évaluation rangée fausse sur {board}"
-        );
-        stored
     }
 
     /// Dérive les accumulateurs du ply `ply + 1` pour `mv`, joué depuis
@@ -1461,8 +1436,8 @@ impl Search {
     /// nombre de nœuds visités — mais il le change d'un ordre de grandeur.
     ///
     /// Ne sert plus qu'à la quiescence en échec, par [`Search::ordered_moves`] :
-    /// `negamax` ordonne par étages ([`MovePicker`]), et la quiescence met le
-    /// coup de la table en tête après ce tri, pas par une note.
+    /// `negamax` ordonne par étages ([`MovePicker`]), et la quiescence n'a pas
+    /// de coup de table — elle ne sonde pas la table.
     fn score_move(&self, board: &Board, mv: Move, ply: usize) -> i32 {
         let score = tactical_score(board, mv);
         if score > 0 {
@@ -1837,11 +1812,10 @@ impl Search {
         // futilité inverse, celle des nœuds frontières (C39) et la garde du
         // coup nul (C33) la lisent, et le drapeau `improving` la compare à
         // celle de notre nœud précédent sur le chemin (voir `is_improving`).
-        let raw = board
+        let mut static_eval = board
             .checkers()
             .is_empty()
-            .then(|| self.known_eval(board, ply, hit));
-        let mut static_eval = raw.map(|raw| corrected(raw, self.correction(board, ply)));
+            .then(|| self.static_eval(board, ply));
         if let Some(slot) = self.evals.get_mut(ply) {
             *slot = static_eval;
         }
@@ -1924,7 +1898,7 @@ impl Search {
         // racine : l'approfondissement itératif y garde toujours un coup.
         let depth = if ply > 0 {
             // Une recherche singulière a son coup de la table : exclu.
-            iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
+            iir_depth(depth, tt_move.is_some() || excluded.is_some())
         } else {
             depth
         };
@@ -2090,10 +2064,13 @@ impl Search {
             }
 
             // Le seau de l'enfant, préchargé avant la dérivation de son
-            // accumulateur (T-0089) : `search_node` comme la quiescence le
-            // sonderont (B-0108).
+            // accumulateur (T-0089) : seul `search_node` sonde la table, et un
+            // enfant sans profondeur restante va droit en quiescence. Une
+            // réduction peut l'y envoyer quand même : un préchargement perdu.
             let new_depth = depth - 1 + extension;
-            self.tt.prefetch(child.hash());
+            if has_depth_left(new_depth) {
+                self.tt.prefetch(child.hash());
+            }
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
@@ -2248,8 +2225,7 @@ impl Search {
         // Le résultat d'une recherche singulière n'est pas celui du nœud : il
         // y manque son meilleur coup.
         if excluded.is_none() {
-            self.tt
-                .store_eval(key, best_move, best, depth, bound, ply_i32, raw);
+            self.tt.store(key, best_move, best, depth, bound, ply_i32);
         }
         // L'erreur de l'évaluation, apprise quand la recherche en dit le
         // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
@@ -2303,63 +2279,19 @@ impl Search {
         }
         let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
 
-        // La fenêtre bornée à la distance au mat, comme à l'entrée de
-        // `search_node` (C27) : la quiescence ÉCRIT dans la table, et elle
-        // rend `alpha` quand rien ne le monte. Sans cette borne, un `alpha`
-        // de mat hérité d'un ply moins profond y serait écrit comme un score,
-        // et `score_to_tt` le pousserait hors de ±MATE.
-        let (bounded_alpha, beta) = mate_distance_window(alpha, beta, ply);
-        alpha = bounded_alpha;
-        if alpha >= beta {
-            return alpha;
-        }
-
-        // LA TABLE DANS LA QUIESCENCE (B-0108, T-0093), dans la forme de
-        // Stockfish 19 (`qsearch`, étapes 3, 4 et 10) : la sonde à l'entrée,
-        // la coupure hors variante principale, le coup de la table en tête,
-        // sa valeur au stand pat, et l'écriture en sortie. À l'écran, sur
-        // 5 104 positions de soixante parties, l'arbre −13,0 % à la
-        // profondeur 10 et −14,2 % à la 12 (J-2026-12-21-AB). La coupure,
-        // hors de la variante principale seulement, comme chez Stockfish :
-        // une variante principale coupée ici perdrait sa suite.
-        let key = board.hash();
-        let ply_i32 = i32::try_from(ply).unwrap_or(0);
-        let pv_node = i64::from(beta) - i64::from(alpha) > 1;
-        let hit = self.tt.probe(key, ply_i32);
-        if !pv_node
-            && let Some(hit) = hit
-            && match hit.bound {
-                Bound::Exact => true,
-                Bound::Lower => hit.score >= beta,
-                Bound::Upper => hit.score <= alpha,
-            }
-        {
-            return hit.score;
-        }
-
         let in_check = !board.checkers().is_empty();
         let mut stand_pat = -INFINITY;
-        let mut raw = None;
 
         if !in_check {
             // « Stand pat » : ne rien jouer est une option, et la plupart des
             // positions sont déjà au moins aussi bonnes que ce qu'une capture
-            // forcée donnerait. La valeur de la table remplace l'évaluation
-            // quand sa borne la dit plus juste (`refines_stand_pat`) ; jamais
-            // un mat, qu'une évaluation n'annonce pas. L'élagage delta garde
-            // l'évaluation : il majore le gain d'une capture depuis la
-            // position telle qu'elle est.
-            let known = self.known_eval(board, ply, hit);
-            raw = Some(known);
-            stand_pat = corrected(known, self.correction(board, ply));
-            let stand = hit
-                .filter(|hit| hit.score.abs() < MATE_THRESHOLD && refines_stand_pat(hit, stand_pat))
-                .map_or(stand_pat, |hit| hit.score);
-            if stand >= beta {
-                return stand;
+            // forcée donnerait.
+            stand_pat = self.static_eval(board, ply);
+            if stand_pat >= beta {
+                return stand_pat;
             }
-            if stand > alpha {
-                alpha = stand;
+            if stand_pat > alpha {
+                alpha = stand_pat;
             }
         }
 
@@ -2369,10 +2301,9 @@ impl Search {
             self.stage_moves(board, true, &[], buffer, NO_CONTEXT)
         };
         if count == 0 {
-            if in_check {
-                return -MATE + ply_i32;
-            }
-            if only_king_moves_quietly(board) && !board.generate_moves(|_| true) {
+            return if in_check {
+                -MATE + i32::try_from(ply).unwrap_or(0)
+            } else if only_king_moves_quietly(board) && !board.generate_moves(|_| true) {
                 // Le pat (B-0121). Sans lui, la quiescence rendait l'évaluation
                 // d'un camp qui n'a plus de coup : prendre sa dernière pièce,
                 // ou l'enfermer à l'horizon, valait un gain écrasant au lieu
@@ -2383,30 +2314,13 @@ impl Search {
                 // de plus, qui demanderait ici un état par ply : sans lui, le
                 // pat se voit aussi après un coup tranquille ou une prise de
                 // pion, et jamais à tort — la génération seule décide.
-                //
-                // Rien n'est écrit dans la table : la borne supérieure `alpha`
-                // que la quiescence écrit plus bas quand aucun coup ne reste
-                // serait fausse ici, la nulle pouvant la dépasser, et le pat,
-                // rare et filtré, se redécouvre pour presque rien.
-                return DRAW;
-            }
-            self.tt
-                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
-            return alpha;
-        }
-
-        // Le coup de la table en tête, s'il est parmi les coups que la
-        // quiescence cherche : une capture ou une promotion hors échec, toute
-        // parade en échec. Le tampon ne porte que des coups légaux, ce qui
-        // tient lieu de contrôle de légalité.
-        if let Some(mv) = hit.and_then(|hit| hit.mv)
-            && let Some(index) = buffer[..count].iter().position(|&(m, _)| m == mv)
-        {
-            buffer[..=index].rotate_right(1);
+                DRAW
+            } else {
+                alpha
+            };
         }
 
         let mut best = if in_check { -INFINITY } else { alpha };
-        let mut best_move = None;
         for &(mv, _) in &buffer[..count] {
             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
@@ -2423,12 +2337,9 @@ impl Search {
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
+            self.push_move(board, mv, ply);
             let mut child = board.clone();
             child.play_unchecked(mv);
-            // Le seau de l'enfant, préchargé avant la dérivation de son
-            // accumulateur : la quiescence le sondera (T-0089).
-            self.tt.prefetch(child.hash());
-            self.push_move(board, mv, ply);
 
             let score = -self.quiescence(&child, -beta, -alpha, ply + 1, rest);
 
@@ -2439,7 +2350,6 @@ impl Search {
                 best = score;
                 if score > alpha {
                     alpha = score;
-                    best_move = Some(mv);
                     self.pv.push(ply, mv);
                     if alpha >= beta {
                         break;
@@ -2447,17 +2357,6 @@ impl Search {
                 }
             }
         }
-        // Une borne, jamais une valeur exacte, comme Stockfish : inférieure si
-        // la quiescence a coupé, supérieure sinon — elle part de `alpha` et
-        // ses élagages sautent des captures, son score n'est donc jamais sûr
-        // des deux côtés.
-        let bound = if best >= beta {
-            Bound::Lower
-        } else {
-            Bound::Upper
-        };
-        self.tt
-            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
         best
     }
 
@@ -2999,32 +2898,12 @@ fn mate_distance_window(alpha: i32, beta: i32, ply: usize) -> (i32, i32) {
     (alpha.max(-MATE + reach), beta.min(MATE - reach - 1))
 }
 
-/// Vrai si le nœud a un coup de la table qu'une RECHERCHE a laissé, ce
-/// qu'attend la réduction itérative interne (C34) pour ne pas réduire. Le
-/// coup d'une entrée de quiescence ne compte pas : avant que la quiescence
-/// n'écrive (B-0108), ces nœuds n'avaient aucun coup et se réduisaient ; le
-/// compter grossissait l'arbre de 1,3 % à la profondeur 12, à l'écran
-/// (J-2026-12-21-AB).
-fn has_search_move(hit: Option<Hit>, tt_move: Option<Move>) -> bool {
-    tt_move.is_some() && !hit.is_some_and(|hit| i32::from(hit.depth) == QS_DEPTH)
-}
-
-/// Vrai si l'entrée de la table dit le stand pat mieux que l'évaluation
-/// `stand` : une valeur exacte toujours, une borne inférieure au-dessus, une
-/// borne supérieure au-dessous — le sens où la borne garantit ce qu'elle
-/// avance (Stockfish 19, `qsearch`, étape 4).
-fn refines_stand_pat(hit: &Hit, stand: i32) -> bool {
-    match hit.bound {
-        Bound::Exact => true,
-        Bound::Lower => hit.score > stand,
-        Bound::Upper => hit.score < stand,
-    }
-}
-
-/// Un nœud qui garde de la profondeur se cherche en entier ; sans elle, il
-/// passe en quiescence. Les deux sondent la table (B-0108), et une entrée
-/// de la quiescence porte [`QS_DEPTH`], sous toute profondeur d'un nœud qui
-/// en garde : c'est ce qui empêche la recherche d'y couper.
+/// Un nœud qui garde de la profondeur se cherche en entier, et sonde la
+/// table ; sans elle, il passe en quiescence, qui ne la sonde pas. Écrite
+/// une fois pour l'aiguillage de `search_node` et le préchargement du seau
+/// de l'enfant (T-0089) : sans quoi le préchargement pourrait suivre une
+/// autre règle que l'aiguillage, sans qu'aucun test ne le voie, puisqu'un
+/// préchargement ne change rien qu'on observe.
 fn has_depth_left(depth: i32) -> bool {
     depth > 0
 }
@@ -4080,7 +3959,6 @@ mod tests {
             score,
             depth,
             bound,
-            eval: None,
         };
         // Profondeur 10 : l'entrée doit valoir au moins 7.
         assert_eq!(
@@ -6003,110 +5881,6 @@ mod tests {
     }
 
     #[test]
-    fn le_coup_d_une_entree_de_quiescence_n_empeche_pas_l_iir() {
-        // B-0108 : la quiescence écrit son meilleur coup, et la recherche le
-        // lit comme coup de la table. L'IIR ne le compte pas : la profondeur
-        // stockée le dit, comme pour la garde de la racine ci-dessus.
-        let b = Board::default();
-        let e4 = Some("e2e4".parse().unwrap());
-        let profondeur_stockee = |depth| {
-            let mut s = search();
-            s.tt.store(b.hash(), e4, 0, depth, Bound::Upper, 1);
-            s.negamax(&b, IIR_MIN_DEPTH, 1, -INFINITY, INFINITY, &mut ardoise());
-            i32::from(s.tt.probe(b.hash(), 1).unwrap().depth)
-        };
-        assert_eq!(profondeur_stockee(QS_DEPTH), IIR_MIN_DEPTH - 1);
-        // Témoin : le coup d'une entrée de la recherche retient l'IIR.
-        assert_eq!(profondeur_stockee(1), IIR_MIN_DEPTH);
-    }
-
-    #[test]
-    fn la_quiescence_ecrit_une_borne_superieure_quand_rien_n_atteint_beta() {
-        // B-0108 : la quiescence écrit en sortie, à `QS_DEPTH`, une borne
-        // jamais exacte, au score qu'elle rend.
-        let b = board("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
-        let mut s = search();
-        let score = s.quiescence(&b, -INFINITY, INFINITY, 1, &mut ardoise());
-        let hit = s.tt.probe(b.hash(), 1).unwrap();
-        assert_eq!(i32::from(hit.depth), QS_DEPTH);
-        assert_eq!(hit.bound, Bound::Upper);
-        assert_eq!(hit.score, score);
-    }
-
-    #[test]
-    fn la_quiescence_ecrit_une_borne_inferieure_et_son_coup_quand_elle_coupe() {
-        // Les Blancs, une dame de moins, la prennent : le stand pat reste
-        // sous `beta`, la capture l'atteint.
-        let b = board("4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1");
-        let mut s = search();
-        let score = s.quiescence(&b, 0, 1, 1, &mut ardoise());
-        assert!(score >= 1, "prendre la dame coupe : {score}");
-        let hit = s.tt.probe(b.hash(), 1).unwrap();
-        assert_eq!(i32::from(hit.depth), QS_DEPTH);
-        assert_eq!(hit.bound, Bound::Lower);
-        assert_eq!(hit.mv, Some("e4d5".parse().unwrap()));
-    }
-
-    #[test]
-    fn la_quiescence_coupe_sur_la_table_hors_variante_principale_seulement() {
-        // Un mat, que le stand pat n'emprunte jamais à la table : seule la
-        // coupure peut le rendre.
-        let b = Board::default();
-        let mate = MATE - 50;
-        let mut nulle = search();
-        nulle
-            .tt
-            .store(b.hash(), None, mate, QS_DEPTH, Bound::Exact, 1);
-        assert_eq!(nulle.quiescence(&b, 0, 1, 1, &mut ardoise()), mate);
-        assert_eq!(nulle.nodes, 1, "la coupure n'a rien cherché");
-        // Témoin : en variante principale, la même entrée ne coupe pas.
-        let mut pv = search();
-        pv.tt.store(b.hash(), None, mate, QS_DEPTH, Bound::Exact, 1);
-        assert_ne!(pv.quiescence(&b, -1_000, 1_000, 1, &mut ardoise()), mate);
-    }
-
-    #[test]
-    fn la_valeur_de_la_table_remplace_le_stand_pat_dans_le_sens_de_sa_borne() {
-        // La position de départ n'a aucune capture : la quiescence rend son
-        // stand pat. Fenêtre de variante principale : aucune coupure.
-        let b = Board::default();
-        let eval = search().quiescence(&b, -1_000, 1_000, 1, &mut ardoise());
-        assert!(eval.abs() < 300, "{eval}");
-        let rend = |score, bound| {
-            let mut s = search();
-            s.tt.store(b.hash(), None, score, QS_DEPTH, bound, 1);
-            s.quiescence(&b, -1_000, 1_000, 1, &mut ardoise())
-        };
-        assert_eq!(rend(123, Bound::Exact), 123, "une valeur exacte");
-        assert_eq!(rend(300, Bound::Lower), 300, "un minorant au-dessus");
-        assert_eq!(rend(-300, Bound::Upper), -300, "un majorant au-dessous");
-        assert_eq!(
-            rend(300, Bound::Upper),
-            eval,
-            "un majorant au-dessus ne dit rien"
-        );
-        assert_eq!(
-            rend(-300, Bound::Lower),
-            eval,
-            "un minorant au-dessous non plus"
-        );
-        assert_eq!(rend(MATE - 50, Bound::Lower), eval, "jamais un mat");
-    }
-
-    #[test]
-    fn la_quiescence_n_ecrit_jamais_une_borne_de_mat_hors_de_portee() {
-        // Au ply 6, une fenêtre héritée de mats plus proches que possible.
-        // Sans borne à l'entrée, la quiescence rendait `alpha` sans rien
-        // améliorer et l'écrivait ; `score_to_tt` le poussait au-delà de
-        // MATE (C27).
-        let b = Board::default();
-        let mut s = search();
-        s.quiescence(&b, MATE - 3, MATE - 2, 6, &mut ardoise());
-        let stored = s.tt.max_abs_stored_score();
-        assert!(stored <= MATE, "score stocké hors de ±MATE : {stored}");
-    }
-
-    #[test]
     fn la_table_de_reduction_croit_avec_la_profondeur_et_le_rang() {
         let s = search();
         // Toujours au moins un demi-coup de réduction là où elle s'applique.
@@ -7080,28 +6854,6 @@ mod tests {
             s.quiescence(&board(libre), -INFINITY, INFINITY, 1, &mut ardoise()),
             stand_pat(libre),
             "un roi qui peut bouger n'est pas pat"
-        );
-    }
-
-    /// B-0108 sur B-0121 : au pat, la quiescence rend la nulle et n'écrit
-    /// rien dans la table. La borne supérieure qu'elle y écrit quand aucun
-    /// coup ne reste serait fausse ici, la nulle pouvant la dépasser. Le
-    /// témoin, un roi qui peut bouger, y écrit la sienne.
-    #[test]
-    fn la_quiescence_n_ecrit_rien_au_pat() {
-        let mut s = search();
-        let pat = board("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
-        assert_eq!(
-            s.quiescence(&pat, -INFINITY, INFINITY, 1, &mut ardoise()),
-            DRAW
-        );
-        assert!(s.tt.probe(pat.hash(), 1).is_none(), "le pat n'écrit rien");
-        let libre = board("k7/p7/P7/8/8/8/8/7K b - - 0 1");
-        let score = s.quiescence(&libre, -INFINITY, INFINITY, 1, &mut ardoise());
-        let hit = s.tt.probe(libre.hash(), 1);
-        assert_eq!(
-            hit.map(|hit| (hit.bound, hit.score)),
-            Some((Bound::Upper, score))
         );
     }
 
@@ -8255,40 +8007,6 @@ mod nnue_tests {
             "le cache des recalculs aussi"
         );
         assert_eq!(noeuds(&mut retire), faite_main, "pas un nœud de différence");
-    }
-
-    /// Une évaluation rangée dans la table appartient à son réseau (B-0054) :
-    /// en changer vide la table, et la recherche rend ce qu'en rend une
-    /// neuve. Sans le vidage, `known_eval` relirait l'évaluation de l'ancien,
-    /// et sa confrontation au recalcul tombe.
-    #[test]
-    fn changer_de_reseau_vide_les_evaluations_rangees() {
-        let reseau = |graine| Some(Arc::new(crate::nnue::testing::small_network(graine)));
-        let position = Position::startpos();
-        let limites = Limits {
-            depth: Some(3),
-            ..Limits::default()
-        };
-        let racine = position.board().hash();
-
-        let mut s = search();
-        s.set_network(reseau(1));
-        s.go(&position, &limites, |_| {});
-        let rangee = s.tt.probe(racine, 0).unwrap().eval;
-        assert_eq!(rangee, Some(s.evaluate(position.board())));
-
-        // Un auxiliaire naît sur une table qui sert : il ne la vide pas.
-        drop(s.new_helper());
-        assert!(s.tt.probe(racine, 0).is_some());
-
-        s.set_network(reseau(2));
-        assert!(s.tt.probe(racine, 0).is_none(), "la table se vide");
-        s.clear_table();
-        let coup = s.go(&position, &limites, |_| {});
-        let mut neuve = search();
-        neuve.set_network(reseau(2));
-        assert_eq!(coup, neuve.go(&position, &limites, |_| {}));
-        assert_eq!(s.nodes(), neuve.nodes());
     }
 
     #[test]
