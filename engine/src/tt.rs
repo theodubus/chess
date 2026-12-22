@@ -61,6 +61,14 @@ pub enum Bound {
     Upper,
 }
 
+/// La profondeur d'une entrée écrite par la quiescence (B-0108, T-0093),
+/// distincte de toute profondeur de la recherche : un nœud qui garde de la
+/// profondeur en a au moins un pli, et un nœud qui n'en a plus passe en
+/// quiescence (`has_depth_left`). La recherche ne prend donc jamais une
+/// telle entrée pour une coupure, seulement pour son coup ; la quiescence,
+/// elle, coupe sur toute entrée. C'est le `DEPTH_QS` de Stockfish 19.
+pub const QS_DEPTH: i32 = 0;
+
 /// Ce que la table sait d'une position.
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
@@ -471,6 +479,16 @@ impl TranspositionTable {
                 if existing_gen == generation && depth < existing_depth {
                     return;
                 }
+                // Une entrée de quiescence ne récrit jamais une entrée de la
+                // recherche de la même position, même d'une recherche
+                // antérieure (B-0108, T-0093) : à l'écran, ces récritures
+                // chassaient le résultat profond du coup d'avant, et la
+                // recherche le recalculait — l'arbre +5,2 % à la profondeur
+                // 12 avec elles, −7,6 % sans (J-2026-12-21-AB). Stockfish 19
+                // les permet ; ici, elles coûtent.
+                if i32::from(depth) == QS_DEPTH && existing_depth > depth {
+                    return;
+                }
                 // Ne pas effacer un coup connu quand la nouvelle entrée n'en a
                 // pas : même sans score exploitable, un coup à essayer en
                 // premier vaut cher.
@@ -756,6 +774,29 @@ mod tests {
         let hit = tt.probe(7, 0).unwrap();
         assert_eq!(hit.depth, 0);
         assert_eq!(hit.score, 12);
+    }
+
+    #[test]
+    fn une_entree_de_quiescence_ne_recrit_jamais_la_recherche() {
+        // B-0108 : même d'une recherche antérieure, l'entrée de la recherche
+        // reste, score, profondeur et coup.
+        let tt = TranspositionTable::new(1);
+        tt.store(11, Some(mv("e2e4")), 40, 6, Bound::Exact, 0);
+        tt.new_search();
+        tt.store(11, Some(mv("d2d4")), -5, QS_DEPTH, Bound::Upper, 0);
+        let hit = tt.probe(11, 0).unwrap();
+        assert_eq!((hit.depth, hit.score, hit.mv), (6, 40, Some(mv("e2e4"))));
+        // Témoin : une écriture de la recherche, même d'un pli, récrit
+        // l'entrée d'une recherche antérieure.
+        tt.store(11, Some(mv("d2d4")), -5, 1, Bound::Upper, 0);
+        assert_eq!(tt.probe(11, 0).unwrap().depth, 1);
+        // Une entrée de quiescence cède à toute recherche, et à une autre
+        // de quiescence.
+        tt.store(12, None, 3, QS_DEPTH, Bound::Upper, 0);
+        tt.store(12, None, 7, QS_DEPTH, Bound::Lower, 0);
+        assert_eq!(tt.probe(12, 0).unwrap().score, 7);
+        tt.store(12, None, 9, 1, Bound::Lower, 0);
+        assert_eq!(tt.probe(12, 0).unwrap().depth, 1);
     }
 
     #[test]
