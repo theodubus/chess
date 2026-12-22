@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0062 — Lot B-0148 : la séance d'un réseau sur la tranche de B-0024, prête à lancer par Théo
 
-> statut : ouvert · origine : J-2026-12-22-W · après : T-0103 · lu : backlog@3a54c19c
+> statut : en cours · origine : J-2026-12-22-W · après : T-0103 · lu : backlog@3a54c19c · utilisation-début : 75 % @ 2026-12-22T12:20:00Z, 30 % @ 2026-12-28T14:00:00Z
 
 T-0103 seule : la carte de Théo attend, la séance ne touche que `tools/`
 et ne demande aucun runner. Elle passe avant L-0063 pour que la carte

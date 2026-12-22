@@ -25,6 +25,6 @@ fusionné ; le relevé et le match suivent.
 
 ## Fait quand
 
-- [ ] les attendus, la suite et le critère du match au journal, avant le script
-- [ ] le script de la séance, sous `tools/`, éprouvé en bac à sable : l'essai, la séance d'un et de deux réseaux, une panne et sa relance, un téléchargement interrompu
-- [ ] la tâche de lancement de Théo ouverte, avec ce qu'il doit voir à chaque étape
+- [x] les attendus, la suite et le critère du match au journal, avant le script (J-2026-12-22-AA)
+- [x] le script de la séance, sous `tools/`, éprouvé en bac à sable : l'essai, la séance d'un et de deux réseaux, une panne et sa relance, un téléchargement interrompu (J-2026-12-22-AC)
+- [x] la tâche de lancement de Théo ouverte, avec ce qu'il doit voir à chaque étape (T-0107)

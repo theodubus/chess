@@ -775,6 +775,18 @@ recette exacte d'une séance passée :
 | `tools/seance-b23.sh` | B-0023 (T-0049) : le budget de l'étiqueteur à 1 250 contre 2 500 nœuds, deux réseaux à l'architecture qui joue, sans une ligne changée, à la recette du n° 22 — `e125t` et `e25n`, chacun sur les jobs appris de son budget, relus dans `tools/b23-jobs.tsv` et confrontés aux comptes du relevé ; un seul essai court relit les 158 jobs | `reseau/b23` |
 | `tools/seance-c5.sh` | C5 (T-0069) : deux réseaux, chacun à un levier de sa base — `n10r16h512l`, N10r16h512 avec les couches denses 16 et 32 (`layers` d'`ARCH`, la seule ligne changée), sur les données et à la recette de C4 ; puis `e125te`, e125t refait à la recette en étapes (18 + 18 de chauffe, 291, 73), sur ses données et à son lot. Chaque réseau a son arbre, son dossier de compilation et son essai court, qui vérifie la taille et la recette imprimée | `reseau/c5` |
 | `tools/seance-b139.sh` | B-0139 (T-0083) : un réseau, `n10r16h512e` — N10r16h512, le réseau qui joue, refait à la recette en étapes de e125te ramenée à 800 superlots (36 + 36 de chauffe, 582, 146), et rien d'autre : l'arbre de `main` vérifié identique, son `ARCH` celui du réseau qui joue, les données de C4 relues dans `tools/c3-donnees.tsv` et confrontées à ses 419 jobs et à ses comptes, le lot de 16 384. Le script confronte avant tout ses étapes aux lignes de recette qu'il exigera ; l'essai court passe les quatre étapes d'un superlot chacune | `reseau/b139` |
+| `tools/seance-b148.sh` | B-0148 (T-0103) : `n10r16h512f`, n10r16h512e refait sur la tranche de B-0024 seule (`tools/b24-jobs.tsv`, 191 jobs) — l'étiqueteur pour levier ; au mode `deux`, ensuite, `n10r16h512g`, les 79 jobs de B-0023 à 1 250 nœuds en plus — le volume pour levier. Même arbre, même recette. La veille est bloquée dès le téléchargement, et un disque trop plein dit ce qui l'occupe | `reseau/b148` |
+
+**Un script de séance s'éprouve sans carte** par
+`tools/seance-bac-a-sable.py` : de faux `cargo`, `gh`, `nvidia-smi` et
+autres, un dépôt distant local, et des scénarios entiers — l'essai, la
+séance, sa relance, une panne, une coupure, un téléchargement
+interrompu, une recette ou une taille fausse, un push refusé, ce qui se
+refuse avant de rien lancer. Il tourne en moins d'une minute et ne sort
+pas de son dossier temporaire. Le faux entraîneur reprend ligne à ligne
+la sortie réelle du dernier réseau. Pour la séance suivante, changer
+`SCRIPT`, `REFERENCE` et les scénarios qu'elle déplace, en tête du
+fichier ; `BAC_SCRIPT=<copie cassée>` vérifie que le banc tombe.
 
 ## Vérifier, et mesurer un temps
 
