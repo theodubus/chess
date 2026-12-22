@@ -198,6 +198,10 @@ def page_protection(projet: config.Projet) -> str | None:
 # (`budget_actif_permis`) : un chantier actif dans son budget n'est pas
 # coupé. Les consignes y sont par leur ligne de résumé, 120 octets au plus.
 PARTS = {"etat": 0.25, "actif": 0.18, "consignes": 0.25, "faits": 0.20, "decisions": 0.12}
+# Ce qui cède sa place aux consignes de l'humain, dans l'ordre, avant qu'une
+# seule soit coupée (B-0489) : un titre se relit à la demande, une règle
+# qu'on n'a pas vue ne se cherche pas.
+CEDENT_AUX_CONSIGNES = ("faits", "decisions")
 # Une ligne de l'état dérivé, en octets au plus (l'alerte des hooks non
 # chargés, la plus longue des lignes fixes, en fait 953) ; une ligne de
 # titre (un commit, un fait, une décision), bien moins ; le titre d'un sujet
@@ -509,6 +513,16 @@ def calculer(projet: config.Projet, contenus: bool = True, supplement: list[str]
     except Exception as e:
         ajouter(ACTION, [[trad("copies   : comparaison à leurs gabarits impossible ({erreur})", erreur=erreur_(e))]])
     ajouter(ACTION, _blocs(alerte_budget_actif(projet)))
+    # Le retard sur la dernière version publiée (ADR-0164) : à dire à l'humain
+    # quand elle vaut la peine, sinon plus bas, avec la version en place.
+    from socle import versions
+
+    try:
+        retard = versions.retard(projet)
+    except Exception as e:
+        retard = (False, trad("mise à jour du socle : retard incalculable ({erreur})", erreur=erreur_(e)))
+    if retard and retard[0]:
+        ajouter(ACTION, [[retard[1]]])
     # La mémoire, lue une fois : un lot ouvert qui ne se mène pas en une
     # session se dit avec ce qui demande d'agir (B-0233), le reste plus bas.
     mem, illisible = None, None
@@ -555,6 +569,8 @@ def calculer(projet: config.Projet, contenus: bool = True, supplement: list[str]
         ajouter(INFO, _blocs(moteur_en_place(projet)))
     except Exception as e:
         ajouter(INFO, [[trad("moteur   : illisible ({erreur})", erreur=erreur_(e))]])
+    if retard and not retard[0]:
+        ajouter(INFO, [[retard[1]]])
     try:
         from socle import context as contexte
 
@@ -713,7 +729,9 @@ def borner(parties: list[Partie], borne: int) -> list[str]:
     leur, dans l'ordre, jusqu'à ce que rien ne change. Un groupe au-delà de
     ce qui lui revient perd des blocs entiers dans l'ordre de ses parties
     (depuis la fin à défaut), un en-tête avec la dernière ligne qu'il
-    annonce : jamais une partie ne mange la part d'une autre. Une dernière
+    annonce : jamais une partie ne mange la part d'une autre, sauf les
+    consignes, à qui les faits puis les décisions cèdent la leur avant
+    qu'une seule soit coupée (`CEDENT_AUX_CONSIGNES`). Une dernière
     ligne dit ce qui est coupé, de quel groupe, sa taille pour sa part, et
     où lire le reste : jamais en silence, jamais au milieu d'une ligne. La
     place de cette ligne se prend sur les groupes coupés. Les tailles se
@@ -759,7 +777,7 @@ def borner(parties: list[Partie], borne: int) -> list[str]:
         return False
 
     def coupe(g: str) -> bool:
-        return any(retirees[i] for i in membres[g])
+        return any(retirees[i] for i in membres.get(g, ()))
 
     part = {g: int(borne * PARTS.get(g, 0)) for g in groupes}
     demande = {g: taille_groupe(g) for g in groupes}
@@ -790,10 +808,21 @@ def borner(parties: list[Partie], borne: int) -> list[str]:
     # leur, et ce qu'un groupe coupé n'emploie pas, va aux suivants qui
     # dépassent.
     reste = borne - sum(min(demande[g], part[g]) for g in groupes)
+    droit = dict(part)  # la part, moins ce qui en est cédé aux consignes
+
+    def cede(g: str) -> bool:
+        """Rien de ce groupe ne se montre tant qu'une consigne manque."""
+        return g in CEDENT_AUX_CONSIGNES and coupe("consignes")
+
     for g in groupes:
-        if demande[g] <= part[g]:
+        if g == "consignes":
+            for c in (c for c in CEDENT_AUX_CONSIGNES if c in groupes):
+                pris = max(0, min(demande[g] - part[g] - max(reste, 0), demande[c], droit[c]))
+                droit[c] = min(demande[c], droit[c]) - pris if pris else droit[c]
+                reste = max(reste, 0) + pris
+        if demande[g] <= droit[g]:
             continue
-        limite = part[g] + max(reste, 0)
+        limite = 0 if cede(g) else droit[g] + max(reste, 0)
         while place(g) > limite and retirer(g):
             pass
         reste = limite - place(g)
@@ -809,7 +838,7 @@ def borner(parties: list[Partie], borne: int) -> list[str]:
     while change:
         change = False
         for g in groupes:
-            while coupe(g):
+            while coupe(g) and not cede(g):
                 remettre(g)
                 if total() > borne:
                     retirer(g)
@@ -868,7 +897,7 @@ def copies_en_retard(projet: config.Projet) -> list[str]:
 
 def moteur_en_place(projet: config.Projet) -> list[str]:
     """La copie du moteur que le projet a : sa version, et sa dernière note
-    de version, que la version ne dit pas tant que le socle est en chantier
+    de version, qui distingue deux copies d'avant les versions numérotées
     (B-0435). Rien en mode amont, où le moteur est la source."""
     if projet.mode == config.MODE_AMONT:
         return []

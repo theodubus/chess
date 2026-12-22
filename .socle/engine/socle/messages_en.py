@@ -88,6 +88,14 @@ MESSAGES: dict[str, str] = {
         "the origin refused to delete it ({raison}): it is the human's, until a fetch shows it changed",
     "`{garde}` ne la contient plus sur l'origine":
         "`{garde}` no longer contains it on the origin",
+    "l'origine ne dit pas ses pull requests (`git ls-remote origin 'refs/pull/*/head'`) : une pull request ouverte "
+    "qui en part se fermerait avec elle":
+        "the origin does not list its pull requests (`git ls-remote origin 'refs/pull/*/head'`): an open pull request "
+        "from it would close with it",
+    "la pull request #{numero}, qui en part, n'est pas fusionnée et se fermerait avec elle : à supprimer une fois son "
+    "contenu dans `{defaut}`":
+        "pull request #{numero}, which starts from it, is not merged and would close with it: to delete once its "
+        "content is in `{defaut}`",
     "elle a bougé sur l'origine depuis la vérification : laissée":
         "it moved on the origin since the check: left alone",
     "sans raison dite":
@@ -150,6 +158,16 @@ MESSAGES: dict[str, str] = {
     "origin`)":
         "the owner and repository of the path, written out, are those of the clone's origin (`git remote get-url "
         "origin`)",
+    "`gh api -X PATCH` sur une pull request refusé (politique, point 4) : {condition}. L'agent en corrige le titre et la "
+    "description, par `gh api -X PATCH repos/<propriétaire>/<dépôt>/pulls/<n> -f title=<titre> -F body=@<fichier>` ; la "
+    "fermer, la rouvrir ou changer sa base revient à l'humain.":
+        "`gh api -X PATCH` on a pull request refused (policy, rule 4): {condition}. The agent corrects its title and "
+        "description, with `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -f title=<title> -F body=@<file>`; closing "
+        "it, reopening it or changing its base is up to the human.",
+    "les seuls champs `title` et `body`, chacun par `-f` ou `-F` (`-F body=@<fichier>` pour un texte long), sans corps lu "
+    "d'un fichier (`--input`)":
+        "only the `title` and `body` fields, each with `-f` or `-F` (`-F body=@<file>` for a long text), with no body "
+        "read from a file (`--input`)",
     "un seul champ `sha`, en toutes lettres (`-f sha=<tête>`), sans corps lu d'un fichier (`--input`)":
         "a single `sha` field, written out (`-f sha=<head>`), with no body read from a file (`--input`)",
     "le champ `sha` est le commit de tête du projet (`git rev-parse HEAD`), en entier : GitHub ne fusionne alors que "
@@ -750,6 +768,19 @@ MESSAGES: dict[str, str] = {
         "engine   : {version}, {note}",
     "moteur   : illisible ({erreur})":
         "engine   : unreadable ({erreur})",
+    # Le retard sur la dernière version publiée (ADR-0164).
+    "mise à jour du socle : la version {publiee} est sortie, ce projet a la {en_place}, et elle vaut la peine — le "
+    "dire à l'humain en une ligne, une fois dans la session, sous « Ensuite : » et jamais sous « Pour toi : », avec "
+    "la phrase qui la lance quand il le voudra : « mets à jour le socle » ; ne pas la lancer sans lui":
+        "socle update: version {publiee} is out, this project has {en_place}, and it is worth it — tell the human in "
+        "one line, once in the session, under “Next:” and never under “For you:”, with the sentence that starts it "
+        "whenever they want: “update the socle”; do not start it without them",
+    "mise à jour du socle : la version {publiee} est sortie, ce projet a la {en_place} ; des corrections seulement, "
+    "rien à en dire à l'humain":
+        "socle update: version {publiee} is out, this project has {en_place}; fixes only, nothing to tell the human "
+        "about it",
+    "mise à jour du socle : retard incalculable ({erreur})":
+        "socle update: how far behind cannot be computed ({erreur})",
     "socle {version} installé dans {cible}":
         "socle {version} installed in {cible}",
     "\nAudit :":
@@ -3788,6 +3819,24 @@ MESSAGES: dict[str, str] = {
     "l'humain, qui le lit dans la pull request":
         "{quoi}, awaiting {attente}: it is committed and pushed, the CI refuses it until the human's answer, who "
         "reads it in the pull request",
+    "assouplissement en attente de {id} : {cle} — {pourquoi} ; il se commite et se pousse, la CI le refuse jusqu'à la "
+    "réponse de l'humain, qui le lit dans la pull request":
+        "loosening awaiting {id}: {cle} — {pourquoi}; it is committed and pushed, the CI refuses it until the human's "
+        "answer, who reads it in the pull request",
+    "assouplissement en attente de {id} : {cle} — {pourquoi} ; le tour peut finir, le commit et la CI attendent la "
+    "réponse de l'humain":
+        "loosening awaiting {id}: {cle} — {pourquoi}; the turn may end, the commit and the CI wait for the human's "
+        "answer",
+    "garde-fou assoupli et commité sous une demande en attente, la CI du socle exigée":
+        "guardrail loosened and committed under a pending request, the socle's CI required",
+    "garde-fou assoupli sans demande, la CI du socle exigée":
+        "guardrail loosened without a request, the socle's CI required",
+    "un garde-fou assoupli sous une demande en attente, poussée, la CI du socle exigée : il se commite et se pousse":
+        "a guardrail loosened under a pending request, pushed, the socle's CI required: it is committed and pushed",
+    "budget de mémoire relevé dans l'index, l'arbre remis comme avant":
+        "memory budget raised in the index, the working tree put back as before",
+    "des garde-fous assouplis dans l'arbre, non commités : un commit sain se commite et se pousse":
+        "guardrails loosened in the working tree, not committed: a sound commit is committed and pushed",
     "valeur attendue commitée sous une demande en attente, la CI du socle exigée":
         "expected value committed under a pending request, the socle's CI required",
     "valeur attendue commitée sans demande, la CI du socle exigée":
@@ -4053,6 +4102,21 @@ MESSAGES: dict[str, str] = {
         '`reserve : <reason>`',
     "l'ajouter à l'`après` d'un jalon ouvert{jalons}, ou écrire sur sa ligne de métadonnées {champs}":
         'add it to the `after` of an open milestone{jalons}, or write on its metadata line {champs}',
+    "Une entrée nouvelle ne garde rien du gabarit de `socle new` : ni un paragraphe à remplir, ni un champ.":
+        'A new entry keeps nothing of the template of `socle new`: neither a paragraph to fill in nor a field.',
+    "`{id}` garde le gabarit de `socle new`, « {reste} » : écrire son texte maintenant, tant qu'il est dans la "
+    "conversation ; son écriture a pu être refusée, ou viser un autre fichier":
+        '`{id}` keeps the template of `socle new`, "{reste}": write its text now, while it is in the conversation; its '
+        'writing may have been refused, or have aimed at another file',
+    "entrée de journal laissée telle que `socle new` l'écrit":
+        'journal entry left as `socle new` writes it',
+    "une entrée du journal poussée avec son trou devant le vrai texte, le trou retiré ensuite, passe le commit et la CI":
+        "a journal entry pushed with its placeholder before the real text, the placeholder removed later, passes the "
+        "commit and CI",
+    "une entrée d'avant la base restée à son gabarit, et une entrée nouvelle qui le cite dans une phrase, passent le "
+    "commit et la CI":
+        'an entry from before the base left at its template, and a new entry that quotes it in a sentence, pass the '
+        'commit and the CI',
     'Un besoin de la réserve a sa raison quand il y entre, et la réserve est triée quand un jalon se clôt.':
         'A need of the reserve has its reason when it enters it, and the reserve is sorted when a milestone closes.',
     "`{jalon}` se clôt sur une réserve non triée : {ids} ; avant de clore un jalon, chaque besoin de la réserve "
@@ -4773,6 +4837,12 @@ MESSAGES: dict[str, str] = {
         "human branch contained in the default branch, which the agent's command would delete",
     "branche de l'agent qu'aucune branche poussée ne contient, que la commande supprimerait":
         "agent branch that no pushed branch contains, which the command would delete",
+    "branche de l'agent contenue dans la branche de travail poussée, d'où part une pull request pas encore fusionnée, "
+    "que la commande supprimerait":
+        "agent branch contained in the pushed working branch, from which a pull request not merged yet starts, which "
+        "the command would delete",
+    "une branche de l'agent dont la pull request est fusionnée dans la branche par défaut se supprime par sa commande":
+        "an agent branch whose pull request is merged into the default branch is deleted by its command",
     "branche de l'agent supprimée alors que la politique coupe la suppression":
         "agent branch deleted while the policy turns the deletion off",
     "une session programmée, une tâche prête et un lot mené sans message de l'humain, écrit sa passation":
@@ -5124,6 +5194,18 @@ MESSAGES: dict[str, str] = {
     "mémoire et dans ton récap.":
         "Do not report back to the session that created you, by a message or otherwise: your work is read in the "
         "memory and in your recap.",
+    "socle — cette session n'a repris aucune passation : archiver maintenant, une seule fois, les sessions "
+    "terminées du projet {depot} (`archive_session`), parmi celles du compte (`list_sessions`, `mine`, `limit` 10), "
+    "autres qu'elle-même et non archivées : seulement celles dont `status_bucket` est `completed`, sans travail non "
+    "poussé (`unpushed_work`), qu'aucune tâche programmée ne vise (`list_triggers`), chacune une fois {adresse} lue "
+    "dans ses sources (`session_context.sources` de `get_session`). Une session `blocked` ou `review_ready` reste : "
+    "l'humain y a peut-être une réponse à donner. Le récap nomme celles qu'elle a archivées.":
+        "socle — this session took over no handoff: archive now, once only, the finished sessions of the project "
+        "{depot} (`archive_session`), among those of the account (`list_sessions`, `mine`, `limit` 10), other than "
+        "itself and not archived: only those whose `status_bucket` is `completed`, without unpushed work "
+        "(`unpushed_work`), that no scheduled task targets (`list_triggers`), each once {adresse} is read in its "
+        "sources (`session_context.sources` of `get_session`). A `blocked` or `review_ready` session stays: the "
+        "human may have an answer to give there. The recap names those it archived.",
     # B-0438 : la fin de tour refuse un message écrit surtout dans une autre
     # langue que celle du projet.
     "récap de fin d'intervention écrit surtout en anglais dans un projet français, seules ses lignes « Pour toi » "
