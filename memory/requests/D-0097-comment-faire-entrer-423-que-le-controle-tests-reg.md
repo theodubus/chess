@@ -1,7 +1,7 @@
 <!-- socle: couche=demandes zone=publique -->
 # D-0097 — Comment faire entrer #423, que le contrôle tests.regression du socle refuse à tort pour le correctif du pat (23e334b) ?
 
-> date : 2026-12-21
+> date : 2026-12-21 · retirée : sans objet, la mise à jour du socle a corrigé le faux refus, et Théo a confié la fusion à l'agent en approuvant ses fichiers protégés
 
 ## Décision demandée
 
