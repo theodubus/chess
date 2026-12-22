@@ -1,0 +1,96 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 2279b91e..a001c33a 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -282,6 +282,7 @@ name = "shallowred"
+ version = "0.1.0"
+ dependencies = [
+  "cozy-chess",
++ "libc",
+  "shakmaty",
+  "shakmaty-syzygy",
+ ]
+diff --git a/engine/Cargo.toml b/engine/Cargo.toml
+index b6970e45..68447e79 100644
+--- a/engine/Cargo.toml
++++ b/engine/Cargo.toml
+@@ -26,3 +26,4 @@ cozy-chess = "0.3.4"
+ # GPL-3.0-or-later, compatible avec l'AGPL du dépôt (ADR-0007).
+ shakmaty-syzygy = "=0.28.1"
+ shakmaty = "0.30"
++libc = "0.2"
+diff --git a/engine/src/lib.rs b/engine/src/lib.rs
+index 77949ca9..71fdbb39 100644
+--- a/engine/src/lib.rs
++++ b/engine/src/lib.rs
+@@ -23,6 +23,7 @@
+ 
+ pub mod bench;
+ pub mod eval;
++pub mod memory;
+ pub mod nnue;
+ pub mod perft;
+ pub mod position;
+diff --git a/engine/src/memory.rs b/engine/src/memory.rs
+new file mode 100644
+index 00000000..cd5be619
+--- /dev/null
++++ b/engine/src/memory.rs
+@@ -0,0 +1,20 @@
++//! Prototype de mesure (B-0147) : demander des pages de 2 Mo au noyau.
++#![allow(missing_docs)]
++/// Demande de grandes pages pour la réserve d'un vecteur, avant son premier
++/// accès. `quoi` est comparé à `SR_THP` : un seul binaire, plusieurs variantes.
++#[allow(unsafe_code)]
++pub fn advise<T>(buffer: &mut Vec<T>, quoi: &str) {
++    let voulu = std::env::var("SR_THP").unwrap_or_default();
++    if !voulu.split(',').any(|v| v == quoi) {
++        return;
++    }
++    let spare = buffer.spare_capacity_mut();
++    let start = (spare.as_mut_ptr() as usize).next_multiple_of(4096);
++    let end = (spare.as_ptr_range().end as usize) & !4095;
++    if end > start {
++        // SAFETY : la plage est dans la réserve du vecteur, et l'avis ne
++        // change pas le contenu des pages.
++        let r = unsafe { libc::madvise(start as *mut libc::c_void, end - start, libc::MADV_HUGEPAGE) };
++        eprintln!("madvise {quoi} {} octets : {r}", end - start);
++    }
++}
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index 2862137b..b3ec31c5 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -1351,11 +1351,14 @@ impl Network {
+         }
+         let output_buckets = std::array::from_fn(|pieces| arch.output_bucket(pieces));
+         let (rows, _) = weights.as_chunks::<HIDDEN>();
++        let mut lignes: Vec<[i16; HIDDEN]> = Vec::with_capacity(rows.len());
++        crate::memory::advise(&mut lignes, "reseau");
++        lignes.extend_from_slice(rows);
+         let network = Self {
+             arch,
+             king_keys,
+             output_buckets,
+-            feature_weights: Box::from(rows),
++            feature_weights: lignes.into_boxed_slice(),
+             feature_bias: <[i16; HIDDEN]>::try_from(bias)
+                 .map_err(|_| "biais de la couche cachée mal découpés".to_owned())?,
+             output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
+diff --git a/engine/src/tt.rs b/engine/src/tt.rs
+index f7f64ee3..56ee5610 100644
+--- a/engine/src/tt.rs
++++ b/engine/src/tt.rs
+@@ -329,8 +329,11 @@ impl TranspositionTable {
+     #[must_use]
+     pub fn with_entry_count(count: usize) -> Self {
+         let buckets = count.div_ceil(BUCKET_ENTRIES).next_power_of_two();
++        let mut table: Vec<Bucket> = Vec::with_capacity(buckets);
++        crate::memory::advise(&mut table, "table");
++        table.extend((0..buckets).map(|_| Bucket::empty()));
+         Self {
+-            buckets: (0..buckets).map(|_| Bucket::empty()).collect(),
++            buckets: table,
+             mask: buckets - 1,
+             generation: AtomicU8::new(0),
+         }
