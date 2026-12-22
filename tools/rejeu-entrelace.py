@@ -11,7 +11,8 @@ de ses tours, celui d'un binaire la somme de ces médianes : un à-coup n'y pès
 rien. L'intervalle rééchantillonne les tours. Le premier binaire est la base ;
 en repasser une copie sous un autre nom donne le témoin A/A. Un argument
 `Option=valeur` règle une option UCI de tous les moteurs. Refuse des arbres
-différents.
+différents. La dernière ligne dit ce que chaque processus a obtenu de grandes
+pages : un écart de temps entre deux binaires peut n'être que cela.
 """
 import random
 import re
@@ -51,6 +52,15 @@ class Moteur:
                 return noeuds
 
 
+def grandes_pages(pid):
+    """Les pages de 2 Mo qu'un processus a obtenues, en Mo ; None hors de Linux."""
+    try:
+        with open(f"/proc/{pid}/smaps_rollup", encoding="ascii") as f:
+            return sum(int(ligne.split()[1]) for ligne in f if ligne.startswith("AnonHugePages:")) // 1024
+    except OSError:
+        return None
+
+
 def mediane(v):
     v = sorted(v)
     m = len(v) // 2
@@ -85,6 +95,7 @@ def main():
                     temps[m.nom][-1].append(time.perf_counter() - debut)
                 if len(vus) > 1:
                     sys.exit(f"arbres différents : {vus} nœuds sur {position}")
+    pages = {m.nom: grandes_pages(m.p.pid) for m in moteurs}
     for m in moteurs:
         m.dit("quit")
         temps[m.nom] = temps[m.nom][1:]
@@ -104,6 +115,8 @@ def main():
         gagnes = sum(sum(temps[nom][t]) < sum(temps[noms[0]][t]) for t in tous)
         print(f"{nom:10} × {total(nom, tous) / t0:.4f} du temps, IC à 95 % × {r[10]:.4f} à × {r[389]:.4f} ; "
               f"plus rapide sur {gagnes} tours sur {tours}")
+    if None not in pages.values():
+        print("grandes pages : " + ", ".join(f"{nom} {mo} Mo" for nom, mo in pages.items()))
 
 
 if __name__ == "__main__":

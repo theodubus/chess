@@ -833,7 +833,10 @@ seconde de deux arbres différents. **Pour un effet de quelques pour cent,
 et non à chaque passe, prend la médiane des tours par position, et porte
 un témoin A/A, une copie de la base ; le bruit d'un conteneur partagé ne
 le couvre pas (J-2026-12-22-K). `Hash=256`, avant les binaires, règle
-cette option UCI de tous. La procédure, son corpus et sa puissance : le
+cette option UCI de tous. Sa dernière ligne dit les grandes pages que
+chaque processus a obtenues. **Sur un runner, `rejeu.yml`** le lance contre
+une copie de la référence, un témoin, et relève le processeur et le noyau
+(un gain peut en dépendre). La procédure, son corpus et sa puissance : le
 skill `mesurer-l-inference`.
 
 ## Régler par SPSA — `spsa.yml`
