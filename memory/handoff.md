@@ -1,6 +1,0 @@
-<!-- socle: couche=passation zone=publique -->
-# Passation
-
-> écrite : 2026-12-22T09:06:44Z · branche : claude/jolly-mayer-e3ra20 · chaîne : 0
-
-Ce qui attend : Reprise demandée par Théo depuis un autre compte. La branche n'a pas de pull request ouverte : l'ouvrir et la fusionner à CI verte (T-0100 et B-0074 clos, ADR-0051, F-0022, le candidat de T-0099 et sa révocation ; revue de L-0059 faite, bloquants corrigés). Le match de T-0099 (plan J-2026-12-22-K) : douze jobs de 1 400 parties à 8+0.08, graine auto, candidat f090eb5e0f0641a6d3449d6b5f7e7c88beb330f0 contre 9a4dfc10fec06269d96dd82ebce03c8b27984951 ; un seul lancé, run 51017921968 ; les onze autres à lancer à mesure que le balayage de mutation 51010725091 libère des places, six au plus à la fois pendant la campagne, sans jamais en laisser en file ; rien ne se lit avant les douze, critère sur la ligne « A LIRE ». La campagne SPSA de T-0098 : manche 0 au run 51010474203 (9 h 26, heure de Paris), huit manches, fin vers 16 h ; vérifier que chaque manche a lancé la suivante, relever, puis écrire et lancer le match du θ (skill mener-une-campagne-spsa, étapes 6 à 8 ; ADR-0051). Le balayage 51010725091 à lire contre J-2026-12-21-AM, celui du mardi 50984736230 fini, à lire aussi. Pendant les attentes : la spécification de B-0117, ou le lot de T-0090.
