@@ -11,6 +11,6 @@ fois les verdicts du `θ` et de T-0099 entrés ou refusés.
 
 ## Fait quand
 
-- [ ] le skill `embarquer-un-reseau` porte le contrôle à `60+0,6`, sa référence et sa longueur
-- [ ] l'attendu, le critère et la puissance écrits avant de lancer, les quatre jobs au journal
+- [x] le skill `embarquer-un-reseau` porte le contrôle à `60+0,6`, sa référence et sa longueur
+- [x] l'attendu, le critère et la puissance écrits avant de lancer, les quatre jobs au journal
 - [ ] le match relevé (skill `rendre-un-verdict`), son Elo à côté de la somme des verdicts à `8+0,08`

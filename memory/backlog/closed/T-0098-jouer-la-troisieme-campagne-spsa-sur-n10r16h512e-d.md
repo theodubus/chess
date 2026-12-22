@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0098 — Jouer la troisième campagne SPSA sur n10r16h512e, de son plan écrit avant à ses huit manches et au match de son θ
 
-> statut : ouvert · origine : J-2026-12-22-G · besoin : B-0144 · après : T-0097 · lu : backlog@153dbdb3
+> statut : fait · origine : J-2026-12-22-G · besoin : B-0144 · après : T-0097 · lu : backlog@153dbdb3 · ref : J-2026-12-22-BE
 
 La campagne de B-0144, selon le skill `mener-une-campagne-spsa` : l'état
 de départ `tools/spsa/n19.txt` relu contre les défauts du moteur,
@@ -19,4 +19,4 @@ relevées, et le match du `θ` par les réglages du seul candidat
 
 - [x] le plan au journal avant le premier job (J-2026-12-22-H) : les plages, le budget, la règle de fin, l'attendu et sa confiance
 - [x] les huit manches jouées (J-2026-12-22-AN), le déplacement de chaque paramètre comparé à celui des deux premières campagnes
-- [ ] le verdict du `θ` à `8+0,08` contre `main`, au journal, et ce qu'il décide
+- [x] le verdict du `θ` à `8+0,08` contre `main`, au journal, et ce qu'il décide

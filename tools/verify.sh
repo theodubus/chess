@@ -99,6 +99,9 @@ if [[ $RAPIDE -eq 0 ]]; then
   # bullet, donc le réseau s'ils ne sont pas en cache.
   etape "verrous de Cargo, auto-test" tools/verrous-test.sh
   etape "verrous de Cargo"        tools/verrous.sh
+  # Une mesure fausse ne plante pas, elle donne un chiffre : la session
+  # fabriquée de ce test a des comptes écrits à la main.
+  etape "mesure d'un lot"         python3 tools/mesure-lot-test.py
   # Pas en mode rapide : l'adaptateur du socle (`.socle/adapter.toml`) recopie
   # les étapes de `--rapide` pour sa vérification rapide et range celle-ci
   # parmi les lentes ; la déplacer romprait l'accord des deux listes. Jusqu'au

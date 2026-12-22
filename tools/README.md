@@ -993,6 +993,20 @@ cause. Au démarrage, c'est l'état du socle qui s'imprime depuis le 13 nov.
 `tools/verify.sh` vérifie que le script **rend un état non vide** : un script
 devenu muet ne se verrait pas, on croirait simplement qu'il n'y a rien à dire.
 
+## `tools/mesure-lot.py` — ce qu'un lot a coûté, et la part du socle
+
+`mesurer <L-NNNN> [sources]` rend, pour un lot, ses points de chaque
+fenêtre, ses appels du modèle dans la conversation et chez ses sous-agents,
+leur répartition — skills et commandes du socle, outils de session, mémoire,
+travail — et la liste des refus de hooks, chacun à classer à la main en vraie
+prise, fausse alerte ou mise en forme (B-0132). **Avant de passer la main,
+`extraire <sortie.tsv>` garde les sources de la session**, qui partent avec
+son conteneur : `list_events` ne rend pas celles d'une session menée sur un
+autre compte. L'extrait va sous `tools/references/`, à côté des trois de L-0053.
+Ce que chaque compte majore ou minore est en tête du script ;
+`tools/mesure-lot-test.py` l'éprouve sur une session fabriquée, dans la CI et
+dans `tools/verify.sh` complet.
+
 ## Paralléliser les matchs — ce qui marche et ce qui ne marche pas
 
 **On ne parallélise PAS un SPRT.** Un test séquentiel tire ses taux d'erreur

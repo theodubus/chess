@@ -36,6 +36,11 @@ jobs:
           tools/verrous-test.sh
           tools/verrous.sh
 
+      # L'outil qui mesure ce qu'un lot a coûté (B-0132) est du Python, que
+      # `cargo test` ne voit pas.
+      - name: Mesure d'un lot (auto-test)
+        run: python3 tools/mesure-lot-test.py
+
       - name: Format
         run: cargo fmt --all -- --check
 

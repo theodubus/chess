@@ -5,30 +5,31 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0058** : T-0098, le match du `θ` de la troisième campagne SPSA,
-vingt-quatre jobs de 1 400 parties tous lancés, finis vers 21 h 10 le
-22 déc. (J-2026-12-22-AN, J-2026-12-22-AP). Rien ne se lit avant les
-vingt-quatre. **S'il gagne, sa somme avec la table dans la quiescence n'a
-pas été mesurée** : elle se mesure avant qu'il entre.
-
 **L-0065** : les candidats de l'écran commun, un à un. T-0110, les trois
-formes d'historique, douze jobs de 1 400 parties, quatre lancés, huit à
-lancer (J-2026-12-22-AT). Puis T-0112, T-0111 (D-0102 validée), T-0113.
+formes d'historique, ses douze jobs tous lancés, finis vers 23 h 40 le
+22 déc. (J-2026-12-22-AT, J-2026-12-22-BC). Rien ne se lit avant les douze.
+Puis T-0112, T-0111 (D-0102 validée), T-0113.
 
-**L-0061** : T-0102, les grandes pages, entrées (J-2026-12-22-AR). Reste le
-temps mesuré sur un runner.
+**L-0064** : T-0106, le contrôle à `60+0,6`, quatre jobs, finis vers 1 h 30
+le 23 déc. (J-2026-12-22-BF). Puis la série de force de B-0145.
 
-**À Théo** : dire la séance de B-0148 finie (T-0107), lancée le 22 déc.
-pour un seul réseau ; la copie de `b24` ensuite (T-0108) ; le second réseau
-quand il est prêt (T-0114).
+**L-0066** : les outils. Reste T-0115 (la mutation de `tools/`).
+
+**L-0061** : T-0102, les grandes pages, entrées ; reste le temps mesuré sur
+un runner.
+
+**À Théo** : dire quand la séance de n10r16h512f est finie (T-0107), puis
+copier `b24` (T-0108) ; le second réseau quand il est prêt (T-0114).
 
 **Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :
 un critère se juge sur la ligne « A LIRE ».
 
 ## Prochaines étapes
 
-1. Le lot de T-0090 avec B-0080, B-0081 et T-0109, sans runner ; les jobs
-   restants de T-0110 dès 21 h 5, puis le verdict du `θ`.
-2. Le verdict de T-0110, puis T-0112.
-3. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
-4. L-0064 après le verdict du `θ`. Quotas doublés jusqu'au 4 janv. (C-0025).
+1. Le verdict de T-0110, puis T-0112.
+2. Le balayage de mutation de `main`, dès que T-0110 rend ses places.
+3. Le verdict de T-0106, puis la série de B-0145.
+4. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
+
+**À chaque passation**, `python3 tools/mesure-lot.py extraire` garde les
+sources de la session (B-0132). Quotas doublés jusqu'au 4 janv. (C-0025).

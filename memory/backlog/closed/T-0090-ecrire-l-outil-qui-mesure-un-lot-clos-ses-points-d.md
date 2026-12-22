@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0090 — Écrire l'outil qui mesure un lot clos : ses points de chaque fenêtre, ses appels du modèle, la part prise par le socle et ses refus à classer ; L-0053 le premier lot mesuré
 
-> statut : ouvert · origine : J-2026-12-21-F · besoin : B-0132 · lu : backlog@0b144aeb · ref : D-0089
+> statut : fait · origine : J-2026-12-21-F · besoin : B-0132 · lu : backlog@0b144aeb · ref : D-0089, J-2026-12-22-BG
 
 Le premier critère de B-0132, au prochain lot (D-0089). Un outil sous
 `tools/`, testé, qui lit pour un lot clos ce que ses sessions ont
@@ -28,5 +28,5 @@ compare pas des points de part et d'autre de ces dates.
 
 ## Fait quand
 
-- [ ] l'outil rend, pour L-0053, ses points de chaque fenêtre, ses appels du modèle dans la conversation et chez ses sous-agents, la part prise par le socle et la liste de ses refus ; ses tests le confrontent à une transcription fabriquée dont les comptes sont connus
-- [ ] les refus de L-0053 classés, chacun avec sa raison, au journal
+- [x] l'outil rend, pour L-0053, ses points de chaque fenêtre, ses appels du modèle dans la conversation et chez ses sous-agents, la part prise par le socle et la liste de ses refus ; ses tests le confrontent à une transcription fabriquée dont les comptes sont connus
+- [x] les refus de L-0053 classés, chacun avec sa raison, au journal
