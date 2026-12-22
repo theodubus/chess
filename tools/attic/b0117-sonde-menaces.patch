@@ -1,0 +1,229 @@
+diff --git a/engine/src/lib.rs b/engine/src/lib.rs
+index 77949ca..4bbfb1b 100644
+--- a/engine/src/lib.rs
++++ b/engine/src/lib.rs
+@@ -31,3 +31,5 @@ pub mod see;
+ pub mod syzygy;
+ pub mod tt;
+ pub mod uci;
++#[allow(missing_docs, clippy::all, clippy::pedantic)]
++pub mod sonde_menaces;
+diff --git a/engine/src/main.rs b/engine/src/main.rs
+index 242d20c..7b464ed 100644
+--- a/engine/src/main.rs
++++ b/engine/src/main.rs
+@@ -26,6 +26,7 @@ fn main() -> ExitCode {
+         }
+         _ => {
+             uci::Engine::new().run();
++            shallowred::sonde_menaces::rapport();
+             ExitCode::SUCCESS
+         }
+     }
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index 2862137..b0bab98 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -1515,6 +1515,10 @@ impl Network {
+             .iter()
+             .find(|change| change.added && change.piece == Piece::King)
+             .map_or(board.king(us), |change| change.square);
++        {
++            let keys = &self.king_keys[us as usize];
++            crate::sonde_menaces::coup(board, mv, count, keys[king_to as usize] != keys[board.king(us) as usize]);
++        }
+         for perspective in Color::ALL {
+             let keys = &self.king_keys[perspective as usize];
+             let key = keys[board.king(perspective) as usize];
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 859450e..f780ed1 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -961,6 +961,7 @@ impl Search {
+             );
+             count.set(count.get() + 1);
+         }
++        crate::sonde_menaces::evalue(ply);
+         network_eval(network, accumulators, board)
+     }
+ 
+@@ -972,6 +973,7 @@ impl Search {
+             && let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1)
+         {
+             network.apply_move(before, after, board, mv, cache);
++            crate::sonde_menaces::pousse(ply, false);
+         }
+     }
+ 
+@@ -981,6 +983,7 @@ impl Search {
+     fn push_null(&mut self, ply: usize) {
+         if let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1) {
+             *after = *before;
++            crate::sonde_menaces::pousse(ply, true);
+         }
+     }
+ 
+diff --git a/engine/src/sonde_menaces.rs b/engine/src/sonde_menaces.rs
+new file mode 100644
+index 0000000..e090ccb
+--- /dev/null
++++ b/engine/src/sonde_menaces.rs
+@@ -0,0 +1,158 @@
++//! SONDE JETABLE (B-0117) : combien d'entrées de menaces et de paires de pions
++//! un coup de la recherche change, et combien d'accumulateurs servent.
++use cozy_chess::{
++    BitBoard, Board, Color, Move, Piece, Square, get_bishop_moves, get_knight_moves,
++    get_pawn_attacks, get_rook_moves,
++};
++use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++
++pub const BINS: usize = 129;
++#[allow(clippy::declare_interior_mutable_const)]
++const Z: AtomicU64 = AtomicU64::new(0);
++pub static COUPS: AtomicU64 = Z;
++pub static PSQ: AtomicU64 = Z;
++pub static MENACES: AtomicU64 = Z;
++pub static PAIRES: AtomicU64 = Z;
++pub static COUPS_PAIRES: AtomicU64 = Z;
++pub static ACTIVES_M: AtomicU64 = Z;
++pub static ACTIVES_P: AtomicU64 = Z;
++pub static CENTRE: AtomicU64 = Z;
++pub static SEAU: AtomicU64 = Z;
++pub static EVALS: AtomicU64 = Z;
++pub static PARESSEUX: AtomicU64 = Z;
++pub static PAR_MENACES: [AtomicU64; BINS] = [Z; BINS];
++
++/// Une entrée, sans point de vue : (attaquant, case, attaqué, case).
++fn menaces(board: &Board, out: &mut Vec<u32>) {
++    out.clear();
++    let occ = board.occupied();
++    let p = |x| board.pieces(x);
++    let tours = p(Piece::Knight) | p(Piece::Rook);
++    let mineurs = p(Piece::Pawn) | p(Piece::Knight) | p(Piece::Bishop) | p(Piece::Rook);
++    let dames = mineurs | p(Piece::Queen);
++    for color in Color::ALL {
++        for piece in [Piece::Pawn, Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen] {
++            for from in board.colored_pieces(color, piece) {
++                let cibles: BitBoard = match piece {
++                    Piece::Pawn => get_pawn_attacks(from, color) & tours,
++                    Piece::Knight => get_knight_moves(from) & dames,
++                    Piece::Bishop => get_bishop_moves(from, occ) & mineurs,
++                    Piece::Rook => get_rook_moves(from, occ) & mineurs,
++                    _ => (get_bishop_moves(from, occ) | get_rook_moves(from, occ)) & dames,
++                };
++                for to in cibles {
++                    let Some(victime) = board.piece_on(to) else { continue };
++                    // Deux pièces du même type s'attaquent l'une l'autre : une entrée.
++                    if victime == piece && (to as usize) > (from as usize) {
++                        continue;
++                    }
++                    let camp = u32::from(board.colors(Color::Black).has(to));
++                    let a = (color as u32 * 6 + piece as u32) << 20 | (from as u32) << 14;
++                    out.push(a | (camp * 6 + victime as u32) << 8 | to as u32);
++                }
++            }
++        }
++    }
++    out.sort_unstable();
++}
++
++fn paires(board: &Board, out: &mut Vec<u32>) {
++    out.clear();
++    let pions: Vec<(u32, Square)> = Color::ALL
++        .into_iter()
++        .flat_map(|c| board.colored_pieces(c, Piece::Pawn).into_iter().map(move |s| (c as u32 * 64 + s as u32, s)))
++        .collect();
++    for (i, &(a, sa)) in pions.iter().enumerate() {
++        for &(b, sb) in &pions[i + 1..] {
++            if (sa.file() as i32 - sb.file() as i32).abs() <= 1 {
++                out.push(a << 8 | b);
++            }
++        }
++    }
++    out.sort_unstable();
++}
++
++/// La taille de la différence symétrique de deux listes triées.
++fn ecart(a: &[u32], b: &[u32]) -> usize {
++    let (mut i, mut j, mut communs) = (0, 0, 0);
++    while i < a.len() && j < b.len() {
++        match a[i].cmp(&b[j]) {
++            std::cmp::Ordering::Less => i += 1,
++            std::cmp::Ordering::Greater => j += 1,
++            std::cmp::Ordering::Equal => {
++                communs += 1;
++                i += 1;
++                j += 1;
++            }
++        }
++    }
++    a.len() + b.len() - 2 * communs
++}
++
++pub fn coup(board: &Board, mv: Move, psq: usize, change_de_seau: bool) {
++    let mut enfant = board.clone();
++    enfant.play_unchecked(mv);
++    let (mut a, mut b) = (Vec::with_capacity(128), Vec::with_capacity(128));
++    menaces(board, &mut a);
++    menaces(&enfant, &mut b);
++    let m = ecart(&a, &b);
++    COUPS.fetch_add(1, Relaxed);
++    PSQ.fetch_add(psq as u64, Relaxed);
++    MENACES.fetch_add(m as u64, Relaxed);
++    PAR_MENACES[m.min(BINS - 1)].fetch_add(1, Relaxed);
++    ACTIVES_M.fetch_add(b.len() as u64, Relaxed);
++    paires(board, &mut a);
++    paires(&enfant, &mut b);
++    let p = ecart(&a, &b);
++    PAIRES.fetch_add(p as u64, Relaxed);
++    COUPS_PAIRES.fetch_add(u64::from(p > 0), Relaxed);
++    ACTIVES_P.fetch_add(b.len() as u64, Relaxed);
++    let us = board.side_to_move();
++    let aile = |s: Square| s.file() as usize > 3;
++    CENTRE.fetch_add(u64::from(aile(board.king(us)) != aile(enfant.king(us))), Relaxed);
++    SEAU.fetch_add(u64::from(change_de_seau), Relaxed);
++}
++
++thread_local! {
++    /// 0 : calculé ; 1 : en attente ; 2 : en attente, coup nul (copie).
++    static ATTENTE: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
++}
++
++pub fn pousse(ply: usize, nul: bool) {
++    ATTENTE.with_borrow_mut(|v| {
++        if v.len() < ply + 2 {
++            v.resize(ply + 2, 0);
++        }
++        v[ply + 1] = if nul { 2 } else { 1 };
++    });
++}
++
++pub fn evalue(ply: usize) {
++    EVALS.fetch_add(1, Relaxed);
++    ATTENTE.with_borrow_mut(|v| {
++        let mut p = ply;
++        while p > 0 && p < v.len() && v[p] != 0 {
++            PARESSEUX.fetch_add(u64::from(v[p] == 1), Relaxed);
++            v[p] = 0;
++            p -= 1;
++        }
++    });
++}
++
++pub fn rapport() {
++    let g = |x: &AtomicU64| x.load(Relaxed) as f64;
++    let n = g(&COUPS).max(1.0);
++    eprintln!("coups dérivés {n} ; évaluations {} ; dérivations paresseuses {} ({:.1} %)", g(&EVALS), g(&PARESSEUX), 100.0 * g(&PARESSEUX) / n);
++    eprintln!("lignes pièce-case par coup {:.2}", g(&PSQ) / n);
++    eprintln!("menaces changées par coup {:.2} ; actives {:.2}", g(&MENACES) / n, g(&ACTIVES_M) / n);
++    eprintln!("paires changées par coup {:.2} (coups concernés {:.1} %) ; actives {:.2}", g(&PAIRES) / n, 100.0 * g(&COUPS_PAIRES) / n, g(&ACTIVES_P) / n);
++    eprintln!("roi qui passe le centre {:.3} % ; changement de seau {:.3} %", 100.0 * g(&CENTRE) / n, 100.0 * g(&SEAU) / n);
++    let mut cumul = 0.0;
++    let mut cibles = [0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 0.999].into_iter().peekable();
++    for (i, c) in PAR_MENACES.iter().enumerate() {
++        cumul += g(c) / n;
++        while cibles.peek().is_some_and(|&q| cumul >= q) {
++            eprintln!("  quantile {:.3} : {i}", cibles.next().unwrap_or(0.0));
++        }
++    }
++}
