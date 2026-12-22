@@ -27,8 +27,8 @@ un critère se juge sur la ligne « A LIRE ».
 
 ## Prochaines étapes
 
-1. Les jobs restants de T-0110, puis le verdict du `θ`.
+1. Le lot de T-0090 avec B-0080, B-0081 et T-0109, sans runner ; les jobs
+   restants de T-0110 dès 21 h 5, puis le verdict du `θ`.
 2. Le verdict de T-0110, puis T-0112.
 3. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
-4. Le lot de T-0090 avec B-0080, B-0081 et T-0109, et L-0064 après le
-   verdict du `θ`. Quotas doublés jusqu'au 4 janv. (C-0025).
+4. L-0064 après le verdict du `θ`. Quotas doublés jusqu'au 4 janv. (C-0025).
