@@ -18,9 +18,9 @@ lancer (J-2026-12-22-AT). Puis T-0112, T-0111 (D-0102 validée), T-0113.
 **L-0061** : T-0102, les grandes pages, entrées (J-2026-12-22-AR). Reste le
 temps mesuré sur un runner.
 
-**À Théo** : dire la séance de B-0148 finie (T-0107), lancée le
-22 déc. pour un seul réseau ; la copie de `b24` ensuite (T-0108) ; le second réseau quand il est
-prêt (T-0114).
+**À Théo** : dire la séance de B-0148 finie (T-0107), lancée le 22 déc.
+pour un seul réseau ; la copie de `b24` ensuite (T-0108) ; le second réseau
+quand il est prêt (T-0114).
 
 **Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :
 un critère se juge sur la ligne « A LIRE ».
