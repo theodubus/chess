@@ -27,6 +27,15 @@ jobs:
           rustup show active-toolchain
           rustc --version && cargo --version
 
+      # `tools/nnue-train` et `ui/wasm` ont chacun leur Cargo.lock et dépendent
+      # du moteur par chemin : une dépendance ajoutée au moteur sans les mettre à
+      # jour casserait l'entraînement et la version web, celle-ci après la fusion
+      # seulement (B-0151). Rien n'est compilé.
+      - name: Verrous de Cargo des espaces de travail à part
+        run: |
+          tools/verrous-test.sh
+          tools/verrous.sh
+
       - name: Format
         run: cargo fmt --all -- --check
 

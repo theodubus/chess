@@ -94,6 +94,11 @@ if [[ $RAPIDE -eq 0 ]]; then
   etape "tests (release)"         cargo test --workspace --release
   etape "critères d'acceptation"  cargo test --workspace --release -- --ignored
   etape "bench"                   cargo run --release --bin shallowred -- bench 7
+  # Les verrous de Cargo des deux espaces de travail à part. Hors de `--rapide`,
+  # comme « hooks » plus bas et pour la même raison ; il lit le registre et
+  # bullet, donc le réseau s'ils ne sont pas en cache.
+  etape "verrous de Cargo, auto-test" tools/verrous-test.sh
+  etape "verrous de Cargo"        tools/verrous.sh
   # Pas en mode rapide : l'adaptateur du socle (`.socle/adapter.toml`) recopie
   # les étapes de `--rapide` pour sa vérification rapide et range celle-ci
   # parmi les lentes ; la déplacer romprait l'accord des deux listes. Jusqu'au

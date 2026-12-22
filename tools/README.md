@@ -806,6 +806,14 @@ Il impose les trois choses qu'on oublie :
 3. il **refuse de conclure sous vingt paires** et rend un **test des signes**,
    au lieu d'une comparaison de médianes à l'œil.
 
+**`tools/verrous.sh`** échoue quand le `Cargo.lock` de `tools/nnue-train`
+ou d'`ui/wasm` ne suit plus le moteur, par `cargo metadata --locked`, sans
+rien compiler. Ces deux espaces de travail prennent le moteur par chemin :
+une dépendance ajoutée sans eux casse l'entraînement et la version web,
+celle-ci après la fusion seulement. Il tourne à chaque push dans la CI et
+dans `tools/verify.sh` complet, et `tools/verrous-test.sh` éprouve son
+refus sur un dépôt fabriqué.
+
 **Lequel employer.** `sprt.sh` juge un changement de **décision** — la
 recherche explore un autre arbre. `timing.sh` juge une **optimisation pure** —
 même arbre, même coup, seulement plus vite. Un nombre de nœuds identique est

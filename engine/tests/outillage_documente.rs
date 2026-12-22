@@ -78,7 +78,12 @@ fn documents(root: &Path) -> Vec<(String, String)> {
 fn dispositifs(root: &Path) -> Vec<PathBuf> {
     let mut trouves = Vec::new();
     for (dossier, extensions) in [
-        ("tools", &[".sh"][..]),
+        // Les scripts Python y sont entrés le 22 déc. 2026 (B-0081) : jusque-là,
+        // la documentation de `candidat-reseau.py` aurait pu disparaître sans
+        // rien allumer. Le script d'une rustine de l'attic n'y est vu que si la
+        // rustine l'extrait à la racine de `tools/` : ce parcours, à un seul
+        // niveau, ne lit pas les sous-dossiers où la plupart se posent.
+        ("tools", &[".sh", ".py"][..]),
         // `tools/src/bin` était le TROU de ce garde-fou, et il l'a laissé
         // passer deux fois. Le 22 sept. 2026, trois sondes jetables y ont été
         // déposées : cargo découvre `src/bin/*.rs` tout seul, donc elles ont
@@ -182,6 +187,7 @@ fn le_controle_voit_les_dispositifs_quil_doit_voir() {
     for attendu in [
         "verify.sh",
         "mutants.sh",
+        "candidat-reseau.py",
         "settings.json",
         "no-fabricated-sha.sh",
         "mutation.yml",

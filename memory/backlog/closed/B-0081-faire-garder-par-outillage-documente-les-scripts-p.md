@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0081 — Faire garder par outillage_documente les scripts Python de tools/
 
-> statut : ouvert · origine : J-2026-11-24-J · priorité : basse · lu : backlog@a129a103 · réserve : un garde-fou de documentation de priorité basse, sans script Python oublié vu en usage ; déclencheur : le lot de T-0090 (B-0132), le prochain qui écrit sous `tools/` · trié : L-0056
+> statut : fait · origine : J-2026-11-24-J · priorité : basse · lu : backlog@a129a103 · réserve : un garde-fou de documentation de priorité basse, sans script Python oublié vu en usage ; déclencheur : le lot de T-0090 (B-0132), le prochain qui écrit sous `tools/` · trié : L-0056 · ref : J-2026-12-22-BD
 
 `engine/tests/outillage_documente.rs` exige que chaque dispositif soit
 nommé, avec son extension, dans une doc. Il énumère les fichiers par
@@ -26,4 +26,4 @@ dans l'arbre, ne doivent pas y entrer.
 
 ## Satisfait quand
 
-- [ ] `dispositifs()` voit les `.py` de `tools/`, et un test qui retire la doc de `tools/candidat-reseau.py` échoue, puis repasse avec elle
+- [x] `dispositifs()` voit les `.py` de `tools/`, et un test qui retire la doc de `tools/candidat-reseau.py` échoue, puis repasse avec elle
