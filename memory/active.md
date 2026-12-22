@@ -16,12 +16,12 @@ pas été mesurée** : elle se mesure avant qu'il entre.
 
 **L-0065** : les candidats de l'écran commun, un à un. T-0110, les trois
 formes d'historique, douze jobs de 1 400 parties, quatre lancés, huit à
-lancer (J-2026-12-22-AT). Puis T-0112, T-0111 si Théo valide D-0102, T-0113.
+lancer (J-2026-12-22-AT). Puis T-0112, T-0111 (D-0102 validée), T-0113.
 
 **L-0061** : T-0102, les grandes pages, entrées (J-2026-12-22-AR). Reste le
 temps mesuré sur un runner.
 
-**À Théo** : D-0102 ; la séance de B-0148 (T-0107), lancée le 22 déc. pour
+**À Théo** : la séance de B-0148 (T-0107), lancée le 22 déc. pour
 un seul réseau ; puis la copie de `b24` (T-0108).
 
 **Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :

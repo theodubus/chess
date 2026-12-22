@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0102-laisser-les-captures-perdantes-passer-derriere-les.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-22"
+canal = "conversation"
+citation = "D-0102 valider"
+empreinte = "sha256:608a486361f37b0b39db732b3f7252e4a6075a220502e3878904834d59c0e1db"

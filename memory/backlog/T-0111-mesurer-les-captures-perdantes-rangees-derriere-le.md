@@ -11,7 +11,7 @@ sélecteur, l'échange calculé quand la capture sort, sans allocation.
 
 **Le test qui affirme le contraire** :
 `les_etages_rendent_leurs_coups_dans_lordre` exige qu'aucune capture ne
-suive un killer ; il se récrit avec l'accord de Théo. **L'invariant** : le
+suive un killer ; il se récrit avec l'accord de Théo, donné (D-0102). **L'invariant** : le
 `break` de l'élagage par compte ne saute jamais une capture. Les deux
 killers sortent avant les perdantes, et le compte ne se déclenche pas si
 tôt ; un test doit le garder, pas ce raisonnement.
