@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0108 — Mesurer la table de transposition dans la quiescence
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
+> statut : fait · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · ref : J-2026-12-22-AP
 
 Relevé de T-0063 (J-2026-12-14-J), rang 1. La quiescence ne sonde ni
 n'écrit la table de transposition (`engine/src/search.rs`, `quiescence`) :
@@ -38,4 +38,4 @@ l'élagage. Il passe au même écran que la table dans la quiescence.
 ## Satisfait quand
 
 - [x] la sonde, l'écriture et la valeur de la table en quiescence : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
-- [ ] ce que l'écran désigne parmi la sonde, l'écriture et la valeur de la table en quiescence : son verdict à `8+0,08`, au journal
+- [x] ce que l'écran désigne parmi la sonde, l'écriture et la valeur de la table en quiescence : son verdict à `8+0,08`, au journal (J-2026-12-22-AP)
