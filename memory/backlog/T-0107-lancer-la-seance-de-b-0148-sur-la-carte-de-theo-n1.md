@@ -18,7 +18,7 @@ lui-même à la moindre faute, et pousse le réseau sur `reseau/b148`.
 blocage de la veille ne couvre ni le chargeur débranché ni le capot rabattu
 (F-0020).
 
-**La place : ~83 Go** au premier lancement, 71 de données et 12 pour les
+**La place : ~85 Go** au premier lancement, 73 de données et 12 pour les
 points de sauvegarde. Le script la vérifie avant de télécharger et, s'il en
 manque, liste ce qui l'occupe le plus. Dans ce cas, `donnees/n21` et
 `donnees/n22` peuvent partir de la machine : cette séance ne les lit pas, et
@@ -53,7 +53,8 @@ cd ~/shallowred/chess
 bash tools/seance-b148.sh tout veille
 ```
 
-Sans `veille`, la machine reste allumée à la fin. `FIN : ok — n10r16h512f
+Elle rejoue d'abord l'essai court, une dizaine de minutes, puis dit `lance
+n10r16h512f`. Sans `veille`, la machine reste allumée à la fin. `FIN : ok — n10r16h512f
 sur reseau/b148, …` : dis-le-moi, je le relève. `FIN : ÉCHEC` : envoie-moi
 `~/shallowred/seances/b148/resume.txt` ; relancer la même commande reprend
 où il s'est arrêté.
@@ -68,8 +69,17 @@ cd ~/shallowred/chess
 bash tools/seance-b148.sh deux veille
 ```
 
+Ce que tu dois voir : `déjà poussé  n10r16h512f — rien à refaire` ;
+`ok      n10r16h512g : 270 jobs appris, 227195666:23999771161
+parties:positions, celles du plan` ; `télécharge 79 jobs, 26 Go`, seulement
+si `donnees/b23` manque ; `ok      n10r16h512g : 1080 fichiers .vf` ;
+l'essai court de `n10r16h512g`, puis `lance   n10r16h512g`, 17 h 10 à
+17 h 55. À la fin, `FIN : ok — n10r16h512g sur reseau/b148, …` : dis-le-moi.
+Un `ÉCHEC` ou un `ARRÊT` se traite comme à l'étape 1.
+
 Lancée tout de suite à la place de l'étape 2, cette commande fait les deux
-réseaux à la suite, ~35 h.
+réseaux à la suite, ~35 h : un essai court pour chacun d'abord, et les deux
+noms sur la ligne de fin.
 
 ## Fait quand
 

@@ -205,6 +205,15 @@ def sh(*commande, cwd=None):
     return r.stdout.strip()
 
 
+def vivant(pid):
+    """Un processus tué dont personne n'a encore lu la fin garde son entrée, à
+    l'état Z : il est mort."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
 class Bac:
     """Une machine de Théo neuve : son dépôt, son origine, ses faux."""
 
@@ -279,7 +288,7 @@ class Bac:
         self.exige(branche == "main", f"le dépôt n'est pas rendu sur main, mais sur « {branche} »")
         self.exige(not sh("git", "status", "--porcelain", "--untracked-files=no", cwd=self.depot), "le dépôt est modifié")
         for pid in (self.d / "pids").read_text().split() if (self.d / "pids").exists() else ():
-            self.exige(not Path(f"/proc/{pid}").exists(), "le blocage de la veille survit à la séance")
+            self.exige(not vivant(pid), "le blocage de la veille survit à la séance")
 
     def fin(self, texte, code=0):
         self.exige(self.code == code, f"code {code} attendu")

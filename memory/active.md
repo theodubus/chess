@@ -5,27 +5,30 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0058** : T-0098, la troisième campagne SPSA, huit manches dès 9 h 26
-le 22 déc., la manche 3 au run `51038636349`, fin vers 16 h ; plan
-J-2026-12-22-H. Puis le match du `θ`.
+**L-0058** : T-0098, la troisième campagne SPSA, huit manches, la 4 au run
+`51047965896` (22 déc., 12 h 39), fin vers 15 h 50 ; plan J-2026-12-22-H.
+Puis le match du `θ`, sur l'intervalle « A LIRE ».
 
-**L-0059** : T-0099, la table dans la quiescence, `f090eb5` contre
-`9a4dfc1`, douze jobs de 1 400 parties (J-2026-12-22-K) ; six lancés,
-leurs runs en J-2026-12-22-X et J-2026-12-22-Y.
+**L-0059** : T-0099, la table dans la quiescence avec l'évaluation rangée
+dans l'entrée, candidat `f090eb5` ; huit jobs lancés sur douze, deux
+finis (J-2026-12-22-AE). Rien ne se lit avant les douze.
 
-**L-0061** : T-0102, les grandes pages : × 0,967 du temps pour la table,
-rien de démontré pour le réseau (J-2026-12-22-X). Reste le candidat ;
-`engine/` ne change sur `main` qu'après le lancement du match du `θ`.
+**L-0061** : T-0102, les grandes pages. Le candidat est à l'attic,
+`tools/attic/b0147-candidat.patch`, au même arbre ; son rejeu contre
+`main` selon J-2026-12-22-AD, puis sa revue. Il n'entre sur `main`
+qu'après le lancement du match du `θ`.
 
-Un critère se juge sur la ligne « A LIRE » (ADR-0051).
+**La séance de B-0148 attend Théo** (T-0107), dès la 428 fusionnée.
+
+**Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :
+un critère se juge sur la ligne « A LIRE ».
 
 ## Prochaines étapes
 
-1. Les six autres jobs de T-0099, six à la fois au plus ; rien ne se lit
-   avant les douze.
-2. Le balayage `51010725091`, puis l'issue #426 (J-2026-12-22-P).
+1. La pull request 428 à CI verte, avant tout autre commit local ; les
+   quatre derniers jobs de T-0099, six à la fois au plus.
+2. Le rejeu du candidat de T-0102, le conteneur au repos.
 3. Le relevé de la campagne vers 16 h, puis le match du `θ`.
-4. Pendant ces attentes (D-0100) : L-0061, L-0062, la séance pour la carte
-   de Théo, puis L-0063, l'écran commun ; ensuite le lot de T-0090.
-   L-0064 attend les verdicts.
-5. Les quotas doublés jusqu'au 4 janv. (C-0025).
+4. L-0063, l'écran commun, le classement de l'attic d'abord ; puis le lot
+   de T-0090 avec B-0080 et B-0081, et L-0064 après les deux verdicts.
+5. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.

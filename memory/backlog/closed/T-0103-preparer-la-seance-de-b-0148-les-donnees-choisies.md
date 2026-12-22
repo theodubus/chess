@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0103 — Préparer la séance de B-0148 : les données choisies, les attendus, le script éprouvé en bac à sable
 
-> statut : ouvert · origine : J-2026-12-22-W · besoin : B-0148 · lu : backlog@3a54c19c
+> statut : fait · origine : J-2026-12-22-W · besoin : B-0148 · lu : backlog@3a54c19c · ref : J-2026-12-22-AC
 
 La séance de B-0148, selon le skill `preparer-une-seance`, sur le modèle
 de `tools/seance-b139.sh`, dont elle garde la recette ligne pour ligne.
