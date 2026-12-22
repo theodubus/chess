@@ -31,3 +31,4 @@ attendent cette séance.
 
 - [ ] la séance est jouée sur la carte de Théo et relevée dans ses attendus
 - [ ] le réseau a son verdict à `8+0,08` contre le réseau qui joue, embarqué ou non, et F-0009 dit ce que l'étiqueteur a rendu
+- [ ] le second réseau, `n10r16h512g`, la tranche et B-0023 à 1 250 nœuds, entraîné quand Théo est prêt (T-0114) et jugé à `8+0,08`, ou abandonné par lui
