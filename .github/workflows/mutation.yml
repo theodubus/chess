@@ -54,9 +54,9 @@ jobs:
       # tableau complet, pas le premier échec.
       fail-fast: false
       matrix:
-        # `tools/` est délibérément absent : ce sont des utilitaires hors
-        # ligne (génération de données, réglage, sondes), dont la fiabilité se
-        # juge par `tools/crosscheck.sh` et non par des tests unitaires.
+        # `tools/` est délibérément absent (ADR-0053) : ses outils changent peu,
+        # et un fichier inchangé rend le même résultat chaque semaine. Un outil
+        # se balaie quand on le change, par `tools/mutants.sh`.
         # `lib.rs` est absent aussi — il ne porte aucune `fn`, donc
         # `cargo mutants --list` y annonce zéro mutant.
         #

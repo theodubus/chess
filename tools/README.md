@@ -941,8 +941,12 @@ fabriqués, et tourne dans `tools/verify.sh` comme dans la CI.
 **Ce que le balayage ne mesure pas** : la force de jeu. Un survivant portant
 sur une valeur d'évaluation, une marge d'élagage ou l'ordre des coups n'est pas
 un défaut — le SPRT en juge déjà, et aucun test unitaire ne peut trancher à sa
-place. `tools/` est hors du balayage ; la raison écrite le 15 sept. 2026
-ne tient plus, et la question est ouverte (B-0080).
+place.
+
+**`tools/` est hors du balayage hebdomadaire** (ADR-0053) : ses outils
+changent peu, et un fichier inchangé rend le même résultat chaque semaine. Un
+outil se balaie quand on le change, dans le même lot :
+`tools/mutants.sh --file tools/src/bin/<outil>.rs`, à 3 s environ par mutant.
 
 ## Vérifier l'échange statique
 

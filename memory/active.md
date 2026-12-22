@@ -13,7 +13,7 @@ Puis T-0112, T-0111 (D-0102 validée), T-0113.
 **L-0064** : T-0106, le contrôle à `60+0,6`, quatre jobs, finis vers 1 h 30
 le 23 déc. (J-2026-12-22-BF). Puis la série de force de B-0145.
 
-**L-0066** : les outils. Reste T-0115 (la mutation de `tools/`).
+**L-0066** : les outils, ses quatre tâches faites ; en revue.
 
 **L-0061** : T-0102, les grandes pages, entrées ; reste le temps mesuré sur
 un runner.

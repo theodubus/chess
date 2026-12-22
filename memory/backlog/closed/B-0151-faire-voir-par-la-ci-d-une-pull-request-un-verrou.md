@@ -14,3 +14,13 @@ relecture : sur une pull request, `pages.yml` ne regarde pas
 ## Satisfait quand
 
 - [x] une pull request qui ajoute une dépendance au moteur sans mettre à jour l'un des deux verrous est rouge avant sa fusion
+
+## Modèle de menace
+
+Écrit le 22 déc. 2026, après le code et non avant. **Ce que le contrôle
+arrête** : un oubli de bonne foi, une dépendance ajoutée ou montée dans
+`engine/Cargo.toml` sans l'un des deux verrous. **Ce qu'il laisse passer** : un
+verrou qui garde une entrée de trop, sans effet ; un moteur qui change d'API
+sans changer de dépendance, que `nnue-train.yml` compile et que `pages.yml` ne
+voit qu'à la fusion ; un registre injoignable, qui fait échouer à tort et dont
+le message dit la cause.

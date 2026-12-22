@@ -27,3 +27,10 @@ dans l'arbre, ne doivent pas y entrer.
 ## Satisfait quand
 
 - [x] `dispositifs()` voit les `.py` de `tools/`, et un test qui retire la doc de `tools/candidat-reseau.py` échoue, puis repasse avec elle
+
+## Modèle de menace
+
+Écrit le 22 déc. 2026, après le code et non avant. **Ce que le contrôle
+arrête** : un script Python posé à la racine de `tools/` sans une ligne de
+documentation, ou dont la documentation disparaît. **Ce qu'il laisse passer** :
+un script d'un sous-dossier, une documentation qui le nomme sans le décrire.

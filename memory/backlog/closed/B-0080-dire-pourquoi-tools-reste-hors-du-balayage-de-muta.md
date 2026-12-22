@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0080 — Dire pourquoi tools/ reste hors du balayage de mutation, ou l'y faire entrer
 
-> statut : ouvert · origine : J-2026-11-24-H · priorité : basse · lu : backlog@cdae1b62 · réserve : le périmètre du balayage, de priorité basse, sans défaut vu en usage ; déclencheur : le lot de T-0090 (B-0132), le prochain qui écrit sous `tools/`, où il se compte et se tranche · trié : L-0056
+> statut : fait · origine : J-2026-11-24-H · priorité : basse · lu : backlog@cdae1b62 · réserve : le périmètre du balayage, de priorité basse, sans défaut vu en usage ; déclencheur : le lot de T-0090 (B-0132), le prochain qui écrit sous `tools/`, où il se compte et se tranche · trié : L-0056 · ref : J-2026-12-22-BH
 
 Le balayage de mutation ne porte que sur `engine/src/`. La raison écrite
 date du 15 sept. 2026, quand `tools/` n'avait que trois outils :
@@ -24,5 +24,5 @@ nombre de mutants, et la durée d'un job s'en estime par F-0019.
 
 ## Satisfait quand
 
-- [ ] le nombre de mutants de `tools/` est compté, et le choix — l'y faire entrer, en tout ou en partie, ou l'en garder — est écrit avec sa raison
-- [ ] `tools/README.md` et le commentaire de `mutation.yml` disent ce choix
+- [x] le nombre de mutants de `tools/` est compté, et le choix — l'y faire entrer, en tout ou en partie, ou l'en garder — est écrit avec sa raison
+- [x] `tools/README.md` et le commentaire de `mutation.yml` disent ce choix
