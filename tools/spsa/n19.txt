@@ -10,7 +10,9 @@
 # écrites avant le premier réglage, sauf deux planchers abaissés avant la
 # deuxième, chacun parce que son départ tenait à moins de la perturbation
 # de départ (2,66 × c_fin) du plancher, qui aurait borné le camp « moins »
-# (J-2026-12-12-C).
+# (J-2026-12-12-C), et celui de l'aspiration encore avant la troisième, au
+# réseau n10r16h512e (B-0144), jusqu'à 2, la borne de l'invariant : dessous,
+# la fenêtre ne s'élargit plus à chaque échec.
 paires_prevues 16000
 paires_faites 0
 manche 0
@@ -24,7 +26,7 @@ param FP_BASE 137 60 280 12                 # 140 → 135 → 137
 param FP_PER_DEPTH 19 4 50 3                # 20 → 19 → 19
 param SEE_PRUNE_MARGIN 90 40 220 10         # 100 → 94 → 90
 param SINGULAR_MARGIN 4 0 30 2              # 10 → 5 → 4 ; plancher 3 → 0, la borne de sa définition
-param ASPIRATION_DELTA 14 4 60 4            # 25 → 18 → 14 ; × 2,85 au réseau ; plancher 8 → 4
+param ASPIRATION_DELTA 14 2 60 4            # 25 → 18 → 14 ; × 2,85 au réseau ; plancher 8 → 4 → 2
 param DELTA_MARGIN 194 80 400 20            # 200 → 199 → 194 ; × 2,85 au réseau
 param LMR_BASE 78 0 200 12                  # centièmes de pli ; 75 → 76 → 78
 param LMR_DIVISEUR 225 120 400 15           # centièmes ; 225 → 232 → 225
