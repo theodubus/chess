@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0061 — Lot B-0147 : les grandes pages mémoire, mesurées au même arbre puis demandées par le moteur si elles paient
 
-> statut : en cours · origine : J-2026-12-22-V · après : T-0102 · lu : backlog@ad7931e2 · utilisation-début : 51 % @ 2026-12-22T12:20:00Z, 27 % @ 2026-12-28T14:00:00Z
+> statut : fait · origine : J-2026-12-22-V · après : T-0102 · lu : backlog@ad7931e2 · utilisation-début : 51 % @ 2026-12-22T12:20:00Z, 27 % @ 2026-12-28T14:00:00Z · ref : J-2026-12-22-BL · utilisation-fin : 57 % @ 2026-12-22T22:20:00Z, 50 % @ 2026-12-28T14:00:00Z
 
 T-0102 seule, pendant que L-0058 et L-0059 attendent leurs runners, selon
 la règle d'allocation de JA-0009 : elle se mesure dans le conteneur, sans

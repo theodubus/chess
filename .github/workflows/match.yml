@@ -554,7 +554,7 @@ jobs:
           echo "physiques=$physiques" >> "$GITHUB_OUTPUT"
 
           # LES GRANDES PAGES (B-0147) : le noyau en donne d'office, à qui les
-          # demande, ou jamais. Un moteur qui les demande y gagne ~6 % de
+          # demande, ou jamais. Un moteur qui les demande y gagne ~4 % de
           # temps, là où elles ne viennent pas d'office.
           pages=$(grep -o '\[[a-z]*\]' /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null | tr -d '[]' || true)
           echo "pages=${pages:-inconnu}, noyau $(uname -r)" >> "$GITHUB_OUTPUT"

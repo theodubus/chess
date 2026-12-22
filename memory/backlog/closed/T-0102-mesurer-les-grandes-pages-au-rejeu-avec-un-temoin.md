@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0102 — Mesurer les grandes pages au rejeu, avec un témoin, table et réseau séparés, puis les demander si le gain est démontré
 
-> statut : ouvert · origine : J-2026-12-22-V · besoin : B-0147 · lu : backlog@ad7931e2
+> statut : fait · origine : J-2026-12-22-V · besoin : B-0147 · lu : backlog@ad7931e2 · ref : J-2026-12-22-BL
 
 Le livrable : le temps de chaque variante au rejeu entrelacé, puis, si le
 gain est démontré, le moteur qui demande lui-même ses grandes pages.
@@ -26,4 +26,4 @@ gain est démontré, le moteur qui demande lui-même ses grandes pages.
 
 - [x] le temps des variantes au rejeu, contre une base au même binaire et avec un témoin, la règle écrite avant (J-2026-12-22-V) : la table × 0,967, le réseau seul rien de démontré (J-2026-12-22-X)
 - [x] si le gain est démontré : le code, son test, sa décision, et le temps du candidat contre `main` ; sinon B-0147 clos sur la mesure : × 0,940 (J-2026-12-22-AF), entré (J-2026-12-22-AR, ADR-0052)
-- [ ] le réglage du noyau d'un runner relevé — `madvise` sur dix runners (J-2026-12-22-AR) —, et le temps mesuré dessus
+- [x] le réglage du noyau d'un runner relevé — `madvise` sur dix runners (J-2026-12-22-AR) —, et le temps mesuré dessus : × 0,964 en moyenne sur quatre (J-2026-12-22-BL)
