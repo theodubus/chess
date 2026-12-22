@@ -1,0 +1,268 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 970081d..ef8a64b 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -445,6 +445,70 @@ impl PvTable {
+     }
+ }
+ 
++/// SONDE JETABLE (B-0054) — vit dans sa rustine. Les dérivations
++/// d'accumulateurs qu'une mise à jour paresseuse épargnerait, sans et avec
++/// l'évaluation lue dans la table, et les évaluations que la table rendrait.
++pub mod sonde_paresse {
++    use std::cell::RefCell;
++    use std::sync::atomic::{AtomicU64, Ordering};
++    /// Dérivations d'un coup ; inutiles sans la table ; inutiles avec elle ;
++    /// évaluations ; évaluations dont la position a une entrée ; coups nuls.
++    pub static C: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++    #[derive(Clone, Copy, Default)]
++    struct E {
++        attend: bool,
++        nul: bool,
++        lu: [bool; 2],
++    }
++    thread_local! {
++        static T: RefCell<Vec<E>> = RefCell::new(vec![E::default(); 1024]);
++    }
++    fn solde(e: E) {
++        if e.attend && !e.nul {
++            for k in 0..2 {
++                if !e.lu[k] {
++                    C[1 + k].fetch_add(1, Ordering::Relaxed);
++                }
++            }
++        }
++    }
++    pub fn derive(parent: usize, nul: bool) {
++        T.with(|t| {
++            let mut t = t.borrow_mut();
++            solde(t[parent + 1]);
++            t[parent + 1] = E { attend: true, nul, lu: [false; 2] };
++        });
++        C[if nul { 5 } else { 0 }].fetch_add(1, Ordering::Relaxed);
++    }
++    pub fn evalue(ply: usize, en_table: bool) {
++        T.with(|t| {
++            let mut t = t.borrow_mut();
++            for k in 0..2 {
++                if k == 1 && en_table {
++                    continue;
++                }
++                let mut p = ply;
++                while p > 0 && !t[p].lu[k] {
++                    t[p].lu[k] = true;
++                    p -= 1;
++                }
++            }
++        });
++        C[3].fetch_add(1, Ordering::Relaxed);
++        if en_table {
++            C[4].fetch_add(1, Ordering::Relaxed);
++        }
++    }
++    pub fn racine() {
++        T.with(|t| {
++            for e in t.borrow_mut().iter_mut() {
++                solde(*e);
++                *e = E::default();
++            }
++        });
++    }
++}
++
+ /// L'état d'une recherche.
+ pub struct Search {
+     stop: Arc<AtomicBool>,
+@@ -868,6 +932,7 @@ impl Search {
+     /// d'entrée de l'évaluation dans la recherche : élagages, *improving*,
+     /// quiescence, tous lisent l'évaluation corrigée — Stockfish 17.1.
+     fn static_eval(&self, board: &Board, ply: usize) -> i32 {
++        sonde_paresse::evalue(ply, self.tt.probe(board.hash(), 0).is_some());
+         corrected(self.raw_eval(board, ply), self.correction(board, ply))
+     }
+ 
+@@ -971,6 +1036,7 @@ impl Search {
+             && let Some(cache) = &mut self.refresh_cache
+             && let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1)
+         {
++            sonde_paresse::derive(ply, false);
+             network.apply_move(before, after, board, mv, cache);
+         }
+     }
+@@ -980,6 +1046,7 @@ impl Search {
+     /// s'échanger.
+     fn push_null(&mut self, ply: usize) {
+         if let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1) {
++            sonde_paresse::derive(ply, true);
+             *after = *before;
+         }
+     }
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a..457f42d 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,14 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                crate::search::sonde_paresse::racine();
++                let v: Vec<String> = crate::search::sonde_paresse::C
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-b0108 {} {}", search.nodes(), v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
+diff --git a/tools/sonde-b0108/lire.py b/tools/sonde-b0108/lire.py
+new file mode 100644
+index 0000000..85488ae
+--- /dev/null
++++ b/tools/sonde-b0108/lire.py
+@@ -0,0 +1,59 @@
++"""Lecteur de la sonde de B-0108 : des rejeux du même corpus, contre un témoin.
++
++    python3 lire.py temoin.jsonl variante.jsonl [variante.jsonl ...]
++
++Le premier fichier est le témoin (le binaire sondé sans `B0108`, ou celui de
++`main`) ; chaque autre, une variante rejouée sur le même corpus à la même
++profondeur et à la même table. Rend, par rejeu : les nœuds et leur rapport au
++témoin, le temps, et les compteurs de `info string sonde-b0108` rapportés à ce
++qu'ils mesurent.
++"""
++import json
++import sys
++
++
++def lire(chemin):
++    return [json.loads(l) for l in open(chemin, encoding="utf-8")]
++
++
++def pc(a, b):
++    return f"{100 * a / b:.2f} %" if b else "—"
++
++
++rejeux = [(c, lire(c)) for c in sys.argv[1:]]
++_, temoin = rejeux[0]
++n0 = sum(x["noeuds"] for x in temoin)
++t0 = sum(x["temps"] or 0 for x in temoin)
++for chemin, r in rejeux:
++    assert len(r) == len(temoin), f"{chemin} : {len(r)} positions contre {len(temoin)}"
++    n = sum(x["noeuds"] for x in r)
++    t = sum(x["temps"] or 0 for x in r)
++    s = [sum((x["sonde"] or [0] * 20)[i] for x in r) for i in range(20)]
++    change = sum(1 for a, b in zip(r, temoin) if a["coup"] != b["coup"])
++    arbre_egal = all(a["noeuds"] == b["noeuds"] for a, b in zip(r, temoin))
++    print(f"== {chemin}")
++    print(f"   nœuds {n} (× {n / n0:.4f} du témoin{', au nœud près' if arbre_egal else ''}), "
++          f"temps {t} ms (× {t / t0:.4f}), coups changés {change} sur {len(r)}")
++    q = s[0]
++    print(f"   quiescence {q} nœuds ({pc(q, n)} des nœuds), dont en échec {s[12]} ({pc(s[12], q)})")
++    if s[1]:
++        print(f"   sondes {s[1]} ; trouvées {s[2]} ({pc(s[2], s[1])}), dont d'une entrée de quiescence {s[16]} "
++              f"({pc(s[16], s[2])})")
++    if s[3] or s[4]:
++        print(f"   coupures {s[3]} ({pc(s[3], q)} de la quiescence) ; en ombre {s[4]} ({pc(s[4], q)}), "
++              f"fausses {s[5]} ({pc(s[5], s[4])} des coupures en ombre)")
++    if s[6]:
++        print(f"   coup de la table en tête {s[6]} ({pc(s[6], q)}), dont coupure bêta {s[7]} ({pc(s[7], s[6])})")
++    if s[8]:
++        print(f"   écritures {s[8]} ({pc(s[8], q)}) ; entrées de profondeur ≥ 1 chassées par la quiescence {s[9]}, "
++              f"par la recherche {s[18]} ; la même position récrite {s[19]}")
++    else:
++        print(f"   entrées de profondeur ≥ 1 chassées par la recherche {s[18]}")
++    if s[15]:
++        print(f"   nœuds de la recherche qui trouvent une entrée de quiescence {s[15]} ({pc(s[15], n - q)})")
++    if s[10]:
++        print(f"   stand pat remplacé par la table {s[10]} ({pc(s[10], q)}), dont qui coupe par elle {s[11]}")
++    if s[13]:
++        print(f"   esquives tranquilles sautées {s[13]} ({pc(s[13], s[12])} des nœuds en échec), "
++              f"dont qui montent alpha, cherchées {s[14]} ({pc(s[14], s[13])}) ; montées d'alpha en échec {s[17]}, "
++              f"détruites {pc(s[14], s[17])}")
+diff --git a/tools/sonde-b0108/rejouer.py b/tools/sonde-b0108/rejouer.py
+new file mode 100644
+index 0000000..b908d88
+--- /dev/null
++++ b/tools/sonde-b0108/rejouer.py
+@@ -0,0 +1,79 @@
++"""Sonde de B-0108 : la table de transposition dans la quiescence, rejouée.
++
++Rejoue un corpus de parties (PGN en notation UCI) dans le régime qui joue :
++le réseau embarqué, chaque partie dans l'ordre, la table conservée d'un coup
++à l'autre, `ucinewgame` entre deux parties, `go depth` fixe. Écrit, par
++position, une ligne JSON : partie, ply, nœuds, temps (ms, la dernière ligne
++`info` qui le porte), coup rendu et, si le binaire est sondé, ses compteurs
++(`info string sonde-b0108`).
++
++    python3 rejouer.py corpus.pgn PROFONDEUR sortie.jsonl binaire [HASH]
++
++L'environnement passe au binaire tel quel : `B0108=coupe+coup+ecrit`, etc.
++`HASH`, en Mio, règle l'option `Hash` (64 par défaut, celle du moteur).
++"""
++import json
++import re
++import subprocess
++import sys
++
++
++def lire_corpus(chemin):
++    parties = []
++    texte = open(chemin, encoding="utf-8").read()
++    for bloc in re.split(r"\n(?=\[Event )", texte):
++        fen = re.search(r'\[FEN "([^"]+)"\]', bloc)
++        corps = re.sub(r"\{[^}]*\}", " ", bloc.split("\n\n", 1)[-1])
++        coups = [t for t in corps.split() if re.fullmatch(r"[a-h][1-8][a-h][1-8][qrbn]?", t)]
++        if coups:
++            parties.append((fen.group(1) if fen else None, coups))
++    return parties
++
++
++def main():
++    corpus, profondeur, sortie, binaire = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
++    taille = int(sys.argv[5]) if len(sys.argv) > 5 else None
++    p = subprocess.Popen([binaire], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                         text=True, bufsize=1)
++
++    def envoie(s):
++        p.stdin.write(s + "\n")
++        p.stdin.flush()
++
++    def attend(prefixe):
++        noeuds, temps, sonde = None, None, None
++        while True:
++            ligne = p.stdout.readline()
++            if not ligne:
++                raise RuntimeError(f"{binaire} s'est tu")
++            if ligne.startswith("info string sonde-b0108"):
++                sonde = [int(x) for x in ligne.split()[4:]]
++            elif ligne.startswith("info") and " nodes " in ligne:
++                t = ligne.split()
++                noeuds = int(t[t.index("nodes") + 1])
++                if "time" in t:
++                    temps = int(t[t.index("time") + 1])
++            if ligne.startswith(prefixe):
++                return noeuds, temps, sonde, ligne.split()[1:2]
++
++    envoie("uci")
++    attend("uciok")
++    if taille:
++        envoie(f"setoption name Hash value {taille}")
++    with open(sortie, "w", encoding="utf-8") as f:
++        for numero, (fen, coups) in enumerate(lire_corpus(corpus)):
++            envoie("ucinewgame")
++            envoie("isready")
++            attend("readyok")
++            base = f"position fen {fen}" if fen else "position startpos"
++            for i in range(len(coups)):
++                envoie(base + (" moves " + " ".join(coups[:i]) if i else ""))
++                envoie(f"go depth {profondeur}")
++                noeuds, temps, sonde, coup = attend("bestmove")
++                f.write(json.dumps({"partie": numero, "ply": i, "noeuds": noeuds, "temps": temps,
++                                    "coup": coup[0] if coup else None, "sonde": sonde}) + "\n")
++    envoie("quit")
++    p.wait()
++
++
++main()

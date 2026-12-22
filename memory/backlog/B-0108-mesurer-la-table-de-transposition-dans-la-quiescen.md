@@ -37,5 +37,5 @@ l'élagage. Il passe au même écran que la table dans la quiescence.
 
 ## Satisfait quand
 
-- [ ] la sonde, l'écriture et la valeur de la table en quiescence : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [x] la sonde, l'écriture et la valeur de la table en quiescence : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
 - [ ] ce que l'écran désigne parmi la sonde, l'écriture et la valeur de la table en quiescence : son verdict à `8+0,08`, au journal

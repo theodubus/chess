@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0057 — Lot B-0108 : la table dans la quiescence rebâtie sur le pat, et son match
 
-> statut : en cours · origine : J-2026-12-22-B · après : T-0097 · lu : backlog@752c8343 · utilisation-début : 3 % @ 2026-12-22T07:20:00Z, 19 % @ 2026-12-28T14:00:00Z
+> statut : fait · origine : J-2026-12-22-B · après : T-0097 · lu : backlog@752c8343 · utilisation-début : 3 % @ 2026-12-22T07:20:00Z, 19 % @ 2026-12-28T14:00:00Z · ref : J-2026-12-22-I · utilisation-fin : 44 % @ 2026-12-22T12:00:00Z, 52 % @ 2026-12-27T20:00:00Z
 
 T-0097 seule, ouverte par le verdict de T-0095 (J-2026-12-22-B) après
 la clôture de L-0055 : elle forme donc un lot neuf. Le candidat de

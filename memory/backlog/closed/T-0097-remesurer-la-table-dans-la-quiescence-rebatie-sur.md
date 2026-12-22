@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0097 — Remesurer la table dans la quiescence rebâtie sur le pat, contre la base qui le porte, à 8+0,08 au critère écrit avant
 
-> statut : ouvert · origine : J-2026-12-22-B · besoin : B-0108 · lu : backlog@752c8343
+> statut : fait · origine : J-2026-12-22-B · besoin : B-0108 · lu : backlog@752c8343 · ref : J-2026-12-22-I
 
 Le candidat de B-0108 a gagné contre sa base sans le pat de la
 quiescence (T-0095, J-2026-12-22-B) ; le pat est entré seul d'abord
@@ -19,5 +19,5 @@ révoquée, la pull request, le balayage de mutation.
 
 ## Fait quand
 
-- [ ] le candidat rebâti commité, révoqué, son arbre confronté à celui du candidat seul (`e9f8f4b`) au banc et aux six positions au réseau
-- [ ] le verdict de son match au journal, au critère écrit avant, et le candidat fusionné ou laissé à l'attic selon lui
+- [x] le candidat rebâti commité, révoqué, son arbre confronté à celui du candidat seul (`e9f8f4b`) au banc et aux six positions au réseau
+- [x] le verdict de son match au journal, au critère écrit avant, et le candidat fusionné ou laissé à l'attic selon lui

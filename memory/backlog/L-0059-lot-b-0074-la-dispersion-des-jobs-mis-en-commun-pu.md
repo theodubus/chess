@@ -1,0 +1,12 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0059 — Lot B-0074 : la dispersion des jobs mis en commun, puis la table dans la quiescence reprise avec l'évaluation dans l'entrée
+
+> statut : ouvert · origine : J-2026-12-22-I · après : T-0100, T-0099 · lu : backlog@a18c1368
+
+T-0100, puis T-0099 : la première dit ce que vaut un ± mis en commun, la
+seconde dimensionne son match sur elle. Du jalon JA-0009, pendant que
+L-0058 attend ses manches (D-0093). T-0100 touche
+`tools/mettre-en-commun.sh`, son test et le skill `rendre-un-verdict` si
+l'écart est démontré ; T-0099 `engine/src/tt.rs`,
+`engine/src/search.rs`, `engine/src/uci.rs`, l'attic et la mémoire. Le
+rejeu de T-0099 demande un conteneur au repos.
