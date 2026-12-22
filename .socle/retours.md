@@ -16,7 +16,7 @@ Version du socle en place : 0.3.0, mise à jour du 22 déc. 2026 (notes
 jusqu'à 2026-12-22-j) ; les douze constats d'avant transmis le 16 déc.
 (J-2026-12-16-K). Le 20 reste, aucune note ne le nommant et la garde
 lisant toujours les seules suppressions ; les constats 21 à 30 sont
-corrigés (« Corrigés »).
+corrigés (« Corrigés ») ; le 31 vient du soir de cette mise à jour.
 
 20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
     retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à
@@ -46,6 +46,17 @@ corrigés (« Corrigés »).
     ou que les retraits lisent aussi les réécritures.
     Revu le 17 déc. à 12 h 10 : troisième fois, même `a2b5a4b`, 75
     commits derrière ; même refus, même `git merge --ff-only`.
+
+31. (22 déc. 2026) L'état donne à l'humain une action qu'il ne peut pas
+    encore faire. Une tâche `pour : humain` dont l'`après` nomme une tâche
+    encore ouverte s'imprime sous « ce qui revient à l'humain » comme les
+    autres, sans dire qu'elle attend : T-0108, la copie de données qu'une
+    séance d'entraînement est en train de lire, y figure avec
+    `après : T-0107`, ouverte. L'agent la redonne donc à chaque récap ;
+    Théo : « C'est deja fait pour les données (sauf les données du reseau
+    en cours […]) ». Proposé : que l'état range sous « plus tard » les
+    actions dont l'`après` est ouvert, avec ce qu'elles attendent, et que
+    « Pour toi » ne les reprenne pas.
 
 ## Corrigés
 

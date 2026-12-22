@@ -1,9 +1,11 @@
 <!-- socle: couche=backlog zone=publique -->
-# T-0108 — Ranger les données d'entraînement de Théo : n21 et n22 retirés du portable, b23 puis b24 copiés sur le disque dur
+# T-0108 — Copier b24, les données du réseau en cours, sur le disque dur de Théo, une fois la séance finie
 
-> statut : ouvert · origine : J-2026-12-22-AJ · pour : humain · besoin : B-0150 · lu : backlog@2fc39736
+> statut : ouvert · origine : J-2026-12-22-AJ · pour : humain · besoin : B-0150 · après : T-0107 · lu : backlog@2fc39736
 
-`pour : humain`. Pourquoi : B-0150. Dans un même terminal, `DISQUE` étant
+`pour : humain`. Pourquoi : B-0150. **Il ne reste que l'étape 4**, à faire
+une fois la séance de T-0107 finie : Théo l'a redit le 22 déc. au soir
+(J-2026-12-22-AZ). Dans un même terminal, `DISQUE` étant
 le dossier du disque dur qui contient `n21`, `n22` et `leela`.
 
 **1. n21 et n22 hors du portable, b23 sur le disque dur** : faits à la
