@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0060 — Lot B-0117 : le coût en temps des entrées de menaces, mesuré avant tout entraînement
 
-> statut : en cours · origine : J-2026-12-22-M · après : T-0101 · lu : backlog@aec401dd · utilisation-début : 16 % @ 2026-12-22T12:20:00Z, 23 % @ 2026-12-28T14:00:00Z
+> statut : fait · origine : J-2026-12-22-M · après : T-0101 · lu : backlog@aec401dd · utilisation-début : 16 % @ 2026-12-22T12:20:00Z, 23 % @ 2026-12-28T14:00:00Z · ref : ce commit · utilisation-fin : 36 % @ 2026-12-22T12:20:00Z, 25 % @ 2026-12-28T14:00:00Z
 
 T-0101 seule, pendant que L-0058 et L-0059 attendent leurs runners :
 elle ne demande ni runner ni carte, et décide de la suite de B-0117, le
