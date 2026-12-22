@@ -12,9 +12,10 @@ L-0054 et L-0056 closes ; D-0096 validée, trois besoins abandonnés.
 **[#423](https://github.com/theodubus/chess/pull/423)** porte
 n10r16h512e, le pat et le tri, et la mise à jour du socle aux notes
 2026-12-21-n, dont la note n corrige le faux refus de
-`tests.regression` (J-2026-12-21-AQ). D-0098 demande à Théo
-d'approuver ses 21 fichiers protégés ; D-0097 devient sans objet si
-`tests.regression` passe en CI.
+`tests.regression` (J-2026-12-21-AQ) : la CI de `c6df1f5` le rend
+vert, seul `protege.fichiers` rouge, qui attend D-0098, l'approbation
+de ses 21 fichiers protégés par Théo ; D-0097 est sans objet
+(J-2026-12-22-A).
 
 **L-0055** : T-0095, le candidat de B-0108 (`e9f8f4b`), en match
 contre `7e30af3`, sans le pat ; runs 50900382691 à 50900395568, fin
