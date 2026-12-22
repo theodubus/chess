@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0147 — Mesurer les grandes pages mémoire pour la table de transposition et le réseau, à arbre identique
 
-> statut : ouvert · origine : J-2026-12-22-Q · lu : backlog@a5017967
+> statut : fait · origine : J-2026-12-22-Q · lu : backlog@a5017967 · ref : J-2026-12-22-BL
 
 Vu par la revue de L-0060 : lancé avec `GLIBC_TUNABLES=glibc.malloc.hugetlb=1`,
 qui demande au noyau des pages de 2 Mo pour les grandes allocations, le
@@ -26,5 +26,5 @@ machine de la CCRL et sous Windows, où rien ne doit changer.
 
 ## Satisfait quand
 
-- [ ] le temps avec et sans grandes pages, au même arbre, avec un témoin, la règle écrite avant, sur le conteneur et sur un runner dont le réglage du noyau est relevé
+- [x] le temps avec et sans grandes pages, au même arbre, avec un témoin, la règle écrite avant, sur le conteneur et sur un runner dont le réglage du noyau est relevé (J-2026-12-22-AF, J-2026-12-22-BL)
 - [x] s'il est démontré, le moteur les demande lui-même, et la décision qui admet le moyen est écrite ; sinon le besoin se clôt sur sa mesure (ADR-0052, J-2026-12-22-AR)
