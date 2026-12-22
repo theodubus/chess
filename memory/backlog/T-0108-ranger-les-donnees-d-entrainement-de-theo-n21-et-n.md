@@ -43,5 +43,5 @@ cp -r "$D/b24" "$DISQUE/" && diff -rq "$D/b24" "$DISQUE/b24" && echo "b24 : copi
 
 ## Fait quand
 
-- [ ] les étapes 1 à 3 faites, dites par Théo
+- [x] les étapes 1 à 3 faites, dites par Théo (J-2026-12-22-AN)
 - [ ] `b24` copié sur le disque dur après la séance, dit par Théo
