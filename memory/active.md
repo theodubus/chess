@@ -24,6 +24,7 @@ un critère se juge sur la ligne « A LIRE ».
 2. Le balayage `51010725091` : `nnue.rs` attendu à 3 (J-2026-12-22-P),
    puis l'issue #426 fermée.
 3. Le relevé de la campagne vers 16 h, puis le match du `θ`.
-4. Pendant ces attentes : B-0147, les grandes pages mémoire ; puis le lot
-   de T-0090 avec B-0080 et B-0081, la série de B-0145.
+4. Pendant ces attentes : la revue de cap, due ; B-0147, les grandes
+   pages mémoire ; puis le lot de T-0090 avec B-0080 et B-0081, la série
+   de B-0145.
 5. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.
