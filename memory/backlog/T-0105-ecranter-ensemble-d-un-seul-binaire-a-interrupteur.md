@@ -15,6 +15,6 @@ que désigne T-0104. L'attendu de chaque forme s'écrit avant le rejeu.
 
 ## Fait quand
 
-- [ ] les formes du premier passage choisies, l'attendu et la règle de l'écran écrits avant
-- [ ] l'écran relevé : pour chaque forme, son mécanisme, ses dégâts et son arbre
+- [x] les formes du premier passage choisies, l'attendu et la règle de l'écran écrits avant (J-2026-12-22-AH)
+- [x] l'écran relevé : pour chaque forme, son mécanisme, ses dégâts et son arbre (J-2026-12-22-AK)
 - [ ] les candidats désignés, chacun avec sa tâche de match, son attendu et son critère ; les formes écartées dites dans leur besoin

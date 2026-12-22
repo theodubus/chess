@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0101-laisser-les-grandes-pages-renommer-trois-champs-lu.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-22"
+canal = "conversation"
+citation = "Valider D0101"
+empreinte = "sha256:d013f4c4eaf2098a5008d358a55ac5b3b37e15691a093101855c99d6d025e6e0"

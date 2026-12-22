@@ -30,5 +30,5 @@ avec un fait neuf, pas un ordre. ProbCut adaptatif (Reckless `08adcff`,
 
 ## Satisfait quand
 
-- [ ] chaque rustine écartée de l'attic est classée par ce qui a changé depuis son verdict, le classement écrit
+- [x] chaque rustine écartée de l'attic est classée par ce qui a changé depuis son verdict, le classement écrit (J-2026-12-22-AG)
 - [ ] les mieux placées sont repassées à l'écran, et celles qui y passent ont leur verdict à `8+0,08` ou au rejeu ; la colonne de l'attic le dit

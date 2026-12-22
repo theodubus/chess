@@ -1,3 +1,15 @@
+diff --git a/.github/mutation-baseline.txt b/.github/mutation-baseline.txt
+index 3587d666..b2b295af 100644
+--- a/.github/mutation-baseline.txt
++++ b/.github/mutation-baseline.txt
+@@ -35,6 +35,7 @@ nnue.rs 3
+ search.rs 48
+ eval.rs 75
+ syzygy.rs 0
++memory.rs 0
+ 
+ # syzygy.rs — 0, mesuré le 4 déc. 2026 à sa naissance (T-0039), depuis
+ #   l'arbre vert du lot, par `tools/mutants.sh --file engine/src/syzygy.rs
 diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
 index e64fa6a9..73572967 100644
 --- a/.github/workflows/mutation.yml
@@ -11,19 +23,28 @@ index e64fa6a9..73572967 100644
        # L'entrée de la matrice, lue une fois : le fichier, son morceau s'il
        # est découpé, et l'étiquette qui nomme son résumé et son artefact —
 diff --git a/AGENTS.md b/AGENTS.md
-index 5ee0dd28..265e37be 100644
+index 5ee0dd28..f1e1279b 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -512,7 +512,8 @@ journal sous le même titre (J-2026-11-17-T).
+@@ -511,12 +511,12 @@ journal sous le même titre (J-2026-11-17-T).
+ - Tests écrits en même temps que le code, pas après.
  - Pas d'`unwrap()` ni d'`expect()` hors des tests — la lint les signale.
  - Pas d'`unsafe` : la lint l'interdit — **sauf le SIMD de l'inférence**
-   (ADR-0039), UN module de `engine/src/nnue.rs`, **et le préchargement
+-  (ADR-0039), UN module de `engine/src/nnue.rs`, **et le préchargement
 -  de la table** (ADR-0050), `TranspositionTable::prefetch` : chacun sous
-+  de la table** (ADR-0050), `TranspositionTable::prefetch`, **et les
-+  grandes pages** (ADR-0052), `engine/src/memory.rs` : chacun sous
-   `#[allow(unsafe_code)]`, la lint à `deny` pour que tout le reste
-   refuse encore, chaque bloc derrière la détection du jeu d'instructions
-   ou la cible, le SIMD **confronté en test à la version scalaire**, et
+-  `#[allow(unsafe_code)]`, la lint à `deny` pour que tout le reste
+-  refuse encore, chaque bloc derrière la détection du jeu d'instructions
+-  ou la cible, le SIMD **confronté en test à la version scalaire**, et
+-  entré seulement s'il rend du temps à arbre identique.
++  (ADR-0039), UN module de `engine/src/nnue.rs`, **le préchargement de la
++  table** (ADR-0050), `TranspositionTable::prefetch`, **et les grandes
++  pages** (ADR-0052), `engine/src/memory.rs` : chacun sous
++  `#[allow(unsafe_code)]`, chaque bloc derrière la détection du jeu
++  d'instructions ou la cible, le SIMD **confronté en test à la version
++  scalaire**, et entré seulement s'il rend du temps à arbre identique.
+ - Commentaires en français, code et identifiants en anglais.
+ - **Les heures s'écrivent à l'heure de Paris** (ADR-0040) — messages,
+   journal, documentation. Celles d'avant le 6 oct. 2026 sont en UTC ; les
 diff --git a/Cargo.lock b/Cargo.lock
 index 2279b91e..a001c33a 100644
 --- a/Cargo.lock
@@ -81,30 +102,31 @@ index 77949ca9..e6fdefd7 100644
  pub mod position;
 diff --git a/engine/src/memory.rs b/engine/src/memory.rs
 new file mode 100644
-index 00000000..5cd903d8
+index 00000000..27d7eb11
 --- /dev/null
 +++ b/engine/src/memory.rs
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,198 @@
 +//! Les grandes tables que la recherche lit au hasard, sur de grandes pages.
 +//!
 +//! Le processeur garde peu de traductions d'adresses en cache. Une table de
 +//! 64 Mo découpée en pages de 4 Ko en demande seize mille : presque chaque
 +//! sonde en paie une de plus. En pages de 2 Mo, trente-deux suffisent. La
-+//! recherche rend alors le même arbre en × 0,949 du temps au rejeu, dont
-+//! × 0,967 pour la seule table de transposition (B-0147, J-2026-12-22-X,
-+//! J-2026-12-22-AB).
++//! recherche rend alors le même arbre en × 0,940 du temps au rejeu
++//! (B-0147, J-2026-12-22-AF), dont × 0,967 pour la seule table de
++//! transposition (J-2026-12-22-X).
 +//!
 +//! Le noyau Linux ne donne souvent ces pages qu'à qui les demande, par
 +//! `madvise`, et avant le premier accès : d'où ce module, le troisième
 +//! endroit du moteur où l'`unsafe` est admis (ADR-0052). Un refus du noyau
-+//! se tait, et la mémoire reste ce qu'elle était. **Hors de Linux, rien ne
-+//! change** : ni appel, ni alignement.
++//! se tait, et la mémoire reste ce qu'elle était. **Hors de Linux**, ni
++//! appel, ni alignement sur 2 Mo : le bloc des historiques seul y vaut.
 +
 +use std::mem::MaybeUninit;
 +
 +use crate::search::{CORRECTION_SIZE, PIECE_TO};
 +
 +/// Une grande page : 2 Mo, en `x86_64` comme en `aarch64` à pages de 4 Ko.
++#[cfg(any(target_os = "linux", test))]
 +const HUGE_PAGE: usize = 2 << 20;
 +
 +/// Demande de grandes pages pour chaque plage de 2 Mo entière de `memory`,
@@ -117,14 +139,16 @@ index 00000000..5cd903d8
 +        let range = memory.as_mut_ptr_range();
 +        let start = range.start.addr().next_multiple_of(HUGE_PAGE);
 +        let end = range.end.addr() / HUGE_PAGE * HUGE_PAGE;
-+        if start < end {
++        // Aucune frontière dans la plage : rien à demander. Une seule : une
++        // longueur nulle, que le noyau accepte sans rien faire.
++        if let Some(length) = end.checked_sub(start) {
 +            // SAFETY : la plage est tout entière dans `memory`, empruntée
 +            // seule ici ; `MADV_HUGEPAGE` ne lit, n'écrit ni ne libère rien,
 +            // il règle seulement la taille des pages que le noyau donnera.
 +            unsafe {
 +                libc::madvise(
 +                    range.start.with_addr(start).cast(),
-+                    end - start,
++                    length,
 +                    libc::MADV_HUGEPAGE,
 +                );
 +            }
@@ -248,6 +272,12 @@ index 00000000..5cd903d8
 +        assert!(asked, "le début de la première plage entière");
 +        let last = (first + 5 * HUGE_PAGE) / HUGE_PAGE * HUGE_PAGE - 1;
 +        assert_eq!(advised(last), Some(true), "la fin de la dernière");
++        // Rien au-delà : l'allocateur place la réserve juste après son
++        // en-tête, elle finit donc hors d'une frontière. Ailleurs, la
++        // demande déborderait sur la mémoire d'un autre.
++        let tail = first + 5 * HUGE_PAGE - 1;
++        assert!(tail > last, "la réserve est alignée : {first:x}");
++        assert_eq!(advised(tail), Some(false), "après la dernière");
 +        let milieu = temoin.as_ptr().addr() + 2 * HUGE_PAGE;
 +        assert_eq!(advised(milieu), Some(false), "le témoin");
 +        let histories = Histories::new();
@@ -305,7 +335,7 @@ index 2862137b..2ba3d013 100644
                  .map_err(|_| "biais de la couche cachée mal découpés".to_owned())?,
              output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 859450ef..a9dd3c39 100644
+index 859450ef..b35ed5c8 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
@@ -797,6 +827,15 @@ index 859450ef..a9dd3c39 100644
                      "{avant}, {dernier} : {index} hors table"
                  );
                  assert!(vues.insert(index), "{avant}, {dernier} : {index} partagé");
+@@ -7230,7 +7251,7 @@ mod tests {
+         assert_eq!((s.threads(), s.helpers.len()), (1, 0), "borné à un fil");
+ 
+         // La borne haute se vérifie sur la fonction pure : la traverser par
+-        // `set_threads` créerait mille auxiliaires, ~345 Mio.
++        // `set_threads` créerait mille auxiliaires, ~4,7 Gio.
+         assert_eq!(thread_count(0), 1);
+         assert_eq!(thread_count(7), 7);
+         assert_eq!(thread_count(MAX_THREADS), MAX_THREADS);
 @@ -7813,7 +7834,7 @@ mod move_picker_tests {
          // décroissant — et jamais un coup tactique après un tranquille, ce
          // qui rend licite le `break` de l'élagage par compte de coups.
@@ -807,7 +846,7 @@ index 859450ef..a9dd3c39 100644
          }
          partout(|b| {
 diff --git a/engine/src/tt.rs b/engine/src/tt.rs
-index f7f64ee3..b3b919b5 100644
+index f7f64ee3..c021ec0e 100644
 --- a/engine/src/tt.rs
 +++ b/engine/src/tt.rs
 @@ -329,8 +329,10 @@ impl TranspositionTable {
@@ -831,16 +870,34 @@ index f7f64ee3..b3b919b5 100644
      /// qu'en `x86_64`, la fonction ne fait rien : les binaires y cherchent
      /// le même arbre, sans le gain.
      #[allow(unsafe_code)]
+@@ -550,6 +552,17 @@ mod tests {
+         text.parse().unwrap()
+     }
+ 
++    #[test]
++    fn une_table_dun_nombre_dentrees_impose_nait_vide_et_entiere() {
++        // Arrondie vers le haut, à un nombre de seaux puissance de deux.
++        for (demande, attendu) in [(0, 4), (1, 4), (5, 8), (4_096, 4_096), (4_097, 8_192)] {
++            let tt = TranspositionTable::with_entry_count(demande);
++            assert_eq!(tt.capacity(), attendu, "{demande} entrées");
++            assert_eq!(tt.entries().count(), attendu);
++            assert!(tt.entries().all(|entry| entry.load() == (0, empty_data())));
++        }
++    }
++
+     #[test]
+     fn un_coup_survit_a_laller_retour() {
+         for text in ["e2e4", "a1h8", "e7e8q", "b2b1n", "h7h8r", "a7a8b", "e1h1"] {
 diff --git a/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
 new file mode 100644
-index 00000000..02c7e3eb
+index 00000000..11fd44f4
 --- /dev/null
 +++ b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,65 @@
 +<!-- socle: couche=decisions zone=publique -->
 +# ADR-0052 — Demander de grandes pages emploie unsafe, dans le seul module memory.rs, et les historiques d'un fil tiennent en un bloc
 +
-+> statut : acceptée · date : 2026-12-22 · ref : ADR-0039@7e068c39, ADR-0050@4957b113, C-0017@ce90b6f7, B-0147@0cf034b2, T-0102@aaeed53d, J-2026-12-22-X@b3c28f1b, J-2026-12-22-AB@b00ae767, ADR-0036@4ed19145, F-0015@53b952b5 · lu : decisions@6453db17
++> statut : acceptée · date : 2026-12-22 · ref : ADR-0039@7e068c39, ADR-0050@4957b113, C-0017@ce90b6f7, B-0147@0cf034b2, T-0102@aaeed53d, J-2026-12-22-X@b3c28f1b, J-2026-12-22-AB@b00ae767, J-2026-12-22-AF@41d693b7, ADR-0036@4ed19145, F-0015@53b952b5 · lu : decisions@6453db17
 +
 +## Contexte
 +
@@ -855,7 +912,9 @@ index 00000000..02c7e3eb
 +Mesuré au rejeu, au même arbre, la règle écrite avant : la table seule,
 +× 0,967 du temps (J-2026-12-22-X) ; la table, les historiques et le réseau
 +ensemble, × 0,981 de plus (J-2026-12-22-AB) ; ni le réseau seul, ni les
-+historiques sans lui, ne passent la règle. MESURE_DU_CANDIDAT
++historiques sans lui, ne passent la règle. Le candidat entier contre `main` :
++**× 0,940 du temps**, les trois lancements sous 1, le témoin à × 1,000
++(J-2026-12-22-AF).
 +
 +## Décision
 +
@@ -895,7 +954,32 @@ index 00000000..02c7e3eb
 +  à côté ; le banc et l'empreinte des quatre systèmes gardent l'arbre.
 +- **Le gain dépend du noyau.** Là où il donne ces pages d'office, il n'y a
 +  rien à gagner ; là où il les refuse, rien n'est perdu. Sous Windows et sur
-+  Mac, le moteur est celui d'avant.
++  Mac, ni appel ni alignement sur 2 Mo : le même arbre, et le bloc des
++  historiques seul y change la mémoire.
 +- **Un fil auxiliaire touche ses 4 Mo dès sa création**, au lieu de le
 +  faire au fil de la recherche.
 +- Le défaire : vider `advise`. L'arbre ne change pas.
+diff --git a/tools/nnue-train/Cargo.lock b/tools/nnue-train/Cargo.lock
+index 5a7a6c23..398513ce 100644
+--- a/tools/nnue-train/Cargo.lock
++++ b/tools/nnue-train/Cargo.lock
+@@ -547,6 +547,7 @@ name = "shallowred"
+ version = "0.1.0"
+ dependencies = [
+  "cozy-chess",
++ "libc",
+  "shakmaty",
+  "shakmaty-syzygy",
+ ]
+diff --git a/ui/wasm/Cargo.lock b/ui/wasm/Cargo.lock
+index ab35b6a0..e1781237 100644
+--- a/ui/wasm/Cargo.lock
++++ b/ui/wasm/Cargo.lock
+@@ -170,6 +170,7 @@ name = "shallowred"
+ version = "0.1.0"
+ dependencies = [
+  "cozy-chess",
++ "libc",
+  "shakmaty",
+  "shakmaty-syzygy",
+ ]

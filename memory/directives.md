@@ -125,3 +125,11 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-21-AP · date : 2026-12-21
 
 > Fais juste gaffe si tu fais les mesures de consommation dont on s'est parlé, depuis tout à l'heure anthropic a mis en place des quotas ×2 jusqu'au 4 janvier
+
+## C-0026 — Le portable ne garde que les données des entraînements suivants, le disque dur que ce qui peut resservir
+
+> statut : en vigueur · source : J-2026-12-22-AJ · date : 2026-12-22
+
+> Je veux avoir sur le pc portable uniquement ce qui sert aux entraînements suivants
+>
+> Et sur le disque dur uniquement ce qui a une chance de resservir plus tard
