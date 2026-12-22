@@ -19,6 +19,10 @@ et c'est un match plutôt que `tools/timing.sh`. Sa vitesse se mesure sur
 l'évaluation qui joue, le réseau, que le banc ne mesure pas encore
 (B-0055).
 
+T-0099 porte les deux ensemble depuis J-2026-12-22-I : la table dans la
+quiescence n'est pas entrée seule, et ce mécanisme-ci est ce qui lui rend
+une part de son temps.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

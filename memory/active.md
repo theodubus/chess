@@ -5,24 +5,27 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0057** : T-0097, la table dans la quiescence rebâtie sur le pat
-(`d0dfebf`, révoqué par `e200569`), en match contre `8a9b931` : runs
-50958452577, 50958455315, 50958458145 et 50958460962, fin vers 9 h à
-9 h 15 le 22 déc. ; critère : J-2026-12-22-C. Seule, sans le pat, elle
-rend +7,38 ± 2,92 Elo à `8+0,08` (J-2026-12-22-B).
+**L-0058** : T-0098, la troisième campagne SPSA sur n10r16h512e, du
+moteur de `main` (87 283 nœuds au banc) ; plan J-2026-12-22-H. Elle part
+quand la pull request qui porte son état de départ est fusionnée ; huit
+manches, ~6 h 30, puis le match du `θ`.
 
-**Le travail de [#423](https://github.com/theodubus/chess/pull/423)**
-(n10r16h512e, le pat, le tri, le socle aux notes 2026-12-21-n) entre
-par la pull request de la session du 22 déc., 8 h 07 : D-0098 validée,
-D-0097 retirée (J-2026-12-22-E).
+**L-0059**, de front, dans le conteneur : T-0100, la dispersion des jobs
+mis en commun (B-0074) ; puis T-0099, la table dans la quiescence reprise
+avec l'évaluation rangée dans l'entrée (B-0108, B-0054).
+
+**La table dans la quiescence n'est pas entrée** (T-0097) : +2,23 ± 2,94
+Elo à `8+0,08`, borne basse −0,71, quatre jobs qui se contredisent
+(J-2026-12-22-I).
 
 ## Prochaines étapes
 
-1. La fusion à CI verte, par un commit de fusion ; `prune-branches` ;
-   le balayage de mutation (J-2026-12-21-AM).
-2. Le verdict de T-0097 (skill `rendre-un-verdict`) ; s'il passe,
-   `e200569` révoquée ; la clôture de L-0057.
-3. La mémoire canonique à 12 octets de son budget : avant le prochain
-   fait, en archiver au journal un qui ne sert plus.
-4. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.
-5. Le lot de T-0090 (B-0132), avec B-0080 et B-0081.
+1. Fusionner le plan, lancer la manche 0 sur le SHA de `main`, puis un
+   balayage de mutation de `main` (attendu : J-2026-12-21-AM).
+2. T-0100, avant tout match nouveau : ce que vaut un ± mis en commun.
+3. Le rejeu de T-0099 contre `d0dfebf` ; son match si le temps est
+   démontré.
+4. Le relevé de la campagne vers 17 h, puis le match du `θ`.
+5. Ensuite : la spécification de B-0117, le lot de T-0090 avec B-0080 et
+   B-0081, la série de B-0145.
+6. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.

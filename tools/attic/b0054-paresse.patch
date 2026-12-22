@@ -1,0 +1,323 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 970081d..41d1a90 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -601,6 +601,8 @@ pub struct Search {
+     /// descendre — comme `moved`, écrit par le parent avant d'être lu par
+     /// l'enfant. Vide sans réseau.
+     accumulators: Vec<Accumulators>,
++    /// Ce qu'il reste à dériver à chaque ply.
++    pending: Vec<Pending>,
+     /// Le cache des recalculs du réseau, propre à ce fil : quand un roi
+     /// change de bloc, son camp repart de ce que ce bloc gardait au lieu de
+     /// tout recalculer. Recréé avec le réseau, absent sans lui.
+@@ -697,6 +699,7 @@ impl Search {
+             params: eval::Params::DEFAULT,
+             network: None,
+             accumulators: Vec::new(),
++            pending: Vec::new(),
+             refresh_cache: None,
+             #[cfg(test)]
+             reverse_futility: true,
+@@ -765,6 +768,7 @@ impl Search {
+         } else {
+             Vec::new()
+         };
++        self.pending = vec![Pending::Ready; self.accumulators.len()];
+         self.refresh_cache = network.as_deref().map(Network::refresh_cache);
+         for helper in &mut self.helpers {
+             helper.set_network(network.clone());
+@@ -867,7 +871,7 @@ impl Search {
+     /// ce que les recherches ont appris de son erreur (n° 23). Le seul point
+     /// d'entrée de l'évaluation dans la recherche : élagages, *improving*,
+     /// quiescence, tous lisent l'évaluation corrigée — Stockfish 17.1.
+-    fn static_eval(&self, board: &Board, ply: usize) -> i32 {
++    fn static_eval(&mut self, board: &Board, ply: usize) -> i32 {
+         corrected(self.raw_eval(board, ply), self.correction(board, ply))
+     }
+ 
+@@ -942,7 +946,8 @@ impl Search {
+     /// L'évaluation statique BRUTE de `board` au ply `ply` : celle du réseau
+     /// sur les accumulateurs de ce ply quand il y en a un, sinon la faite
+     /// main.
+-    fn raw_eval(&self, board: &Board, ply: usize) -> i32 {
++    fn raw_eval(&mut self, board: &Board, ply: usize) -> i32 {
++        self.materialize(ply);
+         let Some(network) = &self.network else {
+             return eval::evaluate(board, &self.params);
+         };
+@@ -964,23 +969,58 @@ impl Search {
+         network_eval(network, accumulators, board)
+     }
+ 
++    /// L'évaluation brute de `board`, lue dans l'entrée de la table quand
++    /// elle la porte, calculée sinon (B-0054).
++    fn known_eval(&mut self, board: &Board, ply: usize, hit: Option<Hit>) -> i32 {
++        let Some(stored) = hit.and_then(|hit| hit.eval) else {
++            return self.raw_eval(board, ply);
++        };
++        #[cfg(test)]
++        assert_eq!(stored, self.raw_eval(board, ply), "évaluation rangée fausse sur {board}");
++        stored
++    }
++
+     /// Dérive les accumulateurs du ply `ply + 1` pour `mv`, joué depuis
+     /// `board` au ply `ply`. Sans réseau, rien.
+     fn push_move(&mut self, board: &Board, mv: Move, ply: usize) {
+-        if let Some(network) = &self.network
+-            && let Some(cache) = &mut self.refresh_cache
+-            && let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1)
+-        {
+-            network.apply_move(before, after, board, mv, cache);
++        if let Some(slot) = self.pending.get_mut(ply + 1) {
++            *slot = Pending::Move(board.clone(), mv);
+         }
+     }
+ 
++    /// Dérive ce qui manque jusqu'au ply `ply`.
++    fn materialize(&mut self, ply: usize) {
++        let Some(network) = &self.network else { return };
++        let Some(cache) = &mut self.refresh_cache else {
++            return;
++        };
++        if ply >= self.pending.len() {
++            return;
++        }
++        let mut from = ply;
++        while from > 0 && !matches!(self.pending[from], Pending::Ready) {
++            from -= 1;
++        }
++        for p in from + 1..=ply {
++            if let Some([before, after]) = self.accumulators.get_mut(p - 1..=p) {
++                match std::mem::replace(&mut self.pending[p], Pending::Ready) {
++                    Pending::Ready => {}
++                    Pending::Null => *after = *before,
++                    Pending::Move(board, mv) => {
++                        network.apply_move(before, after, &board, mv, cache);
++                    }
++                }
++            }
++        }
++    }
++
++
+     /// Le coup nul ne déplace aucune pièce : les accumulateurs du ply suivant
+     /// sont ceux-ci. Rangés par camp et non par trait, ils n'ont pas même à
+     /// s'échanger.
+     fn push_null(&mut self, ply: usize) {
+-        if let Some([before, after]) = self.accumulators.get_mut(ply..=ply + 1) {
+-            *after = *before;
++        if let Some(slot) = self.pending.get_mut(ply + 1) {
++            *slot = Pending::Null;
+         }
+     }
+ 
+@@ -1171,6 +1211,9 @@ impl Search {
+         // l'arbre en dérive, coup par coup.
+         if let (Some(network), Some(root)) = (&self.network, self.accumulators.first_mut()) {
+             *root = network.refresh(board);
++            if let Some(first) = self.pending.first_mut() {
++                *first = Pending::Ready;
++            }
+         }
+         for depth in 1..=max_depth {
+             let score = self.search_root(
+@@ -1812,10 +1855,11 @@ impl Search {
+         // futilité inverse, celle des nœuds frontières (C39) et la garde du
+         // coup nul (C33) la lisent, et le drapeau `improving` la compare à
+         // celle de notre nœud précédent sur le chemin (voir `is_improving`).
+-        let mut static_eval = board
++        let raw = board
+             .checkers()
+             .is_empty()
+-            .then(|| self.static_eval(board, ply));
++            .then(|| self.known_eval(board, ply, hit));
++        let mut static_eval = raw.map(|raw| corrected(raw, self.correction(board, ply)));
+         if let Some(slot) = self.evals.get_mut(ply) {
+             *slot = static_eval;
+         }
+@@ -2222,7 +2266,8 @@ impl Search {
+         // Le résultat d'une recherche singulière n'est pas celui du nœud : il
+         // y manque son meilleur coup.
+         if excluded.is_none() {
+-            self.tt.store(key, best_move, best, depth, bound, ply_i32);
++            self.tt
++                .store_eval(key, best_move, best, depth, bound, ply_i32, raw);
+         }
+         // L'erreur de l'évaluation, apprise quand la recherche en dit le
+         // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
+@@ -2312,6 +2357,7 @@ impl Search {
+ 
+         let in_check = !board.checkers().is_empty();
+         let mut stand_pat = -INFINITY;
++        let mut raw = None;
+ 
+         if !in_check {
+             // « Stand pat » : ne rien jouer est une option, et la plupart des
+@@ -2321,7 +2367,9 @@ impl Search {
+             // un mat, qu'une évaluation n'annonce pas. L'élagage delta garde
+             // l'évaluation : il majore le gain d'une capture depuis la
+             // position telle qu'elle est.
+-            stand_pat = self.static_eval(board, ply);
++            let known = self.known_eval(board, ply, hit);
++            raw = Some(known);
++            stand_pat = corrected(known, self.correction(board, ply));
+             let stand = hit
+                 .filter(|hit| hit.score.abs() < MATE_THRESHOLD && refines_stand_pat(hit, stand_pat))
+                 .map_or(stand_pat, |hit| hit.score);
+@@ -2361,7 +2409,7 @@ impl Search {
+                 return DRAW;
+             }
+             self.tt
+-                .store(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32);
++                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
+             return alpha;
+         }
+ 
+@@ -2427,7 +2475,7 @@ impl Search {
+             Bound::Upper
+         };
+         self.tt
+-            .store(key, best_move, best, QS_DEPTH, bound, ply_i32);
++            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
+         best
+     }
+ 
+@@ -2436,7 +2484,7 @@ impl Search {
+     /// Isolée en méthode pour que le commutateur de test tienne dans un seul
+     /// endroit, et que `negamax` reste lisible.
+     fn reverse_futility_cut(
+-        &self,
++        &mut self,
+         board: &Board,
+         depth: i32,
+         ply: usize,
+@@ -2574,6 +2622,14 @@ impl Search {
+     }
+ }
+ 
++/// L'état des accumulateurs d'un ply : à jour, ou à dériver du ply précédent.
++#[derive(Clone)]
++enum Pending {
++    Ready,
++    Move(Board, Move),
++    Null,
++}
++
+ /// L'évaluation du réseau sur des accumulateurs donnés. Une position morte
+ /// vaut zéro quoi qu'en pense le réseau : la règle de l'évaluation faite
+ /// main, et pour la même raison — aucun appelant ne doit pouvoir l'oublier.
+diff --git a/engine/src/tt.rs b/engine/src/tt.rs
+index e4f92cd..04405f9 100644
+--- a/engine/src/tt.rs
++++ b/engine/src/tt.rs
+@@ -80,6 +80,9 @@ pub struct Hit {
+     pub depth: i8,
+     /// Ce que le score garantit.
+     pub bound: Bound,
++    /// L'évaluation statique BRUTE de la position, si l'entrée la porte :
++    /// celle que l'évaluation rendrait, sans la recalculer (B-0054).
++    pub eval: Option<i32>,
+ }
+ 
+ impl Bound {
+@@ -131,9 +134,36 @@ const MV_SHIFT: u32 = 16;
+ const DEPTH_SHIFT: u32 = 32;
+ const BOUND_SHIFT: u32 = 40;
+ const GEN_SHIFT: u32 = 42;
++const EVAL_SHIFT: u32 = 50;
++
++/// La plus grande évaluation, en valeur absolue, que rangent les quatorze
++/// bits libres d'une entrée.
++const EVAL_LIMIT: i32 = 8_191;
++
++/// L'évaluation sur quatorze bits : décalée de 8 192, zéro disant « aucune ».
++/// Une évaluation qui n'y tient pas ne se range pas : elle se recalculera,
++/// jamais elle ne se relit bornée.
++fn pack_eval(eval: Option<i32>) -> u64 {
++    eval.filter(|eval| eval.abs() <= EVAL_LIMIT)
++        .and_then(|eval| u64::try_from(eval + EVAL_LIMIT + 1).ok())
++        .unwrap_or(0)
++}
++
++/// Opération inverse de [`pack_eval`].
++fn unpack_eval(bits: u64) -> Option<i32> {
++    let bits = i32::try_from(bits & 0x3FFF).unwrap_or(0);
++    (bits != 0).then(|| bits - EVAL_LIMIT - 1)
++}
+ 
+ /// Empaquette les données d'une entrée.
+-fn pack_data(score: i32, mv: u16, depth: i8, bound: Bound, generation: u8) -> u64 {
++fn pack_data(
++    score: i32,
++    mv: u16,
++    depth: i8,
++    bound: Bound,
++    generation: u8,
++    eval: Option<i32>,
++) -> u64 {
+     debug_assert!(
+         score.abs() <= crate::eval::MATE,
+         "score hors bornes au stockage : {score}"
+@@ -145,6 +175,7 @@ fn pack_data(score: i32, mv: u16, depth: i8, bound: Bound, generation: u8) -> u6
+         | (u64::from(u8::from_ne_bytes(depth.to_ne_bytes())) << DEPTH_SHIFT)
+         | (bound.to_bits() << BOUND_SHIFT)
+         | (u64::from(generation) << GEN_SHIFT)
++        | (pack_eval(eval) << EVAL_SHIFT)
+ }
+ 
+ /// Opération inverse de [`pack_data`].
+@@ -163,7 +194,7 @@ fn unpack_data(data: u64) -> (i32, u16, i8, Bound, u8) {
+ /// vaut exactement zéro y correspondrait — c'est pourquoi le contrôle de
+ /// profondeur reste nécessaire, exactement comme dans la version non atomique.
+ fn empty_data() -> u64 {
+-    pack_data(0, 0, -1, Bound::Exact, 0)
++    pack_data(0, 0, -1, Bound::Exact, 0, None)
+ }
+ 
+ /// Une entrée : deux mots atomiques, seize octets.
+@@ -405,6 +436,7 @@ impl TranspositionTable {
+                 score: score_from_tt(score, ply),
+                 depth,
+                 bound,
++                eval: unpack_eval(data >> EVAL_SHIFT),
+             });
+         }
+         None
+@@ -459,11 +491,35 @@ impl TranspositionTable {
+         depth: i32,
+         bound: Bound,
+         ply: i32,
++    ) {
++        self.store_eval(key, mv, score, depth, bound, ply, None);
++    }
++
++    /// [`TranspositionTable::store`], avec l'évaluation brute de la position.
++    #[allow(clippy::too_many_arguments)]
++    pub fn store_eval(
++        &self,
++        key: u64,
++        mv: Option<Move>,
++        score: i32,
++        depth: i32,
++        bound: Bound,
++        ply: i32,
++        eval: Option<i32>,
+     ) {
+         let bucket = &self.buckets[key as usize & self.mask];
+         let generation = self.generation.load(Ordering::Relaxed);
+         let depth = i8::try_from(depth.clamp(0, i32::from(i8::MAX))).unwrap_or(i8::MAX);
+-        let data = |packed| pack_data(score_to_tt(score, ply), packed, depth, bound, generation);
++        let data = |packed| {
++            pack_data(
++                score_to_tt(score, ply),
++                packed,
++                depth,
++                bound,
++                generation,
++                eval,
++            )
++        };
+ 
+         let mut victim = &bucket.entries[0];
+         let mut victim_worth = i32::MAX;

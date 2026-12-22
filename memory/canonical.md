@@ -115,27 +115,6 @@ ne se comparent qu'en le disant (D-0053) : celle du 1er déc.
 seul Texel s'en sépare, à la limite. Le second `θ` n'y est pas.
 Stockfish 16 bridé à 3190 : ~3 250 ± 18 (F-0012).
 
-## F-0012 — L'échelle de Stockfish bridé écrase les écarts : elle situe le moteur, elle ne mesure aucun changement
-
-> statut : mesuré · preuve : J-2026-12-01-A, J-2026-11-18-AE · source : les séries de `force.yml` du 29 sept. 2026 au 1er déc. 2026 (C13), et `src/search.cpp` de Stockfish 16 au tag `sf_16` · date : 2026-12-01
-
-Stockfish bridé (`UCI_LimitStrength`) choisit son coup à profondeur fixe,
-`1 + level` (8 à `UCI_Elo` 2600, 12 à 2850, 17 à 3100), puis joue par
-moments un coup sous-optimal tiré au hasard : sa force ne dépend ni de la
-cadence ni de la machine, la nôtre si, et un runner lent nous
-sous-estime. Ce qu'il rend d'un écart mesuré contre notre jumeau, au
-point : de 0,44 à 1,6 pour cinq réseaux (N10r10h512, 1,23, de 0,60 à
-1,85, J-2026-12-01-A), et deux autres sous le bruit
-d'une série (−0,6 et ~5) ; 0,52 et 0,70 ± 0,66 pour deux gains de
-recherche ou de vitesse ; de 0,13 à 1,2 pour trois mélanges ; et
-+40 ± 42 pour six fois plus de temps, là où l'auto-jeu en promet ~250.
-Aucun de ces points ne se sépare des autres : le facteur n'est pas
-mesuré. Deux ponts entre les niveaux 2850 et 3100
-s'accordent (+52 ± 48, −16 ± 45) : les séries se comparent d'un niveau à
-l'autre. Une série de 300 parties tient ± 20 à ± 40 : elle situe le
-moteur, elle ne départage pas deux réseaux voisins. D'où la règle de
-`CLAUDE.md` : un changement se mesure contre notre jumeau.
-
 ## F-0013 — La quiescence ne teste pas la nulle après une parade tranquille : le correctif est écrit, arrêté par son critère
 
 > statut : mesuré · preuve : J-2026-11-18-AG, J-2026-11-18-BU · source : C31, deux matchs de 3 000 parties à `8+0,08`, relevés le 30 sept. 2026 · date : 2026-09-30
