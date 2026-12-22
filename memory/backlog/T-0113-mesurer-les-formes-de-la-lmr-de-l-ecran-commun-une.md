@@ -24,5 +24,5 @@ rejouent sur le `main` qui suit T-0110, dont la note règle la LMR.
 
 ## Fait quand
 
-- [ ] leur ordre, tiré de leurs tests d'origine, et l'attendu de chacune relu contre eux, au journal
+- [x] leur ordre, tiré de leurs tests d'origine, et l'attendu de chacune relu contre eux, au journal : `coupures`, `prof`, `amoins` à deux plis, `capt`, puis `pire` (J-2026-12-22-BK)
 - [ ] le verdict à `8+0,08` des deux premières, et ce qu'il dit des suivantes
