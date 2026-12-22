@@ -31,7 +31,7 @@ main.rs 0
 perft.rs 1
 bench.rs 2
 see.rs 2
-nnue.rs 2
+nnue.rs 3
 search.rs 48
 eval.rs 75
 syzygy.rs 0
@@ -651,7 +651,19 @@ syzygy.rs 0
 #       alors sans rien demander ; il reste à 8 d'ici là parce qu'un plafond
 #       est un chiffre MESURÉ, jamais extrapolé.
 #
-# nnue.rs — 2, MESURÉ le 13 oct. 2026 avant la fusion du code des seaux
+# nnue.rs — 3, MESURÉ le 22 déc. 2026 par le balayage du mardi (run
+#   50984736230, `main` à `e9b5873` : 459 mutants, 434 attrapés, 22
+#   inviables), le premier depuis l'inférence multicouche du 16 au 19 déc.
+#   Les deux d'avant, plus un ÉQUIVALENT : dans `Dense::second_layer`, la
+#   taille `[[0f32; LANES]; MAX_L2 / LANES]` changée en `MAX_L2 * LANES`. Le
+#   tableau de sommes n'en devient que plus grand : les biais s'y rangent aux
+#   mêmes indices, les groupes de poids en bornent le parcours, la sortie n'en
+#   lit que les `l2` premières cases. Mêmes sommes, même arbre ; seule la pile
+#   grossit. La ligne sert — trop petite, l'écriture des biais paniquerait —,
+#   donc rien à supprimer, et aucun test d'une valeur ne peut voir la
+#   différence : le plafond est le bon endroit (ADR-0035).
+#
+# nnue.rs (jusqu'au 22 déc.) — 2, MESURÉ le 13 oct. 2026 avant la fusion du code des seaux
 #   (n° 17), par le crible du commit `6eb99d5` (run 38445139652 : 161
 #   mutants, 141 attrapés, 14 inviables, 4 expirés). EXACTEMENT la
 #   prédiction écrite avant : le survivant du roque, ci-dessous, et un

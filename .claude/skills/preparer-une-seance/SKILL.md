@@ -55,8 +55,9 @@ F-0020 ; les récits des séances, depuis septembre 2026, au journal.
   architecture s'entraîne à un autre état du moteur, un `git worktree` par
   architecture, au `main` du début de la séance, les seules lignes voulues
   changées et comptées ; jamais le dépôt édité pendant qu'une séance tourne.
-- **Un script de séance s'éprouve dans un bac à sable** — faux `cargo`,
-  faux `gh`, dépôt distant local, fausses données aux bonnes tailles :
+- **Un script de séance s'éprouve dans un bac à sable**,
+  `tools/seance-bac-a-sable.py`, adapté à la séance — faux `cargo`,
+  faux `gh`, dépôt distant local, fausses données :
   l'essai, la séance entière, une panne simulée puis la relance, une
   relance qui ne refait rien, un téléchargement interrompu, `gh`
   déconnecté, un mode inconnu. **Le faux entraîneur imprime la sortie

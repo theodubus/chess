@@ -1,6 +1,6 @@
 """Rejeu ENTRELACÉ : plusieurs binaires au même arbre, alternés à chaque position.
 
-    python3 tools/rejeu-entrelace.py corpus.pgn PROFONDEUR TOURS nom:binaire nom:binaire ...
+    python3 tools/rejeu-entrelace.py corpus.pgn PROFONDEUR TOURS [Hash=256 ...] nom:binaire nom:binaire ...
 
 `rejeu.py` compare des passes de plusieurs secondes : un conteneur partagé y
 change de régime entre deux passes, et le bruit couvre un effet d'un ou deux
@@ -9,7 +9,8 @@ position du corpus, tous la cherchent l'un après l'autre, dans un ordre tiré a
 sort, à quelques millisecondes d'écart. Le temps d'une position est la MÉDIANE
 de ses tours, celui d'un binaire la somme de ces médianes : un à-coup n'y pèse
 rien. L'intervalle rééchantillonne les tours. Le premier binaire est la base ;
-en repasser une copie sous un autre nom donne le témoin A/A. Refuse des arbres
+en repasser une copie sous un autre nom donne le témoin A/A. Un argument
+`Option=valeur` règle une option UCI de tous les moteurs. Refuse des arbres
 différents.
 """
 import random
@@ -58,7 +59,12 @@ def mediane(v):
 
 def main():
     corpus, profondeur, tours = lire_corpus(sys.argv[1]), sys.argv[2], int(sys.argv[3])
-    moteurs = [Moteur(*a.split(":", 1)) for a in sys.argv[4:]]
+    options = [a.split("=", 1) for a in sys.argv[4:] if re.match(r"\w+=", a)]
+    moteurs = [Moteur(*a.split(":", 1)) for a in sys.argv[4:] if not re.match(r"\w+=", a)]
+    for m in moteurs:
+        for option, valeur in options:
+            m.dit(f"setoption name {option} value {valeur}")
+        m.dit("isready", "readyok")
     tirage = random.Random(20261222)
     temps = {m.nom: [] for m in moteurs}  # [tour][position]
     for tour in range(tours + 1):  # le tour 0 chauffe, et ne compte pas

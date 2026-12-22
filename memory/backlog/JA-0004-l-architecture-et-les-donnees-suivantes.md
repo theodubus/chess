@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # JA-0004 — L'architecture et les données suivantes
 
-> statut : ouvert · rang : 1 · origine : D-0004 · après : JA-0008, B-0072, B-0020, B-0140, B-0021, B-0023, B-0024, B-0117, B-0022, B-0096, B-0104, B-0100, B-0107, B-0105, B-0123, B-0139, B-0144, B-0145 · lu : backlog@8019de4b · ancien : B-0025
+> statut : ouvert · rang : 1 · origine : D-0004 · après : JA-0008, B-0072, B-0020, B-0140, B-0021, B-0023, B-0024, B-0022, B-0096, B-0104, B-0100, B-0107, B-0105, B-0123, B-0139, B-0144, B-0145, B-0148, B-0149 · lu : backlog@8019de4b · ancien : B-0025
 
 Troisième jalon : les deux axes d'architecture sans priorité basse sont
 jugés, chacun embarqué ou arrêté, et le budget de l'étiqueteur est fixé
@@ -20,6 +20,8 @@ de pions (B-0117, sortie de la réserve), avant la largeur (B-0022).
 **Les couches cachées sont arrêtées sur h512** (D-0093) : B-0117 et
 B-0022 ne les attendent plus, et B-0141, qui ne sert qu'à un réseau à
 couches embarqué, passe en réserve jusqu'à la réouverture de B-0021.
+**Les entrées de menaces sont en réserve** (D-0099) : trop lentes au
+prototype ; B-0022 ne les attend plus.
 
 ## Fait quand
 
