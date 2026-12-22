@@ -1,3 +1,15 @@
+diff --git a/.github/mutation-baseline.txt b/.github/mutation-baseline.txt
+index 386cc3a1..80e61360 100644
+--- a/.github/mutation-baseline.txt
++++ b/.github/mutation-baseline.txt
+@@ -35,6 +35,7 @@ nnue.rs 2
+ search.rs 48
+ eval.rs 75
+ syzygy.rs 0
++memory.rs 0
+ 
+ # syzygy.rs — 0, mesuré le 4 déc. 2026 à sa naissance (T-0039), depuis
+ #   l'arbre vert du lot, par `tools/mutants.sh --file engine/src/syzygy.rs
 diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
 index e64fa6a9..73572967 100644
 --- a/.github/workflows/mutation.yml
@@ -81,18 +93,18 @@ index 77949ca9..e6fdefd7 100644
  pub mod position;
 diff --git a/engine/src/memory.rs b/engine/src/memory.rs
 new file mode 100644
-index 00000000..5cd903d8
+index 00000000..6625b716
 --- /dev/null
 +++ b/engine/src/memory.rs
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,197 @@
 +//! Les grandes tables que la recherche lit au hasard, sur de grandes pages.
 +//!
 +//! Le processeur garde peu de traductions d'adresses en cache. Une table de
 +//! 64 Mo découpée en pages de 4 Ko en demande seize mille : presque chaque
 +//! sonde en paie une de plus. En pages de 2 Mo, trente-deux suffisent. La
-+//! recherche rend alors le même arbre en × 0,949 du temps au rejeu, dont
-+//! × 0,967 pour la seule table de transposition (B-0147, J-2026-12-22-X,
-+//! J-2026-12-22-AB).
++//! recherche rend alors le même arbre en × 0,940 du temps au rejeu
++//! (B-0147, J-2026-12-22-AF), dont × 0,967 pour la seule table de
++//! transposition (J-2026-12-22-X).
 +//!
 +//! Le noyau Linux ne donne souvent ces pages qu'à qui les demande, par
 +//! `madvise`, et avant le premier accès : d'où ce module, le troisième
@@ -117,14 +129,16 @@ index 00000000..5cd903d8
 +        let range = memory.as_mut_ptr_range();
 +        let start = range.start.addr().next_multiple_of(HUGE_PAGE);
 +        let end = range.end.addr() / HUGE_PAGE * HUGE_PAGE;
-+        if start < end {
++        // Aucune frontière dans la plage : rien à demander. Une seule : une
++        // longueur nulle, que le noyau accepte sans rien faire.
++        if let Some(length) = end.checked_sub(start) {
 +            // SAFETY : la plage est tout entière dans `memory`, empruntée
 +            // seule ici ; `MADV_HUGEPAGE` ne lit, n'écrit ni ne libère rien,
 +            // il règle seulement la taille des pages que le noyau donnera.
 +            unsafe {
 +                libc::madvise(
 +                    range.start.with_addr(start).cast(),
-+                    end - start,
++                    length,
 +                    libc::MADV_HUGEPAGE,
 +                );
 +            }
@@ -248,6 +262,12 @@ index 00000000..5cd903d8
 +        assert!(asked, "le début de la première plage entière");
 +        let last = (first + 5 * HUGE_PAGE) / HUGE_PAGE * HUGE_PAGE - 1;
 +        assert_eq!(advised(last), Some(true), "la fin de la dernière");
++        // Rien au-delà : l'allocateur place la réserve juste après son
++        // en-tête, elle finit donc hors d'une frontière. Ailleurs, la
++        // demande déborderait sur la mémoire d'un autre.
++        let tail = first + 5 * HUGE_PAGE - 1;
++        assert!(tail > last, "la réserve est alignée : {first:x}");
++        assert_eq!(advised(tail), Some(false), "après la dernière");
 +        let milieu = temoin.as_ptr().addr() + 2 * HUGE_PAGE;
 +        assert_eq!(advised(milieu), Some(false), "le témoin");
 +        let histories = Histories::new();
@@ -833,14 +853,14 @@ index f7f64ee3..b3b919b5 100644
      #[allow(unsafe_code)]
 diff --git a/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
 new file mode 100644
-index 00000000..02c7e3eb
+index 00000000..83d9009b
 --- /dev/null
 +++ b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,64 @@
 +<!-- socle: couche=decisions zone=publique -->
 +# ADR-0052 — Demander de grandes pages emploie unsafe, dans le seul module memory.rs, et les historiques d'un fil tiennent en un bloc
 +
-+> statut : acceptée · date : 2026-12-22 · ref : ADR-0039@7e068c39, ADR-0050@4957b113, C-0017@ce90b6f7, B-0147@0cf034b2, T-0102@aaeed53d, J-2026-12-22-X@b3c28f1b, J-2026-12-22-AB@b00ae767, ADR-0036@4ed19145, F-0015@53b952b5 · lu : decisions@6453db17
++> statut : acceptée · date : 2026-12-22 · ref : ADR-0039@7e068c39, ADR-0050@4957b113, C-0017@ce90b6f7, B-0147@0cf034b2, T-0102@aaeed53d, J-2026-12-22-X@b3c28f1b, J-2026-12-22-AB@b00ae767, J-2026-12-22-AF, ADR-0036@4ed19145, F-0015@53b952b5 · lu : decisions@6453db17
 +
 +## Contexte
 +
@@ -855,7 +875,9 @@ index 00000000..02c7e3eb
 +Mesuré au rejeu, au même arbre, la règle écrite avant : la table seule,
 +× 0,967 du temps (J-2026-12-22-X) ; la table, les historiques et le réseau
 +ensemble, × 0,981 de plus (J-2026-12-22-AB) ; ni le réseau seul, ni les
-+historiques sans lui, ne passent la règle. MESURE_DU_CANDIDAT
++historiques sans lui, ne passent la règle. Le candidat entier contre `main` :
++**× 0,940 du temps**, les trois lancements sous 1, le témoin à × 1,000
++(J-2026-12-22-AF).
 +
 +## Décision
 +
