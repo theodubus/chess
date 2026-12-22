@@ -615,8 +615,8 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
 }
 
 /// Le produit scalaire en instructions AVX2 écrites à la main — avec le
-/// préchargement de `TranspositionTable::prefetch` (ADR-0050), le seul
-/// `unsafe` du dépôt. Théo, 20 oct. 2026 : « *Si annuler cette décision
+/// préchargement de `TranspositionTable::prefetch` (ADR-0050) et les grandes
+/// pages de `memory` (ADR-0052), le seul `unsafe` du dépôt. Théo, 20 oct. 2026 : « *Si annuler cette décision
 /// augmente l'elo long terme, je le fais. Le but absolu est la perf* ». Les
 /// conditions écrites le même jour (`AGENTS.md`, Style) : confiné à ce
 /// module, derrière la détection du jeu d'instructions, confronté en test au
@@ -1351,11 +1351,13 @@ impl Network {
         }
         let output_buckets = std::array::from_fn(|pieces| arch.output_bucket(pieces));
         let (rows, _) = weights.as_chunks::<HIDDEN>();
+        let mut feature_weights = crate::memory::vec_with_capacity(rows.len());
+        feature_weights.extend_from_slice(rows);
         let network = Self {
             arch,
             king_keys,
             output_buckets,
-            feature_weights: Box::from(rows),
+            feature_weights: feature_weights.into_boxed_slice(),
             feature_bias: <[i16; HIDDEN]>::try_from(bias)
                 .map_err(|_| "biais de la couche cachée mal découpés".to_owned())?,
             output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),

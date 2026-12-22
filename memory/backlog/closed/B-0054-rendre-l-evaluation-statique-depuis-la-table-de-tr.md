@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0054 — Rendre l'évaluation statique depuis la table de transposition
 
-> statut : ouvert · origine : J-2026-11-17-AF · après : B-0108 · priorité : basse · lu : backlog@c40befb4 · ref : J-2026-12-21-AL
+> statut : fait · origine : J-2026-11-17-AF · après : B-0108 · priorité : basse · lu : backlog@c40befb4 · ref : J-2026-12-21-AL, J-2026-12-22-AP
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL), dans JA-0009 après B-0108 :
 le mot de données d'une entrée garde quatorze bits libres (50 à 63,
@@ -25,5 +25,5 @@ une part de son temps.
 
 ## Satisfait quand
 
-- [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)
-- [ ] si testée : le gain mesuré au réseau, à arbre identique, ou un match si l'entrée change de taille
+- [x] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021) : testée (J-2026-12-21-AL)
+- [x] si testée : le gain mesuré au réseau, à arbre identique, ou un match si l'entrée change de taille : × 0,967 du temps (J-2026-12-22-K), entré avec B-0108 (J-2026-12-22-AP)

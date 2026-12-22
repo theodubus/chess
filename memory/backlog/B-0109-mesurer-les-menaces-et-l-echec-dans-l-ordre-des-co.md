@@ -33,6 +33,11 @@ attaqué][arrivée attaquée][de][à]` (Berserk `716b009`, « 3.34 +- 3.24 »
 à `8.0+0.08s` ; Reckless et Viridithas de même). En réserve : le malus
 aux pions-bouclier du roi (Reckless `b14be1f`).
 
+**L'écran commun** (T-0105, J-2026-12-22-AK) ferme trois formes, qui
+grossissent l'arbre à la profondeur 12 : la fuite (× 1,027), l'échec
+(× 1,033) et le papillon indexé par les menaces (× 1,022). Le bonus au coup
+qui attaque une pièce plus chère n'y était pas.
+
 ## Satisfait quand
 
 - [ ] les menaces et le bonus d'échec de l'étage des tranquilles : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

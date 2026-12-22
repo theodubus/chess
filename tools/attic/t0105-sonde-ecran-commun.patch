@@ -1,10 +1,10 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 859450ef..86cbccd4 100644
+index 2cb09078..0bbec9c8 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -35,6 +35,175 @@ use crate::position::{Position, repetitions};
  use crate::see;
- use crate::tt::{Bound, TranspositionTable, pack_move, unpack_move};
+ use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
  
 +// SONDE jetable (T-0105, L-0063) — ne jamais fusionner. L'écran commun de
 +// JA-0009 : les formes de B-0109, B-0110 et B-0111, et celles que désigne
@@ -206,7 +206,7 @@ index 859450ef..86cbccd4 100644
              lmr: build_lmr_table(),
              continuation: vec![0; PIECE_TO * PIECE_TO],
              moved: vec![None; MAX_PLY + 1],
-@@ -989,6 +1170,7 @@ impl Search {
+@@ -1014,6 +1195,7 @@ impl Search {
          self.tt.clear();
          self.killers.fill([0; 2]);
          self.history.fill(0);
@@ -214,7 +214,7 @@ index 859450ef..86cbccd4 100644
          self.continuation.fill(0);
          self.clear_correction();
          for helper in &mut self.helpers {
-@@ -1406,17 +1588,10 @@ impl Search {
+@@ -1431,17 +1613,10 @@ impl Search {
          board: &Board,
          mv: Move,
          ply: usize,
@@ -234,7 +234,7 @@ index 859450ef..86cbccd4 100644
          let packed = pack_move(mv);
          if let Some(slot) = self.killers.get_mut(ply)
              && slot[0] != packed
-@@ -1424,9 +1599,68 @@ impl Search {
+@@ -1449,9 +1624,68 @@ impl Search {
              slot[1] = slot[0];
              slot[0] = packed;
          }
@@ -306,7 +306,7 @@ index 859450ef..86cbccd4 100644
          }
      }
  
-@@ -1453,7 +1687,8 @@ impl Search {
+@@ -1478,7 +1712,8 @@ impl Search {
                  return SCORE_KILLER_2;
              }
          }
@@ -316,7 +316,7 @@ index 859450ef..86cbccd4 100644
      }
  
      /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
-@@ -1466,36 +1701,52 @@ impl Search {
+@@ -1491,36 +1726,52 @@ impl Search {
          &mut self,
          board: &Board,
          tried: &[Move],
@@ -387,7 +387,7 @@ index 859450ef..86cbccd4 100644
              + context
                  .into_iter()
                  .flatten()
-@@ -1535,6 +1786,7 @@ impl Search {
+@@ -1560,6 +1811,7 @@ impl Search {
          skip: &[Option<Move>],
          buffer: &mut [(Move, i32)],
          context: [Option<usize>; 2],
@@ -395,7 +395,7 @@ index 859450ef..86cbccd4 100644
      ) -> usize {
          let side = board.side_to_move();
          let enemies = board.colors(!side);
-@@ -1572,7 +1824,8 @@ impl Search {
+@@ -1597,7 +1849,8 @@ impl Search {
                          tactical_score(board, mv)
                      } else {
                          let target = piece_to_index(side, piece_moves.piece, mv.to);
@@ -405,7 +405,7 @@ index 859450ef..86cbccd4 100644
                      };
                      buffer[count] = (mv, score);
                      count += 1;
-@@ -1763,6 +2016,9 @@ impl Search {
+@@ -1788,6 +2041,9 @@ impl Search {
              return 0;
          }
  
@@ -415,7 +415,7 @@ index 859450ef..86cbccd4 100644
          let key = board.hash();
          let ply_i32 = i32::try_from(ply).unwrap_or(0);
          let hit = self.tt.probe(key, ply_i32);
-@@ -1781,6 +2037,21 @@ impl Search {
+@@ -1806,6 +2062,21 @@ impl Search {
                  Bound::Upper => hit.score <= alpha,
              };
              if usable {
@@ -437,7 +437,7 @@ index 859450ef..86cbccd4 100644
                  return hit.score;
              }
          }
-@@ -1824,6 +2095,13 @@ impl Search {
+@@ -1850,6 +2121,13 @@ impl Search {
                  .and_then(|p| self.evals.get(p).copied().flatten())
          };
          let improving = is_improving(static_eval, back(2), back(4));
@@ -451,7 +451,7 @@ index 859450ef..86cbccd4 100644
          if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
              return score;
          }
-@@ -1861,6 +2139,9 @@ impl Search {
+@@ -1887,6 +2165,9 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = None;
              }
@@ -461,16 +461,16 @@ index 859450ef..86cbccd4 100644
              self.push_null(ply);
              let score = -self.search_node(
                  &passed,
-@@ -1896,7 +2177,7 @@ impl Search {
+@@ -1922,7 +2203,7 @@ impl Search {
          // nœuds ne cherchaient aucun coup tranquille.
          // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
          // racine : l'approfondissement itératif y garde toujours un coup.
 -        let depth = if ply > 0 {
 +        let mut depth = if ply > 0 {
              // Une recherche singulière a son coup de la table : exclu.
-             iir_depth(depth, tt_move.is_some() || excluded.is_some())
+             iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
          } else {
-@@ -1912,7 +2193,9 @@ impl Search {
+@@ -1938,7 +2219,9 @@ impl Search {
              ply.checked_sub(1)
                  .and_then(|p| self.moved.get(p).copied().flatten()),
          ];
@@ -481,7 +481,7 @@ index 859450ef..86cbccd4 100644
  
          let original_alpha = alpha;
          let mut best = -INFINITY;
-@@ -1931,7 +2214,7 @@ impl Search {
+@@ -1957,7 +2240,7 @@ impl Search {
          let mut tried = [NO_MOVE; MALUS_QUIETS];
          let mut tried_count = 0usize;
          // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
@@ -490,7 +490,7 @@ index 859450ef..86cbccd4 100644
  
          while let Some(mv) = picker.next_move(self, board) {
              // Compté AVANT toute coupure : `moves` dit après la boucle s'il
-@@ -1991,6 +2274,17 @@ impl Search {
+@@ -2017,6 +2300,17 @@ impl Search {
                  }
                  if is_singular(score, sbeta) {
                      extension = 1;
@@ -508,7 +508,7 @@ index 859450ef..86cbccd4 100644
                  } else if self.negative_extensions_on() && hit.is_some_and(|hit| hit.score >= beta)
                  {
                      // EXTENSION NÉGATIVE (C47). Un autre coup atteint `sbeta`
-@@ -2025,6 +2319,10 @@ impl Search {
+@@ -2051,6 +2345,10 @@ impl Search {
              // place toutes les captures avant tous les coups tranquilles — ce
              // qui reste derrière est tranquille, et moins bien classé encore.
              if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold) {
@@ -519,11 +519,10 @@ index 859450ef..86cbccd4 100644
                  break;
              }
              if quiet {
-@@ -2067,13 +2365,42 @@ impl Search {
-             // accumulateur (T-0089) : seul `search_node` sonde la table, et un
-             // enfant sans profondeur restante va droit en quiescence. Une
-             // réduction peut l'y envoyer quand même : un préchargement perdu.
--            let new_depth = depth - 1 + extension;
+@@ -2089,14 +2387,43 @@ impl Search {
+                 continue;
+             }
+ 
 +            // SONDE : l'échange statique à la profondeur que la LMR laissera.
 +            let mut en_ombre = false;
 +            if let Some(poids) = E.seet.or(E.seeto)
@@ -550,10 +549,12 @@ index 859450ef..86cbccd4 100644
 +            if quiet && !in_check {
 +                sonde(23);
 +            }
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+             // accumulateur (T-0089) : `search_node` comme la quiescence le
+             // sonderont (B-0108).
+-            let new_depth = depth - 1 + extension;
 +            let mut new_depth = depth - 1 + extension;
-             if has_depth_left(new_depth) {
-                 self.tt.prefetch(child.hash());
-             }
+             self.tt.prefetch(child.hash());
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = Some(piece_to(board, mv));
              }
@@ -563,7 +564,7 @@ index 859450ef..86cbccd4 100644
              self.push_move(board, mv, ply);
  
              // Réduction des coups tardifs.
-@@ -2100,9 +2427,12 @@ impl Search {
+@@ -2123,9 +2450,12 @@ impl Search {
                  // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
                  // moins, un mal noté davantage — la note bornée par la
                  // gravité, qui a désormais une échelle.
@@ -578,7 +579,7 @@ index 859450ef..86cbccd4 100644
                      self.lmr_note(note),
                      depth,
                  )
-@@ -2143,6 +2473,12 @@ impl Search {
+@@ -2166,6 +2496,12 @@ impl Search {
              // fenêtre nulle inverse le type du nœud.
              let full_cut = !(first && pv_node) && !cut_node;
              let reduced_cut = if reduction > 0 { true } else { full_cut };
@@ -591,7 +592,7 @@ index 859450ef..86cbccd4 100644
              let mut score = -self.search_node(
                  &child,
                  new_depth - reduction,
-@@ -2153,11 +2489,29 @@ impl Search {
+@@ -2176,11 +2512,29 @@ impl Search {
                  rest,
              );
              if reduction > 0 && !self.aborted && score > alpha {
@@ -622,7 +623,7 @@ index 859450ef..86cbccd4 100644
              first = false;
              self.path.pop();
  
-@@ -2174,15 +2528,39 @@ impl Search {
+@@ -2197,15 +2551,39 @@ impl Search {
                  if score > alpha {
                      alpha = score;
                      self.pv.push(ply, mv);
@@ -664,7 +665,7 @@ index 859450ef..86cbccd4 100644
                  }
              }
              // Au-delà de `MALUS_QUIETS` tranquilles, les suivants ne sont plus
-@@ -2222,6 +2600,9 @@ impl Search {
+@@ -2245,6 +2623,9 @@ impl Search {
          } else {
              Bound::Upper
          };
@@ -674,7 +675,7 @@ index 859450ef..86cbccd4 100644
          // Le résultat d'une recherche singulière n'est pas celui du nœud : il
          // y manque son meilleur coup.
          if excluded.is_none() {
-@@ -2298,7 +2679,7 @@ impl Search {
+@@ -2366,7 +2747,7 @@ impl Search {
          let count = if in_check {
              self.ordered_moves(board, ply, buffer)
          } else {
@@ -682,8 +683,8 @@ index 859450ef..86cbccd4 100644
 +            self.stage_moves(board, true, &[], buffer, NO_CONTEXT, &Noeud::default())
          };
          if count == 0 {
-             return if in_check {
-@@ -2332,6 +2713,9 @@ impl Search {
+             if in_check {
+@@ -2418,6 +2799,9 @@ impl Search {
                  continue;
              }
  
@@ -693,7 +694,7 @@ index 859450ef..86cbccd4 100644
              // Le coup qui mène à l'enfant, que lit la continuation de la
              // correction de son évaluation.
              if let Some(slot) = self.moved.get_mut(ply + 1) {
-@@ -2539,6 +2923,7 @@ enum Stage {
+@@ -2640,6 +3024,7 @@ enum Stage {
      Tactical,
      Killers,
      Quiet,
@@ -701,7 +702,7 @@ index 859450ef..86cbccd4 100644
      Done,
  }
  
-@@ -2567,9 +2952,17 @@ struct MovePicker<'b> {
+@@ -2668,9 +3053,17 @@ struct MovePicker<'b> {
      len: usize,
      /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
      context: [Option<usize>; 2],
@@ -719,7 +720,7 @@ index 859450ef..86cbccd4 100644
      /// `tt_move` doit être légal : `negamax` le vérifie déjà, à cause des
      /// collisions de clés.
      fn new(
-@@ -2577,6 +2970,7 @@ impl<'b> MovePicker<'b> {
+@@ -2678,6 +3071,7 @@ impl<'b> MovePicker<'b> {
          tt_move: Option<Move>,
          killers: [u16; 2],
          context: [Option<usize>; 2],
@@ -727,7 +728,7 @@ index 859450ef..86cbccd4 100644
      ) -> Self {
          Self {
              buffer,
-@@ -2586,6 +2980,8 @@ impl<'b> MovePicker<'b> {
+@@ -2687,6 +3081,8 @@ impl<'b> MovePicker<'b> {
              next: 0,
              len: 0,
              context,
@@ -736,7 +737,7 @@ index 859450ef..86cbccd4 100644
          }
      }
  
-@@ -2608,8 +3004,30 @@ impl<'b> MovePicker<'b> {
+@@ -2709,8 +3105,30 @@ impl<'b> MovePicker<'b> {
                  }
                  Stage::Tactical => {
                      self.len =
@@ -768,7 +769,7 @@ index 859450ef..86cbccd4 100644
                  }
                  Stage::Killers => {
                      // Un killer vient d'une AUTRE position au même ply : il
-@@ -2631,6 +3049,13 @@ impl<'b> MovePicker<'b> {
+@@ -2732,6 +3150,13 @@ impl<'b> MovePicker<'b> {
                              self.len += 1;
                          }
                      }
@@ -782,7 +783,7 @@ index 859450ef..86cbccd4 100644
                      self.stage = Stage::Quiet;
                  }
                  Stage::Quiet => {
-@@ -2639,7 +3064,14 @@ impl<'b> MovePicker<'b> {
+@@ -2740,7 +3165,14 @@ impl<'b> MovePicker<'b> {
                      // comme coup de la table — dans les trois cas, l'étage
                      // tranquille ne le produirait pas une seconde fois.
                      let skip = [self.tt_move, self.killers[0], self.killers[1]];

@@ -1,0 +1,28 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0111 — Mesurer les captures perdantes rangées derrière les killers, une fois l'accord de Théo donné sur le test d'ordre du sélecteur
+
+> statut : ouvert · origine : J-2026-12-22-AS · besoin : B-0097 · lu : backlog@8fbd3ad9
+
+`perd-killers`, la C19 rejugée : une capture que l'échange statique dit
+perdante passe derrière les killers, devant les tranquilles. À l'écran,
+× 0,959 de l'arbre seule et × 0,975 dans le groupe ; la part des coupures au
+premier coup passe de 79,7 à 85,3 % (J-2026-12-22-AS). L'écrire au fil du
+sélecteur, l'échange calculé quand la capture sort, sans allocation.
+
+**Le test qui affirme le contraire** :
+`les_etages_rendent_leurs_coups_dans_lordre` exige qu'aucune capture ne
+suive un killer ; il se récrit avec l'accord de Théo, donné (D-0102). **L'invariant** : le
+`break` de l'élagage par compte ne saute jamais une capture. Les deux
+killers sortent avant les perdantes, et le compte ne se déclenche pas si
+tôt ; un test doit le garder, pas ce raisonnement.
+
+**L'attendu** : 0 à +5 Elo à 80 %, confiance faible ; **le critère**, celui
+d'une technique ajoutée, borne basse « A LIRE » au-dessus de zéro, aucun job
+ne le contredisant. Les deux se relisent contre le `main` qui suit le verdict
+de T-0110. À ± 2,6 sur douze jobs, 2,5 % d'arbre ne se
+verraient pas seuls : c'est l'ordre qui doit payer.
+
+## Fait quand
+
+- [ ] l'accord de Théo sur le test, puis le candidat commité et révoqué, ses tests, son arbre celui de sa variante au rejeu
+- [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant ; la ligne de C19 à l'attic le dit

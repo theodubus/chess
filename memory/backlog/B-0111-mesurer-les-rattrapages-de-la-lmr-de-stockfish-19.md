@@ -37,6 +37,10 @@ Stockfish 19 porte aussi) ; −1 pli quand l'entrée de table est au moins
 aussi profonde (Berserk, Obsidian, jamais démontrée). En réserve :
 l'optimisme de réduction et une recherche réduite qui peut prolonger.
 
+**L'écran commun** (T-0105, J-2026-12-22-AK) a passé `coupures`, `prof`,
+`amoins`, `capt` et `pire`, dont aucune n'est fermée ; T-0113 les mesure.
+Les rattrapages 4, 5 et 6 n'y étaient pas.
+
 ## Satisfait quand
 
 - [ ] chacun des huit rattrapages de la LMR : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

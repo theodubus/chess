@@ -59,27 +59,12 @@ sur reseau/b148, …` : dis-le-moi, je le relève. `FIN : ÉCHEC` : envoie-moi
 `~/shallowred/seances/b148/resume.txt` ; relancer la même commande reprend
 où il s'est arrêté.
 
-**3. Si tu laisses la carte une seconde nuit**, facultatif : un second
-réseau, `n10r16h512g`, avec les parties de B-0023 en plus. J'en attends −1 à
-+6 Elo contre le premier. Il lui faut 12 Go de plus, et 30 de plus encore si
-`donnees/b23` n'est plus sur ta machine.
+**3. Le second réseau**, `n10r16h512g`, a sa propre tâche, T-0114, à lancer
+quand Théo est prêt.
 
-```sh
-cd ~/shallowred/chess
-bash tools/seance-b148.sh deux veille
-```
-
-Ce que tu dois voir : `déjà poussé  n10r16h512f — rien à refaire` ;
-`ok      n10r16h512g : 270 jobs appris, 227195666:23999771161
-parties:positions, celles du plan` ; `télécharge 79 jobs, 26 Go`, seulement
-si `donnees/b23` manque ; `ok      n10r16h512g : 1080 fichiers .vf` ;
-l'essai court de `n10r16h512g`, puis `lance   n10r16h512g`, 17 h 10 à
-17 h 55. À la fin, `FIN : ok — n10r16h512g sur reseau/b148, …` : dis-le-moi.
-Un `ÉCHEC` ou un `ARRÊT` se traite comme à l'étape 1.
-
-Lancée tout de suite à la place de l'étape 2, cette commande fait les deux
-réseaux à la suite, ~35 h : un essai court pour chacun d'abord, et les deux
-noms sur la ligne de fin.
+**Où elle en est** : l'essai passé, la séance lancée par Théo le 22 déc.,
+dite vers 18 h 43, en `tout veille` : `n10r16h512f` seul. Fin attendue le
+23 déc. entre midi et 13 h.
 
 ## Fait quand
 

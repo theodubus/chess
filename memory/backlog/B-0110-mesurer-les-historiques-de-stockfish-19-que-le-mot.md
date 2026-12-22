@@ -43,6 +43,14 @@ le premier tranquille à faible profondeur (Berserk `3e475ed`, « 2.05 +-
 coupure dépasse β d'une marge. En réserve : deux papillons moyennés et
 la gravité calculée sur la somme des continuations (Viridithas).
 
+**L'écran commun** (T-0105, J-2026-12-22-AK) retient le saut d'évaluation,
+la coupure par la table et la coupure triviale, que T-0110 mesure ensemble.
+Il ferme, sans un nœud de gagné ou avec un arbre plus gros : le papillon par
+camp, l'historique de pions, la continuation à trois, quatre et six plis, le
+bonus au coup adverse d'un nœud qui échoue par le bas, le pli de bonus au-delà
+de `bêta`. Restent sans écran l'historique des plis proches de la racine et
+la continuation séparée selon que le coup capture.
+
 ## Satisfait quand
 
 - [ ] chacun des huit historiques : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

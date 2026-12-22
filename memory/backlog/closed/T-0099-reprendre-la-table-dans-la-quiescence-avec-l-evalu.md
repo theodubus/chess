@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0099 — Reprendre la table dans la quiescence avec l'évaluation brute rangée dans l'entrée : son temps au rejeu, puis son match sur des parties neuves
 
-> statut : ouvert · origine : J-2026-12-22-I · besoin : B-0108 · lu : backlog@a18c1368
+> statut : fait · origine : J-2026-12-22-I · besoin : B-0108 · lu : backlog@a18c1368 · ref : J-2026-12-22-AP
 
 Le candidat de B-0108 (`d0dfebf`) a manqué son critère sur la base qui
 porte le pat, +2,23 ± 2,94 Elo, les quatre jobs se contredisant
@@ -28,5 +28,5 @@ trop étroits.
 
 ## Fait quand
 
-- [ ] le temps de l'évaluation rangée dans la table, à arbre identique, mesuré au rejeu contre `d0dfebf`, la puissance écrite avant
-- [ ] s'il est démontré : le candidat commité et révoqué, ses tests, et le verdict de son match à `8+0,08` sur des parties neuves, au critère écrit avant ; sinon B-0108 et B-0054 clos sur leurs mesures
+- [x] le temps de l'évaluation rangée dans la table, à arbre identique, mesuré au rejeu contre `d0dfebf`, la puissance écrite avant : × 0,967 (J-2026-12-22-K)
+- [x] s'il est démontré : le candidat commité et révoqué, ses tests, et le verdict de son match à `8+0,08` sur des parties neuves, au critère écrit avant ; sinon B-0108 et B-0054 clos sur leurs mesures : +11,38 ± 2,60, entré (J-2026-12-22-AP)

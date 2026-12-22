@@ -25,5 +25,5 @@ gain est démontré, le moteur qui demande lui-même ses grandes pages.
 ## Fait quand
 
 - [x] le temps des variantes au rejeu, contre une base au même binaire et avec un témoin, la règle écrite avant (J-2026-12-22-V) : la table × 0,967, le réseau seul rien de démontré (J-2026-12-22-X)
-- [ ] si le gain est démontré : le code, son test, sa décision, et le temps du candidat contre `main` ; sinon B-0147 clos sur la mesure
-- [ ] le réglage du noyau d'un runner relevé, et le temps mesuré dessus
+- [x] si le gain est démontré : le code, son test, sa décision, et le temps du candidat contre `main` ; sinon B-0147 clos sur la mesure : × 0,940 (J-2026-12-22-AF), entré (J-2026-12-22-AR, ADR-0052)
+- [ ] le réglage du noyau d'un runner relevé — `madvise` sur dix runners (J-2026-12-22-AR) —, et le temps mesuré dessus

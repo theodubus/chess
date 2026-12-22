@@ -511,12 +511,12 @@ journal sous le même titre (J-2026-11-17-T).
 - Tests écrits en même temps que le code, pas après.
 - Pas d'`unwrap()` ni d'`expect()` hors des tests — la lint les signale.
 - Pas d'`unsafe` : la lint l'interdit — **sauf le SIMD de l'inférence**
-  (ADR-0039), UN module de `engine/src/nnue.rs`, **et le préchargement
-  de la table** (ADR-0050), `TranspositionTable::prefetch` : chacun sous
-  `#[allow(unsafe_code)]`, la lint à `deny` pour que tout le reste
-  refuse encore, chaque bloc derrière la détection du jeu d'instructions
-  ou la cible, le SIMD **confronté en test à la version scalaire**, et
-  entré seulement s'il rend du temps à arbre identique.
+  (ADR-0039), UN module de `engine/src/nnue.rs`, **le préchargement de la
+  table** (ADR-0050), `TranspositionTable::prefetch`, **et les grandes
+  pages** (ADR-0052), `engine/src/memory.rs` : chacun sous
+  `#[allow(unsafe_code)]`, chaque bloc derrière la détection du jeu
+  d'instructions ou la cible, le SIMD **confronté en test à la version
+  scalaire**, et entré seulement s'il rend du temps à arbre identique.
 - Commentaires en français, code et identifiants en anglais.
 - **Les heures s'écrivent à l'heure de Paris** (ADR-0040) — messages,
   journal, documentation. Celles d'avant le 6 oct. 2026 sont en UTC ; les
@@ -638,7 +638,7 @@ atteinte en 250 ms se lit d'une version à l'autre.
 aux règles du jeu et aux invariants de recherche ; noter le reste dans le
 plafond, avec sa raison, jamais dans une liste de tâches.
 
-Référence à la profondeur 7 : 87 283 nœuds.
+Référence à la profondeur 7 : 72 896 nœuds.
 
 Ce chiffre est **vérifié par la CI**, ici comme dans `README.md`, par
 `engine/tests/bench_reference.rs`. Le laisser périmé casse le build autant
