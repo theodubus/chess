@@ -14,6 +14,10 @@ nomme l'autre sans la mesurer :
   forme de Stockfish : C40, à `20·d²` et à la profondeur pleine, a perdu
   −4,26 ± 3,49 (J-2026-11-18-BM).
 
+**Au classement de B-0097** (J-2026-12-22-AG), l'échange statique des
+tranquilles passe devant : il rejoint l'écran de T-0105, sans attendre
+B-0114. L'autre forme garde son déclencheur.
+
 Chacune passe d'abord à l'écran (le skill `passer-a-l-ecran`), et se
 mesure seule.
 
