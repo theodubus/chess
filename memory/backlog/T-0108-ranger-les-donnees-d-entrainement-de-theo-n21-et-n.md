@@ -6,36 +6,39 @@
 `pour : humain`. Pourquoi : B-0150. Dans un même terminal, `DISQUE` étant
 le dossier du disque dur qui contient `n21`, `n22` et `leela`.
 
-**1. n21 et n22 hors du portable**, avant l'essai de T-0107, ~70 Go
-rendus. La commande compare chaque octet avec le disque dur et n'efface
-que si tout est identique :
+**1. n21 et n22 hors du portable, b23 sur le disque dur** : faits à la
+main, dits par Théo le 22 déc. (J-2026-12-22-AM).
+
+**2. Du portable, la part de b23 qu'aucun entraînement prévu ne lit**, les
+79 jobs à 2 500 nœuds, ~14 Go. Le registre dit lesquels ; rien ne s'efface
+si la copie du disque dur diffère. Le nombre imprimé doit être 79 :
 
 ```sh
 D=~/shallowred/donnees
 DISQUE="/chemin/du/disque"
 
-for g in n21 n22; do diff -rq "$D/$g" "$DISQUE/$g" && rm -r "$D/$g" && echo "$g : copie vérifiée, retiré du portable"; done
+diff -rq "$D/b23" "$DISQUE/b23" && awk -F'\t' '!/^#/ && $4=="appris" && $5==2500{print $1}' ~/shallowred/chess/tools/b23-jobs.tsv | while read -r r; do rm -r "$D/b23/$r"; done; ls "$D/b23" | wc -l
 ```
 
-**2. b23 entier sur le disque dur**, ~45 Go :
+**3. Les restes des entraînements passés**, ~50 Go. Le dernier point de
+n10r16h512e et `target` restent :
 
 ```sh
-cp -r "$D/b23" "$DISQUE/" && diff -rq "$D/b23" "$DISQUE/b23" && echo "b23 : copie vérifiée"
-```
-
-**3. Du portable, la part de b23 qu'aucun entraînement prévu ne lit**,
-~15 Go, une fois l'étape 2 finie sur `copie vérifiée`. Le dernier nombre
-imprimé doit être 79 :
-
-```sh
-awk -F'\t' '!/^#/ && $1!="run" && !($4=="appris" && $5==1250){print $1}' ~/shallowred/chess/tools/b23-jobs.tsv | while read -r r; do [ -d "$DISQUE/b23/$r" ] && [ -d "$D/b23/$r" ] && rm -r "$D/b23/$r"; done
-ls "$D/b23" | wc -l
+cd ~/shallowred/chess/tools/nnue-train
+find n10r16h512e -mindepth 1 -maxdepth 1 -type d ! -name '*-800' -exec rm -r {} +
+rm -r n10r16h512l.refuse-20261217-064527 n10r16h512 n10r10h512 e25n e125te e125t target-couches
+rm -r essai-n10r16h512l essai-n10r16h512e essai-n10r16h512 essai-e125te essai-b23
+cd ~/shallowred/seances && rm -r c3 c4 c5 b139 b23 n20 n20b n20c n20d n22
+git -C ~/shallowred/chess worktree prune
 ```
 
 **4. Après la séance de T-0107**, `b24` de même sur le disque dur, avant le
 15 mars 2027, où GitHub commence à l'effacer (F-0005) :
 
 ```sh
+D=~/shallowred/donnees
+DISQUE="/chemin/du/disque"
+
 cp -r "$D/b24" "$DISQUE/" && diff -rq "$D/b24" "$DISQUE/b24" && echo "b24 : copie vérifiée"
 ```
 
