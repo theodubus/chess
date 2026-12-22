@@ -28,6 +28,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
+from socle import versions
 from socle.messages import trad
 from socle.report import Rapport, en_echec_dans
 
@@ -230,10 +231,14 @@ class Atelier:
             # un commit ou une réception, n'a rien à faire dans des dépôts
             # jetables. Ce qui faisait échouer les clones parallèles de
             # l'origine était la quarantaine d'un push : voir `clone`.
-            "GIT_CONFIG_COUNT": "3",
+            "GIT_CONFIG_COUNT": "4",
             "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",
             "GIT_CONFIG_KEY_1": "maintenance.auto", "GIT_CONFIG_VALUE_1": "false",
             "GIT_CONFIG_KEY_2": "receive.autogc", "GIT_CONFIG_VALUE_2": "false",
+            # Le dépôt public du socle, que l'état d'un projet en ligne
+            # interroge (ADR-0164), mène à un dossier absent.
+            "GIT_CONFIG_KEY_3": f"url.{self.dossier / 'socle-public-absent'}.insteadOf",
+            "GIT_CONFIG_VALUE_3": versions.DEPOT,
         })
         self.n = 0
         # Les cas tournent sur plusieurs fils (L6) : le compteur des clones
@@ -470,6 +475,13 @@ def protege_en_attente(a: Atelier, c: Path) -> None:
         "## Où regarder", f"- `.github/CODEOWNERS` et `{cite}` — le fichier protégé changé.\n\n## Où regarder", 1))
     pousser(a, c, "La demande")
     (c / ".github/CODEOWNERS").write_text(nouveau)
+
+
+def _relever_un_budget(c: Path, defaire: bool = False) -> None:
+    """Le budget du chantier actif relevé dans les garde-fous de l'arbre, ou
+    remis comme avant."""
+    avant, apres = (f'"memory/active.md" = {{ max_bytes = {n} }}' for n in (1600, 60000))
+    remplacer(c, ".socle/guardrails.toml", *((apres, avant) if defaire else (avant, apres)))
 
 
 def _valeur_en_attente(a: Atelier, c: Path) -> None:
@@ -779,6 +791,14 @@ def _demande_nommant_la_cle(a: "Atelier", c: Path) -> str:
                           "## Où regarder", 1)
 
 
+def _cle_en_attente(a: "Atelier", c: Path) -> None:
+    """La clé `staleness.active_days` assouplie dans l'arbre, sous la demande
+    poussée qui la cite (ADR-0162)."""
+    (c / "memory/requests/D-0001-refactor.md").write_text(_demande_nommant_la_cle(a, c))
+    pousser(a, c, "La demande")
+    remplacer(c, ".socle/guardrails.toml", "active_days = 7", "active_days = 14")
+
+
 def _pousser_la_reponse(a: "Atelier", c: Path, avec_le_test: bool, cle: bool = False) -> tuple[int, str]:
     """La demande qui nomme `test_double` (ou, avec `cle`, la clé des
     garde-fous `staleness.active_days`), poussée ; la réponse `valider` de
@@ -1054,6 +1074,14 @@ def _clore(c: Path, ident: str):
     p = c / _sujet(c, ident)
     p.write_text(re.sub(r"(?m)^> statut : ouvert( · [^\n]*)?$",
                         lambda m: "> statut : fait" + (m[1] or "") + " · ref : fichier:calc.py", p.read_text(), count=1))
+
+
+def _remplir(a: Atelier, c: Path, ident: str, critere: str):
+    """Une entrée du backlog que `socle new` vient de poser, remplie comme
+    l'agent la remplit : rien n'y reste du gabarit (`memoire.gabarit`)."""
+    p = c / _sujet(c, ident)
+    texte = re.sub(r"- \[ \] <[^>]*>", f"- [ ] {critere}", p.read_text())
+    p.write_text(re.sub(r"<[^>!]*>", "Pour l'essai.", re.sub(r"<J-…[^>]*>", a.journal, texte)))
 
 
 def _consigne(a: Atelier, ident: str = "C-0001", statut: str = "en vigueur") -> str:
@@ -1536,6 +1564,16 @@ def _cas() -> list[Cas]:
         remplacer(c, ".socle/guardrails.toml", '"memory/active.md" = { max_bytes = 1600 }', '"memory/active.md" = { max_bytes = 60000 }')
         return etage_ci(a, c)
 
+    @defaut("budget-releve-puis-defait-dans-l-arbre", "budget de mémoire relevé dans l'index, l'arbre remis comme avant",
+            "git", "cliquet.garde-fous")
+    def _(a, c):
+        # Les garde-fous qui jugent sont ceux qui partent (ADR-0161).
+        _relever_un_budget(c)
+        a.git(c, "add", ".socle/guardrails.toml")
+        _relever_un_budget(c, defaire=True)
+        r = a.run(c, "git", "commit", "-q", "-m", "essai")
+        return "" if r.returncode == 0 else r.stdout + r.stderr
+
     @defaut("seuil-rapide-releve", "seuil de durée des étapes rapides relevé", "ci", "cliquet.garde-fous")
     def _(a, c):
         remplacer(c, ".socle/guardrails.toml", "fast_max_seconds = 300", "fast_max_seconds = 900")
@@ -1709,6 +1747,23 @@ def _cas() -> list[Cas]:
         a.commit(c, "Le test suit")
         r = a.socle(c, "check", "--stage", "ci", "--base", "origin/main", env=ci_exigee(a, c))
         return "" if r.returncode == 0 else r.stdout + r.stderr
+
+    @defaut("garde-fou-en-attente-a-la-ci", "garde-fou assoupli et commité sous une demande en attente, la CI du "
+            "socle exigée", "ci", "cliquet.garde-fous")
+    def _(a, c):
+        # ADR-0162 : il se commite et se pousse, mais la CI le refuse
+        # jusqu'à la réponse de l'humain.
+        _cle_en_attente(a, c)
+        a.commit(c, "Le seuil suit")
+        r = a.socle(c, "check", "--stage", "ci", "--base", "origin/main", env=ci_exigee(a, c))
+        return "" if r.returncode == 0 else r.stdout + r.stderr
+
+    @defaut("garde-fou-sans-demande-ci-exigee", "garde-fou assoupli sans demande, la CI du socle exigée", "git",
+            "cliquet.garde-fous")
+    def _(a, c):
+        # La tolérance d'ADR-0162 ne vaut que sous une demande poussée.
+        _relever_un_budget(c)
+        return etage_git(a, c, env=ci_exigee(a, c))
 
     @defaut("valeur-attendue-sans-demande-ci-exigee", "valeur attendue commitée sans demande, la CI du socle "
             "exigée", "git", "tests.attendus")
@@ -2348,6 +2403,19 @@ def _cas() -> list[Cas]:
             "commande supprimerait", "elagage", "branche non contenue")
     def _(a, c):
         clone = _branche_a_elaguer(a, c, agent=True, fusionner=False)
+        r = a.socle(clone, "prune-branches")
+        return _elagage_vu(a, clone, r)
+
+    @defaut("elagage-pull-request-ouverte", "branche de l'agent contenue dans la branche de travail poussée, d'où part "
+            "une pull request pas encore fusionnée, que la commande supprimerait", "elagage",
+            "pull request pas fusionnée")
+    def _(a, c):
+        clone = _branche_a_elaguer(a, c, agent=True, fusionner=False)
+        a.git(clone, "push", "-q", "--no-verify", "origin", f"{BRANCHE_ELAGUEE}:refs/pull/7/head")
+        a.git(clone, "switch", "-q", "-c", "session-suivante", BRANCHE_ELAGUEE)
+        ajouter(clone, "calc.py", "\n# suite\n")
+        a.commit(clone, "La suite" + MARQUE_AGENT)
+        a.git(clone, "push", "-q", "--no-verify", "origin", "session-suivante")
         r = a.socle(clone, "prune-branches")
         return _elagage_vu(a, clone, r)
 
@@ -3457,6 +3525,13 @@ def _cas() -> list[Cas]:
                 + _consigne(a).replace("## C-0001", "### C-0001"))
         return etage_git(a, c)
 
+    @defaut("entree-restee-au-gabarit", "entrée de journal laissée telle que `socle new` l'écrit", "git",
+            "memoire.gabarit")
+    def _(a, c):
+        # B-0475 : la parole de l'humain qu'elle devait garder s'y perdait.
+        a.socle(c, "new", "journal", "Ce que l'humain a dit")
+        return etage_git(a, c)
+
     @defaut("backlog-sans-lecture", "besoin ajouté au backlog sans l'avoir consulté", "git", "memoire.lectures")
     def _(a, c):
         ajouter_sujet(c, "\n## B-0002 — Ajouter une fonction quadruple\n\n"
@@ -3534,6 +3609,36 @@ def _temoins() -> list[tuple[str, Callable]]:
         remplacer(c, "docs/calc.md", "la\nconstante", "la constante\nnommée")
         maj_memoire(c)
         return etage_stop(a, c) or etage_git(a, c) or etage_ci(a, c)
+
+    @temoin("une entrée d'avant la base restée à son gabarit, et une entrée nouvelle qui le cite dans une phrase, "
+            "passent le commit et la CI")
+    def _(a, c):
+        # Le pendant sain de `entree-restee-au-gabarit` : rien n'exige de
+        # remplir la première.
+        from socle import language as langue
+
+        a.socle(c, "new", "journal", "Une entrée vide")
+        a.commit(c, "une entrée vide")
+        a.git(c, "update-ref", "refs/remotes/origin/main", "HEAD")
+        ajouter(c, "memory/journal/" + a.journal[2:9] + ".md",
+                f"\n## {a.journal[:-1]}Y — Constat\n\nUne entrée est partie avec le seul corps\n"
+                f"« {langue.SQUELETTES['fr']['J']} », son texte perdu.\n")
+        return etage_git(a, c) or etage_ci(a, c)
+
+    @temoin("une entrée du journal poussée avec son trou devant le vrai texte, le trou retiré ensuite, passe le commit "
+            "et la CI")
+    def _(a, c):
+        # ADR-0165 : `memoire.gabarit` la refusait contre la branche par
+        # défaut, et l'ajout seul interdisait d'y toucher.
+        from socle import language as langue
+
+        trou = langue.SQUELETTES["fr"]["J"]
+        a.socle(c, "new", "journal", "Une entrée au trou oublié")
+        ajouter(c, "memory/journal/" + a.journal[2:9] + ".md", "\nLe vrai texte, écrit à la suite.\n")
+        a.commit(c, "une entrée au trou oublié")
+        a.git(c, "update-ref", "refs/remotes/origin/main", "HEAD")
+        remplacer(c, "memory/journal/" + a.journal[2:9] + ".md", trou + "\n\n", "")
+        return etage_git(a, c) or etage_ci(a, c)
 
     @temoin("un correctif avec son test de régression passe la CI")
     def _(a, c):
@@ -3943,9 +4048,7 @@ def _temoins() -> list[tuple[str, Callable]]:
         if r.returncode != 0 or "T-0001" not in r.stdout:
             return r.stdout + r.stderr
         for ident in ("B-0002", "T-0001"):
-            p = c / _sujet(c, ident)
-            p.write_text(re.sub(r"<J-…[^>]*>", a.journal, re.sub(r"- \[ \] <[^>]*>", "- [ ] quadruple existe",
-                                                                     p.read_text())))
+            _remplir(a, c, ident, "quadruple existe")
         ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001"))
         ajouter_sujet(c, "\n## JA-0001 — Le module complet\n\n"
                          f"> statut : ouvert · origine : {a.journal} · après : B-0001, B-0002 · "
@@ -3963,9 +4066,7 @@ def _temoins() -> list[tuple[str, Callable]]:
             if r.returncode != 0:
                 return r.stdout + r.stderr
         for ident in ("B-0002", "B-0003"):
-            p = c / _sujet(c, ident)
-            p.write_text(re.sub(r"<J-…[^>]*>", a.journal, re.sub(r"- \[ \] <[^>]*>", "- [ ] elle existe",
-                                                                     p.read_text())))
+            _remplir(a, c, ident, "elle existe")
         maj_memoire(c, "Deux besoins rangés.")
         return etage_git(a, c) or etage_ci(a, c)
 
@@ -4031,6 +4132,15 @@ def _temoins() -> list[tuple[str, Callable]]:
             "push laissant passer la suppression")
     def _(a, c):
         clone = _branche_a_elaguer(a, c, agent=True)
+        r = a.socle(clone, "prune-branches")
+        restee = a.git(clone, "ls-remote", "--heads", "origin", f"refs/heads/{BRANCHE_ELAGUEE}").strip()
+        return r.stdout + r.stderr if r.returncode or restee or "supprimée : " not in r.stdout else ""
+
+    @temoin("une branche de l'agent dont la pull request est fusionnée dans la branche par défaut se supprime par sa "
+            "commande")
+    def _(a, c):
+        clone = _branche_a_elaguer(a, c, agent=True)
+        a.git(clone, "push", "-q", "--no-verify", "origin", f"{BRANCHE_ELAGUEE}:refs/pull/7/head")
         r = a.socle(clone, "prune-branches")
         restee = a.git(clone, "ls-remote", "--heads", "origin", f"refs/heads/{BRANCHE_ELAGUEE}").strip()
         return r.stdout + r.stderr if r.returncode or restee or "supprimée : " not in r.stdout else ""
@@ -4750,6 +4860,22 @@ def _temoins() -> list[tuple[str, Callable]]:
         return (etage_push(a, c, hooks=False, env=env) or etage_git(a, c, env=env)
                 or etage_push(a, c, env=env))
 
+    @temoin("un garde-fou assoupli sous une demande en attente, poussée, la CI du socle exigée : il se commite et se "
+            "pousse")
+    def _(a, c):
+        _cle_en_attente(a, c)
+        env = ci_exigee(a, c)
+        return (etage_push(a, c, hooks=False, env=env) or etage_git(a, c, env=env)
+                or etage_push(a, c, env=env))
+
+    @temoin("des garde-fous assouplis dans l'arbre, non commités : un commit sain se commite et se pousse")
+    def _(a, c):
+        maj_memoire(c)
+        a.git(c, "add", "memory/active.md")
+        _relever_un_budget(c)
+        r = a.run(c, "git", "commit", "-q", "-m", "essai")
+        return (r.stdout + r.stderr if r.returncode else "") or etage_push(a, c)
+
     @temoin("un push relu par l'humain, son accord relayé avec son texte exact, passe le hook de l'agent")
     def _(a, c):
         c = a.clone_prive("compagnon")
@@ -5150,6 +5276,7 @@ RAISONS_AGENT = {
     # `socle prune-branches` laisse la branche, en disant pourquoi.
     "branche de l'humain": "son dernier commit ne porte pas la marque d'un agent",
     "branche non contenue": "aucune branche de l'agent à supprimer",
+    "pull request pas fusionnée": "la pull request #7, qui en part, n'est pas fusionnée",
     "suppression coupée": "`prune_branches = false`",
 }
 

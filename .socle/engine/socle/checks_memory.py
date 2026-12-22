@@ -1111,6 +1111,66 @@ def formes(ctx, r):
 SANS_PLACE = {"nouveau": a_traduire("un besoin nouveau"), "sorti": a_traduire("un besoin sorti d'un jalon ouvert")}
 
 
+def _est_nouvelle(e: memoire.Entree, connus: dict | None, defs: dict) -> bool:
+    """Une entrée que la base ne connaît pas. Renumérotée (ADR-0083), ou
+    copie privée d'une entrée basculée, elle n'est pas nouvelle : son autre
+    numéro était à la base. `connus` à `None`, une base illisible ici : rien
+    n'y est nouveau."""
+    return connus is not None and e.id not in connus and not any(a in connus for a in e.anciens) \
+        and not (e.depuis and all(d in defs and defs[d][0].basculee for d in e.depuis))
+
+
+def _paragraphes(texte: str) -> list[str]:
+    """Les paragraphes d'un texte, leurs blancs réduits ; chaque case d'une
+    liste (`- [ ]`) est le sien."""
+    res: list[list[str]] = [[]]
+    for ligne in texte.splitlines():
+        if not ligne.strip() or ligne.lstrip().startswith("- ["):
+            res.append([])
+        res[-1] += ligne.split()
+    return [" ".join(mots) for mots in res if mots]
+
+
+@lru_cache(maxsize=1)
+def _gabarits() -> dict[str, tuple[frozenset[str], frozenset[str]]]:
+    """Par type d'entrée, ce que `socle new` laisse à remplir, dans les deux
+    langues : les paragraphes qui portent un trou, et les trous eux-mêmes."""
+    paragraphes: dict[str, set[str]] = {}
+    for squelettes in langue.SQUELETTES.values():
+        for type_, squelette in squelettes.items():
+            paragraphes.setdefault(type_, set()).update(p for p in _paragraphes(squelette) if demandes.TROU.search(p))
+    return {type_: (frozenset(ps), frozenset(m for p in ps for m in demandes.TROU.findall(p)))
+            for type_, ps in paragraphes.items()}
+
+
+@controle("memoire.gabarit", base=True)
+def gabarit(ctx, r):
+    """Une entrée nouvelle ne garde rien du gabarit de `socle new` : ni un
+    paragraphe à remplir, ni un champ. Une phrase qui cite le gabarit passe,
+    et une entrée d'avant la base ne se juge pas : son reste de gabarit peut
+    encore se remplir (`_seulement_rempli`), sans que rien l'exige."""
+    from socle import private as prive
+
+    defs, defs_base = ctx.memoire.definitions(), ctx.memoire_base.definitions()
+    defs_privees = None
+    if any(d[0].prive for d in defs.values()):
+        # Comme `memoire.reserve` : une zone privée illisible à la base n'a
+        # rien de nouveau.
+        privee_base = prive.memoire_privee_a(ctx.projet, ctx.base)
+        defs_privees = {**defs_base, **privee_base.definitions()} if privee_base is not None else None
+    for _, (e, *_) in sorted(defs.items()):
+        if e.archivee or e.type not in _gabarits() or not _est_nouvelle(e, defs_privees if e.prive else defs_base, defs):
+            continue
+        paragraphes, trous = _gabarits()[e.type]
+        reste = next((p for p in _paragraphes(e.corps) if p in paragraphes), None) \
+            or next((v for v in map(str.strip, e.meta.values()) if v in trous), None)
+        if reste:
+            r.erreur("memoire.gabarit", trad("`{id}` garde le gabarit de `socle new`, « {reste} » : écrire son texte "
+                                             "maintenant, tant qu'il est dans la conversation ; son écriture a pu "
+                                             "être refusée, ou viser un autre fichier", id=e.id, reste=reste),
+                     e.fichier, e.ligne)
+
+
 @controle("memoire.reserve", base=True)
 def reserve(ctx, r):
     """Un besoin de la réserve a sa raison quand il y entre, et la réserve
@@ -1164,11 +1224,7 @@ def reserve(ctx, r):
     for e in a_trier:
         if e.id in dits or memoire.raison_de_reserve(e):
             continue
-        connus = defs_privees if e.prive else defs_base
-        # Une entrée renumérotée (ADR-0083), ou la copie privée d'une entrée
-        # basculée, n'est pas nouvelle : son autre numéro était à la base.
-        nouveau = connus is not None and e.id not in connus and not any(a in connus for a in e.anciens) \
-            and not (e.depuis and all(d in defs and defs[d][0].basculee for d in e.depuis))
+        nouveau = _est_nouvelle(e, defs_privees if e.prive else defs_base, defs)
         if nouveau or e.id in sortis or any(d in sortis for d in e.depuis):
             r.erreur("memoire.reserve", trad("`{id}`, {quoi}, n'a pas de place : {ranger} ; à sa création, `socle new "
                                              "need \"…\" --milestone JA-NNNN` ou `--reserve \"<raison>\"`", id=e.id,
@@ -1375,7 +1431,8 @@ def _comparer(ctx, r, avant: dict, apres: dict):
             if b is None:
                 r.erreur("memoire.ajout-seul", trad("entrée de journal `{ident}` supprimée (le journal est en "
                                                     "ajout seul)", ident=ident), a.fichier, a.ligne)
-            elif _norm(a.texte) != _norm(b.texte) and not _seulement_ajouts(a.texte, b.texte):
+            elif _norm(a.texte) != _norm(b.texte) and not _seulement_ajouts(a.texte, b.texte) \
+                    and not _seulement_rempli(a, b):
                 r.erreur("memoire.ajout-seul", trad("entrée de journal `{ident}` modifiée (le journal est en "
                                                     "ajout seul)", ident=ident), b.fichier, b.ligne)
         elif a.type == "ADR":
@@ -1383,7 +1440,8 @@ def _comparer(ctx, r, avant: dict, apres: dict):
                 r.erreur("memoire.ajout-seul", trad("décision `{ident}` supprimée (une décision se remplace, "
                                                     "elle ne s'efface pas)", ident=ident), a.fichier, a.ligne)
                 continue
-            if _norm(_corps_sans_meta(a)) != _norm(_corps_sans_meta(b)) or a.titre != b.titre:
+            if (_norm(_corps_sans_meta(a)) != _norm(_corps_sans_meta(b)) or a.titre != b.titre) \
+                    and not _seulement_rempli(a, b):
                 r.erreur("memoire.ajout-seul", trad("décision `{ident}` réécrite : seul son statut peut "
                                                     "changer, une décision nouvelle la remplace", ident=ident), b.fichier, b.ligne)
             if a.statut != b.statut and (a.statut, b.statut) not in TRANSITIONS_ADR:
@@ -1403,7 +1461,7 @@ def _comparer(ctx, r, avant: dict, apres: dict):
             if _norm(a.texte) == _norm(b.texte):
                 continue
             nouvelles = set(b.refs("preuve", "refutation", "validation")) - set(a.refs("preuve", "refutation", "validation"))
-            if not nouvelles:
+            if not nouvelles and not _seulement_rempli(a, b):
                 r.erreur("memoire.ajout-seul", trad("fait `{ident}` modifié sans référence de preuve nouvelle",
                                                     ident=ident), b.fichier, b.ligne)
             if b.statut == "refute" and a.statut != "refute":
@@ -1431,7 +1489,8 @@ def _comparer(ctx, r, avant: dict, apres: dict):
                 r.erreur("memoire.ajout-seul", trad("consigne `{ident}` rangée dans le journal sans être levée : "
                                                     "seule une consigne levée quitte les consignes", ident=ident),
                          b.fichier, b.ligne)
-            if _norm(_titres_a_plat(_corps_sans_meta(a))) != _norm(_titres_a_plat(_corps_sans_meta(b))):
+            if _norm(_titres_a_plat(_corps_sans_meta(a))) != _norm(_titres_a_plat(_corps_sans_meta(b))) \
+                    and not _seulement_rempli(a, b):
                 r.erreur("memoire.ajout-seul", trad("consigne `{ident}` : son texte exact a changé ; il ne change "
                                                     "jamais. Une consigne que l'humain modifie est une consigne "
                                                     "nouvelle, et sa parole lève l'ancienne", ident=ident),
@@ -1458,6 +1517,28 @@ def _bascule(ctx, r, a: memoire.Entree, b: memoire.Entree):
         r.erreur("memoire.ajout-seul", trad("`{id}` basculée : sa copie privée n'en reprend ni le titre ni le "
                                             "texte", id=a.id),
                  b.fichier, b.ligne)
+
+
+def _seulement_rempli(a: memoire.Entree, b: memoire.Entree) -> bool:
+    """L'entrée `a` gardait à la base un reste du gabarit de `socle new`, et
+    `b` n'a fait que le remplacer, ou le retirer : un trou n'est la parole de
+    personne, et l'ajout seul interdisait de corriger ce que
+    `memoire.gabarit` refuse sur une branche déjà poussée (ADR-0165). Tout ce
+    qui était écrit d'autre y est encore, à sa place. Rien ne s'y ajoute, hors
+    du trou, sauf à la suite d'une entrée du journal, comme sans trou."""
+    paragraphes, trous = _gabarits().get(a.type, (frozenset(), frozenset()))
+    motif, reste = "", False
+    for i, bloc in enumerate(re.split(r"\n\s*\n", _norm(a.texte))):
+        if i and " ".join(bloc.split()) in paragraphes and not (bloc.startswith(">") and " · " in bloc):
+            motif, reste = motif + r"(?:\n\n.+)?", True
+            continue
+        ecrit = re.escape(bloc)
+        for trou in trous if bloc.startswith(">") else ():
+            if trou in bloc:
+                ecrit, reste = ecrit.replace(re.escape(trou), r"[^\n]+"), True
+        motif += (r"\n\n" if i else "") + ecrit
+    suite = r"(?:\n.*)?" if a.type == "J" else ""
+    return reste and re.fullmatch(motif + suite, re.sub(r"\n\s*\n", "\n\n", _norm(b.texte)), re.S) is not None
 
 
 def _seulement_ajouts(avant: str, apres: str) -> bool:

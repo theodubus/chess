@@ -7,6 +7,12 @@ une lettre. À la mise à jour, l'installeur donne les entrées que la copie du
 moteur du projet n'avait pas, et le message de commit qu'il propose nomme
 leurs identifiants.
 
+Les entrées se rangent sous la version qui les a publiées. Son numéro dit
+s'il faut mettre à jour : le dernier chiffre monte pour des corrections qui
+ne demandent rien, et peuvent attendre ; le deuxième, quand la mise à jour
+vaut la peine ou demande un geste. Celles d'« À venir » ne sont pas encore
+publiées.
+
 Chaque entrée dit, en un paragraphe qui commence par « À faire : », ce que
 l'agent du projet doit faire. Quand il n'a rien à faire, ce paragraphe
 s'écrit « À faire : rien. », ou « À faire : rien ; » suivi d'une précision
@@ -14,6 +20,158 @@ qui ne demande rien : de cette entrée, l'installeur n'imprime que le
 titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
+
+# 0.3.0 — 2026-12-22
+
+## 2026-12-22-j — Le socle a des versions numérotées, et l'état dit quand la suivante vaut la peine
+
+Le moteur gardait le même numéro à chaque publication : ni l'humain ni
+l'agent ne savaient, sans comparer les notes, si un projet était en retard,
+ni si cela comptait. Une version se publie maintenant sous son numéro, dont
+les deux premiers chiffres disent que la mise à jour vaut la peine. Au
+démarrage, l'état d'un projet dont l'origine est en ligne lit les numéros
+publiés, par une seule requête au dépôt public du socle ; en retard sur une
+version qui vaut la peine, il demande à l'agent de le dire à l'humain en une
+ligne. En retard de corrections seulement, il n'en informe que l'agent ; à
+jour, ou sans réseau, il se tait. À partir de cette version, « mets à jour
+le socle » suffit d'où que parte le projet.
+
+À faire : rien.
+
+## 2026-12-22-i — Le trou de gabarit d'une entrée déjà poussée se remplit ou se retire
+
+`memoire.gabarit` refusait une entrée laissée au gabarit de `socle new` tant
+que la branche par défaut ne la connaissait pas, et `memoire.ajout-seul`
+interdisait de la corriger dès que sa branche était poussée : un projet qui
+en avait une ne pouvait plus rien pousser. Dans une entrée du journal, une
+décision, une consigne ou un fait, ce que le gabarit avait laissé à remplir
+peut maintenant se remplacer ou se retirer après coup ; tout autre texte
+reste en ajout seul.
+
+À faire : dans une entrée que `memoire.gabarit` refuse, même déjà poussée,
+remplir ce trou, ou le retirer si le vrai texte est à côté.
+
+# 0.2.0 — 2026-11-09
+
+Le même numéro pour chaque publication jusqu'à la version suivante : seul
+l'identifiant de la dernière entrée distingue deux copies.
+
+## 2026-12-22-h — Une entrée nouvelle de la mémoire laissée au gabarit de `socle new` est refusée
+
+L'agent crée une entrée, puis en écrit le texte. Quand cette écriture était
+refusée, ou visait un autre fichier, l'entrée partait avec le seul gabarit,
+« <ce qui s'est passé, avec ses références> » au journal par exemple, et la
+CI restait verte : une parole de l'humain s'y est perdue deux fois. Le
+contrôle nouveau `memoire.gabarit` la refuse à la fin du tour, au commit et
+en CI, quel que soit le type d'entrée. Une entrée d'avant la mise à jour ne
+se juge pas, et une phrase qui cite le gabarit passe.
+
+À faire : rien.
+
+## 2026-12-22-g — « Manuel » ou « auto », demandé une fois, ne change plus le mode de passation
+
+Le skill `socle-handoff` ne connaissait que le changement de mode : un
+humain qui disait « manuel » pour reprendre une fois depuis un autre compte
+voyait l'agent lever sa consigne, écrire une décision et récrire la
+passation. Dit sans parler du défaut, l'autre mode vaut maintenant pour cette
+fois : « manuel » annule la session programmée, et la passation déjà écrite
+se reprend telle quelle ; « auto » enchaîne les sessions jusqu'au message
+suivant de l'humain, deux lots au plus.
+
+À faire : rien.
+
+## 2026-12-22-f — Un garde-fou assoupli se pousse sous sa demande en attente, la CI le refusant jusqu'à la réponse
+
+Un fichier protégé et une valeur attendue qui attendent la réponse de
+l'humain se commitent et se poussent déjà sous leur demande ; un garde-fou
+assoupli, non : pendant une mise à jour qui obligeait à relever un budget,
+la clé et les fichiers qui en dépendaient restaient dans le conteneur de
+l'agent, et l'humain répondait sans les lire. Il suit maintenant la même
+règle : une demande poussée telle quelle qui cite sa clé
+(`budgets."AGENTS.md".max_bytes`, par exemple) le laisse partir, si la
+branche par défaut exige la CI du socle ; la CI reste rouge jusqu'à la
+réponse. Sans cette CI, il attend dans le dossier de travail, et le tour
+peut finir.
+
+À faire : rien.
+
+## 2026-12-22-e — Les hooks git jugent avec les garde-fous de ce qui part, et non ceux du dossier de travail
+
+Les hooks avant commit et avant push jugeaient l'index ou le dernier
+commit, mais avec les garde-fous présents dans le dossier de travail :
+pendant une mise à jour, un seuil relevé et pas encore commité faisait
+refuser le push de la demande seule, qui ne le portait pas ; dans l'autre
+sens, un assouplissement commité puis défait dans le dossier passait les
+hooks, et seule la CI le refusait. Ils lisent maintenant
+`.socle/guardrails.toml` et les adaptateurs dans l'index ou dans le commit
+qu'ils jugent. La fin de tour et `verify` jugent toujours le dossier de
+travail, avec ses garde-fous.
+
+À faire : rien.
+
+## 2026-12-22-d — L'agent corrige lui-même le titre et la description de sa pull request
+
+Le hook refusait tout `PATCH` par `gh api`, le seul outil GitHub d'une
+session cloud : l'agent ouvrait sa pull request, puis ne pouvait plus en
+corriger la description, qui demandait encore à l'humain une réponse déjà
+donnée. `gh api -X PATCH repos/<propriétaire>/<dépôt>/pulls/<n>` passe
+maintenant, sur le dépôt de l'origine et avec les seuls champs `title` et
+`body` ; la fermer, la rouvrir ou changer sa base reste refusé.
+
+À faire : rien.
+
+## 2026-12-22-c — Une session cloud ouverte sans passation archive aussi les sessions terminées du projet
+
+L'archivage des sessions finies ne vivait que dans les étapes de la reprise
+d'une passation : une session que l'humain ouvrait autrement, en y collant
+un compte rendu par exemple, laissait celle d'avant dans sa liste.
+`socle session-title running`, que l'agent lance au premier tour pour nommer
+la session, lui dit maintenant, une fois et sur sa sortie d'erreur,
+d'archiver les sessions du projet que la plateforme dit `completed`, sans
+travail non poussé et qu'aucune tâche programmée ne vise. Une session où
+l'humain a une réponse à donner reste. Quand une passation attend, ou que la
+session vient d'en reprendre une, la commande se tait : les étapes de la
+reprise le disent déjà.
+
+À faire : rien ; la prochaine session ouverte sans passation reçoit la règle.
+
+## 2026-12-22-b — Une reprise programmée archive aussi la session d'avant quand elle attendait une réponse de l'humain
+
+À une reprise programmée, l'étape de la chaîne n'archive que les sessions
+que la plateforme dit `completed`. Une session qui avait programmé la
+suivante en laissant une question à l'humain est `blocked`, une autre
+parfois `review_ready` : elles restaient dans sa liste à chaque reprise.
+L'étape suivante, qui archive les sessions finies du projet, les prenait
+déjà, mais son texte se lisait comme réservé à une chaîne cassée. Il les
+nomme maintenant. Une session qui travaille, qu'une tâche programmée vise
+ou qui a du travail non poussé reste.
+
+À faire : rien ; la prochaine reprise applique l'étape.
+
+## 2026-12-22-a — `socle prune-branches` laisse la branche d'une pull request pas encore fusionnée
+
+Quand une session reprend le travail d'une autre, sa branche poussée
+contient celle de l'autre : l'état demandait aussitôt de supprimer
+celle-ci, à l'agent ou, si l'origine avait refusé, à l'humain, alors que sa
+pull request, encore ouverte, se serait fermée avec elle. La commande lit
+maintenant sur l'origine la tête de chaque pull request
+(`refs/pull/<n>/head`) : une branche que la branche par défaut ne contient
+pas encore, et d'où part une pull request, reste, la commande nommant la
+pull request ; l'état ne la donne plus à personne. Une fois son contenu
+dans la branche par défaut, elle se supprime comme avant. Une pull request
+fermée sans fusion garde aussi sa branche jusque-là.
+
+À faire : rien.
+
+## 2026-12-21-o — Au démarrage, aucune consigne de l'humain ne manque tant qu'un titre de fait ou de décision s'affiche
+
+Quand la sortie du démarrage passait sa borne, les consignes gardaient leur
+part et perdaient leur fin, donc les plus récentes, à côté d'une vingtaine
+de titres de faits. Les faits, puis les décisions, leur cèdent maintenant
+leur place avant qu'une seule soit coupée. L'état et le chantier actif
+gardent la leur ; la ligne `!! coupé` dit toujours ce qui manque.
+
+À faire : rien.
 
 ## 2026-12-21-n — Un `#[cfg(test)]` sur un champ ou une instruction ne fait plus passer le code qui suit pour du test
 

@@ -88,7 +88,8 @@ Right after the installation:
    merged branch then deletes itself. The agent's branches that the
    default branch or its pushed working branch already contains, the agent
    deletes itself (`socle prune-branches`), after checking on the origin,
-   at that very moment, that they have not moved; a line of the policy
+   at that very moment, that they have not moved and that no pull request
+   not merged yet starts from them; a line of the policy
    takes this from it (`prune_branches = false`, section
    `[irreversible]`). The state reports the others to you: yours those
    branches already contain, and those the origin refused to let the agent
@@ -315,7 +316,10 @@ repos/<owner>/<repo>/pulls/<n>/merge -f sha=<its head>`: the origin's
 repository, written out, and its head commit, which it has pushed;
 GitHub then merges only the pull request whose head it is.
 `gh pr merge`, any other `PUT`, `PATCH` or `DELETE` through `gh api`,
-force push and push to the default branch stay refused. The line freezes the list: a tool the
+force push and push to the default branch stay refused, except correcting
+the title and description of one of the repository's pull requests,
+allowed under any policy: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n>`,
+with only the `title` and `body` fields. The line freezes the list: a tool the
 engine later adds to its own is not refused in the project until you have
 copied it into the line, which the release note that adds it will say.
 Removing the line gives the merge back to the human.
@@ -356,10 +360,13 @@ for the resumption: "resume", "continue", or any other message that says
 so; it is the mode of whoever has several accounts or wants to keep
 control. To change the mode, tell the agent (“switch to the
 prompt to copy”, “go back to the scheduled session”): it writes it in the
-active work, and switching to the prompt to copy cancels what is
-scheduled, giving you the link of each cancelled session. To stop a
-scheduled session without changing the mode: write "stop" in the session
-that scheduled it, or delete its task from the list of scheduled tasks
+directives, and switching to the prompt to copy cancels what is
+scheduled, giving you the link of each cancelled session. To ask for the
+other mode just once, say “manual” or “auto”, and your mode does not
+change: “manual” cancels the scheduled session, whose handoff is resumed as
+is, from another account for instance; “auto” makes the sessions chain until
+your next message, two batches at most. To stop a scheduled session
+yourself: write "stop" in the session that scheduled it, or delete its task from the list of scheduled tasks
 of your account and archive the session. In both modes, the agent
 writes its handoff in the memory (`python3 .socle/socle handoff write`),
 commits and pushes it, before any merge: when it merges its pull request
@@ -392,7 +399,13 @@ session-title`). A session woken by its scheduled handoff archives the
 finished sessions that preceded it in the chain: your list keeps the
 finished session just before a scheduled one. When you ask for the
 resumption yourself (“reprends”), the new session archives the chain
-that wrote the handoff, including the one that was waiting for you.
+that wrote the handoff, including the one that was waiting for you. In
+both cases, it then archives the other finished sessions of the project,
+even if a question was waiting for you there: the session that resumes
+gives it to you again. A session you open with no handoff to take over, by
+pasting a report into it for example, also archives the finished sessions
+of the project, on its first turn that acts; it leaves those where an
+answer from you is awaited.
 
 A prototype not meant to be merged is done on a disposable branch, named
 `proto/…` (or with another prefix declared in `[branches] disposable` of the
@@ -445,11 +458,12 @@ word for word.
   its options.
 - `approve` is the only answer that authorises an action reserved to the
   human.
-- A test it names, deleted or whose expected value changes, or a protected
-  file it cites, may come before your answer: if the default branch
-  requires the socle's CI, it is committed and pushed under the request
-  pushed as is, the CI refusing it until your answer, and you read it in
-  the pull request; otherwise, it waits in the agent's working tree.
+- A test it names, deleted or whose expected value changes, a protected
+  file it cites, or a loosened guardrail whose key it cites, may come
+  before your answer: if the default branch requires
+  the socle's CI, it is committed and pushed under the request pushed as
+  is, the CI refusing it until your answer, and you read it in the pull
+  request; otherwise, it waits in the agent's working tree.
 - `insufficient-context` sends the request back to the agent, which
   rewrites it.
 - From a terminal:
@@ -600,8 +614,9 @@ refused, the commit leaves its changes in the index, and `git commit`
 resumes it. A merge commit is judged against the base it will have once
 made. During a `git rebase`, prepare-commit-msg judges nothing, and `git
 am` runs none of these hooks: their commits are judged at push, by the pre-push hook, which judges the
-range being sent, then in CI. The human's commits go only through the
-hooks git runs.
+range being sent, then in CI. Each judges with the guardrails and the
+adapters of what it judges, the index or the commit being sent, not with those the working tree
+keeps uncommitted. The human's commits go only through the hooks git runs.
 
 **Measuring what a session cost.** When a Claude Code session used up
 its usage limits faster than expected, or before changing the way a
@@ -619,6 +634,15 @@ options change; readings of the five-hour window, given by
 report carries only aggregates, never a text of the conversation.
 Under another agent than Claude Code, the command finds nothing to
 read.
+
+**Knowing whether to update.** The version number says so: the last digit
+goes up for fixes that ask nothing, and can wait; the second one, when the
+update is worth it or asks for something. At the start of a session, the
+state reads the published versions; when one of them is worth it, the agent
+tells you in one line, and installs it only if you ask: "update the socle".
+Nothing shows when up to date, offline, or in a project whose origin is not
+online. A project's version can be read in `.socle/engine.lock`, on GitHub
+too.
 
 **Updating the socle.** Run the installation command again from an
 up-to-date clone of the engine (`git clone --depth 1
@@ -653,7 +677,9 @@ refuse it: that refusal stops once the protected files are committed, with
 the new engine. If the default
 branch requires the socle CI, the agent commits and pushes these files as
 soon as the request is pushed: the CI stays red until the approval, and the
-human reads them in the pull request before answering. The engine's
+human reads them in the pull request before answering. A guardrail the
+update forces to loosen, a budget for instance, goes the same way if the
+request cites its key. The engine's
 public repository is cloned without being added to the session. An update
 keeps the project's guardrails as they are, and names the settings that
 have appeared in the template since: the agent declares there the ones the

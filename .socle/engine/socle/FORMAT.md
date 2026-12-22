@@ -80,9 +80,11 @@ Dans la zone privée, l'identifiant prend un `P` devant (`PF-0001`,
 contrôle la voit même sans accès à la zone privée. Un identifiant se calcule
 (`socle next-id`, `socle new`), il ne se devine pas ; `socle new` saute
 ceux que prennent les branches distantes et les correctifs suivis du dépôt
-(`*.patch`, `*.diff`), ceux d'une passation. Il est défini une seule
-fois ; toute mention ailleurs doit mener à une définition. Un identifiant
-que deux branches ont pris se répare par `socle renumber <ID>` : l'entrée
+(`*.patch`, `*.diff`), ceux d'une passation. L'entrée que `socle new`
+pose se remplit aussitôt : neuve, elle ne garde rien de son gabarit
+(`memoire.gabarit`). Un identifiant est défini une seule fois ; toute
+mention ailleurs doit mener à une définition. Un identifiant que deux
+branches ont pris se répare par `socle renumber <ID>` : l'entrée
 qu'ajoute la branche prend le suivant libre, avec ses mentions et ses
 empreintes ; après un rebase ou un cherry-pick qui les réunit, c'est celle
 qui manque à la base ou au dernier commit poussé, et seules les lignes que
@@ -245,7 +247,9 @@ Un fichier par mois (`AAAA-MM.md`), une entrée par événement, datée par son
 identifiant. Un titre qui commence comme une entrée sans en être une
 lisible (`## J-2026-10-10 sans sa lettre`) est refusé : l'entrée ne serait lue
 nulle part. Ajout seul : une entrée publiée ne change plus, sauf pour
-recevoir à sa suite, sur une ligne nouvelle, une archive. Un mois dont le fichier atteindrait son
+recevoir à sa suite, sur une ligne nouvelle, une archive. Dans une entrée du
+journal comme dans tout type en ajout seul, ce que `socle new` avait laissé à
+remplir peut encore se remplir ou se retirer, et rien d'autre (ADR-0165). Un mois dont le fichier atteindrait son
 budget continue dans `AAAA-MM-2.md`, puis `AAAA-MM-3.md`.
 
 L'entrée qui consigne une revue de cap porte, sur sa ligne de
