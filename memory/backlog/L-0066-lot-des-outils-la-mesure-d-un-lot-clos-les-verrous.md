@@ -10,3 +10,9 @@ voit pas ; T-0115 et T-0116 viennent de deux besoins de la réserve dont le
 déclencheur était ce lot. Elles touchent `tools/`, `tools/verify.sh`,
 `.github/workflows/ci.yml`, `engine/tests/outillage_documente.rs` et
 `tools/README.md`, jamais `engine/src/`.
+
+## Revues
+
+### Passe 1 — 2026-12-22
+
+Commits : 5237ebef..206dd5b2
