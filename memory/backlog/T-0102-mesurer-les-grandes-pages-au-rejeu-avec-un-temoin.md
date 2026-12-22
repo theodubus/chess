@@ -18,9 +18,9 @@ gain est démontré, le moteur qui demande lui-même ses grandes pages.
   ne doit changer.
 - `engine/` ne change sur `main` qu'une fois le match du `θ` de T-0098
   lancé.
-- **L'entrée sur `main` attend aussi la réponse à D-0101** : réunir les
-  historiques récrit, dans les assertions de six tests, le nom de trois
-  champs, aucune valeur ne changeant. Le commit attend la réponse.
+- **D-0101, validée** : réunir les historiques récrit, dans les assertions
+  de six tests, le nom de trois champs, aucune valeur ne changeant.
+- **Comment l'entrer** : J-2026-12-22-AL.
 
 ## Fait quand
 

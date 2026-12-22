@@ -102,10 +102,10 @@ index 77949ca9..e6fdefd7 100644
  pub mod position;
 diff --git a/engine/src/memory.rs b/engine/src/memory.rs
 new file mode 100644
-index 00000000..6625b716
+index 00000000..27d7eb11
 --- /dev/null
 +++ b/engine/src/memory.rs
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,198 @@
 +//! Les grandes tables que la recherche lit au hasard, sur de grandes pages.
 +//!
 +//! Le processeur garde peu de traductions d'adresses en cache. Une table de
@@ -118,14 +118,15 @@ index 00000000..6625b716
 +//! Le noyau Linux ne donne souvent ces pages qu'à qui les demande, par
 +//! `madvise`, et avant le premier accès : d'où ce module, le troisième
 +//! endroit du moteur où l'`unsafe` est admis (ADR-0052). Un refus du noyau
-+//! se tait, et la mémoire reste ce qu'elle était. **Hors de Linux, rien ne
-+//! change** : ni appel, ni alignement.
++//! se tait, et la mémoire reste ce qu'elle était. **Hors de Linux**, ni
++//! appel, ni alignement sur 2 Mo : le bloc des historiques seul y vaut.
 +
 +use std::mem::MaybeUninit;
 +
 +use crate::search::{CORRECTION_SIZE, PIECE_TO};
 +
 +/// Une grande page : 2 Mo, en `x86_64` comme en `aarch64` à pages de 4 Ko.
++#[cfg(any(target_os = "linux", test))]
 +const HUGE_PAGE: usize = 2 << 20;
 +
 +/// Demande de grandes pages pour chaque plage de 2 Mo entière de `memory`,
@@ -889,10 +890,10 @@ index f7f64ee3..c021ec0e 100644
          for text in ["e2e4", "a1h8", "e7e8q", "b2b1n", "h7h8r", "a7a8b", "e1h1"] {
 diff --git a/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
 new file mode 100644
-index 00000000..eda8eab9
+index 00000000..11fd44f4
 --- /dev/null
 +++ b/memory/decisions/ADR-0052-demander-de-grandes-pages-emploie-unsafe-dans-le-s.md
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,65 @@
 +<!-- socle: couche=decisions zone=publique -->
 +# ADR-0052 — Demander de grandes pages emploie unsafe, dans le seul module memory.rs, et les historiques d'un fil tiennent en un bloc
 +
@@ -953,7 +954,32 @@ index 00000000..eda8eab9
 +  à côté ; le banc et l'empreinte des quatre systèmes gardent l'arbre.
 +- **Le gain dépend du noyau.** Là où il donne ces pages d'office, il n'y a
 +  rien à gagner ; là où il les refuse, rien n'est perdu. Sous Windows et sur
-+  Mac, le moteur est celui d'avant.
++  Mac, ni appel ni alignement sur 2 Mo : le même arbre, et le bloc des
++  historiques seul y change la mémoire.
 +- **Un fil auxiliaire touche ses 4 Mo dès sa création**, au lieu de le
 +  faire au fil de la recherche.
 +- Le défaire : vider `advise`. L'arbre ne change pas.
+diff --git a/tools/nnue-train/Cargo.lock b/tools/nnue-train/Cargo.lock
+index 5a7a6c23..398513ce 100644
+--- a/tools/nnue-train/Cargo.lock
++++ b/tools/nnue-train/Cargo.lock
+@@ -547,6 +547,7 @@ name = "shallowred"
+ version = "0.1.0"
+ dependencies = [
+  "cozy-chess",
++ "libc",
+  "shakmaty",
+  "shakmaty-syzygy",
+ ]
+diff --git a/ui/wasm/Cargo.lock b/ui/wasm/Cargo.lock
+index ab35b6a0..e1781237 100644
+--- a/ui/wasm/Cargo.lock
++++ b/ui/wasm/Cargo.lock
+@@ -170,6 +170,7 @@ name = "shallowred"
+ version = "0.1.0"
+ dependencies = [
+  "cozy-chess",
++ "libc",
+  "shakmaty",
+  "shakmaty-syzygy",
+ ]
