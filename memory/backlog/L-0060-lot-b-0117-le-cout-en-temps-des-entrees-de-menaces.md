@@ -8,3 +8,10 @@ elle ne demande ni runner ni carte, et décide de la suite de B-0117, le
 plus grand gain possible de JA-0004. Elle touche `tools/attic/` et la
 mémoire ; aucune ligne d'`engine/` n'entre, la campagne SPSA et son
 match demandant un moteur inchangé.
+
+## Revues
+
+### Passe 1 — 2026-12-22
+
+Commits : 76d6181..8ed50e4
+- Ouvre : rien ; B-0147, une piste voisine, sort d'un constat écarté
