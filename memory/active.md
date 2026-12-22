@@ -18,8 +18,11 @@ de la quiescence jouent sur `main`, le socle est aux notes
 
 ## Prochaines étapes
 
-1. Le verdict de T-0097 (skill `rendre-un-verdict`) ; s'il passe,
-   `e200569` révoquée et sa pull request ; la clôture de L-0057.
-2. Un balayage de mutation du `main` obtenu (J-2026-12-21-AM).
-3. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.
-4. Le lot de T-0090 (B-0132), avec B-0080 et B-0081.
+1. Le plan de T-0098, la troisième campagne SPSA (B-0144), pendant que
+   le match finit ; elle part après le verdict.
+2. Le verdict de T-0097 (skill `rendre-un-verdict`) ; s'il passe,
+   `e200569` révoquée (J-2026-12-22-G) et sa pull request ; L-0057 close.
+3. Un balayage de mutation du `main` obtenu (J-2026-12-21-AM).
+4. Pendant la campagne : une technique de JA-0009 à écranter, la
+   spécification de B-0117, le lot de T-0090 avec B-0080 et B-0081.
+5. Les quotas doublés jusqu'au 4 janv. (C-0025) pour toute mesure de coût.
