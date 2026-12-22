@@ -6,3 +6,9 @@
 T-0103 seule : la carte de Théo attend, la séance ne touche que `tools/`
 et ne demande aucun runner. Elle passe avant L-0063 pour que la carte
 tourne pendant que les écrans se font. Son lancement est un geste de Théo.
+
+## Revues
+
+### Passe 1 — 2026-12-22
+
+Commits : 3892350b..67165e7b

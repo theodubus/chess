@@ -33,18 +33,21 @@ index 77949ca9..71fdbb39 100644
  pub mod position;
 diff --git a/engine/src/memory.rs b/engine/src/memory.rs
 new file mode 100644
-index 00000000..cd5be619
+index 00000000..f4dd224e
 --- /dev/null
 +++ b/engine/src/memory.rs
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,51 @@
 +//! Prototype de mesure (B-0147) : demander des pages de 2 Mo au noyau.
 +#![allow(missing_docs)]
++fn voulu(quoi: &str) -> bool {
++    let voulu = std::env::var("SR_THP").unwrap_or_default();
++    voulu.split(',').any(|v| v == quoi)
++}
 +/// Demande de grandes pages pour la réserve d'un vecteur, avant son premier
 +/// accès. `quoi` est comparé à `SR_THP` : un seul binaire, plusieurs variantes.
 +#[allow(unsafe_code)]
 +pub fn advise<T>(buffer: &mut Vec<T>, quoi: &str) {
-+    let voulu = std::env::var("SR_THP").unwrap_or_default();
-+    if !voulu.split(',').any(|v| v == quoi) {
++    if !voulu(quoi) {
 +        return;
 +    }
 +    let spare = buffer.spare_capacity_mut();
@@ -56,6 +59,34 @@ index 00000000..cd5be619
 +        let r = unsafe { libc::madvise(start as *mut libc::c_void, end - start, libc::MADV_HUGEPAGE) };
 +        eprintln!("madvise {quoi} {} octets : {r}", end - start);
 +    }
++}
++/// Une réserve de `count` éléments ; alignée sur 2 Mo et conseillée si
++/// `quoi` est dans `SR_THP`. Le vecteur se rend par `free`, qui ignore
++/// l'alignement déclaré : prototype pour la glibc seulement.
++#[allow(unsafe_code)]
++pub fn reserve<T>(count: usize, quoi: &str) -> Vec<T> {
++    const PAGE: usize = 2 << 20;
++    if !voulu(quoi) {
++        return Vec::with_capacity(count);
++    }
++    let bytes = (count * size_of::<T>()).next_multiple_of(PAGE);
++    let mut p: *mut libc::c_void = std::ptr::null_mut();
++    // SAFETY : prototype — réserve fraîche, alignée, assez grande.
++    unsafe {
++        assert_eq!(libc::posix_memalign(&raw mut p, PAGE, bytes), 0);
++        let r = libc::madvise(p, bytes, libc::MADV_HUGEPAGE);
++        eprintln!("aligné {quoi} {bytes} octets : {r}");
++        Vec::from_raw_parts(p.cast(), 0, count)
++    }
++}
++/// Un vecteur de zéros, par `reserve`.
++pub fn zeros<T: Copy + Default>(count: usize, quoi: &str) -> Vec<T> {
++    if !voulu(quoi) {
++        return vec![T::default(); count];
++    }
++    let mut v = reserve(count, quoi);
++    v.resize(count, T::default());
++    v
 +}
 diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
 index 2862137b..b3ec31c5 100644
@@ -77,15 +108,41 @@ index 2862137b..b3ec31c5 100644
              feature_bias: <[i16; HIDDEN]>::try_from(bias)
                  .map_err(|_| "biais de la couche cachée mal découpés".to_owned())?,
              output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 859450ef..f5041f7c 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -683,15 +683,15 @@ impl Search {
+             published: 0,
+             is_helper: false,
+             killers: vec![[0; 2]; MAX_PLY],
+-            history: vec![0; 64 * 64],
++            history: crate::memory::zeros(64 * 64, "historiques"),
+             lmr: build_lmr_table(),
+-            continuation: vec![0; PIECE_TO * PIECE_TO],
++            continuation: crate::memory::zeros(PIECE_TO * PIECE_TO, "historiques"),
+             moved: vec![None; MAX_PLY + 1],
+             evals: vec![None; MAX_PLY + 1],
+-            pawn_correction: vec![0; 2 * CORRECTION_SIZE],
+-            minor_correction: vec![0; 2 * CORRECTION_SIZE],
+-            non_pawn_correction: vec![0; 4 * CORRECTION_SIZE],
+-            continuation_correction: vec![0; PIECE_TO * PIECE_TO],
++            pawn_correction: crate::memory::zeros(2 * CORRECTION_SIZE, "historiques"),
++            minor_correction: crate::memory::zeros(2 * CORRECTION_SIZE, "historiques"),
++            non_pawn_correction: crate::memory::zeros(4 * CORRECTION_SIZE, "historiques"),
++            continuation_correction: crate::memory::zeros(PIECE_TO * PIECE_TO, "historiques"),
+             excluded: vec![None; MAX_PLY + 1],
+             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
+             params: eval::Params::DEFAULT,
 diff --git a/engine/src/tt.rs b/engine/src/tt.rs
-index f7f64ee3..56ee5610 100644
+index f7f64ee3..45b4abcc 100644
 --- a/engine/src/tt.rs
 +++ b/engine/src/tt.rs
 @@ -329,8 +329,11 @@ impl TranspositionTable {
      #[must_use]
      pub fn with_entry_count(count: usize) -> Self {
          let buckets = count.div_ceil(BUCKET_ENTRIES).next_power_of_two();
-+        let mut table: Vec<Bucket> = Vec::with_capacity(buckets);
++        let mut table: Vec<Bucket> = crate::memory::reserve(buckets, "alignee");
 +        crate::memory::advise(&mut table, "table");
 +        table.extend((0..buckets).map(|_| Bucket::empty()));
          Self {
