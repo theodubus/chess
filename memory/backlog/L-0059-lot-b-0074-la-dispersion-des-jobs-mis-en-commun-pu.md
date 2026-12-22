@@ -10,3 +10,9 @@ L-0058 attend ses manches (D-0093). T-0100 touche
 l'écart est démontré ; T-0099 `engine/src/tt.rs`,
 `engine/src/search.rs`, `engine/src/uci.rs`, l'attic et la mémoire. Le
 rejeu de T-0099 demande un conteneur au repos.
+
+## Revues
+
+### Passe 1 — 2026-12-22
+
+Commits : 4422fb5..b451067
