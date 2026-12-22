@@ -81,6 +81,10 @@ Lancée tout de suite à la place de l'étape 2, cette commande fait les deux
 réseaux à la suite, ~35 h : un essai court pour chacun d'abord, et les deux
 noms sur la ligne de fin.
 
+**Où elle en est** : l'essai passé, la séance lancée par Théo le 22 déc.,
+dite vers 18 h 43, en `tout veille` : `n10r16h512f` seul. Fin attendue le
+23 déc. entre midi et 13 h.
+
 ## Fait quand
 
 - [ ] la séance finie, `reseau/b148` poussée, ou son échec rapporté avec `resume.txt`

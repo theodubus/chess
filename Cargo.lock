@@ -282,6 +282,7 @@ name = "shallowred"
 version = "0.1.0"
 dependencies = [
  "cozy-chess",
+ "libc",
  "shakmaty",
  "shakmaty-syzygy",
 ]

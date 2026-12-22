@@ -88,6 +88,7 @@ jobs:
           - see.rs
           - nnue.rs
           - syzygy.rs
+          - memory.rs
     steps:
       # L'entrée de la matrice, lue une fois : le fichier, son morceau s'il
       # est découpé, et l'étiquette qui nomme son résumé et son artefact —

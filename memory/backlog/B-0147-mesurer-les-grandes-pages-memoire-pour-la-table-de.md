@@ -27,4 +27,4 @@ machine de la CCRL et sous Windows, où rien ne doit changer.
 ## Satisfait quand
 
 - [ ] le temps avec et sans grandes pages, au même arbre, avec un témoin, la règle écrite avant, sur le conteneur et sur un runner dont le réglage du noyau est relevé
-- [ ] s'il est démontré, le moteur les demande lui-même, et la décision qui admet le moyen est écrite ; sinon le besoin se clôt sur sa mesure
+- [x] s'il est démontré, le moteur les demande lui-même, et la décision qui admet le moyen est écrite ; sinon le besoin se clôt sur sa mesure (ADR-0052, J-2026-12-22-AR)

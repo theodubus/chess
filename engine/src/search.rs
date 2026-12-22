@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
+use crate::memory::Histories;
 use crate::nnue::{Accumulators, Network, RefreshCache};
 use crate::position::{Position, repetitions};
 use crate::see;
@@ -95,7 +96,7 @@ pub const MAX_DEPTH: u32 = 64;
 
 /// Nombre de « pièce colorée × case d'arrivée » : ce qui identifie un coup
 /// dans l'historique de continuation, douze pièces sur soixante-quatre cases.
-const PIECE_TO: usize = 12 * 64;
+pub(crate) const PIECE_TO: usize = 12 * 64;
 
 /// Les deux coups qui précèdent un nœud, pour l'historique de continuation :
 /// aucun, à la racine ou après un coup nul.
@@ -112,8 +113,8 @@ pub const MAX_PLY: usize = 128;
 /// règle `Threads`, et ses serveurs offrent des centaines de fils — TCEC en
 /// donne 512 à sa saison 28, selon des sources secondaires. La borne n'existe
 /// que pour qu'une valeur aberrante ne crée pas des millions de recherches :
-/// chaque auxiliaire occupe **345 Kio** de mémoire résidente, son ardoise
-/// surtout (mesuré le 24 sept. 2026), soit ~345 Mio à 1 024 fils.
+/// chaque auxiliaire occupe **4,7 Mio** de mémoire résidente, ses historiques
+/// surtout (mesuré le 22 déc. 2026), soit ~4,7 Gio à 1 024 fils.
 ///
 /// **L'échelle n'est mesurée qu'à deux fils** — +42 Elo contre un, B6 —, les
 /// runners de mesure n'ayant que deux cœurs physiques. 64 jusqu'au verdict.
@@ -530,21 +531,9 @@ pub struct Search {
     /// Un coup qui réfute une variante à un ply donné en réfute souvent
     /// d'autres au même ply : l'essayer tôt coûte un test et rapporte beaucoup.
     killers: Vec<[u16; 2]>,
-    /// Table butterfly indexée par case de départ puis d'arrivée.
-    history: Vec<i32>,
-    /// Historique de continuation (A20) : la note d'un coup tranquille
-    /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
-    /// avant lui —, indexée par la pièce et la case d'arrivée du coup
-    /// précédent, puis par celles du coup noté. `PIECE_TO²` entrées, 2,25 Mio.
-    ///
-    /// **Conservé d'un coup à l'autre, vidé par `ucinewgame`**, à l'inverse
-    /// du papillon, et c'est mesuré : rejouées à la profondeur 10 sur les
-    /// positions de 120 parties, table conservée, la continuation vidée à
-    /// chaque coup grossit l'arbre de 1,2 % ; conservée, elle le réduit de
-    /// 3,1 %. Un papillon conservé, lui, le grossit de 4,4 %. Une table de
-    /// 590 000 entrées n'apprend rien en un coup ; une de 4 096 apprend en un
-    /// coup, et ce qu'elle garde du précédent l'égare.
-    continuation: Vec<i32>,
+    /// Ce que les recherches ont appris : le papillon, la continuation et
+    /// l'historique de correction, en un seul bloc — voir [`Histories`].
+    histories: Box<Histories>,
     /// Par ply : la pièce et la case d'arrivée du coup qui y a mené, `None`
     /// après un coup nul. Chaque case est écrite par le nœud parent avant
     /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
@@ -556,21 +545,6 @@ pub struct Search {
     /// enfants, donc ses entrées des plis au-dessus sont toujours celles du
     /// chemin courant.
     evals: Vec<Option<i32>>,
-    /// L'HISTORIQUE DE CORRECTION (n° 23) — ce que les recherches ont appris
-    /// de l'erreur de l'évaluation statique, par traits de la position :
-    /// la structure de pions, les pièces mineures, les pièces de chaque camp
-    /// hors pions, chacune par camp au trait, `CORRECTION_SIZE` entrées par
-    /// table ; et la continuation, par les deux coups qui précèdent le nœud.
-    /// Conservé d'un coup à l'autre, vidé par `ucinewgame`, comme la
-    /// continuation des coups. Voir [`Search::correction`].
-    pawn_correction: Vec<i16>,
-    /// Voir `pawn_correction`.
-    minor_correction: Vec<i16>,
-    /// Voir `pawn_correction` : les pièces des Blancs, puis celles des Noirs.
-    non_pawn_correction: Vec<i16>,
-    /// Voir `pawn_correction` : `PIECE_TO²` entrées, l'avant-dernier coup puis
-    /// le dernier.
-    continuation_correction: Vec<i16>,
     /// Par ply, le coup EXCLU d'une recherche singulière (C41) : elle cherche
     /// le nœud sans le coup de la table, pour savoir s'il est seul à tenir.
     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
@@ -683,15 +657,10 @@ impl Search {
             published: 0,
             is_helper: false,
             killers: vec![[0; 2]; MAX_PLY],
-            history: vec![0; 64 * 64],
+            histories: Histories::new(),
             lmr: build_lmr_table(),
-            continuation: vec![0; PIECE_TO * PIECE_TO],
             moved: vec![None; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
-            pawn_correction: vec![0; 2 * CORRECTION_SIZE],
-            minor_correction: vec![0; 2 * CORRECTION_SIZE],
-            non_pawn_correction: vec![0; 4 * CORRECTION_SIZE],
-            continuation_correction: vec![0; PIECE_TO * PIECE_TO],
             excluded: vec![None; MAX_PLY + 1],
             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
             params: eval::Params::DEFAULT,
@@ -886,20 +855,27 @@ impl Search {
         let keys = correction_keys(board);
         let read = |table: &[i16], index: usize| table.get(index).copied().unwrap_or(0);
         correction_sum(
-            read(&self.pawn_correction, us * CORRECTION_SIZE + keys.pawn),
-            read(&self.minor_correction, us * CORRECTION_SIZE + keys.minor),
+            read(
+                &self.histories.pawn_correction,
+                us * CORRECTION_SIZE + keys.pawn,
+            ),
+            read(
+                &self.histories.minor_correction,
+                us * CORRECTION_SIZE + keys.minor,
+            ),
             [
                 read(
-                    &self.non_pawn_correction,
+                    &self.histories.non_pawn_correction,
                     us * CORRECTION_SIZE + keys.non_pawn[0],
                 ),
                 read(
-                    &self.non_pawn_correction,
+                    &self.histories.non_pawn_correction,
                     (2 + us) * CORRECTION_SIZE + keys.non_pawn[1],
                 ),
             ],
-            self.continuation_correction_index(ply)
-                .map_or(0, |index| read(&self.continuation_correction, index)),
+            self.continuation_correction_index(ply).map_or(0, |index| {
+                read(&self.histories.continuation_correction, index)
+            }),
         )
     }
 
@@ -923,27 +899,27 @@ impl Search {
             }
         };
         learn(
-            &mut self.pawn_correction,
+            &mut self.histories.pawn_correction,
             us * CORRECTION_SIZE + keys.pawn,
             111,
         );
         learn(
-            &mut self.minor_correction,
+            &mut self.histories.minor_correction,
             us * CORRECTION_SIZE + keys.minor,
             146,
         );
         learn(
-            &mut self.non_pawn_correction,
+            &mut self.histories.non_pawn_correction,
             us * CORRECTION_SIZE + keys.non_pawn[0],
             162,
         );
         learn(
-            &mut self.non_pawn_correction,
+            &mut self.histories.non_pawn_correction,
             (2 + us) * CORRECTION_SIZE + keys.non_pawn[1],
             162,
         );
         if let Some(index) = continuation {
-            learn(&mut self.continuation_correction, index, 143);
+            learn(&mut self.histories.continuation_correction, index, 143);
         }
     }
 
@@ -1013,21 +989,21 @@ impl Search {
     pub fn clear_table(&mut self) {
         self.tt.clear();
         self.killers.fill([0; 2]);
-        self.history.fill(0);
-        self.continuation.fill(0);
+        self.histories.butterfly.fill(0);
+        self.histories.continuation.fill(0);
         self.clear_correction();
         for helper in &mut self.helpers {
-            helper.continuation.fill(0);
+            helper.histories.continuation.fill(0);
             helper.clear_correction();
         }
     }
 
     /// Vide l'historique de correction.
     fn clear_correction(&mut self) {
-        self.pawn_correction.fill(0);
-        self.minor_correction.fill(0);
-        self.non_pawn_correction.fill(0);
-        self.continuation_correction.fill(0);
+        self.histories.pawn_correction.fill(0);
+        self.histories.minor_correction.fill(0);
+        self.histories.non_pawn_correction.fill(0);
+        self.histories.continuation_correction.fill(0);
     }
 
     /// Taux de remplissage de la table, en pour mille.
@@ -1437,7 +1413,11 @@ impl Search {
         let bonus = history_bonus(depth);
         let target = piece_to(board, mv);
         for previous in context.into_iter().flatten() {
-            if let Some(value) = self.continuation.get_mut(previous * PIECE_TO + target) {
+            if let Some(value) = self
+                .histories
+                .continuation
+                .get_mut(previous * PIECE_TO + target)
+            {
                 gravity(value, bonus, CONTINUATION_CAP);
             }
         }
@@ -1450,7 +1430,7 @@ impl Search {
             slot[0] = packed;
         }
         let index = mv.from as usize * 64 + mv.to as usize;
-        if let Some(value) = self.history.get_mut(index) {
+        if let Some(value) = self.histories.butterfly.get_mut(index) {
             gravity(value, bonus, BUTTERFLY_CAP);
         }
     }
@@ -1497,11 +1477,19 @@ impl Search {
         let malus = history_bonus(depth);
         for &mv in tried {
             let target = piece_to(board, mv);
-            if let Some(value) = self.history.get_mut(mv.from as usize * 64 + mv.to as usize) {
+            if let Some(value) = self
+                .histories
+                .butterfly
+                .get_mut(mv.from as usize * 64 + mv.to as usize)
+            {
                 gravity(value, -malus, BUTTERFLY_CAP);
             }
             for previous in context.into_iter().flatten() {
-                if let Some(value) = self.continuation.get_mut(previous * PIECE_TO + target) {
+                if let Some(value) = self
+                    .histories
+                    .continuation
+                    .get_mut(previous * PIECE_TO + target)
+                {
                     gravity(value, -malus, CONTINUATION_CAP);
                 }
             }
@@ -1510,7 +1498,8 @@ impl Search {
 
     /// La note d'historique d'un coup tranquille.
     fn history_score(&self, mv: Move) -> i32 {
-        self.history
+        self.histories
+            .butterfly
             .get(mv.from as usize * 64 + mv.to as usize)
             .copied()
             .unwrap_or(0)
@@ -1525,7 +1514,8 @@ impl Search {
                 .into_iter()
                 .flatten()
                 .map(|previous| {
-                    self.continuation
+                    self.histories
+                        .continuation
                         .get(previous * PIECE_TO + target)
                         .copied()
                         .unwrap_or(0)
@@ -2616,7 +2606,7 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
 
 /// Le nombre de fils retenu pour une demande : au moins un, au plus
 /// [`MAX_THREADS`]. Hors de `set_threads` pour se tester sans créer mille
-/// auxiliaires de 345 Kio chacun.
+/// auxiliaires de 4,7 Mio chacun.
 fn thread_count(requested: usize) -> usize {
     requested.clamp(1, MAX_THREADS)
 }
@@ -3230,7 +3220,7 @@ const LMR_CUT_NODE: i32 = 2;
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
 /// au point de sauter la profondeur restante.
 /// Les entrées d'une table de correction, par camp au trait.
-const CORRECTION_SIZE: usize = 1 << 15;
+pub(crate) const CORRECTION_SIZE: usize = 1 << 15;
 
 /// La borne d'une entrée de correction (Stockfish 17.1).
 const CORRECTION_LIMIT: i32 = 1_024;
@@ -5168,11 +5158,11 @@ mod tests {
         // … mais pas à un autre ply : les killers sont propres à leur
         // profondeur. L'historique, lui, est commun à tous les plies ; on le
         // remet à zéro pour ne comparer que le killer.
-        s.history.fill(0);
+        s.histories.butterfly.fill(0);
         assert_eq!(s.score_move(&b, killer, 5), s.score_move(&b, autre, 5));
         // Dans `negamax`, par l'étage des killers, qui passe devant tous les
         // tranquilles — y compris ceux dont l'historique est meilleur.
-        s.history[autre.from as usize * 64 + autre.to as usize] = BUTTERFLY_CAP;
+        s.histories.butterfly[autre.from as usize * 64 + autre.to as usize] = BUTTERFLY_CAP;
         let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
         let mut picker = MovePicker::new(&mut buffer, None, s.killers[3], NO_CONTEXT);
         assert_eq!(picker.next_move(&s, &b), Some(killer));
@@ -5227,15 +5217,18 @@ mod tests {
         s.remember_quiet(&b, coup, 2, 3, [Some(adverse), Some(notre)]);
         // Le bonus de la profondeur 3, dans chacun des deux contextes…
         let bonus = history_bonus(3);
-        assert_eq!(s.continuation[adverse * PIECE_TO + cible], bonus);
-        assert_eq!(s.continuation[notre * PIECE_TO + cible], bonus);
+        assert_eq!(s.histories.continuation[adverse * PIECE_TO + cible], bonus);
+        assert_eq!(s.histories.continuation[notre * PIECE_TO + cible], bonus);
         // … et nulle part ailleurs : ni pour un autre contexte, ni pour un
         // autre coup de ces contextes.
-        assert_eq!(s.continuation.iter().filter(|&&v| v != 0).count(), 2);
+        assert_eq!(
+            s.histories.continuation.iter().filter(|&&v| v != 0).count(),
+            2
+        );
         // Sans contexte — la racine, l'enfant d'un coup nul —, rien.
         let mut t = search();
         t.remember_quiet(&b, coup, 2, 3, NO_CONTEXT);
-        assert!(t.continuation.iter().all(|&v| v == 0));
+        assert!(t.histories.continuation.iter().all(|&v| v == 0));
     }
 
     #[test]
@@ -5252,29 +5245,39 @@ mod tests {
         let malus = -history_bonus(3);
         for mv in [e4, d4] {
             let cible = piece_to(&b, mv);
-            assert_eq!(s.history[papillon(mv)], malus);
-            assert_eq!(s.continuation[adverse * PIECE_TO + cible], malus);
-            assert_eq!(s.continuation[notre * PIECE_TO + cible], malus);
+            assert_eq!(s.histories.butterfly[papillon(mv)], malus);
+            assert_eq!(s.histories.continuation[adverse * PIECE_TO + cible], malus);
+            assert_eq!(s.histories.continuation[notre * PIECE_TO + cible], malus);
         }
         // … et à eux seuls : le coup qui n'a pas été essayé n'y perd rien.
-        assert_eq!(s.history[papillon(f3)], 0);
-        assert_eq!(s.history.iter().filter(|&&v| v != 0).count(), 2);
-        assert_eq!(s.continuation.iter().filter(|&&v| v != 0).count(), 4);
+        assert_eq!(s.histories.butterfly[papillon(f3)], 0);
+        assert_eq!(s.histories.butterfly.iter().filter(|&&v| v != 0).count(), 2);
+        assert_eq!(
+            s.histories.continuation.iter().filter(|&&v| v != 0).count(),
+            4
+        );
 
         // À la borne, le malus n'enfonce plus rien — et ne touche à aucune
         // autre note : la gravité remplace la division de toute la table.
         let temoin = 300;
         let entree = adverse * PIECE_TO + piece_to(&b, e4);
         let mut t = search();
-        t.history[papillon(e4)] = -BUTTERFLY_CAP;
-        t.history[papillon(f3)] = 1000;
-        t.continuation[entree] = -CONTINUATION_CAP;
-        t.continuation[temoin] = 1000;
+        t.histories.butterfly[papillon(e4)] = -BUTTERFLY_CAP;
+        t.histories.butterfly[papillon(f3)] = 1000;
+        t.histories.continuation[entree] = -CONTINUATION_CAP;
+        t.histories.continuation[temoin] = 1000;
         t.punish_quiets(&b, &[e4], 20, [Some(adverse), None]);
-        assert_eq!(t.history[papillon(e4)], -BUTTERFLY_CAP);
-        assert_eq!(t.continuation[entree], -CONTINUATION_CAP);
-        assert_eq!(t.history[papillon(f3)], 1000, "le reste du papillon");
-        assert_eq!(t.continuation[temoin], 1000, "le reste de la continuation");
+        assert_eq!(t.histories.butterfly[papillon(e4)], -BUTTERFLY_CAP);
+        assert_eq!(t.histories.continuation[entree], -CONTINUATION_CAP);
+        assert_eq!(
+            t.histories.butterfly[papillon(f3)],
+            1000,
+            "le reste du papillon"
+        );
+        assert_eq!(
+            t.histories.continuation[temoin], 1000,
+            "le reste de la continuation"
+        );
     }
 
     #[test]
@@ -5287,9 +5290,12 @@ mod tests {
         };
         let mut s = search();
         s.go(&Position::startpos(), &limits, |_| {});
-        assert!(s.history.iter().any(|&v| v < 0), "aucun tranquille puni");
         assert!(
-            s.continuation.iter().any(|&v| v < 0),
+            s.histories.butterfly.iter().any(|&v| v < 0),
+            "aucun tranquille puni"
+        );
+        assert!(
+            s.histories.continuation.iter().any(|&v| v < 0),
             "aucune continuation punie"
         );
     }
@@ -5304,24 +5310,33 @@ mod tests {
         // À la borne, un bonus ne la passe pas, dans les deux tables et les
         // deux contextes ; les autres notes n'en savent rien.
         let mut s = search();
-        s.history[papillon] = BUTTERFLY_CAP;
-        s.continuation[7 * PIECE_TO + cible] = CONTINUATION_CAP;
-        s.continuation[8 * PIECE_TO + cible] = CONTINUATION_CAP;
-        s.continuation[temoin] = 1000;
+        s.histories.butterfly[papillon] = BUTTERFLY_CAP;
+        s.histories.continuation[7 * PIECE_TO + cible] = CONTINUATION_CAP;
+        s.histories.continuation[8 * PIECE_TO + cible] = CONTINUATION_CAP;
+        s.histories.continuation[temoin] = 1000;
         s.remember_quiet(&b, coup, 0, 20, [Some(7), Some(8)]);
-        assert_eq!(s.history[papillon], BUTTERFLY_CAP);
-        assert_eq!(s.continuation[7 * PIECE_TO + cible], CONTINUATION_CAP);
-        assert_eq!(s.continuation[8 * PIECE_TO + cible], CONTINUATION_CAP);
-        assert_eq!(s.continuation[temoin], 1000, "une note voisine bouge");
+        assert_eq!(s.histories.butterfly[papillon], BUTTERFLY_CAP);
+        assert_eq!(
+            s.histories.continuation[7 * PIECE_TO + cible],
+            CONTINUATION_CAP
+        );
+        assert_eq!(
+            s.histories.continuation[8 * PIECE_TO + cible],
+            CONTINUATION_CAP
+        );
+        assert_eq!(
+            s.histories.continuation[temoin], 1000,
+            "une note voisine bouge"
+        );
         // Des milliers de coupures de suite ne la passent pas non plus.
         let mut t = search();
         for _ in 0..5_000 {
             t.remember_quiet(&b, coup, 0, 30, [Some(7), None]);
         }
-        assert!(t.history[papillon] <= BUTTERFLY_CAP);
-        assert!(t.continuation[7 * PIECE_TO + cible] <= CONTINUATION_CAP);
+        assert!(t.histories.butterfly[papillon] <= BUTTERFLY_CAP);
+        assert!(t.histories.continuation[7 * PIECE_TO + cible] <= CONTINUATION_CAP);
         assert!(
-            t.history[papillon] > BUTTERFLY_CAP / 2,
+            t.histories.butterfly[papillon] > BUTTERFLY_CAP / 2,
             "elle s'en approche"
         );
     }
@@ -5534,8 +5549,8 @@ mod tests {
         let mut s = search();
         // Le papillon préfère le rival, la continuation le favori, un peu
         // plus : c'est la somme qui classe.
-        s.history[rival.from as usize * 64 + rival.to as usize] = 100;
-        s.continuation[contexte * PIECE_TO + piece_to(&b, favori)] = 101;
+        s.histories.butterfly[rival.from as usize * 64 + rival.to as usize] = 100;
+        s.histories.continuation[contexte * PIECE_TO + piece_to(&b, favori)] = 101;
         for context in [[Some(contexte), None], [None, Some(contexte)]] {
             let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
             let mut picker = MovePicker::new(&mut buffer, None, [0; 2], context);
@@ -5560,8 +5575,8 @@ mod tests {
     fn la_continuation_survit_a_go_et_se_vide_a_ucinewgame() {
         let mut s = search();
         s.set_threads(2);
-        s.continuation[123] = 4567;
-        s.helpers[0].continuation[89] = 10;
+        s.histories.continuation[123] = 4567;
+        s.helpers[0].histories.continuation[89] = 10;
         let position =
             Position::from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
                 .unwrap();
@@ -5573,24 +5588,30 @@ mod tests {
         // Une recherche ne vide pas la continuation — ni le papillon depuis
         // le n° 23, que la gravité amortit au lieu de l'oublier.
         assert!(
-            s.continuation[123] >= 4567 / 2,
+            s.histories.continuation[123] >= 4567 / 2,
             "la continuation a été vidée par go"
         );
-        assert!(s.history.iter().any(|&v| v != 0), "le papillon vidé par go");
         assert!(
-            s.helpers[0].continuation[89] >= 10 / 2,
+            s.histories.butterfly.iter().any(|&v| v != 0),
+            "le papillon vidé par go"
+        );
+        assert!(
+            s.helpers[0].histories.continuation[89] >= 10 / 2,
             "celle de l'auxiliaire aussi"
         );
         s.clear_table();
         assert!(
-            s.continuation.iter().all(|&v| v == 0),
+            s.histories.continuation.iter().all(|&v| v == 0),
             "ucinewgame doit la vider"
         );
-        assert!(s.history.iter().all(|&v| v == 0), "et le papillon");
+        assert!(
+            s.histories.butterfly.iter().all(|&v| v == 0),
+            "et le papillon"
+        );
         assert!(
             s.helpers
                 .iter()
-                .all(|h| h.continuation.iter().all(|&v| v == 0)),
+                .all(|h| h.histories.continuation.iter().all(|&v| v == 0)),
             "et celle des auxiliaires, qui la conservent aussi"
         );
     }
@@ -5898,7 +5919,7 @@ mod tests {
                     panic!("deux coups notés sans entrée : {avant}, {dernier}");
                 };
                 assert!(
-                    index < s.continuation_correction.len(),
+                    index < s.histories.continuation_correction.len(),
                     "{avant}, {dernier} : {index} hors table"
                 );
                 assert!(vues.insert(index), "{avant}, {dernier} : {index} partagé");
@@ -7478,7 +7499,7 @@ mod tests {
         assert_eq!((s.threads(), s.helpers.len()), (1, 0), "borné à un fil");
 
         // La borne haute se vérifie sur la fonction pure : la traverser par
-        // `set_threads` créerait mille auxiliaires, ~345 Mio.
+        // `set_threads` créerait mille auxiliaires, ~4,7 Gio.
         assert_eq!(thread_count(0), 1);
         assert_eq!(thread_count(7), 7);
         assert_eq!(thread_count(MAX_THREADS), MAX_THREADS);
@@ -8061,7 +8082,7 @@ mod move_picker_tests {
         // décroissant — et jamais un coup tactique après un tranquille, ce
         // qui rend licite le `break` de l'élagage par compte de coups.
         let mut s = search();
-        for (index, value) in s.history.iter_mut().enumerate() {
+        for (index, value) in s.histories.butterfly.iter_mut().enumerate() {
             *value = i32::try_from(index * 7_919 % 1_000).unwrap();
         }
         partout(|b| {

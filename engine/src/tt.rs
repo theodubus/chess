@@ -369,8 +369,10 @@ impl TranspositionTable {
     #[must_use]
     pub fn with_entry_count(count: usize) -> Self {
         let buckets = count.div_ceil(BUCKET_ENTRIES).next_power_of_two();
+        let mut table = crate::memory::vec_with_capacity(buckets);
+        table.extend((0..buckets).map(|_| Bucket::empty()));
         Self {
-            buckets: (0..buckets).map(|_| Bucket::empty()).collect(),
+            buckets: table,
             mask: buckets - 1,
             generation: AtomicU8::new(0),
         }
@@ -455,7 +457,7 @@ impl TranspositionTable {
     /// part sur la pile, et ce stockage attend la mémoire comme une vraie
     /// lecture (`tools/attic/t0089-prechargement-atomique.patch`).
     ///
-    /// Le seul `unsafe` du moteur hors de l'inférence (ADR-0050). Ailleurs
+    /// L'`unsafe` y est admis par ADR-0050. Ailleurs
     /// qu'en `x86_64`, la fonction ne fait rien : les binaires y cherchent
     /// le même arbre, sans le gain.
     #[allow(unsafe_code)]
@@ -626,6 +628,17 @@ mod tests {
 
     fn mv(text: &str) -> Move {
         text.parse().unwrap()
+    }
+
+    #[test]
+    fn une_table_dun_nombre_dentrees_impose_nait_vide_et_entiere() {
+        // Arrondie vers le haut, à un nombre de seaux puissance de deux.
+        for (demande, attendu) in [(0, 4), (1, 4), (5, 8), (4_096, 4_096), (4_097, 8_192)] {
+            let tt = TranspositionTable::with_entry_count(demande);
+            assert_eq!(tt.capacity(), attendu, "{demande} entrées");
+            assert_eq!(tt.entries().count(), attendu);
+            assert!(tt.entries().all(|entry| entry.load() == (0, empty_data())));
+        }
     }
 
     #[test]

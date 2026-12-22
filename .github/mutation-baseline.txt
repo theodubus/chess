@@ -35,6 +35,7 @@ nnue.rs 3
 search.rs 48
 eval.rs 75
 syzygy.rs 0
+memory.rs 0
 
 # syzygy.rs — 0, mesuré le 4 déc. 2026 à sa naissance (T-0039), depuis
 #   l'arbre vert du lot, par `tools/mutants.sh --file engine/src/syzygy.rs

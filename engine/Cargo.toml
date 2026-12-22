@@ -26,3 +26,8 @@ cozy-chess = "0.3.4"
 # GPL-3.0-or-later, compatible avec l'AGPL du dépôt (ADR-0007).
 shakmaty-syzygy = "=0.28.1"
 shakmaty = "0.30"
+
+# `madvise`, pour demander de grandes pages au noyau (ADR-0052). Déjà dans
+# l'arbre des dépendances, par `shakmaty-syzygy`.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
