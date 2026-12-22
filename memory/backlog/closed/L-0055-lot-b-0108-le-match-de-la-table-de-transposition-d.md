@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0055 — Lot B-0108 : le match de la table de transposition dans la quiescence, sur n10r16h512e
 
-> statut : en cours · origine : J-2026-12-21-AG · après : T-0095 · lu : backlog@6bed68cd · utilisation-début : 12 % @ 2026-12-22T01:30:00Z, 12 % @ 2026-12-28T14:00:00Z
+> statut : fait · origine : J-2026-12-21-AG · après : T-0095 · lu : backlog@6bed68cd · utilisation-début : 12 % @ 2026-12-22T01:30:00Z, 12 % @ 2026-12-28T14:00:00Z · ref : J-2026-12-22-B · utilisation-fin : 3 % @ 2026-12-22T07:20:00Z, 19 % @ 2026-12-28T14:00:00Z
 
 T-0095 seule, ouverte pendant L-0054 par la clôture de son écran
 (J-2026-12-21-AB) : elle rejoint donc un lot neuf, pas celui en cours.

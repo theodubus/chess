@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0095 — Mesurer le candidat de B-0108, la table dans la quiescence, par son match à 8+0,08 au critère écrit avant
 
-> statut : ouvert · origine : J-2026-12-21-AB · besoin : B-0108 · lu : backlog@d9cd2a2c
+> statut : fait · origine : J-2026-12-21-AB · besoin : B-0108 · lu : backlog@d9cd2a2c · ref : J-2026-12-22-B
 
 Le candidat de l'écran (`tools/attic/b0108-table-quiescence.patch`),
 commité puis révoqué aussitôt, le nombre de nœuds du banc recopié dans
@@ -17,5 +17,5 @@ de mutation relu. D-0095 validée par Théo (J-2026-12-21-AD).
 
 ## Fait quand
 
-- [ ] le candidat commité, révoqué, et rejoué à la profondeur 10 au nœud près de sa variante d'écran
-- [ ] le verdict de son match au journal, au critère de J-2026-12-21-AB, et le candidat fusionné ou laissé à l'attic selon lui
+- [x] le candidat commité, révoqué, et rejoué à la profondeur 10 au nœud près de sa variante d'écran (`e9f8f4b`, `c05e15c`, J-2026-12-21-AH)
+- [x] le verdict de son match au journal, au critère de J-2026-12-21-AB, et le candidat fusionné ou laissé à l'attic selon lui (J-2026-12-22-B : gagnant sans le pat, +7,38 ± 2,92 ; ni fusionné ni laissé, il se remesure d'abord sur le pat, entré seul avant lui — T-0097, comme J-2026-12-21-AH le prévoyait)
