@@ -1,0 +1,7 @@
+<!-- socle: couche=passation zone=publique -->
+# Passation
+
+> écrite : 2026-12-22T10:10:34Z · branche : claude/serene-davinci-ragztm · chaîne : 0
+> départ : 2026-12-22T12:25:00Z · utilisation : 36 % @ 2026-12-22T12:20:00Z, 25 % @ 2026-12-28T14:00:00Z · coût : 59 % (L-0051), 7 % (L-0055)
+
+Ce qui attend : La pull request de la branche, à ouvrir et à fusionner à CI verte (L-0060 clos, sa revue faite sans bloquant ; aucune ligne d'engine/). D-0099 attend Théo : mettre en réserve les entrées de menaces (B-0117). Le match de T-0099 (plan J-2026-12-22-K) : dix jobs de 1 400 parties restent à lancer par match.yml sur main, 8+0.08, graine auto, candidat f090eb5e0f0641a6d3449d6b5f7e7c88beb330f0 contre 9a4dfc10fec06269d96dd82ebce03c8b27984951, un par place que rend le balayage de mutation 51010725091, six à la fois au plus et seize jobs en tout ; deux lancés, runs 51017921968 et 51022086789 ; rien ne se lit avant les douze, critère sur la ligne « A LIRE ». Le balayage 51010725091 : nnue.rs attendu à 3, puis l'issue 426 à fermer avec sa raison (J-2026-12-22-P). La campagne SPSA de T-0098 : manche 2 au run 51028901964 (11 h 02, heure de Paris), huit manches, fin vers 16 h ; vérifier que chaque manche a lancé la suivante, relever, puis écrire et lancer le match du θ (skill mener-une-campagne-spsa, étapes 6 à 8 ; ADR-0051). Pendant les attentes : B-0147, les grandes pages mémoire, mesurables dans le conteneur, sans changer engine/ sur main avant le lancement du match du θ ; sinon le lot de T-0090.
