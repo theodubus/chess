@@ -29,8 +29,15 @@ use std::path::{Path, PathBuf};
 /// dispositifs a été archivée telle quelle au journal (B-0009) : parcouru,
 /// le journal nommait encore chaque dispositif, et en retirer un de
 /// `CLAUDE.md` laissait ce test vert. Écartées par leur chemin, jamais par
-/// leur seul nom, comme dans `bench_reference.rs`.
-const GELEES: [&str; 3] = ["memory/journal", "memory/requests", "memory/decisions"];
+/// leur seul nom, comme dans `bench_reference.rs`. Les entrées closes du
+/// backlog les ont rejointes le 22 déc. 2026 : treize nommaient
+/// `candidat-reseau.py`, dont la documentation pouvait disparaître sans bruit.
+const GELEES: [&str; 4] = [
+    "memory/journal",
+    "memory/requests",
+    "memory/decisions",
+    "memory/backlog/closed",
+];
 
 /// Les fichiers de documentation du dépôt, parcourus et non énumérés à la
 /// main : une liste écrite à la main laisserait mon jugement décider de la
@@ -206,7 +213,7 @@ fn les_couches_gelees_de_la_memoire_ne_documentent_rien() {
     // ordinaire, dans trois dossiers nommés comme les couches gelées hors de
     // la mémoire, dans le reste de la mémoire, et dans chaque couche gelée.
     // Seules les couches gelées sont écartées : une couche s'écarte par son
-    // chemin, jamais par son seul nom. Les trois couches sont écrites ici en
+    // chemin, jamais par son seul nom. Les quatre couches sont écrites ici en
     // toutes lettres, et non lues dans `GELEES` : un cas qui tirerait ses
     // attendus de la constante qu'il garde resterait vrai si on la
     // raccourcissait.
@@ -229,6 +236,7 @@ fn les_couches_gelees_de_la_memoire_ne_documentent_rien() {
         "memory/journal/2026-11.md",
         "memory/requests/D-0001.md",
         "memory/decisions/ADR-0001.md",
+        "memory/backlog/closed/T-0001.md",
     ];
     for relatif in lus_attendus.iter().chain(&ecartes) {
         ecrire(relatif);

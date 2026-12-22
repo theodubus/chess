@@ -33,4 +33,6 @@ dans l'arbre, ne doivent pas y entrer.
 Écrit le 22 déc. 2026, après le code et non avant. **Ce que le contrôle
 arrête** : un script Python posé à la racine de `tools/` sans une ligne de
 documentation, ou dont la documentation disparaît. **Ce qu'il laisse passer** :
-un script d'un sous-dossier, une documentation qui le nomme sans le décrire.
+un script d'un sous-dossier, une documentation qui le nomme sans le décrire, et
+un script que seuls une entrée ouverte du backlog ou le chantier actif nomment :
+seules les entrées closes ont cessé de compter comme documentation.

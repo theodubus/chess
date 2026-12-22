@@ -23,12 +23,14 @@ SESSION = "abc"
 LOIN = "/un/dossier" * 8
 
 
-def appel(minute, requete, outils=(), entree=1, lu=100, ecrit=10, sortie=2, modele="un-modele"):
+def appel(minute, requete, outils=(), entree=1, lu=100, ecrit=10, sortie=2, modele="un-modele", cinq=0):
     blocs = [{"type": "tool_use", "id": f"{requete}-{i}", "name": n, "input": e} for i, (n, e) in enumerate(outils)]
     return {"type": "assistant", "timestamp": f"2026-12-10T10:{minute:02}:00.000Z", "requestId": requete,
             "message": {"model": modele, "content": blocs or [{"type": "text", "text": "dit"}],
                         "usage": {"input_tokens": entree, "cache_read_input_tokens": lu,
-                                  "cache_creation_input_tokens": ecrit, "output_tokens": sortie}}}
+                                  "cache_creation_input_tokens": ecrit, "output_tokens": sortie,
+                                  "cache_creation": {"ephemeral_5m_input_tokens": cinq,
+                                                     "ephemeral_1h_input_tokens": ecrit - cinq}}}}
 
 
 def resultat(minute, outil, texte="fait", erreur=False):
@@ -56,8 +58,8 @@ CONVERSATION = [
     appel(8, "r9"),
     appel(9, "synthese", modele="<synthetic>"),
 ]
-SOUS_AGENT = [appel(5, "s1", [("Bash", {"command": "cargo build"})], lu=1000),
-              appel(6, "s2", [("Skill", {"skill": "socle-review"})], lu=1000)]
+SOUS_AGENT = [appel(5, "s1", [("Bash", {"command": "cargo build"})], lu=1000, cinq=10),
+              appel(6, "s2", [("Skill", {"skill": "socle-review"})], lu=1000, cinq=10)]
 TRACE = [
     ("2026-12-10T10:04:00+00:00", "PreToolUse", SESSION, "Bash"),
     ("2026-12-10T10:04:00+00:00", "Refus", SESSION, "PreToolUse:Bash — chemin inconnu"),
@@ -67,7 +69,8 @@ TRACE = [
     ("2026-12-10T12:00:00+00:00", "Refus", "", "git-pre-commit:d-apres"),
     ("2026-12-10T10:07:00+00:00", "Refus", "autre", "Stop:d-une-autre-session"),
 ]
-REFUS = ["PreToolUse:Bash", "PreToolUse:Bash", "git-pre-commit", "Stop"]
+REFUS = [("PreToolUse:Bash", "socle"), ("PreToolUse:Bash", "autre hook"), ("git-pre-commit", "socle"),
+         ("Stop", "socle")]
 
 
 class MesureLot(unittest.TestCase):
@@ -92,7 +95,8 @@ class MesureLot(unittest.TestCase):
     def test_les_appels_et_leurs_jetons(self):
         appels, _ = ml.lire_transcription(self.transcription, self.trace)
         self.assertEqual(len(appels), 11)  # neuf de la conversation, deux du sous-agent ; ni doublon ni synthétique
-        self.assertEqual(sum(a["sous_agent"] for a in appels), 2)
+        self.assertEqual([a["sous_agent"] for a in appels if a["sous_agent"]], ["agent-1", "agent-1"])
+        self.assertEqual(sum(a["cinq"] for a in appels), 20)
         self.assertEqual(sum(a["lu"] for a in appels), 9 * 100 + 2 * 1000)
         self.assertEqual(sum(a["ecrit"] for a in appels), 110)
         self.assertEqual(sum(a["sortie"] for a in appels), 10 * 2 + 7)
@@ -113,9 +117,28 @@ class MesureLot(unittest.TestCase):
 
     def test_les_refus(self):
         _, refus = ml.lire_transcription(self.transcription, self.trace)
-        self.assertEqual([r["etage"] for r in refus], REFUS)  # celui que les deux sources portent compte une fois
+        # celui que les deux sources portent compte une fois
+        self.assertEqual([(r["etage"], r["origine"]) for r in refus], REFUS)
         self.assertEqual([r["detail"] for r in refus],
                          ["chemin inconnu", "Attente au premier plan", "memoire.lectures", "liens"])
+
+    def test_les_appels_que_le_socle_refuse(self):
+        appels, refus = ml.lire_transcription(self.transcription, self.trace)
+        refuses = ml.refuses_par_le_socle(appels, refus)
+        # l'appel refusé, celui du commit, le dernier avant la fin de tour ; pas celui que chess a refusé
+        self.assertEqual([a["heure"][11:16] for a in refuses], ["10:04", "10:06", "10:08"])
+        # la trace est à la seconde : un refus y précède parfois l'appel qu'il refuse
+        a = {**appels[0], "heure": "2026-12-10T10:00:00.900Z"}
+        deux = [{"heure": "2026-12-10T10:00:00+00:00", "origine": "socle"}] * 2
+        self.assertEqual(ml.refuses_par_le_socle([a], deux), [a])
+        self.assertEqual(ml.refuses_par_le_socle([a], [{"heure": "2026-12-10T09:59:58+00:00", "origine": "socle"}]), [])
+
+    def test_une_ecriture_sans_detail_vaut_cinq_minutes(self):
+        ligne = appel(0, "r1")
+        del ligne["message"]["usage"]["cache_creation"]
+        self.transcription.write_text(json.dumps(ligne))
+        a = ml.lire_conversation(self.transcription, "")[0][0]
+        self.assertEqual((a["ecrit"], a["cinq"]), (10, 10))
 
     def test_un_extrait_rend_ce_que_rendait_la_transcription(self):
         self.lot("2 %, 3 %", "4 %, 5 %")
@@ -137,8 +160,9 @@ class MesureLot(unittest.TestCase):
                            "hook\t2026-12-21T12:04:00+00:00\t\t\t\t\t\tRefus:PreToolUse:Write\n")
         appels, refus = ml.lire_extrait(extrait)
         self.assertEqual([a["nature"] for a in appels], ["skill du socle", "écriture, chemin non gardé"])
-        self.assertEqual([(r["etage"], r["detail"]) for r in refus],
-                         [("git-pre-commit", "hooks.filtre"), ("PreToolUse:Write", "(détail non gardé)")])
+        self.assertEqual([(r["origine"], r["etage"], r["detail"]) for r in refus],
+                         [("socle", "git-pre-commit", "hooks.filtre"),
+                          ("socle", "PreToolUse:Write", "(détail non gardé)")])
 
     def test_le_rapport(self):
         self.lot("10 % @ 2026-12-10T15:00:00Z, 40 % @ 2026-12-14T08:00:00Z",
@@ -147,12 +171,15 @@ class MesureLot(unittest.TestCase):
         self.assertIn("- cinq heures : +21.5 points (10 % → 31.5 %)", texte)
         self.assertIn("- semaine : illisible, deux fenêtres", texte)
         self.assertNotIn("quotas doublés", texte)
-        # 11 appels à 1 + 2 × 10 ; 900 et 2 000 jetons lus à 0,1 ; 27 de sortie à 5 : 231 + 290 + 135
-        self.assertIn("| **ensemble** | 11 | 2 | 3 021 | 656 | 4 |", texte)
-        # skill (41 et 131) et commande (66) : 238 sur 656
-        self.assertIn("ses skills : 3 appels sur 11 (27,3 %), 36,3 % du coût.", texte)
-        self.assertIn("la mémoire : 5 appels sur 11 (45,5 %), 48,8 % du coût.", texte)
-        self.assertIn("4. 2026-12-10T10:08:30+00:00 · Stop · liens — s", texte)
+        # un appel de la conversation vaut 1 + 2 × 10 + 10 + 10 = 41, r2, qui sort 7 jetons, 66 ; un du
+        # sous-agent 1 + 1,25 × 10 + 100 + 10 = 123,5 : 8 × 41 + 66 + 2 × 123,5 = 641
+        self.assertIn("| **ensemble** | 11 | 2 | 3 021 | 641 | 4 |", texte)
+        self.assertIn("Sous-agent agent-1 : 2 appels, 38,5 % du coût.", texte)
+        # skills (41 et 123,5), commande (66), refusés (r5, r7 et r9, 41 chacun) : 353,5 sur 641
+        self.assertIn("qu'il refuse : 6 appels sur 11 (54,5 %), 55,1 % du coût.", texte)
+        self.assertIn("la mémoire : 8 appels sur 11 (72,7 %), 67,9 % du coût.", texte)
+        self.assertIn("Appels refusés par le socle : 3 sur 11 (27,3 %).", texte)
+        self.assertIn("4. 2026-12-10T10:08:30+00:00 · socle · Stop · liens — s", texte)
 
     def test_les_points_qui_ne_se_lisent_pas(self):
         self.lot("10 %, 40 %", "31 %, 42 %", dossier="")
@@ -165,7 +192,7 @@ class MesureLot(unittest.TestCase):
     def test_les_quotas_doubles_se_disent(self):
         self.lot("2 %, 3 %", "4 %, 5 %")
         for jour, dit in {"2026-12-20": False, "2026-12-21": True, "2027-01-04": True, "2027-01-05": False}.items():
-            a = {"heure": f"{jour}T10:00:00Z", "sous_agent": False, "entree": 1, "lu": 1, "ecrit": 1, "sortie": 1,
+            a = {"heure": f"{jour}T10:00:00Z", "sous_agent": "", "entree": 1, "lu": 1, "ecrit": 1, "cinq": 0, "sortie": 1,
                  "nature": ml.TRAVAIL}
             self.assertEqual("quotas doublés" in ml.rapport("L-0001", [("s", [a], [])], self.dossier), dit, jour)
 

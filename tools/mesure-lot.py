@@ -20,15 +20,17 @@ archivage : les procédures du socle les demandent), la mémoire, puis le travai
 Un appel qui mêle une commande du socle et du travail va donc au socle : sa part
 est un majorant sur ce point. Dans un extrait d'avant le 22 déc. 2026, elle est
 aussi un minorant : la commande y est coupée, et le chemin d'une écriture n'y
-est pas.
+est pas. **Un appel que le socle a refusé compte dans sa part, quelle que soit
+sa nature** : l'appel fait avant le refus, à une seconde près, la trace étant à
+la seconde. Un refus d'un autre hook, ceux de chess, se liste sans y compter.
 
 **Une session qui mène deux lots compte entière dans chacun** : rien dans une
 transcription ne dit pour lequel un appel travaille. Le rapport donne chaque
 source à part, pour qu'on puisse en juger.
 
 Le coût pondéré ramène les jetons à de l'entrée non cachée, aux poids de `socle
-consumption` : lecture 0,1, écriture d'une heure 2, sortie 5. C'est une
-hypothèse, celle du tarif public.
+consumption` : lecture 0,1, écriture 2 pour une heure et 1,25 pour cinq minutes,
+celle des sous-agents, sortie 5. C'est une hypothèse, celle du tarif public.
 """
 import datetime
 import json
@@ -38,7 +40,7 @@ import re
 import sys
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
-ENTETE = "source\theure\tsous-agent\tentrée\tcache lu\tcache écrit\tsortie\toutils\tnature"
+ENTETE = "source\theure\tsous-agent\tentrée\tcache lu\tcache écrit\tsortie\toutils\tnature\tdont cinq minutes"
 SIGNES = 70
 
 SESSION = (r"set_session_title|set_session_tags|send_later|(?:list|create|update|delete|fire)_triggers?"
@@ -75,7 +77,22 @@ def nature(outils):
 
 
 def cout(appel):
-    return appel["entree"] + 2 * appel["ecrit"] + 0.1 * appel["lu"] + 5 * appel["sortie"]
+    return (appel["entree"] + 2 * appel["ecrit"] - 0.75 * appel["cinq"] + 0.1 * appel["lu"]
+            + 5 * appel["sortie"])
+
+
+def refuses_par_le_socle(appels, refus):
+    """Les appels que le socle a refusés : pour chaque refus, le dernier appel
+    fait avant lui. Deux refus d'un même appel n'en font qu'un."""
+    trouves = []
+    for r in (r for r in refus if r["origine"] == "socle"):
+        borne = instant(r["heure"]) + datetime.timedelta(seconds=1)
+        avant = [a for a in appels if instant(a["heure"]) <= borne]
+        if avant:
+            dernier = max(avant, key=lambda a: instant(a["heure"]))
+            if not any(dernier is a for a in trouves):
+                trouves.append(dernier)
+    return trouves
 
 
 def instant(texte):
@@ -104,9 +121,13 @@ def lire_conversation(chemin, sous_agent):
         blocs = message.get("content") if isinstance(message.get("content"), list) else []
         if o.get("type") == "assistant" and message.get("usage") and message.get("model") != "<synthetic>":
             u = message["usage"]
+            total, cache = u.get("cache_creation_input_tokens") or 0, u.get("cache_creation") or {}
+            cinq = cache.get("ephemeral_5m_input_tokens")
+            if cinq is None:
+                cinq = total - (cache.get("ephemeral_1h_input_tokens") or 0)
             a = appels.setdefault(o.get("requestId") or o.get("uuid"), {
                 "heure": o["timestamp"], "sous_agent": sous_agent, "entree": u.get("input_tokens") or 0,
-                "lu": u.get("cache_read_input_tokens") or 0, "ecrit": u.get("cache_creation_input_tokens") or 0,
+                "lu": u.get("cache_read_input_tokens") or 0, "ecrit": total, "cinq": cinq,
                 "sortie": 0, "outils": [], "issues": []})
             # la sortie croît d'un bloc à l'autre, la dernière est entière
             a["sortie"] = max(a["sortie"], u.get("output_tokens") or 0)
@@ -137,9 +158,9 @@ def lire_transcription(chemin, trace):
     outil se lisent dans la transcription, qui a aussi ceux des hooks de chess ;
     ceux de la fin de tour et de git, dans la trace du socle, qui ne nomme pas
     la session des hooks de git : ils comptent s'ils tombent pendant elle."""
-    appels, refus = lire_conversation(chemin, False)
+    appels, refus = lire_conversation(chemin, "")
     for sous in sorted((chemin.parent / chemin.stem / "subagents").glob("*.jsonl")):
-        a, r = lire_conversation(sous, True)
+        a, r = lire_conversation(sous, sous.stem)
         appels, refus = appels + a, refus + r
     if not appels:
         raise Refus(f"{chemin} : aucun appel du modèle")
@@ -149,13 +170,19 @@ def lire_transcription(chemin, trace):
         a["texte"] = " | ".join(f"{o[:o.find(':') + 1 + SIGNES]}={i}" for o, i in zip(a["outils"], a["issues"]))
     debut, fin = instant(appels[0]["heure"]), instant(appels[-1]["heure"]) + datetime.timedelta(minutes=10)
     lignes = trace.read_text(encoding="utf-8").splitlines() if trace.is_file() else []
+    traces = []  # les refus d'un outil que le socle a tracés : les autres viennent d'un autre hook
     for ligne in lignes:
         heure, evenement, session, source = (ligne.split("\t") + ["", "", ""])[:4]
         etage, _, detail = source.partition(":")
-        if evenement != "Refus" or etage == "PreToolUse":
+        if evenement != "Refus":
             continue
-        if session == chemin.stem or (not session and debut <= instant(heure) <= fin):
-            refus.append({"heure": heure, "etage": etage, "detail": detail})
+        if etage == "PreToolUse":
+            traces += [instant(heure)] if session == chemin.stem else []
+        elif session == chemin.stem or (not session and debut <= instant(heure) <= fin):
+            refus.append({"heure": heure, "etage": etage, "detail": detail, "origine": "socle"})
+    for r in refus:
+        proche = any(abs(instant(r["heure"]) - t) <= datetime.timedelta(seconds=3) for t in traces)
+        r.setdefault("origine", "socle" if proche else "autre hook")
     refus.sort(key=lambda r: instant(r["heure"]))
     return appels, refus
 
@@ -163,32 +190,36 @@ def lire_transcription(chemin, trace):
 def ecrire_extrait(appels, refus):
     lignes = [ENTETE]
     for a in appels:
-        lignes.append("\t".join(["modèle", a["heure"], "oui" if a["sous_agent"] else "non", str(a["entree"]),
-                                 str(a["lu"]), str(a["ecrit"]), str(a["sortie"]), a["texte"], a["nature"]]))
+        lignes.append("\t".join(["modèle", a["heure"], a["sous_agent"] or "non", str(a["entree"]), str(a["lu"]),
+                                 str(a["ecrit"]), str(a["sortie"]), a["texte"], a["nature"], str(a["cinq"])]))
     for r in refus:
-        lignes.append("\t".join(["refus", r["heure"], "", "", "", "", "", f"{r['etage']}:{r['detail']}", ""]))
+        lignes.append("\t".join(["refus", r["heure"], "", "", "", "", "", f"{r['etage']}:{r['detail']}",
+                                 r["origine"], ""]))
     return "\n".join(lignes) + "\n"
 
 
 def lire_extrait(chemin):
     """Un extrait d'`extraire`, ou l'un des trois écrits à la main pour L-0053 :
-    huit colonnes, sans nature, un refus y étant une ligne `hook`."""
+    huit colonnes, sans nature, un refus y étant une ligne `hook`, tirée de la
+    trace du socle."""
     lignes = chemin.read_text(encoding="utf-8").splitlines()
     if not lignes or not ENTETE.startswith(lignes[0]):
         raise Refus(f"{chemin} : ce n'est pas un extrait de cet outil")
     appels, refus = [], []
     for ligne in lignes[1:]:
-        c = (ligne.split("\t") + [""] * 9)[:9]
+        c = (ligne.split("\t") + [""] * 10)[:10]
         if c[0] == "modèle":
             outils = [o for o in re.split(r"(?<==ok) \| |(?<==erreur) \| |(?<=\+refus) \| ", c[7]) if o]
-            appels.append({"heure": c[1], "sous_agent": c[2] == "oui", "entree": int(c[3]), "lu": int(c[4]),
-                           "ecrit": int(c[5]), "sortie": int(c[6]), "nature": c[8] or nature(outils)})
+            appels.append({"heure": c[1], "sous_agent": "" if c[2] == "non" else c[2], "entree": int(c[3]),
+                           "lu": int(c[4]), "ecrit": int(c[5]), "cinq": int(c[9] or 0), "sortie": int(c[6]),
+                           "nature": c[8] or nature(outils)})
         elif c[0] == "refus" or c[7].startswith("Refus:"):
             etage, _, detail = c[7].removeprefix("Refus:").partition(":")
             if etage == "PreToolUse":
                 outil, _, detail = detail.partition(":")
                 etage = f"PreToolUse:{outil}"
-            refus.append({"heure": c[1], "etage": etage, "detail": detail or "(détail non gardé)"})
+            refus.append({"heure": c[1], "etage": etage, "detail": detail or "(détail non gardé)",
+                          "origine": c[8] or "socle"})
     if not appels:
         raise Refus(f"{chemin} : aucun appel du modèle")
     return appels, refus
@@ -255,26 +286,31 @@ def rapport(lot, sources, racine=RACINE):
                  "de jetons ; ne pas le comparer à celui d'un lot hors de ces dates")
     s += ["", "| source | appels | dont sous-agents | jetons relus | coût pondéré | refus |", "|---|---:|---:|---:|---:|---:|"]
     for nom, appels, refus in [*sources, ("**ensemble**", tous, [r for x in sources for r in x[2]])]:
-        s.append(f"| {nom} | {len(appels)} | {sum(a['sous_agent'] for a in appels)} "
+        s.append(f"| {nom} | {len(appels)} | {sum(bool(a['sous_agent']) for a in appels)} "
                  f"| {nombre(sum(a['lu'] + a['ecrit'] + a['entree'] for a in appels))} "
                  f"| {nombre(sum(map(cout, appels)))} | {len(refus)} |")
+    for agent in sorted({a["sous_agent"] for a in tous if a["sous_agent"]}):
+        siens = [a for a in tous if a["sous_agent"] == agent]
+        s.append(f"\nSous-agent {agent} : {len(siens)} appels, {part(sum(map(cout, siens)), total)} du coût.")
     s += ["", "| nature de l'appel | conversation | sous-agents | part des appels | part du coût |", "|---|---:|---:|---:|---:|"]
     for n in [*(x for x, _ in NATURES), TRAVAIL, TEXTE]:
         eux = [a for a in tous if a["nature"] == n]
-        sous = sum(a["sous_agent"] for a in eux)
+        sous = sum(bool(a["sous_agent"]) for a in eux)
         s.append(f"| {n} | {len(eux) - sous} | {sous} | {part(len(eux), len(tous))} | {part(sum(map(cout, eux)), total)} |")
     s.append("")
-    for nom, natures in (("Le socle, ses commandes et ses skills", SOCLE),
+    refuses = {id(a) for _, appels, refus in sources for a in refuses_par_le_socle(appels, refus)}
+    for nom, natures in (("Le socle, ses commandes, ses skills et les appels qu'il refuse", SOCLE),
                          ("Avec les outils de session et la mémoire", SOCLE + AUTOUR)):
-        eux = [a for a in tous if a["nature"] in natures]
+        eux = [a for a in tous if a["nature"] in natures or id(a) in refuses]
         s.append(f"{nom} : {len(eux)} appels sur {len(tous)} ({part(len(eux), len(tous))}), "
                  f"{part(sum(map(cout, eux)), total)} du coût.")
+    s.append(f"Appels refusés par le socle : {len(refuses)} sur {len(tous)} ({part(len(refuses), len(tous))}).")
     s += ["", "## Refus, chacun à classer : vraie prise, fausse alerte ou mise en forme", ""]
     n = 0
     for nom, _, refus in sources:
         for r in refus:
             n += 1
-            s.append(f"{n}. {r['heure']} · {r['etage']} · {r['detail']} — {nom}")
+            s.append(f"{n}. {r['heure']} · {r['origine']} · {r['etage']} · {r['detail']} — {nom}")
     if not n:
         s.append("Aucun.")
     return "\n".join(s) + "\n"

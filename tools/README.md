@@ -1002,7 +1002,8 @@ devenu muet ne se verrait pas, on croirait simplement qu'il n'y a rien à dire.
 `mesurer <L-NNNN> [sources]` rend, pour un lot, ses points de chaque
 fenêtre, ses appels du modèle dans la conversation et chez ses sous-agents,
 leur répartition — skills et commandes du socle, outils de session, mémoire,
-travail — et la liste des refus de hooks, chacun à classer à la main en vraie
+travail —, la part du socle, les appels qu'il refuse compris, et la liste des
+refus de hooks, du socle ou de chess, chacun à classer à la main en vraie
 prise, fausse alerte ou mise en forme (B-0132). **Avant de passer la main,
 `extraire <sortie.tsv>` garde les sources de la session**, qui partent avec
 son conteneur : `list_events` ne rend pas celles d'une session menée sur un

@@ -11,9 +11,7 @@ formes d'historique, ses douze jobs tous lancés, finis vers 23 h 40 le
 Puis T-0112, T-0111 (D-0102 validée), T-0113.
 
 **L-0064** : T-0106, le contrôle à `60+0,6`, quatre jobs, finis vers 1 h 30
-le 23 déc. (J-2026-12-22-BF). Puis la série de force de B-0145.
-
-**L-0066** : les outils, ses quatre tâches faites ; en revue.
+le 23 déc. (J-2026-12-22-BF). Puis la série de force (T-0117).
 
 **L-0061** : T-0102, les grandes pages, entrées ; reste le temps mesuré sur
 un runner.
@@ -28,7 +26,7 @@ un critère se juge sur la ligne « A LIRE ».
 
 1. Le verdict de T-0110, puis T-0112.
 2. Le balayage de mutation de `main`, dès que T-0110 rend ses places.
-3. Le verdict de T-0106, puis la série de B-0145.
+3. Le verdict de T-0106, puis T-0117.
 4. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
 
 **À chaque passation**, `python3 tools/mesure-lot.py extraire` garde les
