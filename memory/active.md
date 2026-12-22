@@ -11,18 +11,15 @@ plan J-2026-12-22-H. Puis le match du `θ`, sur l'intervalle « A LIRE ».
 
 **L-0059** : T-0099, la table dans la quiescence reprise avec
 l'évaluation rangée dans l'entrée, candidat `f090eb5` contre `9a4dfc1` ;
-son match, douze jobs de 1 400 parties (J-2026-12-22-K) : deux lancés,
-`51017921968` et `51022086789`.
-
-**D-0099** attend Théo : mettre en réserve les entrées de menaces
-(B-0117), × 1,773 du temps au même arbre (J-2026-12-22-Q).
+son match, douze jobs de 1 400 parties (J-2026-12-22-K) : trois lancés,
+`51017921968`, `51022086789` et `51038028717`.
 
 **Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :
 un critère se juge sur la ligne « A LIRE ».
 
 ## Prochaines étapes
 
-1. Les dix autres jobs de T-0099, six à la fois au plus, à mesure que le
+1. Les neuf autres jobs de T-0099, six à la fois au plus, à mesure que le
    balayage de mutation finit ; rien ne se lit avant les douze.
 2. Le balayage `51010725091` : `nnue.rs` attendu à 3 (J-2026-12-22-P),
    puis l'issue #426 fermée.

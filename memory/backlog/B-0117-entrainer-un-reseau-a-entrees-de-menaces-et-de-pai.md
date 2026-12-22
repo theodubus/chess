@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0117 — Entraîner un réseau à entrées de menaces et de paires de pions
 
-> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080
+> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080, D-0099, J-2026-12-22-Q · réserve : mesuré avant tout entraînement, tenir les menaces à jour coûte × 1,773 du temps au même arbre, soit +67 à +89 Elo à rendre à nœuds égaux ; déclencheur : un prototype sous × 1,25 au rejeu, ou l'embarquement d'un réseau à l'évaluation plus chère · trié : L-0060
 
 Relevé de T-0063 (J-2026-12-14-J). Le réseau qui joue lit 768 entrées
 par seau de roi (F-0007). Stockfish 19 (`sf_19`, commit `edb0d9db6731`) y ajoute deux jeux : **les menaces**
@@ -25,6 +25,10 @@ réseau plus lent par nœud. Après B-0021, arrêté depuis (D-0093).
 après les couches cachées (B-0021) et les données neuves (B-0024),
 avant la largeur (B-0022). Le niveau du moteur tient surtout au réseau,
 et c'est le plus grand gain possible du relevé.
+
+**En réserve par D-0099** (Théo, 22 déc.) : le coût mesuré d'abord
+(T-0101, `tools/attic/b0117-menaces-poids-nuls.patch`), aucun réseau
+entraîné. Sous × 1,25, l'équilibre tomberait à +26 à +35 Elo.
 
 ## Satisfait quand
 
