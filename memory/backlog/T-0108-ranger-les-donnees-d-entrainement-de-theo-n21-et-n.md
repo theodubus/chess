@@ -10,14 +10,13 @@ le dossier du disque dur qui contient `n21`, `n22` et `leela`.
 main, dits par Théo le 22 déc. (J-2026-12-22-AM).
 
 **2. Du portable, la part de b23 qu'aucun entraînement prévu ne lit**, les
-79 jobs à 2 500 nœuds, ~14 Go. Le registre dit lesquels ; rien ne s'efface
-si la copie du disque dur diffère. Le nombre imprimé doit être 79 :
+79 jobs à 2 500 nœuds, ~14 Go. Le registre dit lesquels. La copie du
+disque dur est identique, comparée par Théo le 22 déc. Le nombre imprimé
+doit être 79. Chez Théo, `rm` demande confirmation : `-f`, et `xargs`, qui
+ne lit pas la liste à la place de la réponse :
 
 ```sh
-D=~/shallowred/donnees
-DISQUE="/chemin/du/disque"
-
-diff -rq "$D/b23" "$DISQUE/b23" && awk -F'\t' '!/^#/ && $4=="appris" && $5==2500{print $1}' ~/shallowred/chess/tools/b23-jobs.tsv | while read -r r; do rm -r "$D/b23/$r"; done; ls "$D/b23" | wc -l
+cd ~/shallowred/donnees/b23 && awk -F'\t' '!/^#/ && $4=="appris" && $5==2500{print $1}' ~/shallowred/chess/tools/b23-jobs.tsv | xargs rm -rf; ls | wc -l
 ```
 
 **3. Les restes des entraînements passés**, ~50 Go. Le dernier point de
@@ -26,9 +25,9 @@ n10r16h512e et `target` restent :
 ```sh
 cd ~/shallowred/chess/tools/nnue-train
 find n10r16h512e -mindepth 1 -maxdepth 1 -type d ! -name '*-800' -exec rm -r {} +
-rm -r n10r16h512l.refuse-20261217-064527 n10r16h512 n10r10h512 e25n e125te e125t target-couches
-rm -r essai-n10r16h512l essai-n10r16h512e essai-n10r16h512 essai-e125te essai-b23
-cd ~/shallowred/seances && rm -r c3 c4 c5 b139 b23 n20 n20b n20c n20d n22
+rm -rf n10r16h512l.refuse-20261217-064527 n10r16h512 n10r10h512 e25n e125te e125t target-couches
+rm -rf essai-n10r16h512l essai-n10r16h512e essai-n10r16h512 essai-e125te essai-b23
+cd ~/shallowred/seances && rm -rf c3 c4 c5 b139 b23 n20 n20b n20c n20d n22
 git -C ~/shallowred/chess worktree prune
 ```
 
