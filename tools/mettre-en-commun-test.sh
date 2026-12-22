@@ -170,6 +170,19 @@ cas_code "deux jobs, p = 0,0161 : mis en commun" 0 "$OUTIL" "0,2,5,2,1" "0,2,5,2
 cas_contient "la coïncidence vaut 5/9 sur un cas calculé à la main" "p = 0.5556" \
   "$OUTIL" "1,0,0,0,0" "0,0,0,0,1" "1,0,0,0,0"
 
+# L'intervalle à lire porte l'écart propre à chaque job (F-0022, ADR-0051) :
+# √(se² + 1,87² × Σnᵢ² / N²), contre un calcul indépendant du script. Les
+# quatre jobs de T-0097, ± 2,94 par les parties seules ; puis deux jobs
+# d'effectifs très inégaux, où l'écart ne se divise presque pas.
+T0097="16,231,896,243,14 8,259,914,208,11 14,203,912,252,19 18,206,909,242,25"
+# shellcheck disable=SC2086 # les quatre vecteurs sont quatre arguments
+{
+  cas_contient "l'intervalle à lire : quatre jobs égaux" "+2.23 ±  3.47   bornes -1.23 a +5.70" "$OUTIL" $T0097
+  cas_contient "l'intervalle des parties seules reste imprimé" "+2.23 ±  2.94" "$OUTIL" $T0097
+}
+cas_contient "l'intervalle à lire : deux jobs inégaux" "+14.77 ±  8.60   bornes +6.17 a +23.37" \
+  "$OUTIL" "$C21" "9,25,78,32,13"
+
 cas_code "un seul match est refusé"        1 "$OUTIL" "$C21"
 cas_code "un vecteur malformé est refusé"  1 "$OUTIL" "1,2,3" "$C21"
 cas_code "un journal sans Ptnml est refusé" 1 "$OUTIL" "/etc/hostname" "$C21"

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0074 — Compter les refus d'homogénéité des matchs mis en commun
 
-> statut : ouvert · origine : J-2026-11-23-J · après : B-0044 · lu : backlog@a46128c7
+> statut : fait · origine : J-2026-11-23-J · après : B-0044 · lu : backlog@a46128c7 · ref : J-2026-12-22-J
 
 `tools/mettre-en-commun.sh` refuse de réunir des jobs dont le plus grand
 écart serait trop rare sous un seul effet, à 4,55 % : sous un seul effet,
@@ -19,6 +19,6 @@ sans runner.
 
 ## Satisfait quand
 
-- [ ] chaque groupe de jobs mis en commun depuis septembre 2026 est compté, refusé ou non, avec son p
-- [ ] la fréquence des refus et la distribution des p sont confrontées à ce qu'un seul effet donnerait, leur écart écrit au journal
-- [ ] si l'écart est démontré, sa cause cherchée ou la règle de lecture des verdicts corrigée ; sinon, ce sujet clos sur ce constat
+- [x] chaque groupe de jobs mis en commun depuis septembre 2026 est compté, refusé ou non, avec son p
+- [x] la fréquence des refus et la distribution des p sont confrontées à ce qu'un seul effet donnerait, leur écart écrit au journal
+- [x] si l'écart est démontré, sa cause cherchée ou la règle de lecture des verdicts corrigée ; sinon, ce sujet clos sur ce constat

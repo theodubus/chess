@@ -35,6 +35,12 @@
 # l'ordre d'un pli de profondeur atteinte (F-0015) — et ce dépôt a mesuré
 # qu'un pli peut INVERSER un verdict. Mettre en commun deux matchs joués à des points de fonctionnement
 # différents moyenne deux régimes ; le script le dit au lieu de le cacher.
+# **L'intervalle à lire est la ligne « A LIRE », pas « EN COMMUN »** : sur les
+# 537 jobs de septembre à décembre 2026, un même match rend d'un job à
+# l'autre des écarts plus grands que ses parties ne l'expliquent. Chaque job
+# ajoute un écart propre, d'écart-type 1,87 Elo (F-0022, ADR-0051), que
+# l'intervalle pentanomial ignore et que seul le nombre de JOBS réduit.
+#
 # Le seuil porte sur la PROBABILITÉ du plus grand écart, pas sur un `z` fixe :
 # à quatre matchs il y a six paires, et un `z` fixe y crierait au loup.
 set -uo pipefail
@@ -211,7 +217,7 @@ function rendre(n0, n1, n2, n3, n4, nom,    N, mu, var, se, e, ic, i, c, s) {
   e = elo(mu); ic = 1.959963985 * se * pente(mu)
   printf "%-12s %6d paires  %6d parties   Elo %+7.2f ± %5.2f   score %5.2f %%\n", nom, N, 2*N, e, ic, 100*mu
   # Conservés pour la mise en commun et le controle d homogeneite.
-  ELO[nom] = e; SE[nom] = ic / 1.959963985
+  ELO[nom] = e; SE[nom] = ic / 1.959963985; PAIRES[nom] = N
 }
 
 {
@@ -224,6 +230,13 @@ END {
   if (m < 2) { print "il faut au moins deux matchs"; exit 1 }
   print ""
   rendre(t[1], t[2], t[3], t[4], t[5], "EN COMMUN")
+  # L écart propre à chaque job s ajoute à la variance de ses parties : la
+  # moyenne pondérée par l effectif en garde TAU^2 x somme(N_i^2) / N^2,
+  # soit TAU^2 / k à k jobs égaux (F-0022).
+  TAU = 1.87
+  for (a = 1; a <= m; a++) carres += PAIRES["match " a]^2
+  large = 1.959963985 * sqrt(SE["EN COMMUN"]^2 + TAU^2 * carres / PAIRES["EN COMMUN"]^2)
+  printf "%-12s ecart propre a chaque job compris (F-0022)   Elo %+7.2f ± %5.2f   bornes %+.2f a %+.2f\n", "A LIRE", ELO["EN COMMUN"], large, ELO["EN COMMUN"] - large, ELO["EN COMMUN"] + large
 
   # Controle d homogeneite, par paires. Un écart trop grand veut dire que les
   # matchs mesurent des choses differentes : les moyenner cacherait l ecart

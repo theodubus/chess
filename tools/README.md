@@ -808,7 +808,11 @@ le banc évalue à la main — un banc au réseau a été écarté (B-0055) —,
 un corpus de parties (PGN en notation UCI) à profondeur fixe, table
 conservée, compare deux binaires en paires, refuse si leurs arbres
 diffèrent et rend un test des signes ; `--nps` compare les nœuds par
-seconde de deux arbres différents. La procédure, son corpus et sa
+seconde de deux arbres différents. **Pour un effet de quelques pour cent,
+`tools/rejeu-entrelace.py`** : il alterne les binaires à chaque position
+et non à chaque passe, prend la médiane des tours par position, et porte
+un témoin A/A, une copie de la base ; le bruit d'un conteneur partagé ne
+le couvre pas (J-2026-12-22-K). La procédure, son corpus et sa
 puissance : le skill `mesurer-l-inference`.
 
 ## Régler par SPSA — `spsa.yml`
@@ -995,6 +999,18 @@ quatre jobs rendent à `8+0,08` est dans F-0016. Il tranche en séparant
 l'effet de zéro ; un SPRT, par défaut, entre les bornes `[0, 5]`, une
 barre plus haute : pour écarter la borne haute, l'effet doit dépasser
 l'intervalle plus 5.
+
+### L'écart propre à chaque job : l'intervalle à lire
+
+**Un même match rend, d'un job à l'autre, des écarts plus grands que ses
+parties ne l'expliquent** (F-0022) : sur les 537 jobs relevés de septembre
+à décembre 2026, chaque job porte un écart propre d'écart-type 1,87 Elo,
+que l'intervalle pentanomial ignore. `mettre-en-commun.sh` imprime donc
+deux intervalles : « EN COMMUN », celui des parties seules, et **« A LIRE »,
+celui sur lequel un critère se juge** (ADR-0051). Seul le nombre de jobs
+réduit cet écart : à parties égales, huit jobs de 1 400 valent mieux que
+quatre de 2 800 (± 3,2 contre ± 3,5). Le relevé se refait par
+`tools/dispersion-matchs.py`.
 
 ### Le piège propre à la mise en commun, et il est sérieux
 
