@@ -955,8 +955,8 @@ outil se balaie quand on le change, dans le même lot :
 
 ```sh
 cargo run --release --bin datagen 60 6 20260916 > /tmp/corpus.txt
-cargo run --release --bin see_check -- 2500 < /tmp/corpus.txt
-cargo run --release --bin see_check -- detail 99 < positions.txt   # valeurs d'oracle
+cargo run --release --bin see-check -- 2500 < /tmp/corpus.txt
+cargo run --release --bin see-check -- detail 99 < positions.txt   # valeurs d'oracle
 ```
 
 `see_check` confronte `shallowred::see::see` à un **oracle par force brute** :

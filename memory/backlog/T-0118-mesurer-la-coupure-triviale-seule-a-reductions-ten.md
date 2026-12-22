@@ -1,0 +1,25 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0118 — Mesurer la coupure triviale seule, à réductions tenues
+
+> statut : ouvert · origine : J-2026-12-22-BP · besoin : B-0110 · lu : backlog@598dff9c
+
+`trivial`, la seule des trois formes de T-0110 dont le gain d'arbre survit
+quand la réduction moyenne de la LMR est tenue : la coupure du premier
+tranquille, jusqu'à la profondeur 4, ne donne plus de bonus, et la note que
+lit la LMR est relevée de 2 050 pour compenser. × 0,969 de l'arbre (0,949 à
+0,987) à 2,430 plis de réduction contre 2,439 (J-2026-12-22-BP). Le code de la
+forme est dans `tools/attic/t0110-historiques.patch` (`is_trivial_cut`).
+
+**L'attendu** : −2 à +4 Elo à 80 %, confiance faible : l'arbre vaut au plus +5
+(F-0015), et trois formes ont été lues contre un seuil, donc une part peut être
+un tirage. **Le critère**, celui d'une technique ajoutée : borne basse « A
+LIRE » au-dessus de zéro, aucun job ne le contredisant. À ± 2,6 sur douze jobs,
+un vrai +2 ne se voit qu'une fois sur trois : elle passe après les candidats de
+L-0065. **Avant** : le décalage se remesure sur la base d'alors, l'échange des
+tranquilles (T-0112) et l'ordre des perdantes (T-0111) changeant qui la LMR
+réduit.
+
+## Fait quand
+
+- [ ] le candidat rejoué sur la base du jour, à réductions tenues à 0,02 pli près ; au-dessus de × 0,985, elle se ferme sans match
+- [ ] sinon son verdict à `8+0,08`, l'attendu et le critère écrits avant

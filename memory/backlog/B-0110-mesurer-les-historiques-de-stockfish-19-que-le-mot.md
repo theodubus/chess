@@ -51,6 +51,11 @@ bonus au coup adverse d'un nœud qui échoue par le bas, le pli de bonus au-del�
 de `bêta`. Restent sans écran l'historique des plis proches de la racine et
 la continuation séparée selon que le coup capture.
 
+**Leur match** (T-0110, J-2026-12-22-BM) : −8,01 ± 2,74 Elo, elles n'entrent
+pas. À réductions tenues (J-2026-12-22-BP), le saut d'évaluation et la coupure
+par la table n'apportent aucun ordre et se ferment ; la coupure triviale garde
+× 0,969 de l'arbre et part en match seule (T-0118).
+
 ## Satisfait quand
 
 - [ ] chacun des huit historiques : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

@@ -22,6 +22,11 @@ ne le contredisant. Les deux se relisent contre le `main` qui suit le verdict
 de T-0110. À ± 2,6 sur douze jobs, 2,5 % d'arbre ne se
 verraient pas seuls : c'est l'ordre qui doit payer.
 
+**Le candidat est écrit**, `tools/attic/t0111-captures-perdantes.patch`, son
+arbre vérifié (J-2026-12-22-BQ) ; il reste à le commiter, le révoquer et le
+mesurer. Sur la base du jour, seul : × 0,957 de l'arbre, la première coupure à
+85,1 % contre 79,4 % (J-2026-12-22-BP).
+
 ## Fait quand
 
 - [ ] l'accord de Théo sur le test, puis le candidat commité et révoqué, ses tests, son arbre celui de sa variante au rejeu

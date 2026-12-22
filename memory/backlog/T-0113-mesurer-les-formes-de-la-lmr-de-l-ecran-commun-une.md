@@ -22,6 +22,11 @@ dirait pas laquelle coûte. **L'invariant à lire avant `prof`** : une
 réduction de coup tardif se rattrape toujours (B-0111). Elles se
 rejouent sur le `main` qui suit T-0110, dont la note règle la LMR.
 
+**Relus contre T-0110** (J-2026-12-22-BP) : rejoués sur la base du jour,
+`coupures` (× 0,748) et `capt` (× 0,923) réduisent davantage sans mieux
+ordonner, comme le groupe qui a rendu −8,01. Leur attendu se récrit avant leur
+match ; `prof` (× 0,819) garde la réduction moyenne du témoin.
+
 ## Fait quand
 
 - [x] leur ordre, tiré de leurs tests d'origine, et l'attendu de chacune relu contre eux, au journal : `coupures`, `prof`, `amoins` à deux plis, `capt`, puis `pire` (J-2026-12-22-BK)
