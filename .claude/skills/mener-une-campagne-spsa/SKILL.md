@@ -15,10 +15,9 @@ chiffres.
 
 ## 1. Quand
 
-- **À chaque réseau embarqué**, sa fusion faite et son facteur des
-  marges sondé (F-0008), avant tout autre réglage de recherche mesuré
-  sur lui : la règle de reprise de B-0017, que le skill
-  `embarquer-un-reseau` ouvre au backlog, et qui dit quand cesser.
+- **Quand elle a été décidée**, plus à chaque réseau embarqué : la
+  troisième n'a rien démontré (J-2026-12-22-BE, B-0017). Sur un réseau
+  neuf, sa fusion faite et son facteur des marges sondé (F-0008).
 - **La place** : seize jobs sur le compte (D-0004), dix pour la
   campagne, douze pour son match ; pas un mardi de 1 h à 5 h 30, heure
   de Paris (le balayage de mutation).

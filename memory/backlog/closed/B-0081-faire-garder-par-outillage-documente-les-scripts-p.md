@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0081 — Faire garder par outillage_documente les scripts Python de tools/
 
-> statut : ouvert · origine : J-2026-11-24-J · priorité : basse · lu : backlog@a129a103 · réserve : un garde-fou de documentation de priorité basse, sans script Python oublié vu en usage ; déclencheur : le lot de T-0090 (B-0132), le prochain qui écrit sous `tools/` · trié : L-0056
+> statut : fait · origine : J-2026-11-24-J · priorité : basse · lu : backlog@a129a103 · réserve : un garde-fou de documentation de priorité basse, sans script Python oublié vu en usage ; déclencheur : le lot de T-0090 (B-0132), le prochain qui écrit sous `tools/` · trié : L-0056 · ref : J-2026-12-22-BD
 
 `engine/tests/outillage_documente.rs` exige que chaque dispositif soit
 nommé, avec son extension, dans une doc. Il énumère les fichiers par
@@ -26,4 +26,13 @@ dans l'arbre, ne doivent pas y entrer.
 
 ## Satisfait quand
 
-- [ ] `dispositifs()` voit les `.py` de `tools/`, et un test qui retire la doc de `tools/candidat-reseau.py` échoue, puis repasse avec elle
+- [x] `dispositifs()` voit les `.py` de `tools/`, et un test qui retire la doc de `tools/candidat-reseau.py` échoue, puis repasse avec elle
+
+## Modèle de menace
+
+Écrit le 22 déc. 2026, après le code et non avant. **Ce que le contrôle
+arrête** : un script Python posé à la racine de `tools/` sans une ligne de
+documentation, ou dont la documentation disparaît. **Ce qu'il laisse passer** :
+un script d'un sous-dossier, une documentation qui le nomme sans le décrire, et
+un script que seuls une entrée ouverte du backlog ou le chantier actif nomment :
+seules les entrées closes ont cessé de compter comme documentation.

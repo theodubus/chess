@@ -83,11 +83,16 @@ réseau, et le dire au journal.
   Stockfish bridé, sorti de la routine (D-0043). Pour le réseau qui sort
   de JA-0004, cette série est B-0096 : elle se joue sur le banc que
   JA-0008 a vérifié avant l'embarquement (D-0054, D-0059).
+- **Le contrôle à `60+0,6`** (D-0004, B-0149) : `main` contre le dernier
+  moteur contrôlé à cette cadence, nommé dans l'entrée du contrôle d'avant,
+  quatre jobs de 330 parties, ± 8,5 Elo. Il dit si ce qui est entré à
+  `8+0,08` tient à cadence longue ; ce n'est pas un verdict de fusion. Son
+  attendu et son critère s'écrivent avant (l'exemple : J-2026-12-22-BF).
 - **Les données** : le réseau qui joue devient l'étiqueteur des
   générations suivantes (B-0024).
-- **Les réglages de la recherche** : une campagne SPSA sur le réseau,
-  ouverte au backlog en besoin dès la fusion, selon la règle de reprise
-  de B-0017 (sa forme, son verdict, quand cesser de la reprendre
-  d'office). B-0100 la rejoint, sorti de la réserve dans le même jalon
+- **Les réglages de la recherche** : une campagne SPSA sur le réseau, **qui
+  ne s'ouvre plus d'office depuis la troisième** (J-2026-12-22-BE) : elle se
+  décide avant, son coût contre ce que d'autres chantiers achètent du même
+  temps de runner (B-0017, sa règle de reprise). B-0100 la rejoint, sorti de la réserve dans le même jalon
   qu'elle, s'il est encore ouvert : la marge du test de l'extension
   négative, que chaque `θ` déplace (D-0058).

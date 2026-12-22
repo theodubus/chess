@@ -455,6 +455,18 @@ param SINGULAR_MARGIN 10 3 30 2
         assert!(state.a_k(p, 0) > state.a_k(p, n / 2));
     }
 
+    /// Le pas de départ dépend de la constante de stabilité `A = a_frac · N`,
+    /// que la valeur de fin ne voit pas : elle y vaut `r_fin · c_fin²` quel que
+    /// soit `A`. À 12 000 paires, `A` = 1 200 et le premier pas vaut
+    /// (13 200 / 1 201)^0,602 = 4,2335 fois le dernier.
+    #[test]
+    fn le_premier_pas_depend_de_la_constante_de_stabilite() {
+        let state = State::parse(ETAT).unwrap();
+        let p = &state.params[0];
+        let ratio = state.a_k(p, 0) / state.a_k(p, state.planned_pairs - 1);
+        assert!((ratio - 4.2335).abs() < 1e-3, "rapport {ratio}");
+    }
+
     #[test]
     fn un_tirage_est_deterministe_signe_et_borne() {
         let state = State::parse(ETAT).unwrap();

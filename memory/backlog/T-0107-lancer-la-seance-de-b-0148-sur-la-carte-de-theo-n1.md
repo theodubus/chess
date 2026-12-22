@@ -1,5 +1,5 @@
 <!-- socle: couche=backlog zone=publique -->
-# T-0107 — Lancer la séance de B-0148 sur la carte de Théo : n10r16h512f, puis n10r16h512g s'il laisse la carte une seconde nuit
+# T-0107 — Dire à l'agent quand la séance de n10r16h512f, lancée le 22 déc. sur la carte de Théo, est finie
 
 > statut : ouvert · origine : J-2026-12-22-AC · besoin : B-0148 · pour : humain · après : T-0103 · lu : backlog@1da8bfc6
 

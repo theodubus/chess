@@ -27,6 +27,20 @@ jobs:
           rustup show active-toolchain
           rustc --version && cargo --version
 
+      # `tools/nnue-train` et `ui/wasm` ont chacun leur Cargo.lock et dépendent
+      # du moteur par chemin : une dépendance ajoutée au moteur sans les mettre à
+      # jour casserait l'entraînement et la version web, celle-ci après la fusion
+      # seulement (B-0151). Rien n'est compilé.
+      - name: Verrous de Cargo des espaces de travail à part
+        run: |
+          tools/verrous-test.sh
+          tools/verrous.sh
+
+      # L'outil qui mesure ce qu'un lot a coûté (B-0132) est du Python, que
+      # `cargo test` ne voit pas.
+      - name: Mesure d'un lot (auto-test)
+        run: python3 tools/mesure-lot-test.py
+
       - name: Format
         run: cargo fmt --all -- --check
 

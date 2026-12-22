@@ -1,0 +1,123 @@
+# Mesure sur un runner le temps de deux commits AU MÊME ARBRE, par le rejeu
+# entrelacé (`tools/rejeu-entrelace.py`), au réseau qui joue.
+#
+# # Pourquoi ce workflow existe
+#
+# Le rejeu se fait d'ordinaire dans le conteneur de session, une seule machine
+# et un seul noyau. Un gain qui dépend du noyau ou du processeur — les grandes
+# pages (B-0147) les premières — n'y dit rien des machines qui jouent les
+# matchs. Celui-ci le rejoue là où ils se jouent, et relève le processeur, le
+# noyau et son réglage à côté du chiffre.
+#
+# # Ce qu'il ne mesure pas
+#
+# La force, jamais : deux arbres différents arrêtent le rejeu, et ce cas-là
+# est un match (`match.yml`). Un run est UN runner : les processeurs changent
+# d'un job à l'autre (F-0017), donc plusieurs runs avant de conclure.
+name: Rejeu
+run-name: >-
+  Rejeu ${{ inputs.candidat }} contre ${{ inputs.reference }} —
+  profondeur ${{ inputs.profondeur }}, ${{ inputs.lancements }} × ${{ inputs.tours }} tours,
+  ${{ inputs.parties }} parties, table de ${{ inputs.table }} Mo
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidat:
+        description: "Commit, branche ou tag du candidat"
+        required: true
+        type: string
+      reference:
+        description: "Commit, branche ou tag de la référence, au même arbre"
+        required: true
+        type: string
+      corpus:
+        description: "Le corpus de parties, en notation UCI"
+        default: "tools/references/corpus-rejeu-n10r16h512-2026-12-15.pgn"
+        type: string
+      parties:
+        description: "Combien de parties du corpus, depuis la première"
+        default: "5"
+        type: string
+      profondeur:
+        description: "Profondeur de chaque recherche"
+        default: "9"
+        type: string
+      tours:
+        description: "Tours par lancement"
+        default: "9"
+        type: string
+      lancements:
+        description: "Lancements : l'emplacement des pages se tire au lancement d'un processus, donc plusieurs"
+        default: "3"
+        type: string
+      table:
+        description: "Taille de la table, en Mo : 64 est celle des matchs, 256 celle de la CCRL"
+        default: "64"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rejeu:
+    name: Rejeu entrelacé
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Les entrées passent par l'environnement, jamais par `${{ }}` dans un
+    # script : un texte libre interpolé dans du shell s'y exécuterait.
+    env:
+      CANDIDAT: ${{ inputs.candidat }}
+      REFERENCE: ${{ inputs.reference }}
+      CORPUS: ${{ inputs.corpus }}
+      PARTIES: ${{ inputs.parties }}
+      PROFONDEUR: ${{ inputs.profondeur }}
+      TOURS: ${{ inputs.tours }}
+      LANCEMENTS: ${{ inputs.lancements }}
+      TABLE: ${{ inputs.table }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Les deux binaires au jeu d'instructions des matchs (ADR-0031), bâtis
+      # par `ref.sh` : un arbre de travail détaché, une référence périmée
+      # refusée. Le témoin est une copie de la référence.
+      - name: Construire les binaires
+        shell: bash
+        env:
+          RUSTFLAGS: "-C target-cpu=x86-64-v3"
+        run: |
+          set -euo pipefail
+          rustc --version
+          tools/ref.sh "$REFERENCE" /tmp/reference
+          tools/ref.sh "$CANDIDAT" /tmp/candidat
+          cp /tmp/reference /tmp/temoin
+
+      - name: Rejouer
+        shell: bash
+        run: |
+          set -euo pipefail
+          awk -v n="$PARTIES" '/^\[Event /{p++} p<=n' "$CORPUS" > /tmp/corpus.pgn
+          for i in $(seq "$LANCEMENTS"); do
+            echo "Lancement $i"
+            python3 tools/rejeu-entrelace.py /tmp/corpus.pgn "$PROFONDEUR" "$TOURS" "Hash=$TABLE" \
+              reference:/tmp/reference temoin:/tmp/temoin candidat:/tmp/candidat
+          done | tee /tmp/rejeu.txt
+
+      - name: Résumer
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Rejeu entrelacé — le temps au même arbre"
+            echo
+            echo "- candidat : \`$CANDIDAT\`"
+            echo "- référence : \`$REFERENCE\`"
+            echo "- machine : $(lscpu | sed -n 's/^Model name: *//p' | head -1), $(nproc) processeurs"
+            echo "- noyau : $(uname -r), grandes pages « $(grep -o '\[[a-z]*\]' /sys/kernel/mm/transparent_hugepage/enabled | tr -d '[]') »"
+            echo
+            echo '```'
+            cat /tmp/rejeu.txt 2>/dev/null || echo "aucun rejeu : voir le journal"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

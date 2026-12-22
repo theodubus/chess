@@ -806,6 +806,14 @@ Il impose les trois choses qu'on oublie :
 3. il **refuse de conclure sous vingt paires** et rend un **test des signes**,
    au lieu d'une comparaison de médianes à l'œil.
 
+**`tools/verrous.sh`** échoue quand le `Cargo.lock` de `tools/nnue-train`
+ou d'`ui/wasm` ne suit plus le moteur, par `cargo metadata --locked`, sans
+rien compiler. Ces deux espaces de travail prennent le moteur par chemin :
+une dépendance ajoutée sans eux casse l'entraînement et la version web,
+celle-ci après la fusion seulement. Il tourne à chaque push dans la CI et
+dans `tools/verify.sh` complet, et `tools/verrous-test.sh` éprouve son
+refus sur un dépôt fabriqué.
+
 **Lequel employer.** `sprt.sh` juge un changement de **décision** — la
 recherche explore un autre arbre. `timing.sh` juge une **optimisation pure** —
 même arbre, même coup, seulement plus vite. Un nombre de nœuds identique est
@@ -825,7 +833,10 @@ seconde de deux arbres différents. **Pour un effet de quelques pour cent,
 et non à chaque passe, prend la médiane des tours par position, et porte
 un témoin A/A, une copie de la base ; le bruit d'un conteneur partagé ne
 le couvre pas (J-2026-12-22-K). `Hash=256`, avant les binaires, règle
-cette option UCI de tous. La procédure, son corpus et sa puissance : le
+cette option UCI de tous. Sa dernière ligne dit les grandes pages que
+chaque processus a obtenues. **Sur un runner, `rejeu.yml`** le lance contre
+une copie de la référence, un témoin, et relève le processeur et le noyau
+(un gain peut en dépendre). La procédure, son corpus et sa puissance : le
 skill `mesurer-l-inference`.
 
 ## Régler par SPSA — `spsa.yml`
@@ -933,8 +944,12 @@ fabriqués, et tourne dans `tools/verify.sh` comme dans la CI.
 **Ce que le balayage ne mesure pas** : la force de jeu. Un survivant portant
 sur une valeur d'évaluation, une marge d'élagage ou l'ordre des coups n'est pas
 un défaut — le SPRT en juge déjà, et aucun test unitaire ne peut trancher à sa
-place. `tools/` est hors du balayage ; la raison écrite le 15 sept. 2026
-ne tient plus, et la question est ouverte (B-0080).
+place.
+
+**`tools/` est hors du balayage hebdomadaire** (ADR-0053) : ses outils
+changent peu, et un fichier inchangé rend le même résultat chaque semaine. Un
+outil se balaie quand on le change, dans le même lot :
+`tools/mutants.sh --file tools/src/bin/<outil>.rs`, à 3 s environ par mutant.
 
 ## Vérifier l'échange statique
 
@@ -984,6 +999,21 @@ cause. Au démarrage, c'est l'état du socle qui s'imprime depuis le 13 nov.
 
 `tools/verify.sh` vérifie que le script **rend un état non vide** : un script
 devenu muet ne se verrait pas, on croirait simplement qu'il n'y a rien à dire.
+
+## `tools/mesure-lot.py` — ce qu'un lot a coûté, et la part du socle
+
+`mesurer <L-NNNN> [sources]` rend, pour un lot, ses points de chaque
+fenêtre, ses appels du modèle dans la conversation et chez ses sous-agents,
+leur répartition — skills et commandes du socle, outils de session, mémoire,
+travail —, la part du socle, les appels qu'il refuse compris, et la liste des
+refus de hooks, du socle ou de chess, chacun à classer à la main en vraie
+prise, fausse alerte ou mise en forme (B-0132). **Avant de passer la main,
+`extraire <sortie.tsv>` garde les sources de la session**, qui partent avec
+son conteneur : `list_events` ne rend pas celles d'une session menée sur un
+autre compte. L'extrait va sous `tools/references/`, à côté des trois de L-0053.
+Ce que chaque compte majore ou minore est en tête du script ;
+`tools/mesure-lot-test.py` l'éprouve sur une session fabriquée, dans la CI et
+dans `tools/verify.sh` complet.
 
 ## Paralléliser les matchs — ce qui marche et ce qui ne marche pas
 

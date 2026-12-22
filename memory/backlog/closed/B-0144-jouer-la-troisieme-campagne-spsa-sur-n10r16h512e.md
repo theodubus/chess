@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0144 — Jouer la troisième campagne SPSA, sur n10r16h512e
 
-> statut : ouvert · origine : J-2026-12-21-AE · lu : backlog@e43798d0 · ref : B-0017, B-0104, F-0007, F-0008, F-0010
+> statut : fait · origine : J-2026-12-21-AE · lu : backlog@e43798d0 · ref : B-0017, B-0104, F-0007, F-0008, F-0010, J-2026-12-22-BE
 
 La règle de reprise de B-0017 (« La règle de reprise à chaque réseau
 embarqué ») l'ouvre à l'embarquement de n10r16h512e (J-2026-12-21-AE) :
@@ -27,6 +27,6 @@ réseau ne change que de recette.
 
 ## Satisfait quand
 
-- [ ] la campagne est jouée, sa forme, son budget, sa règle de fin et son attendu écrits avant le premier job
-- [ ] le déplacement de chaque paramètre est comparé à celui des deux premières campagnes, au journal
-- [ ] le `θ` a son verdict à `8+0,08` contre `main` : il entre dans les défauts par une demande sur les tests qui les figent, ou F-0010 porte la borne
+- [x] la campagne est jouée, sa forme, son budget, sa règle de fin et son attendu écrits avant le premier job
+- [x] le déplacement de chaque paramètre est comparé à celui des deux premières campagnes, au journal
+- [x] le `θ` a son verdict à `8+0,08` contre `main` : il entre dans les défauts par une demande sur les tests qui les figent, ou F-0010 porte la borne
