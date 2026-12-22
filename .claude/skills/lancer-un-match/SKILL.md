@@ -62,7 +62,9 @@ Au journal, une entrée datée, avant le premier job :
   cadence : F-0016.
 - **Un job tranche ~20 Elo et plus** ; en dessous, des matchs à longueur
   fixe sur plusieurs jobs, mis en commun par `tools/mettre-en-commun.sh`,
-  jamais plusieurs SPRT. Plus de runners pour les petits effets
+  jamais plusieurs SPRT. **La puissance se calcule sur l'intervalle « A
+  LIRE »** (ADR-0051) : √(se² + 1,87²/k) à k jobs ; à parties égales, deux
+  fois plus de jobs deux fois plus courts le resserrent. Plus de runners pour les petits effets
   (ADR-0034), dans la limite du livre (F-0018) ; seize jobs au plus sur le
   compte à la fois (D-0004), le balayage de mutation du mardi en prenant
   dix de minuit à ~4 h 30, heure UTC.

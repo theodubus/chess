@@ -1,0 +1,67 @@
+diff --git a/tools/sonde-t0100/ou.py b/tools/sonde-t0100/ou.py
+new file mode 100644
+index 0000000..8f7c444
+--- /dev/null
++++ b/tools/sonde-t0100/ou.py
+@@ -0,0 +1,34 @@
++import json, math, sys
++import numpy as np
++rng = np.random.default_rng(3)
++N = 200
++obs = 0.; per = np.zeros(N); jobs = 0
++blocs = {k: [0., 0] for k in (2, 3, 7, 14, 70)}
++lag = [0., 0.]; meme = tot = 0
++for l in open(sys.argv[1]):
++    rid, o = json.loads(l)
++    if len({x[1] for x in o}) != 3 or len(o) < 1000: continue
++    o.sort(); n = np.array([x[0] for x in o]); c = np.array([x[1] for x in o]); b = np.array([x[2] for x in o]); s = np.array([x[3] for x in o], float)
++    for k in (0, 1): s[b == k] -= s[b == k].mean()
++    # paires complètes
++    d = {a: i for i, a in enumerate(n)}
++    P = [(d[a], d[a+1]) for a in n if a % 2 and a+1 in d]
++    i0 = np.array([p[0] for p in P]); i1 = np.array([p[1] for p in P])
++    s0, s1, c0, c1 = s[i0], s[i1], c[i0], c[i1]
++    m = len(P); jobs += 1; meme += (c0 == c1).sum(); tot += m
++    def T(a0, a1):
++        S = np.zeros(3); K = np.zeros(3)
++        np.add.at(S, a0, s0); np.add.at(S, a1, s1); np.add.at(K, a0, 1); np.add.at(K, a1, 1)
++        S -= K*S.sum()/K.sum()
++        return (S*S/K).sum()
++    obs += T(c0, c1)
++    for r in range(N):
++        q = rng.permutation(m); per[r] += T(c0[q], c1[q])
++    x = s0+s1; x = x-x.mean(); v = x.var(ddof=1)
++    for k in blocs:
++        B = np.array_split(x, k); blocs[k][0] += sum(y.sum()**2/len(y) for y in B)/v; blocs[k][1] += k-1
++    lag[0] += (x[:-1]*x[1:]).sum()/v; lag[1] += m-1
++print(f"{jobs} jobs ; paires jouées dans un seul couloir : {100*meme/tot:.0f} %")
++print(f"COULOIR (processus) : observé/permuté = {obs/per.mean():.4f}, écart {(obs-per.mean())/per.std():+.2f} σ")
++for k, (a, d) in blocs.items(): print(f"MOMENT, {k:2} blocs : {a:.1f}/{d} = {a/d:.4f}, {(a-d)/math.sqrt(2*d):+.2f} σ")
++print(f"autocorrélation de paires voisines : {lag[0]/lag[1]:+.5f}, {lag[0]/math.sqrt(lag[1]):+.2f} σ")
+diff --git a/tools/sonde-t0100/parties.py b/tools/sonde-t0100/parties.py
+new file mode 100644
+index 0000000..44ae81e
+--- /dev/null
++++ b/tools/sonde-t0100/parties.py
+@@ -0,0 +1,21 @@
++"""Relève, par job, chaque partie : numéro, couloir (paire de processus), couleur du candidat, résultat."""
++import concurrent.futures as cf, json, re, subprocess, sys
++ids = [l.split("\t")[0] for l in open(sys.argv[1])]
++def api(c):
++    for _ in range(4):
++        r = subprocess.run(["gh", "api", c], capture_output=True, text=True)
++        if r.returncode == 0: return r.stdout
++def un(rid):
++    x = [x for x in json.loads(api(f"repos/theodubus/chess/actions/runs/{rid}/jobs"))["jobs"] if x["conclusion"] == "success"][0]
++    log = api(f"repos/theodubus/chess/actions/jobs/{x['id']}/logs")
++    couloir, libres, out, blanc = {}, [], [], {}
++    for m in re.finditer(r"Z (Started|Finished) game (\d+)(?: of \d+)? \((\w+) vs \w+\)(?:: (\S+))?", log):
++        n = int(m[2])
++        if m[1] == "Started":
++            couloir[n] = libres.pop() if libres else len(couloir); blanc[n] = m[3] == "candidat"
++        elif n in couloir and m[4] in ("1-0", "0-1", "1/2-1/2"):
++            libres.append(couloir[n]); s = {"1-0": 1, "0-1": 0, "1/2-1/2": .5}[m[4]]
++            out.append((n, couloir[n], int(blanc[n]), s if blanc[n] else 1-s))
++    return rid, out
++with cf.ThreadPoolExecutor(10) as ex, open(sys.argv[2], "w") as f:
++    for rid, o in ex.map(un, ids): f.write(json.dumps([rid, o])+"\n")

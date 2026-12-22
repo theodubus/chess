@@ -224,11 +224,24 @@ logind ignore par défaut (`LidSwitchIgnoreInhibited=yes`, lu, non
 
 ## F-0021 — La dispersion du rejeu : 4,7 % par tour apparié ; cent vingt tours séparent ~1 %
 
-> statut : mesuré · preuve : J-2026-10-20-D, J-2026-10-20-E · source : `tools/README.md`, « Vérifier, et mesurer un temps », jusqu'au 24 nov. 2026 · date : 2026-10-20
+> statut : mesuré · preuve : J-2026-10-20-D, J-2026-10-20-E, J-2026-12-22-K · source : `tools/README.md`, « Vérifier, et mesurer un temps », jusqu'au 24 nov. 2026 · date : 2026-10-20
 
 Au rejeu (`tools/sonde-inference/rejeu.py`), dans le conteneur de
 session, l'écart de temps entre deux binaires au même arbre varie de
 4,7 % d'un tour apparié à l'autre : vingt tours ne résolvent que ~3 %.
 Cent vingt rendent ± 0,9 à 1,0 % : le produit en AVX2, −5,09 %, IC −6,07
 à −4,11 ; le cache des recalculs, +0,46 %, IC −0,42 à +1,34. Une autre
-machine ou un autre réseau se remesure.
+machine ou un autre réseau se remesure : 15,8 % par tour le 22 déc., où
+le rejeu entrelacé (`tools/rejeu-entrelace.py`) a rendu ± 1,4 % en
+vingt-cinq tours (J-2026-12-22-K).
+
+## F-0022 — Chaque job d'un match porte un écart propre d'écart-type 1,87 Elo, que ses parties n'expliquent pas
+
+> statut : mesuré · preuve : J-2026-12-22-J, fichier:tools/references/dispersion-matchs-2026-12-22.tsv · source : `tools/dispersion-matchs.py`, les 511 jobs groupés de `match.yml`, 25 sept. au 22 déc. · date : 2026-12-22
+
+Sur 124 groupes de jobs du même match, Σχ² / Σddl = 1,30 (à 95 %, 1,11 à
+1,50), soit un écart propre à chaque job d'écart-type τ = 1,87 Elo (1,12
+à 2,41). Il tient au job entier : ni aux processus, ni au moment du
+match, ni au modèle du runner. Sa cause, l'instance de machine par
+élimination, est supposée. L'intervalle à lire est √(se² + τ²/k) à k jobs
+égaux (ADR-0051) : quatre jobs de 2 800 rendent ± 3,5 au lieu de ± 2,9.

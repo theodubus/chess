@@ -48,6 +48,14 @@ est décrit dans `tools/README.md`, « Vérifier, et mesurer un temps ».
   peuvent aussi se comparer sur les positions du banc, par
   `tools/attic/vitesse-avx2-sonde.patch` ; un changement du code, au
   rejeu, sur de vraies parties.
+- **L'instrument par défaut depuis le 22 déc. 2026** :
+  `tools/rejeu-entrelace.py`, mêmes corpus et binaires, qui alterne les
+  binaires à chaque position. Toujours y passer un témoin, une copie de
+  la base sous un autre nom. Le gain est démontré si la borne haute à
+  95 % est sous 1 ET que l'intervalle du témoin contient 1. Vingt-cinq
+  tours de cinq parties à la profondeur 9 rendent ± 1,4 % en sept
+  minutes à quatre binaires, là où cent vingt passes de `rejeu.py`
+  rendaient ± 2,8 % le même matin.
 - **Le corpus** : une vingtaine de parties du moteur qui joue contre
   lui-même à `8+0,08`, en notation UCI. Celui du 29 nov. 2026 est dans
   le dépôt, `tools/references/corpus-rejeu-n9w50s800-2026-11-29.pgn` :

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0100 — Compter les groupes de jobs mis en commun depuis septembre, leurs p d'homogénéité, et ce que leur dispersion fait aux ± des verdicts
 
-> statut : ouvert · origine : J-2026-12-22-I · besoin : B-0074 · lu : backlog@a18c1368
+> statut : fait · origine : J-2026-12-22-I · besoin : B-0074 · lu : backlog@a18c1368 · ref : J-2026-12-22-J
 
 Le déclencheur de B-0074 est tombé : `tools/mettre-en-commun.sh` a
 refusé les quatre jobs de T-0097 (p = 0,010), et les huit jobs de T-0095
@@ -18,6 +18,6 @@ des verdicts change avant le match du `θ` de T-0098 et celui de T-0099.
 
 ## Fait quand
 
-- [ ] chaque groupe relevé, son χ² et son p, dans un fichier que le journal nomme
-- [ ] le rapport de dispersion et son intervalle, confrontés à un seul effet, et par modèle de runner
-- [ ] si l'écart est démontré, la règle de lecture corrigée dans `tools/mettre-en-commun.sh` et le skill `rendre-un-verdict` ; sinon B-0074 clos sur ce constat
+- [x] chaque groupe relevé, son χ² et son p, dans un fichier que le journal nomme
+- [x] le rapport de dispersion et son intervalle, confrontés à un seul effet, et par modèle de runner
+- [x] si l'écart est démontré, la règle de lecture corrigée dans `tools/mettre-en-commun.sh` et le skill `rendre-un-verdict` ; sinon B-0074 clos sur ce constat
