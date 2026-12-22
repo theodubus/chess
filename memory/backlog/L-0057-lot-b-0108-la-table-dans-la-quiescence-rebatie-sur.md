@@ -13,3 +13,13 @@ références du banc et la table de l'attic, le temps du commit
 candidat ; le journal, le chantier actif et l'attic ensuite. Seul : le
 lot de T-0090 (B-0132), un outil sans rapport avec ces fichiers, suit
 pendant le match.
+
+## Revues
+
+### Passe 1 — 2026-12-22
+
+Commits : 0a5ad57..bea1d35
+
+Relue sans contexte (Claude Opus 5.5, ~186 000 jetons, 50 appels, 15 min) : aucun bloquant, rien pour le backlog, cinq constats écartés (J-2026-12-22-C).
+
+- Ouvre : rien
