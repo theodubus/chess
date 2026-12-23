@@ -896,6 +896,46 @@ index c9c706a8..6e77fc53 100644
              send(&bestmove_line(position.board(), best, ponder));
              search
          }));
+diff --git a/tools/sonde-ecran3/attendre-match.sh b/tools/sonde-ecran3/attendre-match.sh
+new file mode 100755
+index 00000000..c29adabb
+--- /dev/null
++++ b/tools/sonde-ecran3/attendre-match.sh
+@@ -0,0 +1,9 @@
++#!/usr/bin/env bash
++# attendre-match.sh <candidat> <nombre> : rend la main quand tous les jobs du match sont finis, avec leurs
++# numéros, sans rien en lire. À lancer en arrière-plan.
++c="$1"; n="$2"
++while :; do
++  o=$(gh api "repos/theodubus/chess/actions/workflows/match.yml/runs?per_page=100" --jq ".workflow_runs[]|select(.display_title|startswith(\"Match $c \"))|[.id,.status,(.conclusion//\"-\"),.updated_at]|@tsv" 2>/dev/null) || { sleep 90; continue; }
++  if [ "$(grep -c . <<<"$o")" -ge "$n" ] && ! awk -F'\t' '$2!="completed"{f=1} END{exit !f}' <<<"$o"; then echo "$o"; exit 0; fi
++  sleep 90
++done
+diff --git a/tools/sonde-ecran3/ecran.sh b/tools/sonde-ecran3/ecran.sh
+new file mode 100755
+index 00000000..cd9610c7
+--- /dev/null
++++ b/tools/sonde-ecran3/ecran.sh
+@@ -0,0 +1,19 @@
++#!/usr/bin/env bash
++# ecran.sh <binaire de la sonde> <dossier de sonde-ecran2> <sortie> : rejoue à la profondeur 16 chaque
++# forme du protocole (J-2026-12-23-BN) sur trente parties, une sur deux de corpus-t0134.pgn, puis les lit.
++# Reprend où il s'est arrêté : une forme déjà écrite ne se rejoue pas. Environ quatre minutes par forme.
++set -uo pipefail
++bin="$1"; q="$2"; out="$3"; ici="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
++python3 - "$q/corpus-t0134.pgn" "$out/corpus30.pgn" <<'PY'
++import re, sys
++b = re.split(r"\n(?=\[Event )", open(sys.argv[1]).read())
++open(sys.argv[2], "w").write("\n".join(b[0::2]))
++PY
++noms=()
++for v in temoin cyc nul1 petit:428 r96 etc:4 etc:8 sing:7 sing:6 singb aspn aspv:10 aspv:20 rac qs:3 qs:2 \
++  qsoft fpsoft fpc hist:4136 fin nul2 basly ccap cc4 cmaj fpc+omb hist:4136+omb; do
++  n=${v//:/-}; noms+=("$out/$n.jsonl"); forme=$v; [ "$v" = temoin ] && forme=
++  [ -s "$out/$n.jsonl" ] && continue
++  ECRAN3=$forme CORPUS="$out/corpus30.pgn" python3 "$q/rejeu4.py" 16 "$out/$n.jsonl" "$bin" || echo "ECHEC $n"
++done
++python3 "$ici/lire.py" "${noms[@]}"
 diff --git a/tools/sonde-ecran3/lire.py b/tools/sonde-ecran3/lire.py
 new file mode 100644
 index 00000000..b0f753eb

@@ -24,7 +24,7 @@ Un critère se lit **en deux temps depuis ADR-0054**, par `tools/mettre-en-commu
 
 ## Prochaines étapes
 
-1. L'écran de T-0139 (L-0074, J-2026-12-23-BN) ; D-0108 répondue, T-0135 en file.
+1. L'écran de T-0139 (L-0074), en marche (J-2026-12-23-BP) ; D-0108 répondue, T-0135 en file.
 2. Le verdict de chaque match fini ; deux gagnants se composent.
 3. Le match de T-0137, vérifié en entier, puis T-0125 ; le balayage de mutation, mardi.
 
