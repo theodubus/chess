@@ -1,0 +1,199 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..647708bb 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -550,7 +550,8 @@ pub struct Search {
+     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
+     /// singulière n'est pas un enfant, c'est le nœud privé d'un coup.
+     excluded: Vec<Option<Move>>,
+-    /// Réductions précalculées, indexées par profondeur puis par rang du coup.
++    /// Réductions précalculées, en 1/1024 de pli, indexées par profondeur puis
++    /// par rang du coup.
+     lmr: Vec<i32>,
+     /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
+     ///
+@@ -605,6 +606,9 @@ pub struct Search {
+     /// Permet à un test de couper la seule modulation de la LMR par la note.
+     #[cfg(test)]
+     lmr_history: bool,
++    /// Permet à un test de rendre leur pli aux recherches pleines.
++    #[cfg(test)]
++    shortened: bool,
+     /// Permet à un test de désactiver la seule extension négative (C47),
+     /// les extensions singulières restant actives.
+     #[cfg(test)]
+@@ -680,6 +684,8 @@ impl Search {
+             #[cfg(test)]
+             lmr_history: true,
+             #[cfg(test)]
++            shortened: true,
++            #[cfg(test)]
+             negative_extensions: true,
+             #[cfg(test)]
+             negative_extended: false,
+@@ -804,6 +810,19 @@ impl Search {
+         }
+     }
+ 
++    /// Vrai si une recherche pleine se raccourcit quand la réduction attendue
++    /// est forte : toujours, hors test.
++    fn shortens_full_searches(&self) -> bool {
++        #[cfg(test)]
++        {
++            self.shortened
++        }
++        #[cfg(not(test))]
++        {
++            true
++        }
++    }
++
+     /// La note qui module la LMR : celle du coup, toujours, hors test.
+     fn lmr_note(&self, note: i32) -> i32 {
+         #[cfg(test)]
+@@ -1362,14 +1381,20 @@ impl Search {
+         self.aborted
+     }
+ 
+-    /// La réduction à appliquer à un coup tardif.
++    /// La réduction à appliquer à un coup tardif, en plis entiers.
+     fn reduction(&self, depth: i32, index: usize) -> i32 {
++        (self.fine_reduction(depth, index) / PLY_FRACTION).max(1)
++    }
++
++    /// La même, en 1/1024 de pli : le seuil de la recherche pleine
++    /// raccourcie s'y lit.
++    fn fine_reduction(&self, depth: i32, index: usize) -> i32 {
+         let depth = (depth.max(0) as usize).min(LMR_TABLE_SIDE - 1);
+         let index = index.min(LMR_TABLE_SIDE - 1);
+         self.lmr
+             .get(depth * LMR_TABLE_SIDE + index)
+             .copied()
+-            .unwrap_or(1)
++            .unwrap_or(PLY_FRACTION)
+     }
+ 
+     fn is_repetition(&self, board: &Board) -> bool {
+@@ -2128,6 +2153,29 @@ impl Search {
+                     self.lmr_note(note),
+                     depth,
+                 )
++            } else if !first
++                && !pv_node
++                && !in_check
++                && mv.promotion.is_none()
++                && depth >= LMR_MIN_DEPTH
++                && self.shortens_full_searches()
++            {
++                // LA RECHERCHE PLEINE RACCOURCIE (T-0134, Reckless
++                // `c50b0e8`, Stockfish 19) : un coup que la LMR épargne —
++                // parmi les premiers, une capture, un échec — perd un pli
++                // quand la réduction qu'il aurait eue est forte. Il se
++                // rattrape comme les autres.
++                let relief = match captured_piece(board, mv) {
++                    Some(victim) => victim_relief(victim),
++                    None => note_relief(self.lmr_note(self.quiet_score(
++                        mv,
++                        piece_to(board, mv),
++                        context,
++                    ))),
++                };
++                let fine = self.fine_reduction(depth, index)
++                    + i32::from(cut_node) * LMR_CUT_NODE * PLY_FRACTION;
++                i32::from(is_shortened(fine, relief))
+             } else {
+                 0
+             };
+@@ -3078,6 +3126,9 @@ fn has_depth_left(depth: i32) -> bool {
+ 
+ const LMR_TABLE_SIDE: usize = 64;
+ 
++/// Les fractions d'un pli dans la table des réductions.
++const PLY_FRACTION: i32 = 1_024;
++
+ reglage! {
+     /// Le terme constant de la réduction des coups tardifs, en centièmes de
+     /// pli — voir [`build_lmr_table`] : 78, soit 0,78, le θ de la deuxième
+@@ -3110,12 +3161,40 @@ fn build_lmr_table() -> Vec<i32> {
+     for depth in 1..LMR_TABLE_SIDE {
+         for index in 1..LMR_TABLE_SIDE {
+             let value = base + (depth as f64).ln() * (index as f64).ln() / divisor;
+-            table[depth * LMR_TABLE_SIDE + index] = (value as i32).max(1);
++            table[depth * LMR_TABLE_SIDE + index] = (value * f64::from(PLY_FRACTION)) as i32;
+         }
+     }
+     table
+ }
+ 
++/// La réduction attendue, en 1/1024 de pli, à partir de laquelle un coup que
++/// la LMR ne réduit pas se cherche quand même un pli moins profond.
++const SHORTENED_FROM: i32 = 3 * PLY_FRACTION;
++
++/// Ce que la victime d'une capture retire à la réduction attendue, en 1/1024
++/// de pli : la note de Stockfish 19 (`statScore`), sans l'historique des
++/// captures, que le moteur n'a pas.
++fn victim_relief(victim: Piece) -> i32 {
++    match victim {
++        Piece::Pawn => 152,
++        Piece::Knight => 571,
++        Piece::Bishop => 603,
++        Piece::Rook => 933,
++        Piece::Queen | Piece::King => 1_855,
++    }
++}
++
++/// Ce qu'une note de tranquille retire à la réduction attendue, en 1/1024 de
++/// pli.
++fn note_relief(note: i32) -> i32 {
++    (i64::from(note) * i64::from(PLY_FRACTION) / i64::from(LMR_HISTORY_DIVISOR)) as i32
++}
++
++/// Vrai si un coup que la LMR ne réduit pas se cherche un pli moins profond.
++fn is_shortened(fine: i32, relief: i32) -> bool {
++    fine - relief >= SHORTENED_FROM
++}
++
+ /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
+ /// `depth` : `3 + depth / 3` — 4 à la profondeur 3, 7 à la profondeur 12 (C32).
+ ///
+@@ -5570,6 +5649,40 @@ mod tests {
+         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+     }
+ 
++    #[test]
++    fn une_recherche_pleine_se_raccourcit_des_trois_plis_attendus() {
++        // Le seuil, à la fraction près, puis ce qui en retire.
++        assert!(is_shortened(3 * PLY_FRACTION, 0));
++        assert!(!is_shortened(3 * PLY_FRACTION - 1, 0));
++        assert!(is_shortened(4 * PLY_FRACTION, victim_relief(Piece::Rook)));
++        assert!(!is_shortened(4 * PLY_FRACTION, victim_relief(Piece::Queen)));
++        // Une note d'un diviseur vaut un pli, dans les deux sens.
++        assert_eq!(note_relief(LMR_HISTORY_DIVISOR), PLY_FRACTION);
++        assert_eq!(note_relief(-LMR_HISTORY_DIVISOR), -PLY_FRACTION);
++        assert_eq!(note_relief(0), 0);
++    }
++
++    #[test]
++    fn les_recherches_pleines_raccourcies_changent_l_arbre() {
++        // Le branchement, au TOTAL sur le banc, jamais sur une position (C36).
++        let limits = Limits {
++            depth: Some(8),
++            ..Limits::default()
++        };
++        let (mut avec, mut sans) = (0, 0);
++        for fen in crate::bench::BENCH_FENS {
++            let position = Position::from_fen(fen).unwrap();
++            let mut s = search();
++            s.go(&position, &limits, |_| {});
++            avec += s.nodes();
++            let mut s = search();
++            s.shortened = false;
++            s.go(&position, &limits, |_| {});
++            sans += s.nodes();
++        }
++        assert_ne!(avec, sans, "aucune recherche pleine raccourcie au banc");
++    }
++
+     #[test]
+     fn la_gravite_amortit_d_autant_que_la_note_est_grande() {
+         // note += b − note·|b|/plafond, au bit près, dans les deux sens.
