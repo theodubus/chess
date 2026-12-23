@@ -56,7 +56,11 @@ journal garde les récits.
 - **Avant de régler une échelle, lire où la grandeur est lue** : une
   variante d'échelle se mesure à échelle TENUE des règles qui la lisent —
   leur diviseur ajusté au rejeu pour la même part de décisions changées —,
-  sans quoi elle remesure ce diviseur.
+  sans quoi elle remesure ce diviseur. **Une règle qui écrit dans les
+  historiques est une variante d'échelle** : la LMR lit leur note. La sonde
+  compte la réduction moyenne, et un décalage de la note la ramène à celle du
+  témoin ; l'arbre se juge là. Sans cela, trois formes à × 0,824 ont rendu
+  −8,01 Elo (T-0110).
 
 ## 4. Ce que l'écran décide
 

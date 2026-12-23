@@ -17,6 +17,6 @@ d'où l'attendu.
 
 ## Fait quand
 
-- [ ] l'attendu par adversaire et le seuil de séparation écrits avant le premier job
+- [x] l'attendu par adversaire et le seuil de séparation écrits avant le premier job : J-2026-12-23-B
 - [ ] les dix-huit jobs relevés, anomalies comprises (skill `situer-le-moteur`)
 - [ ] F-0011 la dit, comparée à la série du 12 déc.

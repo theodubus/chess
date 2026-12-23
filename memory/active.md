@@ -5,27 +5,28 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0065** : les candidats de l'écran commun, un à un. T-0110, les trois
-formes d'historique, ses douze jobs finis vers 23 h 40 le 22 déc.
-(J-2026-12-22-AT, J-2026-12-22-BC). Rien ne se lit avant les douze. Puis
-T-0112, T-0111 (D-0102 validée), et T-0113, dont l'ordre est écrit : les
-coupures de l'enfant d'abord (J-2026-12-22-BK).
+**L-0065** : les candidats de l'écran commun. T-0112, l'échange statique des
+tranquilles : ses douze jobs tournent, finis vers 4 h 15 le 23 déc., au critère
+de J-2026-12-22-BO. Puis T-0111, sur la base que T-0112 laisse, et T-0113 ;
+T-0118 va au lot suivant.
 
-**L-0064** : T-0106, le contrôle à `60+0,6`, quatre jobs, finis vers 1 h 30
-le 23 déc. (J-2026-12-22-BF). Puis la série de force (T-0117).
+**L-0064** : le contrôle à `60+0,6` est rendu, +46,60 ± 8,46
+(J-2026-12-23-A). Reste T-0117, la série de force, dix-huit jobs lancés un par
+place rendue, l'attendu en J-2026-12-23-B.
 
 **À Théo** : dire quand la séance de n10r16h512f est finie (T-0107), puis
 copier `b24` (T-0108) ; le second réseau quand il est prêt (T-0114).
 
-**Chaque job porte un écart propre de 1,87 Elo** (F-0022, ADR-0051) :
-un critère se juge sur la ligne « A LIRE ».
+**Une forme qui écrit dans les historiques** se rejoue à réductions tenues
+avant son match (J-2026-12-22-BP). Un critère se juge sur « A LIRE » (F-0022).
 
 ## Prochaines étapes
 
-1. Le verdict de T-0110, puis T-0112.
-2. Le balayage de mutation de `main`, dix jobs, dès que T-0110 rend ses
-   places : les lancer avant d'écrire T-0112.
-3. Le verdict de T-0106, puis T-0117.
+1. Le verdict de T-0112, puis le match de T-0111, qui passe devant les jobs de
+   T-0117 qui restent.
+2. Le verdict du balayage de mutation de `main` (`51190118916`) : `tt.rs`
+   relevé à 8, `search.rs`, `eval.rs` et `nnue.rs` à lire.
+3. La série de T-0117, ses dix-huit jobs finis.
 4. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
 
 **À chaque passation**, `python3 tools/mesure-lot.py extraire` garde les

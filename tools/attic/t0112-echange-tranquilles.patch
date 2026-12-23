@@ -1,0 +1,391 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 93b7a93d..5585fd6d 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -189,6 +189,11 @@ reglage! {
+     SEE_PRUNE_MARGIN: i32 = 90
+ }
+ 
++/// Ce qu'un coup tranquille peut perdre au compte de l'échange statique, par
++/// pli AU CARRÉ de la profondeur que la LMR lui laissera, avant d'être sauté
++/// — voir [`see_prunable_quiet`].
++const SEE_QUIET_MARGIN: i32 = 12;
++
+ /// Profondeur restante minimale des extensions singulières — voir
+ /// [`singular_beta`].
+ const SINGULAR_MIN_DEPTH: i32 = 8;
+@@ -599,6 +604,10 @@ pub struct Search {
+     /// Permet à un test de désactiver la seule futilité aux nœuds frontières.
+     #[cfg(test)]
+     frontier_futility: bool,
++    /// Permet à un test de désactiver le seul échange statique des coups
++    /// tranquilles.
++    #[cfg(test)]
++    quiet_see_pruning: bool,
+     /// Permet à un test de désactiver les seules extensions singulières.
+     #[cfg(test)]
+     singular_extensions: bool,
+@@ -676,6 +685,8 @@ impl Search {
+             #[cfg(test)]
+             frontier_futility: true,
+             #[cfg(test)]
++            quiet_see_pruning: true,
++            #[cfg(test)]
+             singular_extensions: true,
+             #[cfg(test)]
+             lmr_history: true,
+@@ -804,6 +815,19 @@ impl Search {
+         }
+     }
+ 
++    /// Vrai si l'échange statique des coups tranquilles est actif : toujours,
++    /// hors test.
++    fn quiet_see_pruning_on(&self) -> bool {
++        #[cfg(test)]
++        {
++            self.quiet_see_pruning
++        }
++        #[cfg(not(test))]
++        {
++            true
++        }
++    }
++
+     /// La note qui module la LMR : celle du coup, toujours, hors test.
+     fn lmr_note(&self, note: i32) -> i32 {
+         #[cfg(test)]
+@@ -2079,6 +2103,38 @@ impl Search {
+                 continue;
+             }
+ 
++            // L'échange statique des coups tranquilles (T-0112) — voir
++            // `see_prunable_quiet`. Compté par l'élagage par compte comme s'il
++            // avait été cherché, ainsi que la futilité ; `continue` et non
++            // `break` : le tranquille suivant peut ne rien perdre. Les gardes,
++            // et ce qu'elles écartent :
++            // - **en échec**, toute parade est obligatoire, et **avant un
++            //   premier coup qui ne soit pas une défaite matée**, sauter
++            //   ferait croire à un mat ;
++            // - **un coup qui donne échec** rend souvent la pièce qu'il pose ;
++            // - **le coup de la table** a déjà fait ses preuves ;
++            // - **jamais à la racine**, ni sans pièce autre que pions et roi,
++            //   où un pion offert est souvent le coup qui gagne.
++            if quiet
++                && !in_check
++                && ply > 0
++                && best > -MATE_THRESHOLD
++                && Some(mv) != tt_move
++                && child.checkers().is_empty()
++                && has_non_pawn_material(board)
++                && self.quiet_see_pruning_on()
++            {
++                let note = self.quiet_score(mv, piece_to(board, mv), context);
++                let left = depth_after_lmr(
++                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
++                    self.lmr_note(note),
++                    depth,
++                );
++                if see_prunable_quiet(board, mv, left) {
++                    continue;
++                }
++            }
++
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+             // accumulateur (T-0089) : `search_node` comme la quiescence le
+             // sonderont (B-0108).
+@@ -2856,6 +2912,33 @@ fn see_prunable_main(board: &Board, mv: Move, depth: i32) -> bool {
+         && loses_beyond_see_margin(see::see(board, mv), depth)
+ }
+ 
++/// Vrai si le coup TRANQUILLE `mv`, à qui la LMR laissera `left` plis
++/// ([`depth_after_lmr`]), perd à l'échange statique plus de
++/// [`SEE_QUIET_MARGIN`] × `left²` : il se saute (T-0112). Les gardes de nœud
++/// sont dans `negamax`.
++///
++/// **Pourquoi** : un tranquille qui pose une pièce en prise se cherchait comme
++/// un autre ; seuls la futilité et le compte de coups le sautaient, sans
++/// regarder ce qu'il perd. C40 l'avait essayé à la profondeur PLEINE du nœud,
++/// −4,26 ± 3,49 Elo ; ici la marge se lit à la profondeur que ce coup aura
++/// vraiment, comme chez Stockfish : un coup que l'ordre et l'historique
++/// placent haut garde de quoi racheter sa perte, un coup tardif et mal noté
++/// n'a que quelques plis. Mesuré le 22 déc. 2026 au rejeu de 6 951 positions,
++/// profondeur 12 : l'arbre à × 0,882, pour 0,69 % des montées d'`alpha` d'un
++/// tranquille détruites. **En unités de l'échange**, pas de l'évaluation —
++/// voir [`see_prunable_main`].
++fn see_prunable_quiet(board: &Board, mv: Move, left: i32) -> bool {
++    loses_beyond_quiet_margin(see::see_quiet(board, mv), left)
++}
++
++/// Vrai si un tranquille qui rend `see` à l'échange perd strictement plus que
++/// la marge de `left` plis. Une perte exactement à la marge se cherche, et à
++/// zéro pli un coup qui ne perd rien aussi. Extraite pour que sa borne se
++/// teste : aucun échange ne perd exactement 12 × `left²` centièmes.
++fn loses_beyond_quiet_margin(see: i32, left: i32) -> bool {
++    see < -SEE_QUIET_MARGIN * left * left
++}
++
+ /// Vrai si une capture qui rend `see` à l'échange perd strictement plus que
+ /// la marge de la profondeur restante `depth`. Une perte exactement à la
+ /// marge se cherche. Extraite pour que sa borne se teste quelle que soit la
+@@ -3327,6 +3410,15 @@ fn modulated_reduction(base: i32, note: i32, depth: i32) -> i32 {
+     (base - note / LMR_HISTORY_DIVISOR).min(depth - 2).max(0)
+ }
+ 
++/// Les plis que la LMR laissera à un tranquille d'un nœud de profondeur
++/// `depth`, à la même réduction que [`modulated_reduction`] mais SANS son
++/// plancher d'un pli : zéro dit un coup que la réduction viderait. L'estimation
++/// vaut aussi pour un coup que la LMR ne réduira pas, trop tôt dans la liste ou
++/// trop près de l'horizon.
++fn depth_after_lmr(base: i32, note: i32, depth: i32) -> i32 {
++    (depth - 1 - (base - note / LMR_HISTORY_DIVISOR).max(0)).max(0)
++}
++
+ reglage! {
+     /// La mémoire de l'historique : le bonus d'une coupure rapporté aux
+     /// plafonds, en pour cent de celui de Stockfish 16 — plus grand, le
+@@ -5775,6 +5867,78 @@ mod tests {
+         assert!(!see_prunable_main(&b, qd2, 1));
+     }
+ 
++    /// Construit une recherche dont le seul échange statique des coups
++    /// tranquilles est désactivé.
++    fn search_sans_seeq() -> Search {
++        let mut s = search();
++        s.quiet_see_pruning = false;
++        s
++    }
++
++    #[test]
++    fn un_tranquille_perdant_se_saute_selon_les_plis_que_la_lmr_lui_laisse() {
++        // Position et valeurs lues sur l'oracle (`see_check`) : le cavalier
++        // c6 en e5 se perd contre le pion d4 (−320), en b4 contre le pion c3,
++        // repris par a5 (−220) ; e7e6 ne perd rien.
++        let b = board("r1bqkb1r/1pp1p2p/2n3pn/p2p1p2/P2P4/2P2NPP/1P2PP2/RNBQKB1R b KQkq - 1 7");
++        let coup = |uci: &str| cozy_chess::util::parse_uci_move(&b, uci).unwrap();
++        let (e5, b4, e6) = (coup("c6e5"), coup("c6b4"), coup("e7e6"));
++        assert_eq!(see::see_quiet(&b, e5), -320);
++        assert_eq!(see::see_quiet(&b, b4), -220);
++        assert_eq!(see::see_quiet(&b, e6), 0);
++        // La marge croît au carré : 0, 12, 48, 108, 192, 300, 432.
++        assert!(see_prunable_quiet(&b, e5, 0));
++        assert!(see_prunable_quiet(&b, e5, 5));
++        assert!(!see_prunable_quiet(&b, e5, 6));
++        assert!(see_prunable_quiet(&b, b4, 4));
++        assert!(!see_prunable_quiet(&b, b4, 5));
++        // Un coup qui ne perd rien ne se saute jamais, même à zéro pli.
++        assert!(!see_prunable_quiet(&b, e6, 0));
++        // La borne, que l'échange n'atteint pas exactement.
++        for left in 0..8 {
++            let marge = SEE_QUIET_MARGIN * left * left;
++            assert!(!loses_beyond_quiet_margin(-marge, left));
++            assert!(loses_beyond_quiet_margin(-marge - 1, left));
++        }
++    }
++
++    #[test]
++    fn les_plis_que_laisse_la_lmr_suivent_la_note_et_jamais_sous_zero() {
++        let k = LMR_HISTORY_DIVISOR;
++        assert_eq!(depth_after_lmr(3, 0, 8), 4);
++        // Un coup bien noté garde plus de plis, un mal noté moins.
++        assert_eq!(depth_after_lmr(3, k, 8), 5);
++        assert_eq!(depth_after_lmr(3, -k, 8), 3);
++        // Jamais plus que la profondeur pleine, jamais moins que zéro.
++        assert_eq!(depth_after_lmr(1, 5 * k, 8), 7);
++        assert_eq!(depth_after_lmr(9, 0, 8), 0);
++        // Là où la LMR garde un pli, l'estimation dit zéro : c'est voulu.
++        assert_eq!(modulated_reduction(9, 0, 8), 6);
++    }
++
++    #[test]
++    fn le_roque_ne_se_saute_jamais_par_l_echange_statique() {
++        // Le roque est codé roi-prend-tour : sa case d'arrivée, h1, est celle
++        // de la tour, que le fou b7 attaque par la grande diagonale. L'échange
++        // y compterait un roi perdu ; la règle du jeu dit zéro.
++        let b = board("4k3/1b6/8/8/8/8/8/4K2R w K - 0 1");
++        let roque = cozy_chess::util::parse_uci_move(&b, "e1g1").unwrap();
++        assert!(b.is_legal(roque), "le roque doit être légal ici");
++        assert_eq!(see::see_quiet(&b, roque), 0);
++        assert!(!see_prunable_quiet(&b, roque, 0));
++    }
++
++    #[test]
++    fn l_echange_statique_des_tranquilles_retire_des_noeuds() {
++        // Au TOTAL sur les positions de parties, comme le compte de coups et
++        // la futilité inverse : une position seule ne prouve rien.
++        let (avec, sans) = noeuds_avec_et_sans(search_sans_seeq);
++        assert!(
++            avec < sans,
++            "l'échange statique des tranquilles ne retire rien : {avec} avec, {sans} sans, sur les positions de partie"
++        );
++    }
++
+     #[test]
+     fn la_garde_du_coup_nul_distingue_les_finales_de_pions() {
+         // Avec des pièces : le coup d'attente existe, le zugzwang est rare.
+diff --git a/engine/src/see.rs b/engine/src/see.rs
+index 1aa22daa..5c3491c3 100644
+--- a/engine/src/see.rs
++++ b/engine/src/see.rs
+@@ -212,21 +212,63 @@ pub fn see(board: &Board, mv: Move) -> i32 {
+     } else {
+         Square::new(target.file(), mv.from.rank())
+     };
+-    let mut occupied =
++    let occupied =
+         (board.occupied() ^ mv.from.bitboard() ^ victim_square.bitboard()) | target.bitboard();
+ 
+-    // Ce que notre coup rapporte, promotion comprise : le pion quitte
+-    // l'échiquier et la pièce promue le rejoint.
+-    let mut gain = [0i32; MAX_SWAPS];
+-    gain[0] = gain_initial;
+-
+-    // Ce qui se tient sur la case et que l'adversaire peut prendre.
+-    let mut on_target = mv
++    // Ce qui se tient sur la case et que l'adversaire peut prendre : le pion
++    // qui promeut quitte l'échiquier, la pièce promue le remplace.
++    let on_target = mv
+         .promotion
+         .map_or_else(|| value_on(attacker, target, us), |p| VALUE[p as usize]);
++    exchange(board, target, occupied, gain_initial, on_target)
++}
++
++/// L'échange statique d'un coup qui ne prend RIEN, en centièmes de pion : la
++/// pièce se pose sur `mv.to`, puis la suite des captures sur cette case, les
++/// deux camps pouvant s'arrêter à tout moment. Zéro si personne ne la prend,
++/// négatif si elle s'y perd — un cavalier qu'un pion prend sans reprise
++/// possible vaut −320.
++///
++/// **Le roi rend toujours zéro**, et ce n'est pas une approximation : un coup
++/// de roi légal ne se pose jamais sur une case attaquée. Mais `cozy-chess`
++/// code le roque roi-prend-tour, sa case d'arrivée est celle de NOTRE tour, et
++/// l'échange y compterait un roi de dix mille centièmes perdu sur une case
++/// que le roi n'occupera jamais — la règle du jeu tranche avant la géométrie.
++///
++/// Sert à l'élagage des coups tranquilles perdants dans la recherche
++/// principale (T-0112), comme [`see`] sert à celui des captures.
++#[must_use]
++pub fn see_quiet(board: &Board, mv: Move) -> i32 {
++    let Some(mover) = board.piece_on(mv.from) else {
++        return 0;
++    };
++    if mover == Piece::King {
++        return 0;
++    }
++    let target = mv.to;
++    // Une seule case se libère : rien n'est pris.
++    let occupied = (board.occupied() ^ mv.from.bitboard()) | target.bitboard();
++    let on_target = value_on(mover, target, board.side_to_move());
++    exchange(board, target, occupied, 0, on_target)
++}
++
++/// La suite d'échanges sur `target`, une fois le premier coup joué : il a
++/// rapporté `gain_initial`, laisse sur la case une pièce de valeur
++/// `on_target`, et c'est à l'adversaire du camp au trait de `board` de
++/// reprendre. Commune à [`see`] et [`see_quiet`] : deux copies de cette
++/// boucle divergeraient au premier changement.
++fn exchange(
++    board: &Board,
++    target: Square,
++    mut occupied: BitBoard,
++    gain_initial: i32,
++    mut on_target: i32,
++) -> i32 {
++    let mut gain = [0i32; MAX_SWAPS];
++    gain[0] = gain_initial;
+ 
+     let mut depth = 0;
+-    let mut side = !us;
++    let mut side = !board.side_to_move();
+ 
+     while let Some((from, piece)) = least_valuable_attacker(board, target, side, occupied) {
+         depth += 1;
+diff --git a/tools/src/bin/see_check.rs b/tools/src/bin/see_check.rs
+index 76dc0c1b..2d5134f0 100644
+--- a/tools/src/bin/see_check.rs
++++ b/tools/src/bin/see_check.rs
+@@ -26,11 +26,21 @@
+ //!
+ //! Le corpus se produit par `datagen`, jamais depuis le banc : les six positions
+ //! du banc ne sont pas un échantillon de jeu.
++//!
++//! # Les coups tranquilles aussi, depuis C40
++//!
++//! `see_quiet` évalue un coup qui ne prend rien : l'oracle joue le coup, puis
++//! cherche ce que l'adversaire extrait de la case d'arrivée. Les coups de roi
++//! en sont écartés — `see_quiet` les rend à zéro par la règle du jeu, et le
++//! roque, codé roi-prend-tour, n'arrive pas en `mv.to`. Premier passage, le
++//! 6 oct. 2026, 3 337 positions : 291 écarts sur 77 020 tranquilles, 0,38 %,
++//! la légalité pour l'essentiel comme pour les captures — et 33 d'une autre
++//! cause, la promotion d'un pion qui reprend (voir `see.rs`, `exchange`).
+ use std::io::BufRead;
+ 
+-use cozy_chess::{Board, Move, Square};
++use cozy_chess::{Board, Move, Piece, Square};
+ use shallowred::search::captured_piece;
+-use shallowred::see::{capture_value, see};
++use shallowred::see::{capture_value, see, see_quiet};
+ 
+ /// Ce que le camp au trait peut extraire de `target`, au mieux.
+ ///
+@@ -62,6 +72,17 @@ fn exact(board: &Board, mv: Move) -> Option<i32> {
+     Some(gain - oracle(&child, mv.to))
+ }
+ 
++/// La valeur exacte d'un coup qui ne prend rien, selon l'oracle : rien de
++/// gagné, puis ce que l'adversaire extrait de la case d'arrivée (C40). Le
++/// roque, codé roi-prend-tour, n'a pas sa case d'arrivée en `mv.to` : il est
++/// écarté avec tous les coups de roi, que [`see_quiet`] rend à zéro par la
++/// règle du jeu.
++fn exact_quiet(board: &Board, mv: Move) -> i32 {
++    let mut child = board.clone();
++    child.play_unchecked(mv);
++    -oracle(&child, mv.to)
++}
++
+ fn main() {
+     // `detail` imprime chaque capture avec sa valeur d'oracle, au lieu de ne
+     // signaler que les écarts. C'est ce qui sert à FIXER la valeur attendue
+@@ -74,6 +95,7 @@ fn main() {
+         .unwrap_or(2000);
+ 
+     let (mut positions, mut captures, mut ecarts) = (0usize, 0u64, 0u64);
++    let (mut tranquilles, mut ecarts_tranquilles) = (0u64, 0u64);
+     let mut exemples: Vec<String> = Vec::new();
+ 
+     let stdin = std::io::stdin();
+@@ -97,6 +119,26 @@ fn main() {
+         });
+         for mv in coups {
+             if captured_piece(&board, mv).is_none() {
++                // Les coups tranquilles, hors promotion et hors roi : ceux
++                // que `see_quiet` évalue pour l'élagage (C40).
++                if mv.promotion.is_none() && board.piece_on(mv.from) != Some(Piece::King) {
++                    tranquilles += 1;
++                    let attendu = exact_quiet(&board, mv);
++                    let obtenu = see_quiet(&board, mv);
++                    if detail && attendu != 0 {
++                        println!(
++                            "DETAIL-TRANQUILLE|{fen}|{}|oracle {attendu}|see {obtenu}",
++                            cozy_chess::util::display_uci_move(&board, mv)
++                        );
++                    }
++                    if obtenu != attendu {
++                        ecarts_tranquilles += 1;
++                        exemples.push(format!(
++                            "tranquille|{fen}|{}|{attendu}|{obtenu}",
++                            cozy_chess::util::display_uci_move(&board, mv)
++                        ));
++                    }
++                }
+                 continue;
+             }
+             captures += 1;
+@@ -126,6 +168,8 @@ fn main() {
+     println!("positions            {positions}");
+     println!("captures confrontées {captures}");
+     println!("ÉCARTS               {ecarts}");
++    println!("tranquilles confrontés {tranquilles}");
++    println!("ÉCARTS TRANQUILLES     {ecarts_tranquilles}");
+     // Chaque écart est imprimé en entier, pour être classé par un oracle de
+     // clouage. Un écart qu'on ne classe pas est un écart qu'on suppose.
+     for e in &exemples {
