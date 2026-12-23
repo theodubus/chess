@@ -23,7 +23,7 @@ avant son match (J-2026-12-22-BP). Un critère se juge sur « A LIRE » (F-0022)
 
 ## Prochaines étapes
 
-1. Le verdict de T-0111, ses douze jobs finis vers 12 h 55 le 23 déc.
+1. Le verdict de T-0111, ses douze jobs finis vers midi le 23 déc.
 2. Ceux des deux candidats de T-0113.
 3. La série de T-0117, ses dix-huit jobs finis.
 4. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
