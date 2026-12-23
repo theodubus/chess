@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0112 — Mesurer l'échange statique des tranquilles à la profondeur que la LMR leur laisse
 
-> statut : ouvert · origine : J-2026-12-22-AS · besoin : B-0069 · lu : backlog@8fbd3ad9
+> statut : fait · origine : J-2026-12-22-AS · besoin : B-0069 · lu : backlog@8fbd3ad9 · ref : J-2026-12-23-D
 
 `seet:12` : un tranquille qui perd plus de 12·p² à l'échange statique se
 saute, p étant la profondeur que la LMR lui laissera, la forme de
@@ -20,4 +20,4 @@ dont la LMR se sert.
 ## Fait quand
 
 - [x] le candidat commité et révoqué, ses tests, son arbre celui de sa variante au rejeu : `0175a83` (J-2026-12-22-BO, J-2026-12-22-BQ)
-- [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant ; un réglage gagnant a sa ligne dans F-0010
+- [x] son verdict à `8+0,08`, l'attendu et le critère écrits avant : +1,03 ± 2,61 Elo, non démontré, il n'entre pas (J-2026-12-23-D) ; aucun réglage gagnant pour F-0010
