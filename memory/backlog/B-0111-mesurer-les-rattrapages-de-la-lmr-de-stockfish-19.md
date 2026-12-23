@@ -44,7 +44,9 @@ Les rattrapages 4, 5 et 6 n'y étaient pas.
 **Le second écran** (J-2026-12-23-AG) : les rattrapages 4, 5 et 6, écrits au millième de pli
 (`corr`, `aev`, `tout`), et la fenêtre de Reckless (`pvf`) sont **fermés** : à réduction
 tenue, l'arbre grossit de 3 à 14 %. Le pli de moins de la re-recherche (1) n'entre pas,
-+0,85 ± 2,60 (J-2026-12-23-AI).
++0,85 ± 2,60 (J-2026-12-23-AI) ; le pli de plus quand l'enfant a souvent coupé (2) non plus,
+−2,11 ± 2,56 (J-2026-12-23-AV). La profondeur abaissée (7) se relit à réductions tenues : T-0135 ;
+`pire`, mesurée par C37, ne se rejoue pas.
 
 ## Satisfait quand
 

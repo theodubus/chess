@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0113 — Mesurer les formes de la LMR de l'écran commun, une à la fois, dans l'ordre de ce qu'elles ont rendu ailleurs
 
-> statut : ouvert · origine : J-2026-12-22-AS · besoin : B-0111 · lu : backlog@8fbd3ad9
+> statut : fait · origine : J-2026-12-22-AS · besoin : B-0111 · lu : backlog@8fbd3ad9 · ref : J-2026-12-23-AV
 
 Cinq formes ont passé l'écran (J-2026-12-22-AK), où un arbre plus petit
 n'est pas un gain : `coupures` (× 0,744, un pli de plus quand l'enfant a
@@ -34,4 +34,4 @@ match ; `prof` (× 0,819) garde la réduction moyenne du témoin.
 
 - [x] leur ordre, tiré de leurs tests d'origine, et l'attendu de chacune relu contre eux, au journal : `coupures`, `prof`, `amoins` à deux plis, `capt`, puis `pire` (J-2026-12-22-BK)
 - [x] `coupures`, `capt` et `prof` relues à réductions tenues : `capt` fermée, `prof` réduite à son pli de moins, `coupures` avec son décalage (J-2026-12-23-I, J-2026-12-23-J)
-- [ ] le verdict à `8+0,08` des deux premières, le pli de moins de `prof` et `coupures` (J-2026-12-23-K), et ce qu'il dit d'`amoins` et de `pire`
+- [x] le verdict à `8+0,08` des deux premières, le pli de moins de `prof` et `coupures` (J-2026-12-23-K), et ce qu'il dit d'`amoins` et de `pire` : aucune n'entre (J-2026-12-23-AI, J-2026-12-23-AV) ; `amoins` à T-0135, `pire` ne se rejoue pas
