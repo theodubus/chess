@@ -2335,16 +2335,14 @@ impl Search {
             // « Stand pat » : ne rien jouer est une option, et la plupart des
             // positions sont déjà au moins aussi bonnes que ce qu'une capture
             // forcée donnerait. La valeur de la table remplace l'évaluation
-            // quand sa borne la dit plus juste (`refines_stand_pat`) ; jamais
+            // quand sa borne la dit plus juste (`refined_stand_pat`) ; jamais
             // un mat, qu'une évaluation n'annonce pas. L'élagage delta garde
             // l'évaluation : il majore le gain d'une capture depuis la
             // position telle qu'elle est.
             let known = self.known_eval(board, ply, hit);
             raw = Some(known);
             stand_pat = corrected(known, self.correction(board, ply));
-            let stand = hit
-                .filter(|hit| hit.score.abs() < MATE_THRESHOLD && refines_stand_pat(hit, stand_pat))
-                .map_or(stand_pat, |hit| hit.score);
+            let stand = refined_stand_pat(hit, stand_pat);
             if stand >= beta {
                 return stand;
             }
@@ -2999,15 +2997,19 @@ fn has_search_move(hit: Option<Hit>, tt_move: Option<Move>) -> bool {
     tt_move.is_some() && !hit.is_some_and(|hit| i32::from(hit.depth) == QS_DEPTH)
 }
 
-/// Vrai si l'entrée de la table dit le stand pat mieux que l'évaluation
-/// `stand` : une valeur exacte toujours, une borne inférieure au-dessus, une
-/// borne supérieure au-dessous — le sens où la borne garantit ce qu'elle
-/// avance (Stockfish 19, `qsearch`, étape 4).
-fn refines_stand_pat(hit: &Hit, stand: i32) -> bool {
-    match hit.bound {
-        Bound::Exact => true,
-        Bound::Lower => hit.score > stand,
-        Bound::Upper => hit.score < stand,
+/// Le stand pat, dit par la table quand elle le dit mieux que l'évaluation
+/// `stand` : une valeur exacte la remplace, une borne inférieure ne peut que
+/// la relever, une borne supérieure que l'abaisser — le sens où la borne
+/// garantit ce qu'elle avance (Stockfish 19, `qsearch`, étape 4). Jamais un
+/// score de mat, qu'une évaluation n'annonce pas.
+fn refined_stand_pat(hit: Option<Hit>, stand: i32) -> i32 {
+    match hit {
+        Some(hit) if hit.score.abs() < MATE_THRESHOLD => match hit.bound {
+            Bound::Exact => hit.score,
+            Bound::Lower => stand.max(hit.score),
+            Bound::Upper => stand.min(hit.score),
+        },
+        _ => stand,
     }
 }
 
@@ -6112,6 +6114,33 @@ mod tests {
             "un minorant au-dessous non plus"
         );
         assert_eq!(rend(MATE - 50, Bound::Lower), eval, "jamais un mat");
+    }
+
+    #[test]
+    fn le_stand_pat_de_la_table_s_arrete_au_seuil_des_mats() {
+        // Une évaluation est bornée à `MATE_THRESHOLD - 1` : c'est la dernière
+        // valeur que la table peut prêter, dans les deux signes. En recherche,
+        // aucun score ne tombe assez près du seuil pour le voir.
+        let hit = |score, bound| {
+            Some(Hit {
+                mv: None,
+                score,
+                depth: 0,
+                bound,
+                eval: None,
+            })
+        };
+        for bound in [Bound::Exact, Bound::Lower] {
+            let sous = hit(MATE_THRESHOLD - 1, bound);
+            assert_eq!(refined_stand_pat(sous, 12), MATE_THRESHOLD - 1);
+            assert_eq!(refined_stand_pat(hit(MATE_THRESHOLD, bound), 12), 12);
+        }
+        for bound in [Bound::Exact, Bound::Upper] {
+            let sous = hit(1 - MATE_THRESHOLD, bound);
+            assert_eq!(refined_stand_pat(sous, 12), 1 - MATE_THRESHOLD);
+            assert_eq!(refined_stand_pat(hit(-MATE_THRESHOLD, bound), 12), 12);
+        }
+        assert_eq!(refined_stand_pat(None, 12), 12, "aucune entrée");
     }
 
     #[test]
