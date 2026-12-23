@@ -99,23 +99,20 @@ preuves.
 | bonus de profondeur d'un verdict de table | 6, comme Stockfish | aucune mesure | inconnue | après T-0043 |
 | table dans la quiescence | sonde, coup, valeur et écriture à la profondeur 0, l'évaluation dans l'entrée | +11,38 ± 2,60 contre rien | inconnue | SPSA |
 
-## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : 3 455 ± 18, quatre adversaires d'accord, au 12 déc. 2026
+## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : 3 464 ± 20, quatre adversaires, au 23 déc. 2026
 
-> statut : mesuré · preuve : J-2026-12-12-Y, J-2026-12-12-D, J-2026-12-03-G, J-2026-12-01-U, J-2026-12-01-R, J-2026-12-01-H, J-2026-11-18-D, J-2026-11-18-AE · source : `classes.yml`, dix-huit jobs du 12 déc., l'étalonnage du 3 ; `force.yml`, run 46491850378 · date : 2026-12-12
+> statut : mesuré · preuve : J-2026-12-23-W, J-2026-12-23-B, J-2026-12-12-Y, J-2026-12-12-D, J-2026-12-03-G, J-2026-12-01-R, J-2026-11-18-AE · source : `classes.yml`, dix-huit jobs du 23 déc., dix-huit du 12, l'étalonnage du 3 · date : 2026-12-23
 
-Liste 40/15 de la CCRL, 1 CPU, N10r16h512 au premier `θ` (`32041a7`),
-en AVX2, banc vérifié (D-0054) : livre `8moves_v3`, tables aux
-adversaires. Quatre adversaires **d'accord** (p =
-0,56) : Willow **3 448 ± 32** (74 parties), akimbo **3 464 ± 39**
-(76), Texel **3 445 ± 29** (80), Stockfish 19 **3 483 ± 49** (48) ;
-combinés, **3 455 ± 18**. **La règle** (D-0051) : un chiffre absolu ne
-vaut qu'à moins de ~100 de l'estimation. Le banc retrouve la liste
-(biais +32 ± 40) : rien de retranché. **Les séries
-d'avant**, sur `tools/book.epd`, qui tassait les écarts (× 0,64),
-ne se comparent qu'en le disant (D-0053) : celle du 1er déc.
-(N10r10h512) rendait 3 452, 3 416, 3 485 et 3 478, en désaccord ;
-seul Texel s'en sépare, à la limite. Le second `θ` n'y est pas.
-Stockfish 16 bridé à 3190 : ~3 250 ± 18 (F-0012).
+Liste 40/15 de la CCRL, 1 CPU, n10r16h512e au second `θ` (`73e03989`), en
+AVX2, banc vérifié (D-0054) : livre `8moves_v3`, tables aux adversaires.
+Willow **3 482 ± 37**, akimbo **3 464 ± 37**, Texel **3 471 ± 37** (80
+parties chacun), Stockfish 19 **3 385 ± 64** (48) ; combinés, **3 464 ± 20**,
+p = 0,074. **Stockfish 19 s'écarte** des trois autres, −88 ± 68 ; sans lui,
+3 473 ± 22. Une série **non séparée** de celle du 12 déc. (N10r16h512,
+`32041a7`), 3 455 ± 18. **La règle** (D-0051) : un chiffre absolu ne vaut
+qu'à moins de ~100 de l'estimation. Le banc retrouve la liste (biais
++32 ± 40) : rien de retranché. Les séries d'avant, sur `tools/book.epd`, qui
+tassait les écarts (× 0,64), ne se comparent qu'en le disant (D-0053).
 
 ## F-0013 — La quiescence ne teste pas la nulle après une parade tranquille : le correctif est écrit, arrêté par son critère
 

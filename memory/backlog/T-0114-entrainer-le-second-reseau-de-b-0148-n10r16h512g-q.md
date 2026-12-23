@@ -3,8 +3,9 @@
 
 > statut : ouvert · origine : J-2026-12-22-AV · besoin : B-0148 · pour : humain · après : T-0107 · lu : backlog@ab40d2fc
 
-`pour : humain`. À lancer quand Théo est prêt, une fois `n10r16h512f` fini
-(T-0107) ; rien ne presse avant mars 2027.
+`pour : humain`. **Lancé par Théo le 23 déc., dit vers 14 h, heure de Paris** ;
+fin attendue le 24 déc. entre ~7 h 15 et 8 h 30, à la durée de `n10r16h512f`.
+Reste à dire qu'il est fini, ou à envoyer `resume.txt`.
 
 **Ce que c'est** : un second réseau, à la même architecture et à la même
 recette, appris sur les parties du premier et sur celles de B-0023 à 1 250

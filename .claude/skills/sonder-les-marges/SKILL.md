@@ -41,6 +41,20 @@ des embarquements d'octobre 2026, dont le journal garde les récits.
 - Rien d'autre ne tourne dans le conteneur pendant la sonde, la mesure des
   nœuds par seconde surtout, qui se fait après ; une sonde coupée se
   relance sur les mêmes binaires.
+- **Rien ne compile pendant ses quinze minutes** : une sonde qu'une
+  compilation ou des tests ont croisée se refait sans être lue
+  (J-2026-12-23-X, J-2026-12-23-Z). Deux contrôles compilent sans qu'on le
+  demande : la fin de tour, quand du code diffère de `main`, et le push,
+  même quand il n'a rien à envoyer. Donc ni commit ni push avant sa fin ;
+  et le tour ne se termine que si `git diff --name-only origin/main` ne
+  montre aucun code, sinon il reste ouvert. La lancer par deux commandes en
+  arrière-plan, dont la fin réveille l'agent.
+- La commande, une par binaire, les deux côte à côte :
+
+```sh
+SONDE_B8=/tmp/journaux-candidat tools/arbiters/fastchess -engine cmd=/tmp/candidat name=a tc=8+0.08 -engine cmd=/tmp/candidat name=b tc=8+0.08 -each proto=uci option.Hash=16 -openings file=tools/book.epd format=epd order=random -srand 20260930 -games 2 -repeat -rounds 20 -concurrency 1 -draw movenumber=40 movecount=8 score=10 -resign movecount=4 score=600 twosided=true -pgnout file=/tmp/candidat.pgn notation=uci
+```
+
 - **La faite main ne se rejoue pas** : ses journaux de référence sont
   `tools/references/sonde-b8-faite-main-2026-10-22.tgz`, à extraire. Une
   référence de mesure se garde dans le dépôt, jamais dans un dossier de

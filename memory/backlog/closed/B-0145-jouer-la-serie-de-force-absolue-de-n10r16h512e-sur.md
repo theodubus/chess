@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0145 — Jouer la série de force absolue de n10r16h512e sur le banc vérifié
 
-> statut : ouvert · origine : J-2026-12-21-AE · lu : backlog@e43798d0 · ref : B-0096, F-0011, D-0051, D-0053, D-0054
+> statut : fait · origine : J-2026-12-21-AE · lu : backlog@e43798d0 · ref : B-0096, F-0011, D-0051, D-0053, D-0054, J-2026-12-23-W
 
 Le skill `embarquer-un-reseau` joue une série de force absolue après
 chaque réseau embarqué (skill `situer-le-moteur`, `classes.yml`).
@@ -18,5 +18,5 @@ compte (D-0004) les place l'une autour de l'autre.
 
 ## Satisfait quand
 
-- [ ] la série de n10r16h512e est jouée sur le banc vérifié, son livre, ses adversaires et ses jobs nommés
-- [ ] F-0011 la dit, et dit en quoi elle se compare à la série du 12 déc.
+- [x] la série de n10r16h512e est jouée sur le banc vérifié, son livre, ses adversaires et ses jobs nommés
+- [x] F-0011 la dit, et dit en quoi elle se compare à la série du 12 déc.

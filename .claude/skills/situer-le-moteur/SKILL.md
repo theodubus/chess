@@ -11,9 +11,13 @@ en cours, F-0011 ; ce que font les deux workflows, `tools/README.md`,
 « Situer le moteur ». Ce skill est la procédure des séries de septembre à
 novembre 2026, dont le journal garde le protocole et les relèves (C13).
 
-**La routine, depuis le 30 nov. 2026 (D-0043)** : après chaque réseau
-embarqué, une série contre les moteurs classés de sa force, par
-`classes.yml`. Stockfish bridé (`force.yml`) n'y entre plus : la série à
+**La routine, depuis le 23 déc. 2026 (D-0105)** : une série contre les
+moteurs classés de sa force, par `classes.yml`, quand les gains entrés
+depuis la précédente atteignent ~+40 Elo une fois ramenés à la cadence
+longue (× 0,75 depuis `8+0,08`, J-2026-12-23-A), ou quand Théo la demande ;
+plus après chaque réseau embarqué. En dessous, deux séries à ± 20 ne se
+séparent pas : +16 ne se voit qu'une fois sur cinq. Le contrôle à `60+0,6`
+de chaque réseau reste (skill `embarquer-un-reseau`). Stockfish bridé (`force.yml`) n'y entre plus : la série à
 3 190 (T-0017) a été la dernière, et le workflow reste comme outil, qui
 ne se lance que sur une demande de Théo ou pour rejouer une mesure
 ancienne.
@@ -52,6 +56,8 @@ ancienne.
   tombent à moins de ~150 de notre estimation : depuis le 30 nov. 2026,
   Willow, akimbo et Texel (3 443 à 3 480), et Stockfish 19 non bridé
   (3 628) en ancre du haut, avec moins de parties pour commencer (D-0043).
+  **Tant qu'il est à plus de ~100 de l'estimation, il se dit à part**, hors
+  du combiné (D-0051, D-0105).
   Un job tient seize parties, le défaut : chaque adversaire demande
   plusieurs jobs, graines distinctes, ~200 parties pour une marge de ± 50
   environ ; le dire en heures de runner avant de lancer.

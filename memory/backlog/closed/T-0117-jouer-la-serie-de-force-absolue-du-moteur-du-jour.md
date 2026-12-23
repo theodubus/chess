@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0117 — Jouer la série de force absolue du moteur du jour sur le banc vérifié, dix-huit jobs contre les quatre adversaires du 12 déc., après le contrôle à 60+0,6
 
-> statut : ouvert · origine : J-2026-12-22-BE · après : T-0106 · besoin : B-0145 · lu : backlog@b45b047e
+> statut : fait · origine : J-2026-12-22-BE · après : T-0106 · besoin : B-0145 · lu : backlog@b45b047e · ref : J-2026-12-23-W
 
 La forme de la série du 12 déc. (J-2026-12-12-D, J-2026-12-12-Y), pour que les
 deux se comparent : `classes.yml`, l'équivalent 40/15 du runner, `8moves_v3`,
@@ -18,5 +18,5 @@ d'où l'attendu.
 ## Fait quand
 
 - [x] l'attendu par adversaire et le seuil de séparation écrits avant le premier job : J-2026-12-23-B
-- [ ] les dix-huit jobs relevés, anomalies comprises (skill `situer-le-moteur`)
-- [ ] F-0011 la dit, comparée à la série du 12 déc.
+- [x] les dix-huit jobs relevés, anomalies comprises : J-2026-12-23-W
+- [x] F-0011 la dit, comparée à la série du 12 déc.
