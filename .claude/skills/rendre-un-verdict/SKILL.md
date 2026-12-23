@@ -36,6 +36,18 @@ mesure ») ; ce skill en est la procédure, celle des relèves de septembre
   jamais plusieurs SPRT lus au premier qui franchit sa borne. **Le critère
   se juge sur sa ligne « A LIRE »**, qui compte l'écart propre à chaque
   job (ADR-0051, F-0022) ; le verdict donne les deux intervalles.
+- **Un match en deux temps** (ADR-0054) se lit par la même commande, les
+  jobs dans l'ordre de leur lancement :
+
+```sh
+tools/mettre-en-commun.sh --regard 1 <les douze jobs>
+tools/mettre-en-commun.sh --regard 2 <les vingt-quatre jobs>
+```
+
+  Sa ligne « REGARD » rend la décision, qui s'applique telle quelle :
+  adoptée, abandonnée, ou à prolonger — douze jobs de plus aux mêmes
+  commits, graines neuves, en tête de la file, sans rien lire avant le
+  dernier. Le verdict dit à quel regard il est tombé.
 - **Un groupe non homogène** : son amplitude n'est plus un nombre, et le
   critère se lit job par job autant que sur l'ensemble — il tient si
   l'ensemble le passe et qu'aucun job ne le contredit, un job contredisant

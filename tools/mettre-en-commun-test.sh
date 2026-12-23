@@ -187,5 +187,52 @@ cas_code "un seul match est refusé"        1 "$OUTIL" "$C21"
 cas_code "un vecteur malformé est refusé"  1 "$OUTIL" "1,2,3" "$C21"
 cas_code "un journal sans Ptnml est refusé" 1 "$OUTIL" "/etc/hostname" "$C21"
 
+# ── 7. Les deux temps d'un petit gain (ADR-0054) ────────────────────────────
+# Chaque seuil est encadré à une paire près, à 0,02 Elo, par un calcul
+# indépendant du script : le rapport du point à son demi-intervalle vaut
+# 1,1062 puis 1,1138 de part et d'autre de 1,112, 0,3753 puis 0,3831 de part
+# et d'autre de 0,383, et 1,1113 puis 1,1168 au second regard.
+P_BAS="8,116,446,124,6 6,122,445,119,8 6,122,445,121,6 6,120,444,124,6 7,115,443,126,9 6,115,452,121,6 9,114,450,121,6 10,116,443,122,9 7,122,446,117,8 10,116,449,118,7 8,115,446,125,6 6,117,443,124,10"
+P_MILIEU_BAS="${P_BAS/10,116,449,118,7/10,116,448,119,7}"
+P_HAUT="8,116,438,132,6 6,122,437,127,8 6,122,437,129,6 6,120,436,132,6 7,115,435,134,9 6,115,444,129,6 9,114,442,129,6 10,116,437,128,9 7,122,436,127,8 10,116,441,126,7 8,115,438,133,6 6,117,435,132,10"
+P_MILIEU_HAUT="${P_HAUT/7,122,436,127,8/7,122,437,126,8}"
+S_BAS="8,116,442,128,6 6,122,441,123,8 6,122,441,125,6 6,120,440,128,6 7,115,439,130,9 6,115,448,125,6 9,114,446,125,6 10,116,439,126,9 7,122,440,123,8 10,116,446,121,7 8,115,442,129,6 6,117,439,128,10 9,119,435,128,9 8,118,443,124,7 7,115,443,125,10 9,119,436,128,8 6,115,441,129,9 7,119,442,123,9 9,114,445,122,10 8,119,438,126,9 9,115,446,122,8 9,115,447,121,8 9,118,438,127,8 6,121,440,126,7"
+S_HAUT="${S_BAS/8,115,442,129,6/8,115,441,130,6}"
+# shellcheck disable=SC2086 # douze ou vingt-quatre vecteurs, autant d'arguments
+{
+  cas_contient "premier regard, juste sous 0,383 H : abandonnée"     ": ABANDONNEE"  "$OUTIL" --regard 1 $P_BAS
+  cas_contient "premier regard, juste au-dessus de 0,383 H : prolongé" ": A PROLONGER" "$OUTIL" --regard 1 $P_MILIEU_BAS
+  cas_contient "premier regard, juste sous 1,112 H : prolongé"       ": A PROLONGER" "$OUTIL" --regard 1 $P_MILIEU_HAUT
+  cas_contient "premier regard, juste au-dessus de 1,112 H : adoptée" ": ADOPTEE"     "$OUTIL" --regard 1 $P_HAUT
+  cas_contient "second regard, juste sous 1,112 H : pas adoptée"     ": PAS ADOPTEE" "$OUTIL" --regard 2 $S_BAS
+  cas_contient "second regard, juste au-dessus de 1,112 H : adoptée" ": ADOPTEE"     "$OUTIL" --regard 2 $S_HAUT
+  cas_code     "un regard lu sort en code 0" 0 "$OUTIL" --regard 1 $P_HAUT
+  cas_contient "les seuils se lisent en Elo" "seuils +1.01 et +2.94" "$OUTIL" --regard 1 $P_BAS
+
+  # Les refus : ni un regard avant la fin, ni un regard de plus.
+  cas_code     "premier regard à onze jobs : refusé"         1 "$OUTIL" --regard 1 ${P_BAS% *}
+  cas_code     "premier regard à vingt-quatre jobs : refusé" 1 "$OUTIL" --regard 1 $S_BAS
+  cas_code     "second regard à douze jobs : refusé"         1 "$OUTIL" --regard 2 $P_MILIEU_BAS
+  cas_code     "un troisième regard est refusé"              1 "$OUTIL" --regard 3 $S_BAS $P_BAS
+  cas_contient "un troisième regard : le dit" "jamais un troisième" "$OUTIL" --regard 3 $S_BAS $P_BAS
+  # Un match que son premier regard a tranché ne se prolonge pas : le second
+  # regard relit les douze premiers jobs, dans l'ordre de leur lancement.
+  cas_code     "second regard d'un match déjà abandonné : refusé" 1 "$OUTIL" --regard 2 $P_BAS $P_HAUT
+  cas_code     "second regard d'un match déjà adopté : refusé"    1 "$OUTIL" --regard 2 $P_HAUT $P_BAS
+  cas_contient "second regard d'un match déjà tranché : le dit" "premier regard l'avait tranché" \
+    "$OUTIL" --regard 2 $P_HAUT $P_BAS
+
+  # Un groupe non homogène garde son code 2, et son adoption se dit sous réserve.
+  P_ROMPU="${P_HAUT/8,116,438,132,6/40,190,330,110,30}"
+  P_ROMPU="${P_ROMPU/6,122,437,127,8/6,60,300,240,94}"
+  cas_code     "regard d'un groupe non homogène : code 2" 2 "$OUTIL" --regard 1 $P_ROMPU
+  cas_contient "regard d'un groupe non homogène : l'adoption sous réserve" "ne tient que si aucun job" \
+    "$OUTIL" --regard 1 $P_ROMPU
+}
+# Sans l'option, rien ne change : aucun regard n'est rendu.
+# shellcheck disable=SC2086
+if "$OUTIL" $P_HAUT 2>&1 | grep -q "REGARD"; then rate "sans --regard, aucune décision" "une ligne REGARD est sortie"
+else ok "sans --regard, aucune décision"; fi
+
 if (( echecs > 0 )); then echo; echo "$echecs cas en échec."; exit 1; fi
 echo; echo "tools/mettre-en-commun-test.sh : tous les cas passent."

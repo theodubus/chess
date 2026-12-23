@@ -85,18 +85,16 @@ journal garde les récits.
   par l'étalon (F-0015) — un
   majorant si l'arbre rétrécit —, et un terme de décision, un pari souvent
   du même ordre, qui fait le signe. Les écrire séparément.
-- **Son critère**, celui d'une technique ajoutée : gain si la borne basse
-  commune est au-dessus de zéro. Deux points d'une bissection qui passent
+- **Son critère**, celui du skill `lancer-un-match` : en deux temps sous
+  ~4 Elo attendus (ADR-0054). Deux points d'une bissection qui passent
   tous deux : le meilleur au point. Un candidat qui n'existe que porté par
   un autre — une LMR qui lit l'échelle que pose une gravité — se mesure
   contre lui, et entre avec lui si son gain est démontré ET que son
   porteur n'est pas démontré sous `main` ; si la chaîne des deux ne
   démontre pas un gain sur `main`, la paire se mesure d'abord contre lui.
-- **Sa puissance, dite d'avance** : quatre jobs de 2 800 parties à
-  `8+0,08`, ± 3,0 à 3,5 ; ce qu'un vrai +5 a de chances de passer — huit
-  fois sur dix environ. Un vrai +2 n'y passe la borne qu'une fois sur
-  quatre ou cinq, un +3 moins d'une fois sur deux ; à huit jobs, environ
-  deux fois plus souvent, ce qui reste un tirage : le dire avant.
+- **Sa puissance, dite d'avance** : en deux temps, la table d'ADR-0054 —
+  un vrai +4 presque toujours, un +2,5 sept fois sur dix, un +1,5 trois
+  fois sur dix, ce qui reste un tirage : le dire avant.
 - **Un test de nœuds qui tombe** sous un candidat : la mesure qui le juge
   se fait SANS le changement, sur un échantillon de positions de parties,
   avant toute reformulation (`AGENTS.md`, « Pièges de mesure »), et son

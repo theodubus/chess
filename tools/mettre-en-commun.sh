@@ -4,6 +4,8 @@
 #
 #   tools/mettre-en-commun.sh "97,284,766,332,141" "100,290,750,340,150"
 #   tools/mettre-en-commun.sh journal-a.log journal-b.log
+#   tools/mettre-en-commun.sh --regard 1 <douze jobs>
+#   tools/mettre-en-commun.sh --regard 2 <vingt-quatre jobs, les douze premiers d'abord>
 #
 # Chaque argument est soit un vecteur `Ptnml(0-2)`, soit un journal d'arbitre
 # dont on extrait la DERNIÈRE ligne `Ptnml` — jamais la première : les arbitres
@@ -43,7 +45,43 @@
 #
 # Le seuil porte sur la PROBABILITÉ du plus grand écart, pas sur un `z` fixe :
 # à quatre matchs il y a six paires, et un `z` fixe y crierait au loup.
+#
+# **`--regard` rend la décision d'un petit gain mesuré en deux temps**
+# (ADR-0054), sur le rapport du point au demi-intervalle « A LIRE ». Ses
+# seuils ne valent qu'à leur nombre de jobs, écrit d'avance : douze, puis
+# vingt-quatre. L'outil refuse tout autre compte, un troisième regard, et le
+# second regard d'un match que le premier avait tranché — regarder une fois de
+# plus est exactement ce qui gonfle les faux gains.
 set -uo pipefail
+
+REGARD=0
+if [ "${1:-}" = "--regard" ]; then
+  REGARD="${2:-}"
+  case "$REGARD" in
+    1) JOBS=12 ;;
+    2) JOBS=24 ;;
+    *)
+      echo "« --regard $REGARD » : un petit gain se lit en deux regards, 1 puis 2, jamais un troisième (ADR-0054)." >&2
+      exit 1 ;;
+  esac
+  shift 2
+  if [ $# -ne "$JOBS" ]; then
+    echo "le regard $REGARD se lit à $JOBS jobs, tous finis ; $# donné(s) (ADR-0054)." >&2
+    exit 1
+  fi
+  # Les douze premiers jobs doivent avoir laissé la question ouverte : un match
+  # adopté ou abandonné au premier regard ne se prolonge pas.
+  # La sortie se lit d'une variable : `grep -q` fermerait le tube, et pipefail
+  # prendrait un second regard permis pour un refus.
+  premier=""
+  if [ "$REGARD" = 2 ]; then premier=$("$0" --regard 1 "${@:1:12}" 2>&1); fi
+  if [ "$REGARD" = 2 ] && [[ "$premier" != *": A PROLONGER"* ]]; then
+    echo "$premier" | grep '^REGARD' >&2
+    echo "les douze premiers jobs ne demandaient pas de second regard : le premier regard l'avait tranché," >&2
+    echo "ou les jobs ne sont pas donnés dans l'ordre de leur lancement (ADR-0054)." >&2
+    exit 1
+  fi
+fi
 
 if [ $# -lt 2 ]; then
   echo "usage: tools/mettre-en-commun.sh <ptnml|journal> <ptnml|journal> [...]" >&2
@@ -177,7 +215,7 @@ for ((i = 0; i < ${#VECTEURS[@]}; i++)); do
   done
 done
 
-printf '%s\n' "${VECTEURS[@]}" | awk -F, '
+printf '%s\n' "${VECTEURS[@]}" | awk -F, -v regard="$REGARD" '
 function elo(mu)   { return (mu <= 0 || mu >= 1) ? 0 : -400 * log(1/mu - 1) / log(10) }
 function pente(mu) { return 400 / (log(10) * mu * (1 - mu)) }
 
@@ -238,6 +276,19 @@ END {
   large = 1.959963985 * sqrt(SE["EN COMMUN"]^2 + TAU^2 * carres / PAIRES["EN COMMUN"]^2)
   printf "%-12s ecart propre a chaque job compris (F-0022)   Elo %+7.2f ± %5.2f   bornes %+.2f a %+.2f\n", "A LIRE", ELO["EN COMMUN"], large, ELO["EN COMMUN"] - large, ELO["EN COMMUN"] + large
 
+  # La décision en deux temps (ADR-0054) : 1,112 = 2,18 / 1,96, le seuil de
+  # Pocock à deux regards ; 0,383 = 0,75 / 1,96, l abandon du premier.
+  if (regard > 0) {
+    HAUT = 1.112; BAS = 0.383; point = ELO["EN COMMUN"]
+    if (point >= HAUT * large) decision = "ADOPTEE"
+    else if (regard == 2) decision = "PAS ADOPTEE, et le match ne se prolonge plus"
+    else if (point <= BAS * large) decision = "ABANDONNEE"
+    else decision = "A PROLONGER de douze jobs, une seule fois, graines neuves"
+    if (regard == 1) seuils = sprintf("seuils %+.2f et %+.2f", BAS * large, HAUT * large)
+    else seuils = sprintf("seuil %+.2f", HAUT * large)
+    printf "%-12s %s, point %+.2f (ADR-0054) : %s\n", "REGARD " regard, seuils, point, decision
+  }
+
   # Controle d homogeneite, par paires. Un écart trop grand veut dire que les
   # matchs mesurent des choses differentes : les moyenner cacherait l ecart
   # au lieu de le rendre.
@@ -270,6 +321,7 @@ END {
     print "au double (F-0017), soit de lordre dun pli (F-0015), et un pli peut"
     print "INVERSER un verdict sur ce moteur. Rapporter les matchs separement,"
     print "ou expliquer lecart."
+    if (decision == "ADOPTEE") print "Ladoption ne tient que si aucun job na sa borne haute sous zero."
     exit 2
   }
   print "homogenes : la mise en commun mesure bien un seul effet."

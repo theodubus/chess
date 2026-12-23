@@ -43,8 +43,12 @@ Au journal, une entrée datée, avant le premier job :
 
 - **l'attendu**, une plage et sa confiance, et d'où elle vient (un écran,
   un verdict voisin, l'étalon du temps F-0015) ;
-- **le critère**, tel qu'il se lira : un gain fusionne si la borne basse
-  commune est au-dessus de zéro et qu'aucun job ne le contredit ; un
+- **le critère**, tel qu'il se lira : **une technique dont on attend moins
+  de ~4 Elo se mesure en deux temps** (ADR-0054) — douze jobs, puis douze
+  de plus si l'outil le dit, et jamais davantage ; l'entrée écrit « en deux
+  temps, ADR-0054 », ses seuils restant à l'outil
+  (`tools/mettre-en-commun.sh --regard`) ; un gain attendu plus grand
+  fusionne si la borne basse « A LIRE » est au-dessus de zéro ; un
   correctif de règle, sauf si la borne haute est sous zéro, sur chaque
   match comme sur l'ensemble (`AGENTS.md`) ; deux candidats contre la même
   base se départagent par leur match direct (`rendre-un-verdict`) ;
@@ -52,7 +56,8 @@ Au journal, une entrée datée, avant le premier job :
   ± E demande environ 11 200 × (3,5 / E)² parties (F-0016) ; un SPRT se
   dimensionne par la relation de budget (F-0014). D'où le nombre de jobs,
   par ce qu'un job tient (F-0016) ; l'intervalle attendu ; ce que le match
-  ne pourra pas voir, dit d'avance.
+  ne pourra pas voir, dit d'avance. En deux temps, la puissance est celle
+  de la table d'ADR-0054.
 
 ## 3. La cadence et les jobs
 
