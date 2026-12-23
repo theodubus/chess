@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0107 — Dire à l'agent quand la séance de n10r16h512f, lancée le 22 déc. sur la carte de Théo, est finie
 
-> statut : ouvert · origine : J-2026-12-22-AC · besoin : B-0148 · pour : humain · après : T-0103 · lu : backlog@1da8bfc6
+> statut : fait · origine : J-2026-12-22-AC · besoin : B-0148 · pour : humain · après : T-0103 · lu : backlog@1da8bfc6 · ref : J-2026-12-23-R
 
 `pour : humain`. Théo lance `bash tools/seance-b148.sh essai`, puis, si
 l'essai passe, `bash tools/seance-b148.sh tout veille`. Une séance n'est
@@ -68,4 +68,4 @@ dite vers 18 h 43, en `tout veille` : `n10r16h512f` seul. Fin attendue le
 
 ## Fait quand
 
-- [ ] la séance finie, `reseau/b148` poussée, ou son échec rapporté avec `resume.txt`
+- [x] la séance finie, `reseau/b148` poussée, ou son échec rapporté avec `resume.txt`
