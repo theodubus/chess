@@ -29,6 +29,10 @@ facile (Berserk `386da56`, « 3.84 +- 3.57 » à 10+0,1, « 2.52 +- 2.02 » à
 60+0,6). En réserve : le coup nul contre le score de la table, et
 seulement si les deux camps ont des pièces.
 
+**Le second écran** (J-2026-12-23-AG) : la garde par le coup de la table (`nultab`) est
+**fermée**, sans effet sur l'arbre ; la réduction sans prise facile part en match
+(T-0129) ; `nulr` et `nulcoup` passent en queue.
+
 ## Satisfait quand
 
 - [ ] les trois formes du coup nul : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

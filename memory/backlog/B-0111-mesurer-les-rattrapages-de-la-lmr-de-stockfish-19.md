@@ -41,6 +41,11 @@ l'optimisme de réduction et une recherche réduite qui peut prolonger.
 `amoins`, `capt` et `pire`, dont aucune n'est fermée ; T-0113 les mesure.
 Les rattrapages 4, 5 et 6 n'y étaient pas.
 
+**Le second écran** (J-2026-12-23-AG) : les rattrapages 4, 5 et 6, écrits au millième de pli
+(`corr`, `aev`, `tout`), et la fenêtre de Reckless (`pvf`) sont **fermés** : à réduction
+tenue, l'arbre grossit de 3 à 14 %. Le pli de moins de la re-recherche (1) n'entre pas,
++0,85 ± 2,60 (J-2026-12-23-AI).
+
 ## Satisfait quand
 
 - [ ] chacun des huit rattrapages de la LMR : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

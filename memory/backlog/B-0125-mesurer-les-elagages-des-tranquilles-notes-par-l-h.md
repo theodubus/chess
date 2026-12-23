@@ -24,6 +24,9 @@ fixe `137 + 19·d`, lue à profondeur pleine.
 ~15 lignes chacun ; les marges de la futilité, en unités d'évaluation,
 passent par la sonde (F-0008).
 
+**Le second écran** (J-2026-12-23-AG) : le compte jusqu'à 8 (T-0128) et la futilité à la
+profondeur réduite (T-0133) partent en match ; `lmpech`, × 1,091, passe en queue.
+
 ## Satisfait quand
 
 - [ ] le compte de coups et la futilité de Reckless, Berserk et Obsidian : passés à l'écran, avec B-0069, l'attendu écrit avant
