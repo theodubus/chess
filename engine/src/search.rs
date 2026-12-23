@@ -605,9 +605,6 @@ pub struct Search {
     /// Permet à un test de couper la seule modulation de la LMR par la note.
     #[cfg(test)]
     lmr_history: bool,
-    /// Permet à un test d'épargner à nouveau les échecs à la LMR.
-    #[cfg(test)]
-    lmr_checks: bool,
     /// Permet à un test de désactiver la seule extension négative (C47),
     /// les extensions singulières restant actives.
     #[cfg(test)]
@@ -682,8 +679,6 @@ impl Search {
             singular_extensions: true,
             #[cfg(test)]
             lmr_history: true,
-            #[cfg(test)]
-            lmr_checks: true,
             #[cfg(test)]
             negative_extensions: true,
             #[cfg(test)]
@@ -802,19 +797,6 @@ impl Search {
         #[cfg(test)]
         {
             self.frontier_futility
-        }
-        #[cfg(not(test))]
-        {
-            true
-        }
-    }
-
-    /// Vrai si la LMR réduit les tranquilles qui donnent échec : toujours,
-    /// hors test.
-    fn reduces_checks(&self) -> bool {
-        #[cfg(test)]
-        {
-            self.lmr_checks
         }
         #[cfg(not(test))]
         {
@@ -2126,17 +2108,14 @@ impl Search {
             // Ce qu'on ne réduit jamais, et pourquoi :
             // - les captures et promotions, qui changent le matériel et dont
             //   l'évaluation superficielle est trompeuse ;
+            // - les coups qui donnent échec, forcés par nature ;
             // - les positions où l'on est soi-même en échec, où tout coup est
             //   une parade obligée ;
             // - les premiers coups, qui sont ceux que l'ordonnancement a jugés
             //   bons — les réduire saboterait son travail.
-            //
-            // Un tranquille qui donne échec se réduit comme les autres
-            // (T-0134, Stockfish 19) : sa note dit s'il mérite mieux, et une
-            // réduction qui échoue se rattrape.
             let reduction = if quiet
                 && !in_check
-                && (self.reduces_checks() || child.checkers().is_empty())
+                && child.checkers().is_empty()
                 && depth >= LMR_MIN_DEPTH
                 && index >= LMR_FIRST_REDUCED
             {
@@ -5589,30 +5568,6 @@ mod tests {
             sans += s.nodes();
         }
         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
-    }
-
-    #[test]
-    fn la_lmr_reduit_un_tranquille_qui_donne_echec() {
-        // Le branchement, au TOTAL sur le banc, jamais sur une position
-        // (C36) : sans la réduction des échecs, un autre arbre. Et les mats
-        // que donnent des échecs réduits se trouvent toujours, par les tests
-        // de mat de ce module.
-        let limits = Limits {
-            depth: Some(8),
-            ..Limits::default()
-        };
-        let (mut avec, mut sans) = (0, 0);
-        for fen in crate::bench::BENCH_FENS {
-            let position = Position::from_fen(fen).unwrap();
-            let mut s = search();
-            s.go(&position, &limits, |_| {});
-            avec += s.nodes();
-            let mut s = search();
-            s.lmr_checks = false;
-            s.go(&position, &limits, |_| {});
-            sans += s.nodes();
-        }
-        assert_ne!(avec, sans, "aucun échec réduit au banc");
     }
 
     #[test]
