@@ -41,6 +41,16 @@ des embarquements d'octobre 2026, dont le journal garde les récits.
 - Rien d'autre ne tourne dans le conteneur pendant la sonde, la mesure des
   nœuds par seconde surtout, qui se fait après ; une sonde coupée se
   relance sur les mêmes binaires.
+- **Elle se joue le tour ouvert**, un quart d'heure : le contrôle de fin de
+  tour compile et joue les tests sur tous les cœurs, et une sonde qu'il a
+  croisée se refait sans être lue (J-2026-12-23-X). La lancer en
+  arrière-plan, puis attendre par l'outil `Monitor`, sans rien compiler.
+- La commande, une par binaire, les deux côte à côte :
+
+```sh
+SONDE_B8=/tmp/journaux-candidat tools/arbiters/fastchess -engine cmd=/tmp/candidat name=a tc=8+0.08 -engine cmd=/tmp/candidat name=b tc=8+0.08 -each proto=uci option.Hash=16 -openings file=tools/book.epd format=epd order=random -srand 20260930 -games 2 -repeat -rounds 20 -concurrency 1 -draw movenumber=40 movecount=8 score=10 -resign movecount=4 score=600 twosided=true -pgnout file=/tmp/candidat.pgn notation=uci
+```
+
 - **La faite main ne se rejoue pas** : ses journaux de référence sont
   `tools/references/sonde-b8-faite-main-2026-10-22.tgz`, à extraire. Une
   référence de mesure se garde dans le dépôt, jamais dans un dossier de

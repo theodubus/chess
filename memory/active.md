@@ -6,8 +6,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 ## En cours
 
 **L-0067** : n10r16h512f, relevé dans tous ses attendus (J-2026-12-23-R). Sa sonde
-des marges tourne depuis 13 h 19, au protocole de J-2026-12-23-S ; puis son match,
-douze jobs, au critère de J-2026-12-22-AA.
+des marges est à refaire, le tour ouvert (J-2026-12-23-X), au protocole de
+J-2026-12-23-S ; puis son match, douze jobs, au critère de J-2026-12-22-AA.
 
 **L-0065** : T-0111 est entré, +7,36 ± 2,62 Elo (J-2026-12-23-O). T-0113 : le pli de
 moins de `prof`, douze jobs partis, le dernier à 13 h 18, et `coupures`, six partis sur douze, contre la
