@@ -2082,7 +2082,7 @@ impl Search {
             // Le seau de l'enfant, préchargé avant la dérivation de son
             // accumulateur (T-0089) : `search_node` comme la quiescence le
             // sonderont (B-0108).
-            let new_depth = depth - 1 + extension;
+            let mut new_depth = depth - 1 + extension;
             self.tt.prefetch(child.hash());
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
@@ -2146,6 +2146,11 @@ impl Search {
             // était propre n'était presque jamais atteinte, et onze mutants y
             // survivaient (balayage du 7 oct.). Partagée, la règle « une
             // réduction se rattrape toujours » est exercée à chaque coup.
+            //
+            // LE RATTRAPAGE SE FAIT À UN PLI PRÈS quand la recherche réduite
+            // n'a dépassé le meilleur score que de peu (T-0113,
+            // `verified_depth`). Réduite d'un seul pli, elle a alors déjà la
+            // profondeur demandée, et ne se rejoue pas.
             let (low, high) = if first {
                 (-beta, -alpha)
             } else {
@@ -2166,7 +2171,12 @@ impl Search {
                 rest,
             );
             if reduction > 0 && !self.aborted && score > alpha {
-                score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
+                let reduced = new_depth - reduction;
+                new_depth = verified_depth(new_depth, score, best);
+                if new_depth > reduced {
+                    score =
+                        -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
+                }
             }
             if !first && !self.aborted && score > alpha && score < beta {
                 score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
@@ -3336,6 +3346,27 @@ reglage! {
     /// termes suivent ensemble, en entiers : à 100, ce sont ceux d'avant
     /// au bit près.
     HISTORY_BONUS_PERCENT: i32 = 103
+}
+
+/// À moins de tant au-dessus du meilleur score, une recherche réduite se
+/// vérifie un pli moins profond — voir [`verified_depth`].
+const SHALLOWER_MARGIN: i32 = 9;
+
+/// La profondeur à laquelle se vérifie un coup dont la recherche RÉDUITE a
+/// dépassé `alpha`, `depth` étant la profondeur pleine (T-0113) : un pli de
+/// moins si `score` dépasse à peine le meilleur score du nœud. C'est
+/// `doShallowerSearch` de Stockfish 19, sa marge, 8 pour un pion à 208,
+/// ramenée à l'échelle du réseau.
+///
+/// **Jamais un pli de plus**, le `doDeeperSearch` qui l'accompagne chez lui :
+/// il rend à l'enfant la profondeur du parent, et sous un réseau au hasard, où
+/// presque chaque coup dépasse nettement le meilleur, la profondeur ne descend
+/// plus — une recherche de trois plis ne finissait pas (J-2026-12-23-I).
+///
+/// Sans score encore, `best` vaut `-INFINITY` : rien n'est « à peine »
+/// au-dessus, et la profondeur reste pleine.
+fn verified_depth(depth: i32, score: i32, best: i32) -> i32 {
+    depth - i32::from(score < best + SHALLOWER_MARGIN)
 }
 
 /// La pente du bonus d'historique — voir [`history_bonus`].
@@ -6173,6 +6204,22 @@ mod tests {
                     "profondeur {depth}, rang {index} : r={r}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn la_verification_d_une_reduction_suit_ce_qu_elle_a_trouve() {
+        // À la marge près, borne comprise : à peine au-dessus du meilleur
+        // score, un pli de moins ; au-delà, la profondeur pleine, jamais plus.
+        for best in [-700, 0, 340] {
+            let rend = |au_dessus| verified_depth(8, best + au_dessus, best);
+            assert_eq!(rend(SHALLOWER_MARGIN - 1), 7);
+            assert_eq!(rend(SHALLOWER_MARGIN), 8);
+            assert_eq!(rend(900), 8);
+        }
+        // Aucun score encore : la profondeur pleine, quel que soit le score.
+        for score in [-900, 0, MATE - 5] {
+            assert_eq!(verified_depth(8, score, -INFINITY), 8);
         }
     }
 
