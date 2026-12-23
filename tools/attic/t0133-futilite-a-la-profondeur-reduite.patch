@@ -1,0 +1,134 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..fdf1b353 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -139,10 +139,15 @@ reglage! {
+     RFP_MARGIN: i32 = 97
+ }
+ 
+-/// Profondeur maximale de la futilité aux nœuds frontières (C39) — celle
+-/// jusqu'où la sonde a mesuré ses dégâts.
++/// Profondeur maximale de la futilité des tranquilles (C39), lue à celle que la
++/// LMR laissera au coup (B-0125) — celle jusqu'où la sonde a mesuré ses dégâts.
+ const FP_MAX_DEPTH: i32 = 6;
+ 
++/// Ce que la marge de la futilité gagne quand l'évaluation dépasse déjà
++/// `alpha` : un tranquille n'a plus rien à y rattraper, seulement à ne pas
++/// perdre. En unités du réseau, comme chez Stockfish 19.
++const FP_ABOVE_ALPHA: i32 = 90;
++
+ reglage! {
+     /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
+     /// en unités du RÉSEAU — mesurée à son échelle, pas transposée d'une autre
+@@ -2059,9 +2064,31 @@ impl Search {
+             let mut child = board.clone();
+             child.play_unchecked(mv);
+ 
+-            // Futilité aux nœuds frontières (C39) : un coup tranquille dont
++            // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit moins,
++            // un mal noté davantage — la note bornée par la gravité, qui a
++            // désormais une échelle. Prévue ici, parce que la futilité la lit
++            // avant que la réduction s'applique, plus bas.
++            let gives_check = !child.checkers().is_empty();
++            let (lmr_base, lmr_note) =
++                if quiet && !in_check && !gives_check && index >= LMR_FIRST_REDUCED {
++                    let note = self.quiet_score(mv, piece_to(board, mv), context);
++                    (
++                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
++                        self.lmr_note(note),
++                    )
++                } else {
++                    (0, 0)
++                };
++            let lmr_depth = depth - 1 + extension - planned_reduction(lmr_base, lmr_note);
++
++            // Futilité des tranquilles (C39) : un coup tranquille dont
+             // l'évaluation du nœud, plus une marge, n'atteint pas `alpha` se
+-            // saute. Compté par l'élagage par compte comme s'il avait été
++            // saute. **La marge se lit à la profondeur que la LMR lui
++            // laissera** (B-0125, Berserk, Obsidian), pas à celle du nœud : un
++            // tardif mal noté ne sera cherché que quelques plis, et se juge
++            // comme tel. Elle peut être négative, une réduction prévue
++            // dépassant la profondeur ; la marge tombe alors sous sa base.
++            // Compté par l'élagage par compte comme s'il avait été
+             // cherché, ce qui laisse celui-ci tel quel. Les gardes, et ce
+             // qu'elles écartent :
+             // - **en échec**, l'évaluation statique ment, et toute parade est
+@@ -2074,18 +2101,18 @@ impl Search {
+             if quiet
+                 && !in_check
+                 && ply > 0
+-                && depth <= FP_MAX_DEPTH
++                && lmr_depth <= FP_MAX_DEPTH
+                 && best > -MATE_THRESHOLD
+                 && alpha < MATE_THRESHOLD
+-                && child.checkers().is_empty()
++                && !gives_check
+                 && self.frontier_futility_on()
+-                && frontier_futile(
+-                    *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
+-                    self.network_margin(futility_margin(depth)),
+-                    alpha,
+-                )
+             {
+-                continue;
++                let eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
++                let above = i32::from(eval > alpha) * FP_ABOVE_ALPHA;
++                let margin = self.network_margin(futility_margin(lmr_depth) + above);
++                if frontier_futile(eval, margin, alpha) {
++                    continue;
++                }
+             }
+ 
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+@@ -2115,19 +2142,11 @@ impl Search {
+             //   bons — les réduire saboterait son travail.
+             let reduction = if quiet
+                 && !in_check
+-                && child.checkers().is_empty()
++                && !gives_check
+                 && depth >= LMR_MIN_DEPTH
+                 && index >= LMR_FIRST_REDUCED
+             {
+-                // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
+-                // moins, un mal noté davantage — la note bornée par la
+-                // gravité, qui a désormais une échelle.
+-                let note = self.quiet_score(mv, piece_to(board, mv), context);
+-                modulated_reduction(
+-                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+-                    self.lmr_note(note),
+-                    depth,
+-                )
++                modulated_reduction(lmr_base, lmr_note, depth)
+             } else {
+                 0
+             };
+@@ -3380,8 +3399,17 @@ fn correction_bonus(best: i32, estimate: i32, depth: i32) -> i32 {
+     i32::try_from(raw.clamp(-limit, limit)).unwrap_or(0)
+ }
+ 
++/// La réduction d'un tranquille avant ses bornes : `base`, moins un pli par
++/// [`LMR_HISTORY_DIVISOR`] de note. Négative ou au-delà de la profondeur, elle
++/// garde ce que la note en dit ; la futilité la lit telle quelle.
++fn planned_reduction(base: i32, note: i32) -> i32 {
++    base - note / LMR_HISTORY_DIVISOR
++}
++
++/// La réduction que la LMR applique : jamais négative, et jamais au-delà de
++/// `depth − 2`, qui laisse au coup un pli de recherche.
+ fn modulated_reduction(base: i32, note: i32, depth: i32) -> i32 {
+-    (base - note / LMR_HISTORY_DIVISOR).min(depth - 2).max(0)
++    planned_reduction(base, note).min(depth - 2).max(0)
+ }
+ 
+ reglage! {
+@@ -5542,6 +5570,9 @@ mod tests {
+         assert_eq!(modulated_reduction(3, k - 1, 10), 3);
+         assert_eq!(modulated_reduction(3, -k, 10), 4);
+         assert_eq!(modulated_reduction(3, -(k - 1), 10), 3);
++        // La réduction prévue, elle, ne se borne pas : la futilité la lit.
++        assert_eq!(planned_reduction(1, 2 * k), -1);
++        assert_eq!(planned_reduction(3, -5 * k), 8);
+         // Bornée : jamais sous zéro, jamais au-delà de d − 2.
+         assert_eq!(modulated_reduction(1, 60_000, 10), 0);
+         assert_eq!(modulated_reduction(3, -60_000, 6), 4);

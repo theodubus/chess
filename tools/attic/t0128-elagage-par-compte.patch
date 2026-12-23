@@ -1,0 +1,24 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..3ba0c61a 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -212,12 +212,13 @@ const LMR_FIRST_REDUCED: usize = 3;
+ /// Profondeur restante maximale à laquelle l'élagage par compte de coups
+ /// s'applique.
+ ///
+-/// **Choisi par la mesure, pas par convention.** Instrumenté le 15 sept. 2026
+-/// sur 150 positions tirées de vraies parties, recherche à profondeur 10 :
+-/// **75,6 % des nœuds éligibles sont à la profondeur 1**, et passer de 3 à 8
+-/// change l'élagage de 0,2 point et le risque de 0,005. Il y a un vrai
+-/// plateau ; 3 est là où il commence.
+-const LMP_MAX_DEPTH: i32 = 3;
++/// **Choisi par la mesure, pas par convention.** Il valait 3 : instrumenté le
++/// 15 sept. 2026 à la profondeur 10, passer de 3 à 8 ne changeait l'élagage
++/// que de 0,2 point. Au moteur du 23 déc. 2026, qui cherche bien plus
++/// profond, rejeu de 4 071 positions de parties à la profondeur 12 : 6 rend
++/// l'arbre à × 0,962, **8 à × 0,957**, 12 à × 0,970, et 8 détruit 0,21 % des
++/// montées d'`alpha` d'un tranquille (J-2026-12-23-AG, B-0125).
++const LMP_MAX_DEPTH: i32 = 8;
+ 
+ reglage! {
+     /// Nombre de coups tranquilles toujours examinés, avant le terme quadratique.

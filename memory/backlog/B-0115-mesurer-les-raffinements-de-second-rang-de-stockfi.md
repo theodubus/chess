@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0115 — Mesurer les raffinements de second rang de Stockfish 19, chacun sous +3 Elo estimés
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · réserve : second rang du relevé T-0063 (J-2026-12-14-J) : chaque raffinement y est estimé sous +3 Elo ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009, où ils passent à l'écran et ce qu'il désigne y entre à son rang · trié : L-0056
+> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
 
 Relevé de T-0063 (J-2026-12-14-J), second rang. Des raffinements de
 Stockfish 19 (`sf_19`, commit `edb0d9db6731`), `src/search.cpp`, chacun estimé sous +3 Elo (inférence, confiance
@@ -32,7 +32,9 @@ faible), chacun de quelques lignes :
    et la correction apprise au multi-cut.
 
 Un écran peut en désigner un : il remonte alors dans JA-0009, à son
-rang.
+rang. Le second écran en désigne deux le 23 déc. (J-2026-12-23-AG) : l'extension
+négative à trois plis (T-0131) et l'ajustement par la réduction du parent (T-0132) ;
+il y est, derrière B-0127.
 
 **Complément de T-0064** (J-2026-12-14-P), de second rang lui aussi :
 l'aspiration resserrée par la stabilité (Reckless `4192617`) ; la
