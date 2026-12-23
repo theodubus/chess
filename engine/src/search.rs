@@ -490,11 +490,6 @@ pub struct Search {
     /// détectait (C23, `tools/README.md`). Stockfish borne sa fenêtre de même
     /// (`pliesFromNull`).
     null_marks: Vec<usize>,
-    /// Les coupures bêta de chaque ply depuis que le GRAND-PARENT du nœud est
-    /// entré, `cutoffCnt` chez Stockfish : au moment de réduire un coup, celles
-    /// du ply de l'enfant sont celles de ses frères déjà cherchés — voir
-    /// [`child_cutoff_reduction`].
-    cutoffs: Vec<u32>,
     pv: PvTable,
     root_best: Option<Move>,
     /// Mémoire des positions déjà évaluées, conservée entre les coups — et
@@ -652,7 +647,6 @@ impl Search {
             #[cfg(test)]
             path_base: None,
             null_marks: Vec::new(),
-            cutoffs: vec![0; MAX_PLY + 3],
             pv: PvTable::new(),
             root_best: None,
             tt,
@@ -1784,11 +1778,6 @@ impl Search {
             return 0;
         }
 
-        // Les petits-fils de ce nœud comptent leurs coupures depuis zéro.
-        if let Some(count) = self.cutoffs.get_mut(ply + 2) {
-            *count = 0;
-        }
-
         let key = board.hash();
         let ply_i32 = i32::try_from(ply).unwrap_or(0);
         let hit = self.tt.probe(key, ply_i32);
@@ -2126,10 +2115,8 @@ impl Search {
                 // gravité, qui a désormais une échelle.
                 let note = self.quiet_score(mv, piece_to(board, mv), context);
                 modulated_reduction(
-                    self.reduction(depth, index)
-                        + i32::from(cut_node) * LMR_CUT_NODE
-                        + child_cutoff_reduction(self.cutoffs.get(ply + 1).copied()),
-                    self.lmr_note(note + LMR_NOTE_OFFSET),
+                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+                    self.lmr_note(note),
                     depth,
                 )
             } else {
@@ -2201,9 +2188,6 @@ impl Search {
                     alpha = score;
                     self.pv.push(ply, mv);
                     if alpha >= beta {
-                        if let Some(count) = self.cutoffs.get_mut(ply) {
-                            *count += 1;
-                        }
                         // Un coup tranquille qui réfute une variante en réfute
                         // souvent d'autres : on s'en souvient.
                         if quiet {
@@ -3233,24 +3217,6 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
 /// Plis de réduction en plus aux nœuds de coupure attendus (n° 23 ;
 /// Stockfish 16 en ajoute deux).
 const LMR_CUT_NODE: i32 = 2;
-
-/// Au-delà de tant de coupures bêta chez ses frères, un enfant se réduit d'un
-/// pli de plus — voir [`child_cutoff_reduction`].
-const LMR_CHILD_CUTOFFS: u32 = 2;
-
-/// Ce que toute note gagne avant de moduler la LMR (T-0113) : le pli de
-/// [`child_cutoff_reduction`] s'ajoute à une réduction déjà réglée, et ce
-/// décalage rend la réduction MOYENNE d'avant, 2,446 plis contre 2,439 au
-/// rejeu de 6 951 positions (J-2026-12-23-J). Il déplace la réduction, il n'en
-/// ajoute pas.
-const LMR_NOTE_OFFSET: i32 = 7_000;
-
-/// Un pli de réduction en plus quand les frères déjà cherchés de l'enfant ont
-/// souvent coupé : les réponses de l'adversaire réfutent tout ici, le coup
-/// suivant le sera sans doute aussi (`cutoffCnt`, Stockfish 19).
-fn child_cutoff_reduction(cutoffs: Option<u32>) -> i32 {
-    i32::from(cutoffs.is_some_and(|count| count > LMR_CHILD_CUTOFFS))
-}
 
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
@@ -6208,35 +6174,6 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn un_enfant_se_reduit_davantage_quand_ses_freres_ont_souvent_coupe() {
-        assert_eq!(child_cutoff_reduction(None), 0, "hors de la pile");
-        assert_eq!(child_cutoff_reduction(Some(0)), 0);
-        assert_eq!(child_cutoff_reduction(Some(LMR_CHILD_CUTOFFS)), 0);
-        assert_eq!(child_cutoff_reduction(Some(LMR_CHILD_CUTOFFS + 1)), 1);
-    }
-
-    #[test]
-    fn les_coupures_se_comptent_au_ply_du_noeud_et_repartent_chez_les_petits_fils() {
-        // Profondeur 1 au ply 1 : les enfants vont en quiescence, qui ne
-        // compte rien. Une fenêtre très basse, la futilité inverse et la table
-        // muettes : le premier coup cherché coupe, une fois.
-        let b = Board::default();
-        let mut s = search();
-        s.reverse_futility = false;
-        s.cutoffs[2] = 5;
-        s.cutoffs[3] = 7;
-        let score = s.negamax(&b, 1, 1, -901, -900, &mut ardoise());
-        assert!(score >= -900, "la fenêtre devait couper : {score}");
-        assert_eq!(s.cutoffs[1], 1, "la coupure du nœud");
-        assert_eq!(s.cutoffs[2], 5, "la quiescence ne compte rien");
-        assert_eq!(s.cutoffs[3], 0, "les petits-fils repartent de zéro");
-        // Témoin : une fenêtre que rien n'atteint ne compte aucune coupure.
-        let mut t = search();
-        t.negamax(&b, 1, 1, 900, 901, &mut ardoise());
-        assert_eq!(t.cutoffs[1], 0);
     }
 
     #[test]
