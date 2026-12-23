@@ -1,0 +1,776 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..be6320c8 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -36,6 +36,155 @@ use crate::position::{Position, repetitions};
+ use crate::see;
+ use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
+ 
++// SONDE jetable (T-0121, L-0068) — ne jamais fusionner. Le second écran commun
++// de JA-0009 : les formes de B-0112, B-0113, B-0125, B-0126, et celles de
++// B-0111 et B-0115 que le premier n'avait pas, choisies par la variable
++// d'environnement `ECRAN2`, combinables par `+` ; sans elle, `main` au nœud
++// près. De Stockfish 19 (`sf_19`, `edb0d9db6731`) sauf dit autrement ; ses
++// marges d'évaluation prises telles quelles, à l'échelle du réseau.
++// Les retours et l'évaluation (B-0112) :
++// - `rfpmi`, `bmi`, `qsmi` : la futilité inverse, la coupure bêta et la
++//   quiescence rendent un score amorti vers bêta ;
++// - `evtt` : la valeur de la table, quand sa borne le permet, remplace
++//   l'évaluation dans la futilité inverse ; `evttn` : dans le coup nul aussi ;
++// - `rfpcap` : pas de futilité inverse sur un coup de table tranquille.
++// Le coup nul (B-0113) :
++// - `nulr` : un pli de plus par 256 d'écart à bêta ; `nulcoup` : aux seuls
++//   nœuds de coupure ; `nultab` : jamais quand la table propose de prendre une
++//   pièce (Reckless `845f49d`) ; `nulprise` : un pli de plus quand l'adversaire
++//   n'a aucune prise facile (Berserk `386da56`).
++// Les élagages des tranquilles (B-0125) :
++// - `lmpech` : l'élagage par compte épargne les coups qui donnent échec ;
++// - `lmpmax:N` : il agit jusqu'à la profondeur N ;
++// - `fph:B` : la futilité à la profondeur que la LMR laissera, note comprise,
++//   marge B + 119 par pli ; `fpho:B` : en ombre, à côté de celle de `main`.
++// La LMR (B-0111, B-0126), en 1/1024 de pli :
++// - `fin:D` : la réduction cesse d'être tronquée terme à terme, décalée de D ;
++//   les suivantes s'y ajoutent ;
++// - `tout` : plus aux nœuds « tout » ; `aev` : selon alpha moins l'évaluation ;
++//   `corr` : moins quand la correction est grande ; `pvf` : moins selon la
++//   largeur de la fenêtre ; `singl` : plus quand le coup de la table est
++//   nettement seul (Reckless `a1b4948`).
++// Le reste (B-0115) :
++// - `recul` : la profondeur ajustée à la réduction du parent ;
++// - `ttp`, `ttn` : la coupure par la table exige un pli de plus au-delà de
++//   bêta, et le type de nœud sous la profondeur 5 ;
++// - `iir6` : la réduction interne dès 6, jamais aux nœuds « tout » ;
++// - `neg3` : l'extension négative à trois plis, aux nœuds de coupure aussi.
++// Compteurs : 0 coupures bêta ; 1 dont au premier coup cherché ; 2 décisions de
++// LMR ; 3 la somme de leurs réductions ; 4 recherches réduites ; 5
++// re-recherches ; 6 montées d'alpha d'un tranquille ; 7 tranquilles que `fph`
++// saute ou sauterait ; 8 dont qui montent alpha, en ombre ; 9 coups nuls
++// essayés ; 10 dont qui coupent ; 11 futilités inverses ; 12 arrêts par le
++// compte ; 13 tranquilles que la futilité de `main` saute ; 14 profondeurs
++// relevées et 15 abaissées par `recul`.
++pub static SONDES: [AtomicU64; 16] = [const { AtomicU64::new(0) }; 16];
++fn sonde(i: usize) {
++    SONDES[i].fetch_add(1, Ordering::Relaxed);
++}
++#[derive(Default)]
++struct Ecran {
++    mots: Vec<String>,
++    rfpmi: bool,
++    bmi: bool,
++    qsmi: bool,
++    evtt: bool,
++    evttn: bool,
++    rfpcap: bool,
++    nulr: bool,
++    nulcoup: bool,
++    nultab: bool,
++    nulprise: bool,
++    lmpech: bool,
++    lmpmax: Option<i32>,
++    fph: Option<i32>,
++    fpho: Option<i32>,
++    fin: Option<i32>,
++    tout: bool,
++    aev: bool,
++    corr: bool,
++    pvf: bool,
++    singl: bool,
++    recul: bool,
++    ttp: bool,
++    ttn: bool,
++    iir6: bool,
++    neg3: bool,
++}
++static E: std::sync::LazyLock<Ecran> = std::sync::LazyLock::new(|| {
++    let mut v = Ecran::default();
++    let texte = std::env::var("ECRAN2").unwrap_or_default();
++    for mot in texte.split('+').filter(|m| !m.is_empty()) {
++        v.mots.push(mot.to_owned());
++        let (nom, valeur) = mot
++            .split_once(':')
++            .map_or((mot, None), |(n, x)| (n, x.parse::<i32>().ok()));
++        match nom {
++            "rfpmi" => v.rfpmi = true,
++            "bmi" => v.bmi = true,
++            "qsmi" => v.qsmi = true,
++            "evtt" => v.evtt = true,
++            "evttn" => (v.evtt, v.evttn) = (true, true),
++            "rfpcap" => v.rfpcap = true,
++            "nulr" => v.nulr = true,
++            "nulcoup" => v.nulcoup = true,
++            "nultab" => v.nultab = true,
++            "nulprise" => v.nulprise = true,
++            "lmpech" => v.lmpech = true,
++            "lmpmax" => v.lmpmax = valeur,
++            "fph" => v.fph = valeur,
++            "fpho" => v.fpho = valeur,
++            "fin" => v.fin = valeur,
++            "tout" => v.tout = true,
++            "aev" => v.aev = true,
++            "corr" => v.corr = true,
++            "pvf" => v.pvf = true,
++            "singl" => v.singl = true,
++            "recul" => v.recul = true,
++            "ttp" => v.ttp = true,
++            "ttn" => v.ttn = true,
++            "iir6" => v.iir6 = true,
++            "neg3" => v.neg3 = true,
++            _ => panic!("ECRAN2 : variante inconnue « {mot} »"),
++        }
++        assert!(
++            !matches!(nom, "lmpmax" | "fph" | "fpho" | "fin") || valeur.is_some(),
++            "{mot} : sans valeur"
++        );
++    }
++    assert!(
++        v.fin.is_some() || !(v.tout || v.aev || v.corr || v.pvf || v.singl),
++        "tout, aev, corr, pvf et singl demandent fin:D"
++    );
++    v
++});
++
++/// SONDE : l'adversaire du camp au trait a-t-il une prise facile — une pièce
++/// attaquée par moindre qu'elle ? (Berserk, `easyCapture`.)
++fn prise_facile(board: &Board) -> bool {
++    let us = board.side_to_move();
++    let occ = board.occupied();
++    let par = |piece: Piece| {
++        let mut set = BitBoard::EMPTY;
++        for from in board.colored_pieces(!us, piece) {
++            set |= match piece {
++                Piece::Pawn => cozy_chess::get_pawn_attacks(from, !us),
++                Piece::Knight => cozy_chess::get_knight_moves(from),
++                Piece::Bishop => cozy_chess::get_bishop_moves(from, occ),
++                Piece::Rook => cozy_chess::get_rook_moves(from, occ),
++                Piece::Queen | Piece::King => BitBoard::EMPTY,
++            };
++        }
++        set
++    };
++    let (tours, dames) = (board.colored_pieces(us, Piece::Rook), board.colored_pieces(us, Piece::Queen));
++    let mineures = board.colored_pieces(us, Piece::Knight) | board.colored_pieces(us, Piece::Bishop);
++    let pion = par(Piece::Pawn) & (mineures | tours | dames);
++    let mineure = (par(Piece::Knight) | par(Piece::Bishop)) & (tours | dames);
++    let tour = par(Piece::Rook) & dames;
++    !(pion | mineure | tour).is_empty()
++}
++
+ /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
+ /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
+ /// illisible arrête la compilation au lieu de jouer avec un défaut.
+@@ -531,6 +680,12 @@ pub struct Search {
+     /// Un coup qui réfute une variante à un ply donné en réfute souvent
+     /// d'autres au même ply : l'essayer tôt coûte un test et rapporte beaucoup.
+     killers: Vec<[u16; 2]>,
++    /// SONDE : la réduction sous laquelle le parent cherche ce ply.
++    reduit: Vec<i32>,
++    /// SONDE : la largeur de la fenêtre de la racine.
++    fenetre: i32,
++    /// SONDE : la table de la LMR en 1/1024 de pli.
++    lmr_fine: Vec<i32>,
+     /// Ce que les recherches ont appris : le papillon, la continuation et
+     /// l'historique de correction, en un seul bloc — voir [`Histories`].
+     histories: Box<Histories>,
+@@ -657,6 +812,9 @@ impl Search {
+             published: 0,
+             is_helper: false,
+             killers: vec![[0; 2]; MAX_PLY],
++            reduit: vec![0; MAX_PLY + 2],
++            fenetre: 1,
++            lmr_fine: build_lmr_fine(),
+             histories: Histories::new(),
+             lmr: build_lmr_table(),
+             moved: vec![None; MAX_PLY + 1],
+@@ -1671,7 +1829,13 @@ impl Search {
+         cut_node: bool,
+         scratch: &mut [(Move, i32)],
+     ) -> i32 {
++        let mut depth = depth;
+         let pv_node = i64::from(beta) - i64::from(alpha) > 1;
++        let tout_node = !pv_node && !cut_node;
++        if ply == 0 {
++            self.fenetre = i32::try_from(i64::from(beta) - i64::from(alpha)).unwrap_or(i32::MAX).max(1);
++        }
++        let reduit = std::mem::take(&mut self.reduit[ply]);
+         // Le `ply` d'un nœud est sa distance à la racine, et tout s'y indexe :
+         // killers, évaluations d'*improving*, coup précédent, accumulateurs,
+         // distance au mat. Le chemin en est la mesure indépendante — chaque
+@@ -1788,7 +1952,8 @@ impl Search {
+         if ply > 0
+             && excluded.is_none()
+             && let Some(hit) = hit
+-            && i32::from(hit.depth) >= depth
++            && i32::from(hit.depth) >= depth + i32::from(E.ttp && hit.score > beta)
++            && (!E.ttn || pv_node || depth > 4 || cut_node == (hit.score >= beta))
+         {
+             let usable = match hit.bound {
+                 Bound::Exact => true,
+@@ -1840,8 +2005,30 @@ impl Search {
+                 .and_then(|p| self.evals.get(p).copied().flatten())
+         };
+         let improving = is_improving(static_eval, back(2), back(4));
+-        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
+-            return score;
++        if E.recul
++            && excluded.is_none()
++            && let (Some(ici), Some(avant)) = (static_eval, back(1))
++        {
++            if reduit >= 3 && ici <= -avant {
++                depth += 1;
++                sonde(14);
++            }
++            if reduit >= 2 && depth >= 2 && ici + avant > 166 {
++                depth -= 1;
++                sonde(15);
++            }
++        }
++        let prend = |mv: Move| captured_piece(board, mv).is_some() || mv.promotion.is_some();
++        let mut lue = if E.evtt && static_eval.is_some() && excluded.is_none() {
++            static_eval.map(|e| refined_stand_pat(hit, e))
++        } else {
++            static_eval
++        };
++        if !(E.rfpcap && tt_move.is_some_and(|mv| !prend(mv)))
++            && let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut lue)
++        {
++            sonde(11);
++            return if E.rfpmi { (661 * beta + 363 * score) / 1_024 } else { score };
+         }
+ 
+         // Élagage par coup nul.
+@@ -1866,12 +2053,25 @@ impl Search {
+             && board.checkers().is_empty()
+             && beta.abs() < MATE_THRESHOLD
+             && has_non_pawn_material(board)
++            && (!E.nulcoup || cut_node)
++            && !(E.nultab
++                && tt_move.is_some_and(|mv| {
++                    captured_piece(board, mv).is_some_and(|piece| piece != Piece::Pawn)
++                }))
+             && null_move_worth_trying(
+-                *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
++                if E.evttn {
++                    lue.unwrap_or(-INFINITY)
++                } else {
++                    *static_eval.get_or_insert_with(|| self.static_eval(board, ply))
++                },
+                 beta,
+             )
+             && let Some(passed) = board.null_move()
+         {
++            sonde(9);
++            let ecart = static_eval.map_or(0, |e| e - beta);
++            let en_plus = if E.nulr { (ecart / 256).max(0) } else { 0 }
++                + i32::from(E.nulprise && !prise_facile(board));
+             self.null_marks.push(self.path.len());
+             self.path.push(passed.hash());
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+@@ -1880,7 +2080,7 @@ impl Search {
+             self.push_null(ply);
+             let score = -self.search_node(
+                 &passed,
+-                depth - 1 - null_move_reduction(depth),
++                depth - 1 - null_move_reduction(depth) - en_plus,
+                 ply + 1,
+                 -beta,
+                 -beta + 1,
+@@ -1894,6 +2094,7 @@ impl Search {
+                 return 0;
+             }
+             if score >= beta {
++                sonde(10);
+                 // Un score de mat obtenu grâce à un coup qu'on n'a pas le droit
+                 // de jouer est faux : on rend la borne, pas le mat.
+                 return if score.abs() > MATE_THRESHOLD {
+@@ -1914,7 +2115,12 @@ impl Search {
+         // racine : l'approfondissement itératif y garde toujours un coup.
+         let depth = if ply > 0 {
+             // Une recherche singulière a son coup de la table : exclu.
+-            iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
++            let a_un_coup = has_search_move(hit, tt_move) || excluded.is_some();
++            if E.iir6 {
++                iir_depth(depth, a_un_coup || tout_node || depth < 6)
++            } else {
++                iir_depth(depth, a_un_coup)
++            }
+         } else {
+             depth
+         };
+@@ -1947,7 +2153,18 @@ impl Search {
+         let mut tried = [NO_MOVE; MALUS_QUIETS];
+         let mut tried_count = 0usize;
+         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
+-        let prune_threshold = lmp_threshold(depth, improving);
++        let prune_threshold = if let Some(max) = E.lmpmax {
++            (depth <= max).then(|| lmp_limit(depth) / if improving { 1 } else { 2 })
++        } else {
++            lmp_threshold(depth, improving)
++        };
++        // SONDE : le nœud a une évaluation corrigée de tant.
++        let correction = match (raw, static_eval) {
++            (Some(raw), Some(e)) => (e - raw).abs(),
++            _ => 0,
++        };
++        let largeur = i64::from(beta) - i64::from(alpha);
++        let mut seul = 0;
+ 
+         while let Some(mv) = picker.next_move(self, board) {
+             // Compté AVANT toute coupure : `moves` dit après la boucle s'il
+@@ -2005,16 +2222,22 @@ impl Search {
+                 if self.aborted {
+                     return 0;
+                 }
++                if E.singl
++                    && let Some(hit) = hit
++                {
++                    seul = (496 * (hit.score - score - 185) / 128).clamp(0, 2_021);
++                }
+                 if is_singular(score, sbeta) {
+                     extension = 1;
+-                } else if self.negative_extensions_on() && hit.is_some_and(|hit| hit.score >= beta)
++                } else if self.negative_extensions_on()
++                    && (hit.is_some_and(|hit| hit.score >= beta) || (E.neg3 && cut_node))
+                 {
+                     // EXTENSION NÉGATIVE (C47). Un autre coup atteint `sbeta`
+                     // — le coup de la table n'est pas seul à tenir —, et la
+                     // table promet déjà la coupure : le nœud coupera
+                     // vraisemblablement sans lui. Il se cherche un pli plus
+                     // court, ce que ses rivaux auraient payé à sa place.
+-                    extension = -1;
++                    extension = if E.neg3 { -3 } else { -1 };
+                     #[cfg(test)]
+                     {
+                         self.negative_extended = true;
+@@ -2045,6 +2268,18 @@ impl Search {
+             // tranquilles vus au moins, la table et un killer n'en font que
+             // deux.
+             if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold) {
++                if E.lmpech {
++                    let mut child = board.clone();
++                    child.play_unchecked(mv);
++                    if child.checkers().is_empty() {
++                        continue;
++                    }
++                }
++            }
++            if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold)
++                && !E.lmpech
++            {
++                sonde(12);
+                 #[cfg(test)]
+                 assert!(
+                     !picker.pending_tactical(),
+@@ -2059,6 +2294,66 @@ impl Search {
+             let mut child = board.clone();
+             child.play_unchecked(mv);
+ 
++            // SONDE : la réduction de ce tranquille, telle que la LMR la fera.
++            let prevue = if quiet
++                && !in_check
++                && child.checkers().is_empty()
++                && index >= LMR_FIRST_REDUCED
++                && (depth >= LMR_MIN_DEPTH || E.fph.or(E.fpho).is_some())
++            {
++                let note = self.quiet_score(mv, piece_to(board, mv), context);
++                if let Some(decalage) = E.fin {
++                    let fine = self
++                        .lmr_fine
++                        .get(depth.clamp(0, 63) as usize * LMR_TABLE_SIDE + index.min(63))
++                        .copied()
++                        .unwrap_or(1_024);
++                    let mut fine = fine + i32::from(cut_node) * LMR_CUT_NODE * 1_024
++                        - (i64::from(self.lmr_note(note)) * 1_024 / i64::from(LMR_HISTORY_DIVISOR)) as i32
++                        + decalage
++                        + seul;
++                    if E.corr {
++                        fine -= correction * 6;
++                    }
++                    if E.pvf {
++                        fine -= (585 * largeur / i64::from(self.fenetre)).min(585) as i32;
++                    }
++                    if E.aev && alpha.abs() < MATE_THRESHOLD {
++                        fine += 3 * (alpha - static_eval.unwrap_or(alpha)).clamp(-64, 96);
++                    }
++                    if E.tout && tout_node {
++                        fine += fine * 276 / (256 * depth + 268);
++                    }
++                    fine.div_euclid(1_024)
++                } else {
++                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE
++                        - self.lmr_note(note) / LMR_HISTORY_DIVISOR
++                }
++            } else {
++                0
++            };
++            let mut en_ombre = false;
++            if let Some(base) = E.fph.or(E.fpho)
++                && quiet
++                && !in_check
++                && ply > 0
++                && best > -MATE_THRESHOLD
++                && alpha < MATE_THRESHOLD
++                && child.checkers().is_empty()
++                && self.frontier_futility_on()
++            {
++                let eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
++                let reste = depth - 1 + extension - prevue;
++                let marge = self.network_margin(base + 119 * reste + 90 * i32::from(eval > alpha));
++                if reste < 12 && eval + marge <= alpha {
++                    sonde(7);
++                    if E.fph.is_some() {
++                        continue;
++                    }
++                    en_ombre = true;
++                }
++            }
++
+             // Futilité aux nœuds frontières (C39) : un coup tranquille dont
+             // l'évaluation du nœud, plus une marge, n'atteint pas `alpha` se
+             // saute. Compté par l'élagage par compte comme s'il avait été
+@@ -2079,12 +2374,14 @@ impl Search {
+                 && alpha < MATE_THRESHOLD
+                 && child.checkers().is_empty()
+                 && self.frontier_futility_on()
++                && E.fph.is_none()
+                 && frontier_futile(
+                     *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
+                     self.network_margin(futility_margin(depth)),
+                     alpha,
+                 )
+             {
++                sonde(13);
+                 continue;
+             }
+ 
+@@ -2119,15 +2416,10 @@ impl Search {
+                 && depth >= LMR_MIN_DEPTH
+                 && index >= LMR_FIRST_REDUCED
+             {
+-                // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
+-                // moins, un mal noté davantage — la note bornée par la
+-                // gravité, qui a désormais une échelle.
+-                let note = self.quiet_score(mv, piece_to(board, mv), context);
+-                modulated_reduction(
+-                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+-                    self.lmr_note(note),
+-                    depth,
+-                )
++                let faite = prevue.min(depth - 2).max(0);
++                sonde(2);
++                SONDES[3].fetch_add(faite as u64, Ordering::Relaxed);
++                faite
+             } else {
+                 0
+             };
+@@ -2165,6 +2457,10 @@ impl Search {
+             // fenêtre nulle inverse le type du nœud.
+             let full_cut = !(first && pv_node) && !cut_node;
+             let reduced_cut = if reduction > 0 { true } else { full_cut };
++            if reduction > 0 {
++                sonde(4);
++            }
++            self.reduit[ply + 1] = reduction;
+             let mut score = -self.search_node(
+                 &child,
+                 new_depth - reduction,
+@@ -2174,12 +2470,15 @@ impl Search {
+                 reduced_cut,
+                 rest,
+             );
++            self.reduit[ply + 1] = 0;
+             if reduction > 0 && !self.aborted && score > alpha {
++                sonde(5);
+                 score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
+             }
+             if !first && !self.aborted && score > alpha && score < beta {
+                 score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
+             }
++            let premier = first;
+             first = false;
+             self.path.pop();
+ 
+@@ -2196,7 +2495,17 @@ impl Search {
+                 if score > alpha {
+                     alpha = score;
+                     self.pv.push(ply, mv);
++                    if quiet {
++                        sonde(6);
++                        if en_ombre {
++                            sonde(8);
++                        }
++                    }
+                     if alpha >= beta {
++                        sonde(0);
++                        if premier {
++                            sonde(1);
++                        }
+                         // Un coup tranquille qui réfute une variante en réfute
+                         // souvent d'autres : on s'en souvient.
+                         if quiet {
+@@ -2234,6 +2543,9 @@ impl Search {
+             };
+         }
+ 
++        if E.bmi && best >= beta && best.abs() < MATE_THRESHOLD && alpha.abs() < MATE_THRESHOLD {
++            best = (best * depth + beta) / (depth + 1);
++        }
+         // Le type de borne dit ce que le score garantit : exact si tous les
+         // coups ont été examinés sans coupure, minorant après une coupure bêta,
+         // majorant si aucun coup n'a amélioré alpha.
+@@ -2353,7 +2665,11 @@ impl Search {
+             stand_pat = corrected(known, self.correction(board, ply));
+             let stand = refined_stand_pat(hit, stand_pat);
+             if stand >= beta {
+-                return stand;
++                return if E.qsmi && stand.abs() < MATE_THRESHOLD {
++                    (441 * stand + 583 * beta) / 1_024
++                } else {
++                    stand
++                };
+             }
+             if stand > alpha {
+                 alpha = stand;
+@@ -2444,6 +2760,9 @@ impl Search {
+                 }
+             }
+         }
++        if E.qsmi && best > beta && best.abs() < MATE_THRESHOLD {
++            best = (462 * best + 562 * beta) / 1_024;
++        }
+         // Une borne, jamais une valeur exacte, comme Stockfish : inférieure si
+         // la quiescence a coupé, supérieure sinon — elle part de `alpha` et
+         // ses élagages sautent des captures, son score n'est donc jamais sûr
+@@ -3103,6 +3422,19 @@ reglage! {
+ ///
+ /// Les constantes sont conventionnelles, pas réglées pour ce moteur : elles
+ /// sont à améliorer par SPRT, comme les valeurs de l'évaluation.
++fn build_lmr_fine() -> Vec<i32> {
++    let base = f64::from(LMR_BASE) / 100.0;
++    let divisor = f64::from(LMR_DIVISEUR) / 100.0;
++    let mut table = vec![0; LMR_TABLE_SIDE * LMR_TABLE_SIDE];
++    for depth in 1..LMR_TABLE_SIDE {
++        for index in 1..LMR_TABLE_SIDE {
++            let value = base + (depth as f64).ln() * (index as f64).ln() / divisor;
++            table[depth * LMR_TABLE_SIDE + index] = (value * 1_024.0) as i32;
++        }
++    }
++    table
++}
++
+ fn build_lmr_table() -> Vec<i32> {
+     let base = f64::from(LMR_BASE) / 100.0;
+     let divisor = f64::from(LMR_DIVISEUR) / 100.0;
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a8..6e77fc53 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,13 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
+diff --git a/tools/sonde-ecran2/file.py b/tools/sonde-ecran2/file.py
+new file mode 100644
+index 00000000..6a06a12e
+--- /dev/null
++++ b/tools/sonde-ecran2/file.py
+@@ -0,0 +1,46 @@
++#!/usr/bin/env python3
++"""File des matchs : une place rendue, un job lancé, seize au plus sur le compte.
++Lit file.tsv, à côté de lui, à chaque tour (candidat<TAB>référence<TAB>nombre) ; l'API seule compte les jobs partis."""
++import json, subprocess, sys, time, os
++S = os.path.dirname(os.path.abspath(__file__))
++R = "repos/theodubus/chess"
++MAX = 16
++def api(*a):
++    p = subprocess.run(["gh", "api", *a], capture_output=True, text=True)
++    if p.returncode: raise RuntimeError(p.stderr.strip()[:200])
++    return json.loads(p.stdout) if p.stdout.strip() else None
++def runs(wf, **q):
++    out, page = [], 1
++    while True:
++        qs = "&".join(f"{k}={v}" for k, v in dict(q, per_page=100, page=page).items())
++        r = api(f"{R}/actions/workflows/{wf}/runs?{qs}")["workflow_runs"]
++        out += r
++        if len(r) < 100 or page >= 3: return out
++        page += 1
++def active():
++    n = 0
++    for wf in ("match.yml", "classes.yml", "spsa.yml", "nnue-datagen.yml", "force.yml", "rejeu.yml", "mutation.yml"):
++        for s in ("in_progress", "queued", "waiting", "pending"):
++            n += api(f"{R}/actions/workflows/{wf}/runs?status={s}&per_page=100")["total_count"]
++    return n
++since = "2026-12-22"
++while True:
++    try:
++        want = [l.rstrip("\n").split("\t") for l in open(f"{S}/file.tsv") if l.strip() and not l.startswith("#")]
++        titles = [r["display_title"] for r in runs("match.yml", created=f"%3E{since}") if r["conclusion"] not in ("cancelled", "failure")]
++        todo = [(c, r, int(n) - sum(t.startswith(f"Match {c} contre {r} ") for t in titles)) for c, r, n in want]
++        left = [(c, r, k) for c, r, k in todo if k > 0]
++        if not left:
++            print(time.strftime("%H:%M:%S"), "FILE VIDE", flush=True); sys.exit(0)
++        a = active()
++        if a < MAX:
++            c, r, k = left[0]
++            if "--sec" in sys.argv: print("lancerait", c[:8], r[:8], "reste", k, "actifs", a); sys.exit(0)
++            subprocess.run(["gh", "api", "-X", "POST", f"{R}/actions/workflows/match.yml/dispatches", "-f", "ref=main",
++                "-f", f"inputs[candidat]={c}", "-f", f"inputs[reference]={r}", "-f", "inputs[cadence]=8+0.08",
++                "-f", "inputs[parties]=1400", "-f", "inputs[graine]=auto"], check=True, capture_output=True)
++            print(time.strftime("%H:%M:%S"), "lancé", c[:8], "contre", r[:8], "reste", k - 1, "actifs", a + 1, flush=True)
++            time.sleep(45)
++        else: time.sleep(120)
++    except (RuntimeError, subprocess.CalledProcessError, KeyError, ValueError) as e:
++        print(time.strftime("%H:%M:%S"), "erreur", str(e)[:200], flush=True); time.sleep(90)
+diff --git a/tools/sonde-ecran2/lire.py b/tools/sonde-ecran2/lire.py
+new file mode 100644
+index 00000000..48d21cb9
+--- /dev/null
++++ b/tools/sonde-ecran2/lire.py
+@@ -0,0 +1,52 @@
++"""Lecteur du second écran commun (T-0121) : des rejeux du même corpus, contre un témoin.
++
++    python3 lire.py temoin.jsonl variante.jsonl [variante.jsonl ...]
++
++Une ligne par rejeu : l'arbre rapporté au témoin, avec l'intervalle à 95 % d'un
++rééchantillonnage des PARTIES ; les compteurs, dont le sens est en tête de
++`engine/src/search.rs`.
++"""
++import json
++import random
++import sys
++
++
++def lire(chemin):
++    return [json.loads(l) for l in open(chemin, encoding="utf-8")]
++
++
++def pc(a, b):
++    return f"{100 * a / b:5.2f} %" if b else "    —"
++
++
++rejeux = [(c, lire(c)) for c in sys.argv[1:]]
++temoin = rejeux[0][1]
++parties = sorted({x["partie"] for x in temoin})
++tirage = random.Random(20261222)
++tirages = [[tirage.choice(parties) for _ in parties] for _ in range(1000)]
++
++
++def par_partie(r):
++    somme = dict.fromkeys(parties, 0)
++    for x in r:
++        somme[x["partie"]] += x["noeuds"]
++    return somme
++
++
++base = par_partie(temoin)
++bases = [sum(base[p] for p in t) for t in tirages]
++for chemin, r in rejeux:
++    assert len(r) == len(temoin), f"{chemin} : {len(r)} positions contre {len(temoin)}"
++    n = par_partie(r)
++    rapport = sum(n.values()) / sum(base.values())
++    ic = sorted(sum(n[p] for p in t) / b for t, b in zip(tirages, bases))
++    s = [sum(x["sonde"][i] for x in r) for i in range(16)]
++    nom = chemin.rsplit("/", 1)[-1].removesuffix(".jsonl")
++    print(f"{nom:22} × {rapport:.4f} ({ic[25]:.4f} à {ic[974]:.4f}) ; 1er coup {pc(s[1], s[0])} ; "
++          f"réduction {s[3] / max(s[2], 1):.3f} plis ; re-recherches {pc(s[5], s[4])} ; "
++          f"coup nul {s[9]}, coupe {pc(s[10], s[9])} ; futilité inverse {s[11]} ; arrêts par le compte {s[12]}")
++    if s[7]:
++        print(f"{'':22}   fph : {s[7]} sautés, contre {s[13]} par la futilité de main ; montées d'alpha {s[6]}, "
++              f"détruites {s[8]} ({pc(s[8], s[6])})")
++    if s[14] + s[15]:
++        print(f"{'':22}   recul : {s[14]} profondeurs relevées, {s[15]} abaissées")
+diff --git a/tools/sonde-ecran2/rejouer.py b/tools/sonde-ecran2/rejouer.py
+new file mode 100644
+index 00000000..1d0933f1
+--- /dev/null
++++ b/tools/sonde-ecran2/rejouer.py
+@@ -0,0 +1,80 @@
++"""Sonde de T-0121 : le second écran commun de JA-0009, rejoué.
++
++Rejoue un corpus de parties (PGN en notation UCI) dans le régime qui joue :
++le réseau embarqué, chaque partie dans l'ordre, la table conservée d'un coup
++à l'autre, `ucinewgame` entre deux parties, `go depth` fixe. Écrit, par
++position, une ligne JSON : partie, ply, nœuds, temps (ms, la dernière ligne
++`info` qui le porte), coup rendu et, si le binaire est sondé, ses compteurs
++(`info string sonde-ecran2`).
++
++    python3 rejouer.py corpus.pgn PROFONDEUR sortie.jsonl binaire [HASH]
++
++L'environnement passe au binaire tel quel : `ECRAN2=nulr+evtt`, etc.
++Le corpus se joue avec `-pgnout file=… notation=uci`.
++`HASH`, en Mio, règle l'option `Hash` (64 par défaut, celle du moteur).
++"""
++import json
++import re
++import subprocess
++import sys
++
++
++def lire_corpus(chemin):
++    parties = []
++    texte = open(chemin, encoding="utf-8").read()
++    for bloc in re.split(r"\n(?=\[Event )", texte):
++        fen = re.search(r'\[FEN "([^"]+)"\]', bloc)
++        corps = re.sub(r"\{[^}]*\}", " ", bloc.split("\n\n", 1)[-1])
++        coups = [t for t in corps.split() if re.fullmatch(r"[a-h][1-8][a-h][1-8][qrbn]?", t)]
++        if coups:
++            parties.append((fen.group(1) if fen else None, coups))
++    return parties
++
++
++def main():
++    corpus, profondeur, sortie, binaire = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
++    taille = int(sys.argv[5]) if len(sys.argv) > 5 else None
++    p = subprocess.Popen([binaire], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                         text=True, bufsize=1)
++
++    def envoie(s):
++        p.stdin.write(s + "\n")
++        p.stdin.flush()
++
++    def attend(prefixe):
++        noeuds, temps, sonde = None, None, None
++        while True:
++            ligne = p.stdout.readline()
++            if not ligne:
++                raise RuntimeError(f"{binaire} s'est tu")
++            if ligne.startswith("info string sonde-ecran2"):
++                sonde = [int(x) for x in ligne.split()[3:]]
++            elif ligne.startswith("info") and " nodes " in ligne:
++                t = ligne.split()
++                noeuds = int(t[t.index("nodes") + 1])
++                if "time" in t:
++                    temps = int(t[t.index("time") + 1])
++            if ligne.startswith(prefixe):
++                return noeuds, temps, sonde, ligne.split()[1:2]
++
++    envoie("uci")
++    attend("uciok")
++    if taille:
++        envoie(f"setoption name Hash value {taille}")
++    with open(sortie, "w", encoding="utf-8") as f:
++        for numero, (fen, coups) in enumerate(lire_corpus(corpus)):
++            envoie("ucinewgame")
++            envoie("isready")
++            attend("readyok")
++            base = f"position fen {fen}" if fen else "position startpos"
++            for i in range(len(coups)):
++                envoie(base + (" moves " + " ".join(coups[:i]) if i else ""))
++                envoie(f"go depth {profondeur}")
++                noeuds, temps, sonde, coup = attend("bestmove")
++                f.write(json.dumps({"partie": numero, "ply": i, "noeuds": noeuds, "temps": temps,
++                                    "coup": coup[0] if coup else None, "sonde": sonde}) + "\n")
++    envoie("quit")
++    p.wait()
++
++
++main()

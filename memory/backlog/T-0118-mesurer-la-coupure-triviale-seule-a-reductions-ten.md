@@ -21,5 +21,5 @@ réduit.
 
 ## Fait quand
 
-- [ ] le candidat rejoué sur la base du jour, à réductions tenues à 0,02 pli près ; au-dessus de × 0,985, elle se ferme sans match
+- [x] le candidat rejoué sur la base du jour, à réductions tenues à 0,02 pli près ; au-dessus de × 0,985, elle se ferme sans match : × 0,977 à 2,452 plis contre 2,462 (J-2026-12-23-Q)
 - [ ] sinon son verdict à `8+0,08`, l'attendu et le critère écrits avant

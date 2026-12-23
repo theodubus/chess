@@ -1,0 +1,14 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0120 — Relever n10r16h512f, le sonder et le mesurer contre le réseau qui joue à 8+0,08, embarqué ou non
+
+> statut : ouvert · origine : J-2026-12-23-R · besoin : B-0148 · lu : backlog@c3ecc1e6
+
+Le premier réseau de B-0148, relevé dans ses attendus (J-2026-12-23-R), puis
+mesuré par le skill `embarquer-un-reseau` : sa sonde des marges contre le réseau
+qui joue, son candidat au code de `main` au bit près, son match à `8+0,08`, à la
+forme et au critère de J-2026-12-22-AA, douze jobs de 1 400 parties.
+
+## Fait quand
+
+- [ ] la sonde des marges rendue, le facteur du match décidé
+- [ ] le verdict du match au journal, embarqué ou non, et F-0009 dit ce que l'étiqueteur a rendu
