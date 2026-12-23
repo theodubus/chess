@@ -10,5 +10,5 @@ match**, choisie avant ; derrière les candidats de la file, sur la base que leu
 
 ## Fait quand
 
-- [ ] l'arbre de chaque forme à la profondeur 16, au journal, contre un attendu écrit avant
+- [x] l'arbre de chaque forme à la profondeur 16, au journal, contre un attendu écrit avant (J-2026-12-23-BK)
 - [ ] la forme retenue commitée puis révoquée, et son verdict à `8+0,08`, ou la fermeture par la règle

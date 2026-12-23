@@ -27,5 +27,5 @@ cadences longues (F-0010), où la règle peut valoir davantage ; un gagnant s'y 
 
 ## Satisfait quand
 
-- [ ] les trois formes à l'écran, à la profondeur que le moteur joue, l'attendu écrit avant, au journal
+- [x] les trois formes à l'écran, à la profondeur que le moteur joue, l'attendu écrit avant, au journal (J-2026-12-23-BK)
 - [ ] celle qu'il désigne : son verdict à `8+0,08`, l'attendu, le critère et la puissance écrits avant
