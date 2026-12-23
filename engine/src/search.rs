@@ -2248,7 +2248,7 @@ impl Search {
         // y manque son meilleur coup.
         if excluded.is_none() {
             self.tt
-                .store_eval(key, best_move, best, depth, bound, ply_i32, raw);
+                .store_eval(key, best_move, best, depth, bound, ply_i32, raw, pv_node);
         }
         // L'erreur de l'évaluation, apprise quand la recherche en dit le
         // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
@@ -2387,8 +2387,16 @@ impl Search {
                 // rare et filtré, se redécouvre pour presque rien.
                 return DRAW;
             }
-            self.tt
-                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
+            self.tt.store_eval(
+                key,
+                None,
+                alpha,
+                QS_DEPTH,
+                Bound::Upper,
+                ply_i32,
+                raw,
+                false,
+            );
             return alpha;
         }
 
@@ -2454,7 +2462,7 @@ impl Search {
             Bound::Upper
         };
         self.tt
-            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
+            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw, false);
         best
     }
 
