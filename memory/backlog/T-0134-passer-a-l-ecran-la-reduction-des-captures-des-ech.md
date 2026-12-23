@@ -15,5 +15,5 @@ forme gagne son match, par une ADR.
 
 ## Fait quand
 
-- [ ] l'arbre de chaque forme et ses dégâts au rejeu, au journal, contre les attendus écrits avant
+- [x] l'arbre de chaque forme et ses dégâts au rejeu, au journal, contre les attendus écrits avant (J-2026-12-23-AU)
 - [ ] ce que l'écran désigne : le candidat à l'arbre de sa variante, à l'attic, et son verdict à `8+0,08`, l'attendu et le critère écrits avant ; ou la fermeture, par la règle
