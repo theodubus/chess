@@ -2038,18 +2038,9 @@ impl Search {
 
             // Élagage par compte de coups : on abandonne les coups tranquilles
             // restants. `break` et non `continue`, parce que l'ordonnancement
-            // place toutes les captures avant les tranquilles que l'historique
-            // classe — ce qui reste derrière est tranquille, et moins bien
-            // classé encore. Seuls les killers passent devant les captures
-            // perdantes, et le compte ne se déclenche pas si tôt : trois
-            // tranquilles vus au moins, la table et un killer n'en font que
-            // deux.
+            // place toutes les captures avant tous les coups tranquilles — ce
+            // qui reste derrière est tranquille, et moins bien classé encore.
             if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold) {
-                #[cfg(test)]
-                assert!(
-                    !picker.pending_tactical(),
-                    "l'élagage par compte saute une capture perdante"
-                );
                 break;
             }
             if quiet {
@@ -2638,28 +2629,13 @@ enum Stage {
     TtMove,
     Tactical,
     Killers,
-    Losing,
     Quiet,
     Done,
 }
 
 /// Rend les coups d'un nœud de `negamax` un à un, en ne générant chaque étage
 /// qu'au moment où on en a besoin : le coup de la table, puis les tactiques
-/// par MVV-LVA, puis les killers, puis les captures PERDANTES, puis les
-/// tranquilles par historique.
-///
-/// **Une capture que l'échange statique dit perdante passe derrière les
-/// killers** (T-0111, la C19 rejugée) : 54 % des captures classées, et un
-/// coup qui vient de réfuter la position voisine vaut mieux qu'elles. Mesuré
-/// au rejeu de 6 951 positions, profondeur 12 : la part des coupures au
-/// premier coup passe de 79 à 85 %. L'échange se calcule quand la capture sort, jamais avant : un
-/// nœud coupé par la première n'en paie qu'un. Les perdantes attendent au
-/// bout du tampon, sans allocation.
-///
-/// **Elles restent DEVANT les tranquilles**, et c'est un invariant : l'élagage
-/// par compte quitte la boucle sur un tranquille, donc tout ce qui suit doit
-/// l'être aussi. Il ne peut pas la quitter sur un killer — voir
-/// [`MovePicker::pending_tactical`].
+/// par MVV-LVA, puis les killers, puis les tranquilles par historique.
 ///
 /// L'ordre est celui de l'ancien tri d'un bloc, à deux écarts près — et ce
 /// sont eux qui font de ce changement un changement d'ARBRE, pas une
@@ -2680,9 +2656,6 @@ struct MovePicker<'b> {
     stage: Stage,
     next: usize,
     len: usize,
-    /// Les captures perdantes mises de côté : la k-ième, dans l'ordre
-    /// MVV-LVA, est à la k-ième place avant la fin du tampon.
-    losing: usize,
     /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
     context: [Option<usize>; 2],
 }
@@ -2703,17 +2676,8 @@ impl<'b> MovePicker<'b> {
             stage: Stage::TtMove,
             next: 0,
             len: 0,
-            losing: 0,
             context,
         }
-    }
-
-    /// Vrai si une capture perdante attend encore son tour : quitter la boucle
-    /// des coups la sauterait. `negamax` le vérifie en test quand l'élagage par
-    /// compte la quitte.
-    #[cfg(test)]
-    fn pending_tactical(&self) -> bool {
-        self.losing > 0
     }
 
     /// Le coup suivant, ou `None` quand tous les coups légaux ont été rendus
@@ -2721,17 +2685,8 @@ impl<'b> MovePicker<'b> {
     fn next_move(&mut self, search: &Search, board: &Board) -> Option<Move> {
         loop {
             if self.next < self.len {
-                let (mv, score) = self.buffer[self.next];
+                let mv = self.buffer[self.next].0;
                 self.next += 1;
-                // Les tactiques sortent, l'étage suivant déjà posé.
-                if self.stage == Stage::Killers && see_prunable(board, mv, false) {
-                    // Jamais de chevauchement : 218 coups légaux au plus, dont
-                    // chacun n'est ici qu'une fois, et le tampon en tient 256.
-                    self.losing += 1;
-                    let end = self.buffer.len() - self.losing;
-                    self.buffer[end] = (mv, score);
-                    continue;
-                }
                 return Some(mv);
             }
             self.next = 0;
@@ -2766,15 +2721,6 @@ impl<'b> MovePicker<'b> {
                             *slot = (killer, 0);
                             self.len += 1;
                         }
-                    }
-                    self.stage = Stage::Losing;
-                }
-                Stage::Losing => {
-                    self.len = self.losing;
-                    self.losing = 0;
-                    let last = self.buffer.len() - 1;
-                    for k in 0..self.len {
-                        self.buffer[k] = self.buffer[last - k];
                     }
                     self.stage = Stage::Quiet;
                 }
@@ -5830,27 +5776,6 @@ mod tests {
     }
 
     #[test]
-    fn le_compte_de_coups_ne_saute_jamais_une_capture_perdante() {
-        // Devant les perdantes, deux tranquilles seulement peuvent avoir été
-        // vus quand un troisième arrive : le coup de la table et un killer. Le
-        // plus petit seuil ne doit pas descendre à deux.
-        for depth in 1..=LMP_MAX_DEPTH {
-            for improving in [false, true] {
-                assert!(lmp_threshold(depth, improving).unwrap() > 2);
-            }
-        }
-        // Et en vraie recherche : `negamax` vérifie en test, à chaque sortie
-        // par le compte, qu'aucune perdante n'attend.
-        for position in positions_de_partie() {
-            let limits = Limits {
-                depth: Some(6),
-                ..Limits::default()
-            };
-            search().go(&position, &limits, |_| {});
-        }
-    }
-
-    #[test]
     fn la_garde_du_coup_nul_distingue_les_finales_de_pions() {
         // Avec des pièces : le coup d'attente existe, le zugzwang est rare.
         assert!(has_non_pawn_material(&Board::default()));
@@ -8152,17 +8077,14 @@ mod move_picker_tests {
 
     #[test]
     fn les_etages_rendent_leurs_coups_dans_lordre() {
-        // Coup de la table, tactiques qui ne perdent rien à l'échange par
-        // MVV-LVA décroissant, killers dans l'ordre de leurs emplacements,
-        // captures perdantes par MVV-LVA décroissant, tranquilles par
-        // historique décroissant (T-0111, D-0102) — et jamais un coup tactique
-        // après un tranquille de l'historique, ce qui rend licite le `break`
-        // de l'élagage par compte de coups.
+        // Coup de la table, tactiques par MVV-LVA décroissant, killers dans
+        // l'ordre de leurs emplacements, tranquilles par historique
+        // décroissant — et jamais un coup tactique après un tranquille, ce
+        // qui rend licite le `break` de l'élagage par compte de coups.
         let mut s = search();
         for (index, value) in s.histories.butterfly.iter_mut().enumerate() {
             *value = i32::try_from(index * 7_919 % 1_000).unwrap();
         }
-        let mut perdantes = 0u32;
         partout(|b| {
             for (tt_move, killers) in configurations(b) {
                 let rendus = picked(&s, b, tt_move, killers);
@@ -8171,9 +8093,8 @@ mod move_picker_tests {
                     assert_eq!(rendus[0], tt, "{b}");
                     i = 1;
                 }
-                let perd = |mv: Move| see_prunable(b, mv, false);
                 let mut precedente = i32::MAX;
-                while i < rendus.len() && changes_material(b, rendus[i]) && !perd(rendus[i]) {
+                while i < rendus.len() && changes_material(b, rendus[i]) {
                     let note = tactical_score(b, rendus[i]);
                     assert!(note <= precedente, "{b} : tactiques hors d'ordre");
                     precedente = note;
@@ -8187,15 +8108,6 @@ mod move_picker_tests {
                     }
                 }
                 let mut precedente = i32::MAX;
-                while i < rendus.len() && changes_material(b, rendus[i]) {
-                    let note = tactical_score(b, rendus[i]);
-                    assert!(perd(rendus[i]), "{b} : une bonne capture après les killers");
-                    assert!(note <= precedente, "{b} : perdantes hors d'ordre");
-                    precedente = note;
-                    perdantes += 1;
-                    i += 1;
-                }
-                let mut precedente = i32::MAX;
                 for &mv in &rendus[i..] {
                     assert!(
                         !changes_material(b, mv),
@@ -8207,7 +8119,6 @@ mod move_picker_tests {
                 }
             }
         });
-        assert!(perdantes > 1_000, "trop peu de perdantes : {perdantes}");
     }
 
     #[test]
