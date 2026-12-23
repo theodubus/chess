@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-23
+> statut : mesuré · preuve : J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-23
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Chaque verdict est au journal, sous les
@@ -96,6 +96,7 @@ preuves.
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | correctif entré au titre de la règle : +2,43 ± 6,01, à `40/8` (C26) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
 | table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV : +2,56 ± 2,58, borne basse −0,01 (T-0123) | ~0 à +5 | une autre marge, ou la même sur une base neuve |
+| futilité des tranquilles, la profondeur qui lit sa marge | celle du nœud, jusqu'à 6 | celle que la LMR laissera, note comprise, + 90 au-dessus d'`alpha` : −1,47 ± 2,61 (T-0133) | ~0 | une base neuve |
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |
 | bonus de profondeur d'un verdict de table | 6, comme Stockfish | aucune mesure | inconnue | après T-0043 |
 | table dans la quiescence | sonde, coup, valeur et écriture à la profondeur 0, l'évaluation dans l'entrée | +11,38 ± 2,60 contre rien | inconnue | SPSA |
@@ -165,7 +166,7 @@ le livre de 500 d'alors : un étalon d'avant le 6 oct. 2026 (ADR-0031).
 
 ## F-0016 — Ce qu'un job de match.yml tient selon la cadence
 
-> statut : mesuré · preuve : J-2026-11-24-A, J-2026-11-23-E, J-2026-11-23-H, fichier:.github/workflows/match.yml · source : `tools/README.md` jusqu'au 24 nov. 2026, les verdicts du n° 23 · date : 2026-11-06
+> statut : mesuré · preuve : J-2026-12-23-BA, J-2026-11-24-A, J-2026-11-23-E, J-2026-11-23-H, fichier:.github/workflows/match.yml · source : `tools/README.md` jusqu'au 24 nov. 2026, les verdicts du n° 23 · date : 2026-12-23
 
 À `8+0,08`, concurrence 3, depuis C21 : 6,4 à 7,25 s par partie, 2 900 à
 3 200 parties sous le plafond de 350 minutes. À longueur fixe, un job rend
@@ -174,7 +175,8 @@ d'un job tranche ~20 Elo et plus (F-0014). À `30+0,3`, en demander 700
 (~740 à 830, déduit, jamais remesuré). `force.yml` : 300 parties à
 60+0,6. Profondeur médiane d'une recherche à froid sur douze positions de
 parties, binaire de septembre : 8,5, 12,5 et 17 à `1+0,01`, `8+0,08` et
-`30+0,3` ; en partie, elle se mesure par la sonde.
+`30+0,3`. **En partie, le moteur du 23 déc. 2026 joue à 17** de médiane à
+`8+0,08`, quartiles 15,5 et 19, sur 5 101 coups.
 
 ## F-0017 — Les runners changent de modèle d'un job à l'autre
 

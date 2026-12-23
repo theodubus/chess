@@ -1055,6 +1055,17 @@ réduit cet écart : à parties égales, huit jobs de 1 400 valent mieux que
 quatre de 2 800 (± 3,2 contre ± 3,5). Le relevé se refait par
 `tools/dispersion-matchs.py`.
 
+### Un petit gain se lit en deux temps
+
+**Prolonger un match après avoir lu son score gonfle les faux gains ;
+prévue d'avance, la même prolongation ne biaise rien** (ADR-0054, sa
+simulation et ses seuils). `--regard 1` lit douze jobs et rend adoptée,
+abandonnée ou à prolonger ; `--regard 2` en lit vingt-quatre, les douze
+premiers en tête, et rend adoptée ou non. L'outil refuse, avec un code 1,
+un autre nombre de jobs, un troisième regard, et le second regard d'un
+match que le premier avait tranché. Sur un groupe non homogène, le code
+reste 2, et une adoption ne tient que si aucun job ne la contredit.
+
 ### Le piège propre à la mise en commun, et il est sérieux
 
 **Deux runners GitHub ne vont pas à la même vitesse** (F-0017), et
@@ -1113,6 +1124,7 @@ commun on tient les données.*
 ```sh
 tools/mettre-en-commun.sh "97,284,766,332,141" "100,290,750,340,150"
 tools/mettre-en-commun.sh journal-a.log journal-b.log
+tools/mettre-en-commun.sh --regard 1 <les douze jobs d'un petit gain>
 ```
 
 Il **somme les comptes pentanomiaux** au lieu de moyenner des Elo : l'Elo est
@@ -1126,7 +1138,8 @@ imprimé `Elo: 14.59 +/- 8.31` ; la formule retombe dessus à **0,003 près**. L
 autres cas vérifient que doubler l'effectif divise l'intervalle par `√2`, que
 l'ordre des matchs ne change rien, que le refus se déclenche sur des matchs
 contradictoires, et que la dernière ligne d'un journal est bien celle qui est
-lue. Le test tourne dans `tools/verify.sh`.
+lue, et que chaque seuil des deux regards tranche à une paire près. Le
+test tourne dans `tools/verify.sh`.
 
 ## La concurrence d'un match se DÉDUIT des cœurs qu'occupe une partie
 

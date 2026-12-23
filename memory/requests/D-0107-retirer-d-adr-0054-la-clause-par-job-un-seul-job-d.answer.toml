@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0107-retirer-d-adr-0054-la-clause-par-job-un-seul-job-d.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-23"
+canal = "conversation"
+citation = "et je valide le retrait de la clause par job dans ADR-0054"
+empreinte = "sha256:7ea35119cf6a0f4796b6f10efada3ec8dc64f3c78f23ea32751addfcd34d54a9"
