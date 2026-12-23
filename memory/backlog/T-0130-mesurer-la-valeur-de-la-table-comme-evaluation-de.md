@@ -13,5 +13,5 @@ passent ; il rend l'arbre d'`evtt` au nœud près (J-2026-12-23-AO).
 
 ## Fait quand
 
-- [ ] le candidat, à l'arbre de sa variante au nœud près, commité puis révoqué, sa rustine à l'attic
+- [x] le candidat, à l'arbre de sa variante au nœud près, commité puis révoqué, sa rustine à l'attic (J-2026-12-23-AP)
 - [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal
