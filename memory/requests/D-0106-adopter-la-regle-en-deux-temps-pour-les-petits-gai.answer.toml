@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0106-adopter-la-regle-en-deux-temps-pour-les-petits-gai.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-23"
+canal = "conversation"
+citation = "Comment ça en deux temps \n\nEt oui on ajoute, j'ai pas encore lancé la session suivante tu peux enregistrer ce que t'as a faire (en laissant la session suivante faire ce qui peut être fait dedans)"
+empreinte = "sha256:6cde66298983a235eb5a30a5b89b957cf9bfff0f690a6b6a19160148b4ad1762"

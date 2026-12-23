@@ -19,7 +19,8 @@ profondeur 16 sont écrits (J-2026-12-23-BC), le skill `passer-a-l-ecran` pas en
 **À Théo** : le second réseau tourne sur sa carte (T-0114), fin attendue le 24 déc. au
 matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
 
-Un critère se juge sur « A LIRE » (F-0022).
+Un critère se juge sur « A LIRE » (F-0022) ; **en deux temps depuis ADR-0054**, sauf T-0133
+et T-0128. T-0138 le porte dans les skills, avant le verdict de T-0118.
 
 ## Prochaines étapes
 
