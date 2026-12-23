@@ -1422,21 +1422,16 @@ impl Search {
             }
         }
 
-        self.remember_killer(mv, ply);
-        let index = mv.from as usize * 64 + mv.to as usize;
-        if let Some(value) = self.histories.butterfly.get_mut(index) {
-            gravity(value, bonus, BUTTERFLY_CAP);
-        }
-    }
-
-    /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
-    fn remember_killer(&mut self, mv: Move, ply: usize) {
         let packed = pack_move(mv);
         if let Some(slot) = self.killers.get_mut(ply)
             && slot[0] != packed
         {
             slot[1] = slot[0];
             slot[0] = packed;
+        }
+        let index = mv.from as usize * 64 + mv.to as usize;
+        if let Some(value) = self.histories.butterfly.get_mut(index) {
+            gravity(value, bonus, BUTTERFLY_CAP);
         }
     }
 
@@ -2130,7 +2125,7 @@ impl Search {
                 let note = self.quiet_score(mv, piece_to(board, mv), context);
                 modulated_reduction(
                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-                    self.lmr_note(note + LMR_NOTE_OFFSET),
+                    self.lmr_note(note),
                     depth,
                 )
             } else {
@@ -2203,11 +2198,8 @@ impl Search {
                     self.pv.push(ply, mv);
                     if alpha >= beta {
                         // Un coup tranquille qui réfute une variante en réfute
-                        // souvent d'autres : on s'en souvient. Une coupure
-                        // triviale n'apprend que le killer.
-                        if quiet && is_trivial_cut(tried_count, depth) {
-                            self.remember_killer(mv, ply);
-                        } else if quiet {
+                        // souvent d'autres : on s'en souvient.
+                        if quiet {
                             self.remember_quiet(board, mv, ply, depth, context);
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
                         }
@@ -3281,12 +3273,6 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
 /// Stockfish 16 en ajoute deux).
 const LMR_CUT_NODE: i32 = 2;
 
-/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
-/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
-/// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
-/// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
-const LMR_NOTE_OFFSET: i32 = 2_050;
-
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
 /// au point de sauter la profondeur restante.
@@ -3424,19 +3410,6 @@ const _: () = assert!(
 /// Le bonus — et le malus — d'une coupure à la profondeur `depth`.
 fn history_bonus(depth: i32) -> i32 {
     (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX)
-}
-
-/// La profondeur jusqu'à laquelle une coupure du PREMIER tranquille cherché
-/// n'apprend rien — voir [`is_trivial_cut`].
-const TRIVIAL_CUT_MAX_DEPTH: i32 = 4;
-
-/// Vrai si la coupure d'un tranquille ne dit rien de lui : aucun autre
-/// tranquille n'a été cherché avant lui, `tried` à zéro, et la recherche est
-/// courte (B-0110 ; Berserk `3e475ed`). L'ordre l'avait déjà mis en tête ;
-/// lui donner un bonus à chaque fois ne ferait que saturer sa note, et la LMR
-/// lit cette note.
-fn is_trivial_cut(tried: usize, depth: i32) -> bool {
-    tried == 0 && depth <= TRIVIAL_CUT_MAX_DEPTH
 }
 
 /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
@@ -6277,41 +6250,6 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn une_coupure_triviale_ne_dit_rien_du_coup() {
-        assert!(is_trivial_cut(0, 1));
-        assert!(is_trivial_cut(0, TRIVIAL_CUT_MAX_DEPTH));
-        assert!(!is_trivial_cut(0, TRIVIAL_CUT_MAX_DEPTH + 1));
-        assert!(!is_trivial_cut(1, 1));
-    }
-
-    /// Un roi en échec dont toutes les parades sont tranquilles, et un `bêta`
-    /// que la première dépasse. En échec, ni futilité inverse ni coup nul :
-    /// seule la coupure écrit dans les historiques.
-    fn premiere_parade_qui_coupe(depth: i32) -> (Search, Move) {
-        let b = board("k3r3/8/8/8/8/8/8/4K3 w - - 0 1");
-        let mut s = search();
-        let score = s.negamax(&b, depth, 1, -5_001, -5_000, &mut ardoise());
-        assert!(score >= -5_000, "la première parade doit couper : {score}");
-        let coupeur = unpack_move(s.killers[1][0]).unwrap();
-        assert!(captured_piece(&b, coupeur).is_none());
-        (s, coupeur)
-    }
-
-    #[test]
-    fn une_coupure_triviale_retient_le_killer_et_laisse_les_historiques() {
-        let (s, _) = premiere_parade_qui_coupe(2);
-        assert!(
-            s.histories.butterfly.iter().all(|&v| v == 0),
-            "une coupure triviale a nourri le papillon"
-        );
-        // Le témoin : plus profond, le même coup gagne sa note. Deux plis de
-        // plus, la réduction interne en ôtant un au nœud sans coup de table.
-        let (s, coupeur) = premiere_parade_qui_coupe(TRIVIAL_CUT_MAX_DEPTH + 2);
-        let papillon = coupeur.from as usize * 64 + coupeur.to as usize;
-        assert!(s.histories.butterfly[papillon] > 0);
     }
 
     #[test]
