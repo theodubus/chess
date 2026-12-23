@@ -7,8 +7,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **L-0065** : les candidats de l'écran commun. T-0112 n'est pas entré,
 +1,03 ± 2,61 Elo (J-2026-12-23-D). T-0111, les captures perdantes derrière les
-killers, part en match au critère de J-2026-12-23-E. Puis T-0113 ; T-0118 et
-T-0119 vont au lot suivant.
+killers : ses douze jobs tournent, au critère de J-2026-12-23-E. T-0113 : le pli
+de moins de `prof` et `coupures`, douze jobs chacun, un par place rendue, au
+critère de J-2026-12-23-K. T-0118 va au lot suivant.
 
 **L-0064** : le contrôle à `60+0,6` est rendu, +46,60 ± 8,46
 (J-2026-12-23-A). Reste T-0117, la série de force, ses dix-huit jobs lancés, les
@@ -22,8 +23,8 @@ avant son match (J-2026-12-22-BP). Un critère se juge sur « A LIRE » (F-0022)
 
 ## Prochaines étapes
 
-1. Le verdict de T-0111, ses douze jobs finis.
-2. L'issue #436 du balayage de mutation : `search.rs`, à 50 pour 48.
+1. Le verdict de T-0111, ses douze jobs finis vers 12 h 55 le 23 déc.
+2. Ceux des deux candidats de T-0113.
 3. La série de T-0117, ses dix-huit jobs finis.
 4. Le relevé de n10r16h512f, dès que Théo dit la séance finie.
 
