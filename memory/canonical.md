@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 21 déc. · date : 2026-12-18
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 23 déc. · date : 2026-12-23
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -64,7 +64,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | filtre des positions | ply ≥ 16 | 8 −3,78, 24 −4,37 (± 3,3) | fine (m) | 12 et 20 |
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 3,71 G vues au réseau qui joue | doubler +7,38 ± 3,40 ; à étiquette égale +8,94 ± 3,32 | ~+7 au doublement | chaque séance ; B-0024 |
-| étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; étiqueteur ~+40 plus fort, +10,15 ± 3,33 à volume égal | 0 à +6 | 625 nœuds |
+| étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
 | largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | +3 à +8 au pas suivant | B-0012, puis B-0022 |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 seulement | inconnue | B-0066 |
