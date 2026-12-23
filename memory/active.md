@@ -24,7 +24,7 @@ Un critère se lit **en deux temps depuis ADR-0054**, par `tools/mettre-en-commu
 
 ## Prochaines étapes
 
-1. La pull request de la branche ; D-0108 répondue, le candidat de T-0135 en file.
+1. La pull request #449 ; D-0108 répondue, le candidat de T-0135 en file.
 2. Le verdict de chaque match fini ; deux gagnants se composent.
 3. Le candidat de T-0137, à vérifier (J-2026-12-23-BK), son match, puis T-0125 ; le
    balayage de mutation, mardi.
