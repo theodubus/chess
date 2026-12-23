@@ -11,6 +11,6 @@ de match, avec son attendu et son critère.
 
 ## Fait quand
 
-- [ ] la sonde à l'attic, vérifiée au nœud près contre `main` sans variante
+- [x] la sonde à l'attic, vérifiée au nœud près contre `main` sans variante
 - [ ] l'écran relevé au journal, l'arbre et le mécanisme de chaque forme, contre son attendu
 - [ ] les formes désignées, chacune avec sa tâche ; les fermées dites dans leur besoin
