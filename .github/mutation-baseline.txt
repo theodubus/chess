@@ -26,7 +26,7 @@
 
 position.rs 0
 uci.rs 0
-tt.rs 7
+tt.rs 8
 main.rs 0
 perft.rs 1
 bench.rs 2
@@ -604,6 +604,16 @@ memory.rs 0
 #   `engine/tests/bench_reference.rs`. Les nœuds par seconde ne sont un critère
 #   de rien sur ce projet — ils varient d'un run à l'autre, c'est écrit dans
 #   AGENTS.md.
+#
+# tt.rs — 8, MESURÉ le 23 déc. 2026 (run 51190118916, `main` à `78bcc1c` :
+#   210 mutants, 159 attrapés, 42 inviables, 1 expiré).  Relevé de 1 : la
+#   table dans la quiescence (T-0099, `666800d`) range l'évaluation statique
+#   dans l'entrée, un sixième champ de `pack_data`, joint par un `|` de plus.
+#     · 1 survivant neuf, ce `|` changé en `^`. ÉQUIVALENT, comme les quatre
+#       autres de `pack_data` : `pack_eval` rend au plus quatorze bits, donc
+#       le champ tient en 50-63, au-dessus de la génération (42-49). Aucun
+#       bit n'est commun, et les deux opérateurs calculent la même chose.
+#   Aucun mutant de `pack_eval` ni d'`unpack_eval` ne survit.
 #
 # tt.rs — 7, RELEVÉ le 21 déc. 2026 avec T-0089 (L-0052, ADR-0050) : le
 #   préchargement du seau de table, `TranspositionTable::prefetch`, ajoute

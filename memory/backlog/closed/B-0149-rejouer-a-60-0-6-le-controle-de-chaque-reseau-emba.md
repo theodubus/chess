@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0149 — Rejouer à 60+0,6 le contrôle de chaque réseau embarqué : le moteur du jour contre N10r10h512, le dernier contrôlé
 
-> statut : ouvert · origine : J-2026-12-22-U · lu : backlog@3a54c19c
+> statut : fait · origine : J-2026-12-22-U · lu : backlog@3a54c19c · ref : J-2026-12-23-A
 
 Troisième suggestion de la deuxième revue de cap, retenue par Théo
 (D-0100). D-0004 veut, à chaque réseau embarqué, un match à `60+0,6`
@@ -23,5 +23,5 @@ s'écrivent avant de lancer.
 
 ## Satisfait quand
 
-- [ ] le moteur du jour a son match à `60+0,6` contre `db60b1d`, au journal, à côté de la somme de ses verdicts à `8+0,08`
-- [ ] le skill `embarquer-un-reseau` porte ce contrôle, pour chaque réseau suivant
+- [x] le moteur du jour a son match à `60+0,6` contre `db60b1d`, au journal, à côté de la somme de ses verdicts à `8+0,08` : J-2026-12-23-A
+- [x] le skill `embarquer-un-reseau` porte ce contrôle, pour chaque réseau suivant
