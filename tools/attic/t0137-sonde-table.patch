@@ -1,0 +1,203 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..20b3ed03 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -1061,7 +1061,7 @@ impl Search {
+             _ => None,
+         };
+         from_pv
+-            .or_else(|| self.tt.probe(child.hash(), 0).and_then(|hit| hit.mv))
++            .or_else(|| self.tt.probe(crate::tt::cle(&child), 0).and_then(|hit| hit.mv))
+             .filter(|&mv| child.is_legal(mv))
+     }
+ 
+@@ -1778,7 +1778,7 @@ impl Search {
+             return 0;
+         }
+ 
+-        let key = board.hash();
++        let key = crate::tt::cle(board);
+         let ply_i32 = i32::try_from(ply).unwrap_or(0);
+         let hit = self.tt.probe(key, ply_i32);
+ 
+@@ -2092,7 +2092,7 @@ impl Search {
+             // accumulateur (T-0089) : `search_node` comme la quiescence le
+             // sonderont (B-0108).
+             let new_depth = depth - 1 + extension;
+-            self.tt.prefetch(child.hash());
++            self.tt.prefetch(crate::tt::cle(&child));
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
+@@ -2248,7 +2248,7 @@ impl Search {
+         // y manque son meilleur coup.
+         if excluded.is_none() {
+             self.tt
+-                .store_eval(key, best_move, best, depth, bound, ply_i32, raw);
++                .store_eval(key, best_move, best, depth, bound, ply_i32, raw, pv_node);
+         }
+         // L'erreur de l'évaluation, apprise quand la recherche en dit le
+         // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
+@@ -2321,7 +2321,7 @@ impl Search {
+         // profondeur 10 et −14,2 % à la 12 (J-2026-12-21-AB). La coupure,
+         // hors de la variante principale seulement, comme chez Stockfish :
+         // une variante principale coupée ici perdrait sa suite.
+-        let key = board.hash();
++        let key = crate::tt::cle(board);
+         let ply_i32 = i32::try_from(ply).unwrap_or(0);
+         let pv_node = i64::from(beta) - i64::from(alpha) > 1;
+         let hit = self.tt.probe(key, ply_i32);
+@@ -2388,7 +2388,7 @@ impl Search {
+                 return DRAW;
+             }
+             self.tt
+-                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
++                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw, false);
+             return alpha;
+         }
+ 
+@@ -2424,7 +2424,7 @@ impl Search {
+             child.play_unchecked(mv);
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+             // accumulateur : la quiescence le sondera (T-0089).
+-            self.tt.prefetch(child.hash());
++            self.tt.prefetch(crate::tt::cle(&child));
+             self.push_move(board, mv, ply);
+ 
+             let score = -self.quiescence(&child, -beta, -alpha, ply + 1, rest);
+@@ -2454,7 +2454,7 @@ impl Search {
+             Bound::Upper
+         };
+         self.tt
+-            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
++            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw, false);
+         best
+     }
+ 
+diff --git a/engine/src/tt.rs b/engine/src/tt.rs
+index 3743cf8b..7eb96468 100644
+--- a/engine/src/tt.rs
++++ b/engine/src/tt.rs
+@@ -50,6 +50,58 @@ use cozy_chess::{Move, Piece, Square};
+ 
+ use crate::eval::MATE_THRESHOLD;
+ 
++// SONDE jetable (T-0123) — ne jamais fusionner. Le remplacement d'une même
++// position, par la variable d'environnement `T0123`, combinable par `+` ; sans
++// elle, `main` au nœud près :
++// - `regle` : une entrée de la recherche courante ne résiste qu'à un résultat
++//   moins profond de plus de quatre plis, six sur la variante principale ;
++// - `coup` : quand elle résiste, elle prend quand même le coup nouveau ;
++// - `exact` : une borne exacte récrit toujours, comme chez Stockfish 19
++//   (`sf_19`, `TTEntry::save`) et Obsidian (T-0137) ;
++// - `marge:N` : N plis au lieu de quatre, `regle` comprise ; 99, aucune
++//   entrée ne résiste (T-0137).
++// Compteurs : 0 écritures de la recherche sur la même position et la même
++// génération, moins profondes ; 1 dont récrites par la règle ; 2 coups récrits
++// dans une entrée qui résiste ; 3 dont différents du coup en place ; 4 écritures
++// exactes que la seule règle `exact` laisse passer.
++pub static SONDES: [AtomicU64; 5] = [const { AtomicU64::new(0) }; 5];
++/// SONDE (T-0124) : `cle`, la clé de la table mêlée au compteur des cinquante
++/// coups par seaux de huit dès quatorze demi-coups, comme `adjust_key50` de
++/// Stockfish ; les clés de seau tirées une fois, à graine fixe (splitmix64).
++pub fn cle(board: &cozy_chess::Board) -> u64 {
++    let compteur = u64::from(board.halfmove_clock());
++    if !T0123.2 || compteur < 14 {
++        return board.hash();
++    }
++    let mut z = ((compteur - 14) / 8 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
++    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
++    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
++    board.hash() ^ z ^ (z >> 31)
++}
++static T0137: std::sync::LazyLock<(bool, i32)> = std::sync::LazyLock::new(|| {
++    let texte = std::env::var("T0123").unwrap_or_default();
++    let marge = texte
++        .split('+')
++        .find_map(|m| m.strip_prefix("marge:"))
++        .map(|n| n.parse().expect("T0123 : marge"));
++    (texte.split('+').any(|m| m == "exact"), marge.unwrap_or(4))
++});
++static T0123: std::sync::LazyLock<(bool, bool, bool)> = std::sync::LazyLock::new(|| {
++    let texte = std::env::var("T0123").unwrap_or_default();
++    let mut v = (false, false, false);
++    for mot in texte.split('+').filter(|m| !m.is_empty()) {
++        match mot {
++            "regle" => v.0 = true,
++            "coup" => v.1 = true,
++            "cle" => v.2 = true,
++            "exact" => {}
++            _ if mot.starts_with("marge:") => v.0 = true,
++            _ => panic!("T0123 : variante inconnue « {mot} »"),
++        }
++    }
++    v
++});
++
+ /// Ce qu'un score stocké dit de la vraie valeur de la position.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub enum Bound {
+@@ -495,7 +547,7 @@ impl TranspositionTable {
+         bound: Bound,
+         ply: i32,
+     ) {
+-        self.store_eval(key, mv, score, depth, bound, ply, None);
++        self.store_eval(key, mv, score, depth, bound, ply, None, false);
+     }
+ 
+     /// [`TranspositionTable::store`], avec l'évaluation brute de la position.
+@@ -512,6 +564,7 @@ impl TranspositionTable {
+         bound: Bound,
+         ply: i32,
+         eval: Option<i32>,
++        pv: bool,
+     ) {
+         let bucket = &self.buckets[key as usize & self.mask];
+         let generation = self.generation.load(Ordering::Relaxed);
+@@ -539,7 +592,25 @@ impl TranspositionTable {
+                 // Le tester en plus donnerait une branche que rien ne peut
+                 // distinguer, et qu'aucun test ne pourrait donc protéger.
+                 if existing_gen == generation && depth < existing_depth {
+-                    return;
++                    if i32::from(depth) == QS_DEPTH {
++                        return;
++                    }
++                    SONDES[0].fetch_add(1, Ordering::Relaxed);
++                    let marge = if T0123.0 { T0137.1 + 2 * i32::from(pv) } else { 0 };
++                    let resiste = i32::from(depth) + marge < i32::from(existing_depth);
++                    if resiste && T0137.0 && bound == Bound::Exact {
++                        SONDES[4].fetch_add(1, Ordering::Relaxed);
++                    } else if resiste {
++                        if T0123.1 && let Some(mv) = mv {
++                            let packed = pack_move(mv);
++                            SONDES[2].fetch_add(1, Ordering::Relaxed);
++                            SONDES[3].fetch_add(u64::from(packed != existing_mv), Ordering::Relaxed);
++                            let garde = existing_data & !(0xFFFF << 16) | u64::from(packed) << 16;
++                            entry.store(key, garde);
++                        }
++                        return;
++                    }
++                    SONDES[1].fetch_add(1, Ordering::Relaxed);
+                 }
+                 // Une entrée de quiescence ne récrit jamais une entrée de la
+                 // recherche de la même position, même d'une recherche
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a8..a6338cf7 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,15 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                // SONDE (T-0123) : au format du rejoueur de T-0121, seize nombres.
++                let mut v: Vec<String> = crate::tt::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                v.resize(16, "0".to_owned());
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
