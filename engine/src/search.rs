@@ -27,10 +27,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cozy_chess::{
-    BitBoard, Board, Color, Move, Piece, Rank, Square, get_bishop_moves, get_knight_moves,
-    get_pawn_attacks, get_rook_moves,
-};
+use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::memory::Histories;
@@ -1883,7 +1880,7 @@ impl Search {
             self.push_null(ply);
             let score = -self.search_node(
                 &passed,
-                depth - 1 - null_move_reduction(depth) - i32::from(!faces_easy_capture(board)),
+                depth - 1 - null_move_reduction(depth),
                 ply + 1,
                 -beta,
                 -beta + 1,
@@ -3136,34 +3133,6 @@ fn build_lmr_table() -> Vec<i32> {
 #[must_use]
 pub fn null_move_reduction(depth: i32) -> i32 {
     NULL_MOVE_BASE_REDUCTION + depth / NULL_MOVE_DEPTH_DIVISOR
-}
-
-/// Vrai si l'adversaire du camp au trait a une prise facile : une de nos
-/// pièces attaquée par moindre qu'elle — un pion contre une figure, une
-/// mineure contre une tour ou la dame, une tour contre la dame.
-///
-/// C'est là que passer son tour coûte le plus : sans prise facile, la
-/// recherche qui suit le coup nul se réduit d'un pli de plus, comme chez
-/// Berserk (`386da56`, B-0113).
-#[must_use]
-pub fn faces_easy_capture(board: &Board) -> bool {
-    let us = board.side_to_move();
-    let occupied = board.occupied();
-    let ours = |piece| board.colored_pieces(us, piece);
-    let attacks = |piece, reach: &dyn Fn(Square) -> BitBoard| {
-        board
-            .colored_pieces(!us, piece)
-            .into_iter()
-            .fold(BitBoard::EMPTY, |set, from| set | reach(from))
-    };
-    let queens = ours(Piece::Queen);
-    let majors = ours(Piece::Rook) | queens;
-    let figures = ours(Piece::Knight) | ours(Piece::Bishop) | majors;
-    let by_pawn = attacks(Piece::Pawn, &|from| get_pawn_attacks(from, !us));
-    let by_minor = attacks(Piece::Knight, &|from| get_knight_moves(from))
-        | attacks(Piece::Bishop, &|from| get_bishop_moves(from, occupied));
-    let by_rook = attacks(Piece::Rook, &|from| get_rook_moves(from, occupied));
-    !((by_pawn & figures) | (by_minor & majors) | (by_rook & queens)).is_empty()
 }
 
 /// Vrai si le coup nul vaut d'être essayé à un nœud d'évaluation statique
@@ -5754,60 +5723,6 @@ mod tests {
         }
         // À la profondeur minimale, le coup nul se vérifie en quiescence.
         assert!(NULL_MOVE_MIN_DEPTH - 1 - null_move_reduction(NULL_MOVE_MIN_DEPTH) <= 0);
-    }
-
-    #[test]
-    fn une_prise_facile_est_une_piece_attaquee_par_moindre_qu_elle() {
-        for (fen, attendu, cas) in [
-            // Aux Blancs de jouer : les Noirs attaquent.
-            (
-                "4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1",
-                true,
-                "un pion, un cavalier",
-            ),
-            (
-                "4k3/8/8/8/3p4/2P5/8/4K3 w - - 0 1",
-                false,
-                "un pion, un pion",
-            ),
-            (
-                "4k3/8/8/4n3/8/3R4/8/4K3 w - - 0 1",
-                true,
-                "un cavalier, une tour",
-            ),
-            (
-                "4k3/8/8/4n3/8/3B4/8/4K3 w - - 0 1",
-                false,
-                "un cavalier, un fou",
-            ),
-            ("7k/8/8/6b1/8/4R3/8/4K3 w - - 0 1", true, "un fou, une tour"),
-            ("7k/8/8/6b1/5P2/4R3/8/4K3 w - - 0 1", false, "un fou barré"),
-            (
-                "3rk3/8/8/8/8/3Q4/8/4K3 w - - 0 1",
-                true,
-                "une tour, la dame",
-            ),
-            (
-                "3rk3/8/8/8/8/3R4/8/4K3 w - - 0 1",
-                false,
-                "une tour, une tour",
-            ),
-            (
-                "3qk3/8/8/8/8/3Q4/8/4K3 w - - 0 1",
-                false,
-                "la dame, la dame",
-            ),
-            // Aux Noirs de jouer, les mêmes attaques ne sont plus subies ; et
-            // un pion blanc attaque vers le haut.
-            (
-                "4k3/8/8/8/3p4/2N5/8/4K3 b - - 0 1",
-                false,
-                "au camp qui attaque",
-            ),
-            ("4k3/8/3n4/4P3/8/8/8/4K3 b - - 0 1", true, "un pion blanc"),
-        ] {
-            assert_eq!(faces_easy_capture(&board(fen)), attendu, "{cas}");
-        }
     }
 
     #[test]
