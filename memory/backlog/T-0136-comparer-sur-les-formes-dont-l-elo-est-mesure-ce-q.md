@@ -9,6 +9,6 @@ Les six formes mesurées à `8+0,08` les 22 et 23 déc., rejouées avec leur ré
 
 ## Fait quand
 
-- [ ] les arbres à la 16 des six formes mesurées, au journal, contre l'attendu écrit avant
-- [ ] ceux des candidats de la file, écrits avant leurs verdicts
+- [x] les arbres à la 16 des six formes mesurées, au journal, contre l'attendu écrit avant (J-2026-12-23-BC)
+- [x] ceux des candidats de la file, écrits avant leurs verdicts (J-2026-12-23-BC)
 - [ ] une fois ces verdicts rendus, ce que chaque profondeur en prédisait

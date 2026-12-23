@@ -165,7 +165,7 @@ le livre de 500 d'alors : un étalon d'avant le 6 oct. 2026 (ADR-0031).
 
 ## F-0016 — Ce qu'un job de match.yml tient selon la cadence
 
-> statut : mesuré · preuve : J-2026-11-24-A, J-2026-11-23-E, J-2026-11-23-H, fichier:.github/workflows/match.yml · source : `tools/README.md` jusqu'au 24 nov. 2026, les verdicts du n° 23 · date : 2026-11-06
+> statut : mesuré · preuve : J-2026-12-23-BA, J-2026-11-24-A, J-2026-11-23-E, J-2026-11-23-H, fichier:.github/workflows/match.yml · source : `tools/README.md` jusqu'au 24 nov. 2026, les verdicts du n° 23 · date : 2026-12-23
 
 À `8+0,08`, concurrence 3, depuis C21 : 6,4 à 7,25 s par partie, 2 900 à
 3 200 parties sous le plafond de 350 minutes. À longueur fixe, un job rend
@@ -174,7 +174,8 @@ d'un job tranche ~20 Elo et plus (F-0014). À `30+0,3`, en demander 700
 (~740 à 830, déduit, jamais remesuré). `force.yml` : 300 parties à
 60+0,6. Profondeur médiane d'une recherche à froid sur douze positions de
 parties, binaire de septembre : 8,5, 12,5 et 17 à `1+0,01`, `8+0,08` et
-`30+0,3` ; en partie, elle se mesure par la sonde.
+`30+0,3`. **En partie, le moteur du 23 déc. 2026 joue à 17** de médiane à
+`8+0,08`, quartiles 15,5 et 19, sur 5 101 coups.
 
 ## F-0017 — Les runners changent de modèle d'un job à l'autre
 

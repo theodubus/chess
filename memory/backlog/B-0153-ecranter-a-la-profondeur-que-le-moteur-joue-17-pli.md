@@ -19,4 +19,4 @@ autant de la 14 à la 16.
 
 - [ ] ce que la profondeur 12 et la 16 disent des formes dont l'Elo est mesuré, au journal
 - [ ] la profondeur où un écran se lit, décidée sur cette mesure et écrite dans le skill `passer-a-l-ecran`
-- [ ] F-0016 porte la profondeur jouée par le moteur d'aujourd'hui
+- [x] F-0016 porte la profondeur jouée par le moteur d'aujourd'hui
