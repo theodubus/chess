@@ -10,7 +10,7 @@ que les deux évaluations s'additionnent à plus de 166 ; à l'écran, × 0,952 
 0,2 relevées. Chez Stockfish, le pli de plus a rendu +2,18 puis +1,17 (`a944f082`).
 
 **Écrit le 23 déc.** (`tools/attic/t0132-reduction-du-parent.patch`), ses tests passent ;
-reste à le confronter à `recul` au nœud près, avec le réseau.
+il rend l'arbre de `recul` au nœud près, avec le réseau (J-2026-12-23-AO).
 
 ## Fait quand
 

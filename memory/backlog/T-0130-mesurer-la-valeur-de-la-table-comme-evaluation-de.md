@@ -9,7 +9,7 @@ nul en plus, × 0,981 : la forme seule d'abord. Aucun test de Stockfish lu ne ch
 cette forme à elle seule dans la recherche principale.
 
 **Écrit le 23 déc.** (`tools/attic/t0130-futilite-inverse-par-la-table.patch`), ses tests
-passent ; reste à le confronter à `evtt` au nœud près.
+passent ; il rend l'arbre d'`evtt` au nœud près (J-2026-12-23-AO).
 
 ## Fait quand
 
