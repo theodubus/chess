@@ -33,7 +33,7 @@ bench.rs 2
 see.rs 2
 nnue.rs 3
 search.rs 48
-eval.rs 75
+eval.rs 67
 syzygy.rs 0
 memory.rs 0
 
@@ -58,6 +58,32 @@ memory.rs 0
 # porte sur LA FORCE DE JEU. Le SPRT juge la seconde catégorie, et aucun test
 # unitaire ne peut trancher à sa place — pire, un test qui fige une valeur
 # d'évaluation empêche le SPRT de la déplacer.
+#
+# search.rs — 48 TENU et eval.rs — 67, RESSERRÉ le 23 déc. 2026 : le
+#   balayage de `main` à `78bcc1c` (run 51190118916), après la table dans la
+#   quiescence (T-0099), a cassé le cliquet, search.rs à 50 contre 48 (909
+#   attrapés, 50 expirés ; issue #436) ; eval.rs à 67 contre 75, une baisse.
+#
+#   search.rs — un ancien survivant de la quiescence parti, trois neufs, tous
+#   dans la condition qui remplace le stand pat par la valeur de la table :
+#     · `hit.score > stand` en `>=`, `hit.score < stand` en `<=`, dans
+#       `refines_stand_pat`. ÉQUIVALENTS : à égalité, la table et
+#       l'évaluation rendent le même nombre.
+#     · `hit.score.abs() < MATE_THRESHOLD` en `<=` : un score posé exactement
+#       sur le seuil des mats, qu'aucune recherche ne rend.
+#   CORRIGÉS PAR LE CODE : `refined_stand_pat` rend la valeur par `max` et
+#   `min`, sans comparaison à muter, et porte la garde du mat, que
+#   `le_stand_pat_de_la_table_s_arrete_au_seuil_des_mats` éprouve à la borne.
+#   Le même arbre, au banc et au réseau. Le crible de la fonction
+#   (`tools/mutants.sh --re refined_stand_pat`) : 8 mutants, 8 attrapés.
+#
+#   eval.rs — 67 : le fichier inchangé ; dix survivants partis et deux venus,
+#   tous des `delete -` dans les tables de valeurs, l'arbre lisant
+#   l'évaluation autrement (ADR-0035). Un seul expiré, comme avant : la baisse
+#   n'est pas un artefact de charge.
+#
+#   Prédiction au prochain balayage, à moteur inchangé : search.rs 47,
+#   eval.rs 67, tt.rs 8, les autres fichiers à leur plafond, total 130.
 #
 # search.rs — 48 et eval.rs — 75, RELEVÉS le 14 déc. 2026 : le balayage
 #   de `main` à `f428aa9` (run 49030555530), après le θ de la deuxième

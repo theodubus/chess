@@ -18,6 +18,11 @@ nomme l'autre sans la mesurer :
 tranquilles passe devant : il rejoint l'écran de T-0105, sans attendre
 B-0114. L'autre forme garde son déclencheur.
 
+**L'échange statique des tranquilles est mesuré, et fermé** : à `12·p²`,
++1,03 ± 2,61 Elo, non démontré (T-0112, J-2026-12-23-D) ; à 20, 60 et 120, moins
+d'arbre par dégât, fermé à l'écran (T-0119, J-2026-12-23-J). Reste la futilité
+inverse élargie.
+
 Chacune passe d'abord à l'écran (le skill `passer-a-l-ecran`), et se
 mesure seule.
 
