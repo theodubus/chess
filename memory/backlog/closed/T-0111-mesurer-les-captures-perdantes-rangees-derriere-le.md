@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0111 — Mesurer les captures perdantes rangées derrière les killers, une fois l'accord de Théo donné sur le test d'ordre du sélecteur
 
-> statut : ouvert · origine : J-2026-12-22-AS · besoin : B-0097 · lu : backlog@8fbd3ad9
+> statut : fait · origine : J-2026-12-22-AS · besoin : B-0097 · lu : backlog@8fbd3ad9 · ref : J-2026-12-23-O
 
 `perd-killers`, la C19 rejugée : une capture que l'échange statique dit
 perdante passe derrière les killers, devant les tranquilles. À l'écran,
@@ -29,5 +29,5 @@ mesurer. Sur la base du jour, seul : × 0,957 de l'arbre, la première coupure �
 
 ## Fait quand
 
-- [ ] l'accord de Théo sur le test, puis le candidat commité et révoqué, ses tests, son arbre celui de sa variante au rejeu
-- [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant ; la ligne de C19 à l'attic le dit
+- [x] l'accord de Théo sur le test, puis le candidat commité et révoqué, ses tests, son arbre celui de sa variante au rejeu
+- [x] son verdict à `8+0,08`, l'attendu et le critère écrits avant ; la ligne de C19 à l'attic le dit : +7,36 ± 2,62, entré (J-2026-12-23-O)

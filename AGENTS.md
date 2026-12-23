@@ -293,9 +293,9 @@ l'histoire de leur mise en place et ses mesures sont au journal
   terrain sans un écart.
   **Ne pas la réécrire de tête** : le roque en notation roi-prend-tour et la
   prise en passant sont exactement les cas qu'on rate.
-- **Génération par étapes**, le `MovePicker` : le coup de la table, puis
-  les captures et promotions, puis les killers, et les coups tranquilles
-  seulement si aucune coupure bêta n'est venue avant.
+- **Génération par étapes**, le `MovePicker` : table, captures, killers,
+  perdantes, puis tranquilles, si rien n'a coupé. **Aucune
+  capture après eux** : l'élagage par compte la sauterait.
   **Toucher à l'ordre des coups déplace l'arbre**, même un simple
   changement de tri : un SPRT, pas `timing.sh`.
 - **Coup compacté sur 16 bits pour le stockage** — `tt::pack_move`. La
@@ -639,7 +639,7 @@ atteinte en 250 ms se lit d'une version à l'autre.
 aux règles du jeu et aux invariants de recherche ; noter le reste dans le
 plafond, avec sa raison, jamais dans une liste de tâches.
 
-Référence à la profondeur 7 : 72 896 nœuds.
+Référence à la profondeur 7 : 65 048 nœuds.
 
 Ce chiffre est **vérifié par la CI**, ici comme dans `README.md`, par
 `engine/tests/bench_reference.rs`. Le laisser périmé casse le build autant
