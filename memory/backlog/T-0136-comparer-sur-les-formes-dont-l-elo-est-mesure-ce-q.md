@@ -3,7 +3,7 @@
 
 > statut : ouvert · origine : J-2026-12-23-BA · besoin : B-0153 · lu : backlog@80c8504c
 
-Les six formes mesurées à `8+0,08` les 22 et 23 déc., rejouées avec leur référence à la profondeur
+Les six formes mesurées à `8+0,08` les 22 et 23 déc., rejouées avec leur référence, à la profondeur
 16 sur quinze parties : protocole et attendu en J-2026-12-23-BA. Puis, avant leurs verdicts, les arbres
 à la 16 des candidats de la file, que leurs matchs confronteront aux deux profondeurs.
 
