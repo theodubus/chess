@@ -830,3 +830,33 @@ index 00000000..1d0933f1
 +
 +
 +main()
+diff --git a/tools/sonde-ecran2/relever.py b/tools/sonde-ecran2/relever.py
+new file mode 100644
+index 00000000..278e8f81
+--- /dev/null
++++ b/tools/sonde-ecran2/relever.py
+@@ -0,0 +1,24 @@
++"""relever.py <candidat> <référence> <run> [...] : relève les jobs finis d'un match, un tableau, puis la mise en commun. Refuse s'il en manque un."""
++import json,re,subprocess,sys,os
++S=os.path.dirname(os.path.abspath(__file__)); R="repos/theodubus/chess/actions"
++cand,ref,*runs=sys.argv[1:]
++gh=lambda *a:subprocess.run(["gh","api",*a],capture_output=True,text=True,check=True).stdout
++etat=[json.loads(gh(f"{R}/runs/{r}")) for r in runs]
++manque=[e["id"] for e in etat if e["conclusion"]!="success"]
++if manque: sys.exit(f"pas fini ou en échec : {manque} — rien n'est lu")
++vec=[]
++for e in etat:
++    assert e["display_title"].startswith(f"Match {cand}") and f" contre {ref}" in e["display_title"],e["display_title"]
++    p=f"{S}/{e['id']}.log"
++    if not os.path.exists(p):
++        j=json.loads(gh(f"{R}/runs/{e['id']}/jobs"))["jobs"]; open(p,"w").write(gh(f"{R}/jobs/{j[0]['id']}/logs"))
++    t=re.sub(r"(?m)^\S+Z ","",open(p).read()); t=t[t.rindex("## Match — "):]
++    g=lambda rx:(re.findall(rx,t) or ["?"])[-1]
++    ptn=g(r"Ptnml\(0-2\): \[([^\]]*)\]").replace(" ","")
++    ano="0" if "Aucune perte au temps" in t else g(r"\*\*(\d+) ANOMALIE")
++    b=t.split("### Avertissements de l’arbitre — par nature et par moteur")[1].split("```")[1].strip()
++    av="aucun" if b=="aucun avertissement" else " ; ".join(re.sub(r"\s+"," ",l) for l in b.split("\n"))
++    vec.append(ptn)
++    print(e["id"],g(r"par cœur — (.*?) \|")[:32],"|",g(r"nœuds/s au bench\*\* \| \*\*(\d+)"),"n/s | prof",g(r"250 ms \| (\d+)"),"| parties",g(r"Games: (\d+)"),"| anomalies",ano,"| avert.",av,"|",ptn,"| Elo",g(r"\nElo: ([^,]*),"))
++assert len(set(vec))==len(vec),"deux vecteurs identiques"
++print(subprocess.run(["/home/user/chess/tools/mettre-en-commun.sh",*vec],capture_output=True,text=True,cwd="/home/user/chess").stdout.replace("homogeneite  match","\0")) if 0 else print("\n".join(l for l in subprocess.run(["/home/user/chess/tools/mettre-en-commun.sh",*vec],capture_output=True,text=True).stdout.split("\n") if not l.startswith(("homogeneite","match "))))

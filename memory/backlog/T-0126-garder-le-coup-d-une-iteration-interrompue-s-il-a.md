@@ -8,6 +8,9 @@ itération interrompue n'est rendu que s'il a été entièrement cherché, et
 l'échéance douce se recale. Il touche un invariant d'`AGENTS.md`, qu'une ADR
 récrit s'il gagne (C-0017@ce90b6f7).
 
+**Le temps jeté n'est plus que de 4,3 %** (J-2026-12-23-AJ) : tout récupérer vaudrait au
+plus ~7 Elo. Son attendu se récrit avant son code.
+
 ## Fait quand
 
 - [ ] un test garde qu'un coup partiellement cherché n'est jamais rendu

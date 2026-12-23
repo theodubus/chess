@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0122 — Reporter la sonde d'allocation de C24 sur la base du jour, la rejouer, et recaler les échéances douces si leurs probabilités ont bougé
 
-> statut : ouvert · origine : J-2026-12-23-Y · besoin : B-0152 · lu : backlog@eeb1c8a0
+> statut : fait · origine : J-2026-12-23-Y · besoin : B-0152 · lu : backlog@eeb1c8a0 · ref : ce commit
 
 `tools/attic/c24-sonde-allocation.patch` ne s'applique plus depuis C41
 (6 oct.) : l'extension singulière porte sur l'appel récursif du coup cherché,
@@ -14,6 +14,6 @@ aussi B-0122.
 
 ## Fait quand
 
-- [ ] la sonde reportée à l'attic, `main` au nœud près sans elle, sa ligne du registre à jour
-- [ ] le temps jeté et les probabilités par classe au journal, contre l'attendu
-- [ ] `SOFT_PERMILLE` recalé et mesuré à `8+0,08`, ou la raison de ne pas y toucher
+- [x] la sonde reportée à l'attic, `main` au nœud près sans elle, sa ligne du registre à jour
+- [x] le temps jeté et les probabilités par classe au journal, contre l'attendu (J-2026-12-23-AJ)
+- [x] `SOFT_PERMILLE` recalé et mesuré à `8+0,08`, ou la raison de ne pas y toucher : recalé, il ne gagne rien hors de l'échantillon (J-2026-12-23-AJ)
