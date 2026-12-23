@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 21 déc. · date : 2026-12-18
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 23 déc. · date : 2026-12-23
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -64,7 +64,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | filtre des positions | ply ≥ 16 | 8 −3,78, 24 −4,37 (± 3,3) | fine (m) | 12 et 20 |
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 3,71 G vues au réseau qui joue | doubler +7,38 ± 3,40 ; à étiquette égale +8,94 ± 3,32 | ~+7 au doublement | chaque séance ; B-0024 |
-| étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; étiqueteur ~+40 plus fort, +10,15 ± 3,33 à volume égal | 0 à +6 | 625 nœuds |
+| étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
 | largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | +3 à +8 au pas suivant | B-0012, puis B-0022 |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 seulement | inconnue | B-0066 |
@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-22
+> statut : mesuré · preuve : J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-23
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Chaque verdict est au journal, sous les
@@ -92,7 +92,7 @@ preuves.
 | historique de correction | 81 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(336·d − 547, 1, 1561)` × 103 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
 | diviseur de la pendule (`MOVES_TO_GO_DEFAUT`) | 12 | 30 → 12 +19,13 ± 6,31 (C21) ; 12 sature une allocation plate, 10 alloue moins | ~0 : saturé | une allocation inégale, pas un autre diviseur |
-| douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 contre C24 (C25) ; échelle calibrée au temps moyen de C24 | inconnue | SPSA |
+| douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 contre C24 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | correctif entré au titre de la règle : +2,43 ± 6,01, à `40/8` (C26) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |

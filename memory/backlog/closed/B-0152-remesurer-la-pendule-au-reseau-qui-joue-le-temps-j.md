@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0152 — Remesurer la pendule au réseau qui joue : le temps jeté, les probabilités par classe de stabilité, puis les échéances douces
 
-> statut : ouvert · origine : J-2026-12-23-Y · lu : backlog@eeb1c8a0
+> statut : fait · origine : J-2026-12-23-Y · lu : backlog@eeb1c8a0 · ref : ce commit
 
 Première suggestion de la troisième revue de cap, retenue par Théo (D-0105).
 La pendule n'a pas changé depuis C26, le 25 sept. (`e95a4578`), trois jours
@@ -22,5 +22,5 @@ du mécanisme à 3+2 (T-0127, B-0131) n'attend rien.
 
 ## Satisfait quand
 
-- [ ] le temps jeté et les probabilités par classe de stabilité, mesurés sur le moteur du jour, au journal, contre ceux du 24 sept.
-- [ ] les échéances douces recalées et leur verdict à `8+0,08`, ou la raison écrite de ne pas y toucher
+- [x] le temps jeté et les probabilités par classe de stabilité, mesurés sur le moteur du jour, au journal, contre ceux du 24 sept. (J-2026-12-23-AJ)
+- [x] les échéances douces recalées et leur verdict à `8+0,08`, ou la raison écrite de ne pas y toucher : recalées, elles ne gagnent rien (J-2026-12-23-AJ)

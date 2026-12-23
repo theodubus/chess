@@ -27,6 +27,9 @@ rejouent sur le `main` qui suit T-0110, dont la note règle la LMR.
 ordonner, comme le groupe qui a rendu −8,01. Leur attendu se récrit avant leur
 match ; `prof` (× 0,819) garde la réduction moyenne du témoin.
 
+**Le pli de moins de `prof` n'entre pas** : +0,85 ± 2,60, 16 800 parties
+(J-2026-12-23-AI). Reste `coupures`.
+
 ## Fait quand
 
 - [x] leur ordre, tiré de leurs tests d'origine, et l'attendu de chacune relu contre eux, au journal : `coupures`, `prof`, `amoins` à deux plis, `capt`, puis `pire` (J-2026-12-22-BK)

@@ -14,6 +14,10 @@ nulle en ramassait une part. La bande de 400 à 600, jamais jouée,
 déplacerait ce compromis. Marge estimée faible, confiance faible : un
 levier du débit de mesure parmi d'autres, derrière eux.
 
+**Et le nôtre n'est pas si équilibré** (J-2026-12-23-AG) : 15,4 % de ses ouvertures valent
+600 centièmes ou plus à la profondeur 10, 21,3 % 400 ou plus, son filtre ne lisant que
+l'évaluation statique. Un livre filtré par une recherche est l'autre bras à comparer.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

@@ -1,0 +1,843 @@
+diff --git a/engine/src/memory.rs b/engine/src/memory.rs
+index 27d7eb11..c656013b 100644
+--- a/engine/src/memory.rs
++++ b/engine/src/memory.rs
+@@ -105,6 +105,20 @@ pub(crate) struct Histories {
+ const _: () = assert!(size_of::<Histories>() == 2 * HUGE_PAGE);
+ 
+ impl Histories {
++    /// SONDE — recopie `autre` sur place, champ par champ : quatre mégaoctets
++    /// ne passent pas par la pile.
++    pub(crate) fn copie(&mut self, autre: &Self) {
++        self.butterfly.copy_from_slice(&autre.butterfly);
++        self.continuation.copy_from_slice(&autre.continuation);
++        self.pawn_correction.copy_from_slice(&autre.pawn_correction);
++        self.minor_correction
++            .copy_from_slice(&autre.minor_correction);
++        self.non_pawn_correction
++            .copy_from_slice(&autre.non_pawn_correction);
++        self.continuation_correction
++            .copy_from_slice(&autre.continuation_correction);
++    }
++
+     /// Tout à zéro, écrit sur place : quatre mégaoctets ne passent pas par
+     /// la pile d'un fil.
+     #[allow(unsafe_code)]
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..6be000af 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -402,6 +402,12 @@ pub struct Info {
+     pub pv: Vec<Move>,
+     /// Remplissage de la table de transposition, en pour mille.
+     pub hashfull: u32,
++    /// SONDE — part des nœuds de la racine passée sur le meilleur coup, en
++    /// pour mille, sur l'itération achevée.
++    pub effort_permille: u32,
++    /// SONDE — changements de meilleur coup à la racine pendant l'itération :
++    /// un coup après le premier qui relève `alpha` (T-0125).
++    pub changements: u32,
+ }
+ 
+ /// Table triangulaire de variante principale.
+@@ -526,6 +532,11 @@ pub struct Search {
+     /// Vrai pour un auxiliaire. Il publie ses nœuds, ne rapporte rien, ne
+     /// consulte aucune pendule et ne touche pas à la génération de la table.
+     is_helper: bool,
++    /// SONDE — nœuds passés sous chaque coup de la racine, sur l'itération en
++    /// cours (fenêtres d'aspiration comprises).
++    root_nodes: Vec<(Move, u64)>,
++    /// SONDE — voir [`Info::changements`].
++    root_changes: u32,
+     /// Deux coups tranquilles par ply ayant provoqué une coupure bêta.
+     ///
+     /// Un coup qui réfute une variante à un ply donné en réfute souvent
+@@ -623,6 +634,12 @@ pub struct Search {
+     checked_accumulators: Option<std::cell::Cell<u64>>,
+ }
+ 
++/// SONDE — voir [`Search::snapshot`].
++pub struct Memoire {
++    table: (Vec<(u64, u64)>, u8),
++    histories: Box<Histories>,
++}
++
+ impl Search {
+     /// Crée une recherche pilotée par le drapeau d'arrêt fourni.
+     #[must_use]
+@@ -656,6 +673,8 @@ impl Search {
+             published_nodes: Arc::new(AtomicU64::new(0)),
+             published: 0,
+             is_helper: false,
++            root_nodes: Vec::new(),
++            root_changes: 0,
+             killers: vec![[0; 2]; MAX_PLY],
+             histories: Histories::new(),
+             lmr: build_lmr_table(),
+@@ -708,6 +727,24 @@ impl Search {
+         self.helpers = helpers;
+     }
+ 
++    /// SONDE — ce qu'une recherche laisse à la suivante, la table et les
++    /// historiques, pour les rétablir après une recherche prolongée.
++    #[must_use]
++    pub fn snapshot(&self) -> Memoire {
++        let mut histories = Histories::new();
++        histories.copie(&self.histories);
++        Memoire {
++            table: self.tt.snapshot(),
++            histories,
++        }
++    }
++
++    /// SONDE — rétablit une copie prise par [`Search::snapshot`].
++    pub fn restore(&mut self, memoire: &Memoire) {
++        self.tt.restore(&memoire.table);
++        self.histories.copie(&memoire.histories);
++    }
++
+     /// Nombre de fils de recherche.
+     #[must_use]
+     pub fn threads(&self) -> usize {
+@@ -1193,6 +1230,17 @@ impl Search {
+             best = Some(mv);
+             previous = score;
+             self.last_pv = self.pv.line();
++            let total: u64 = self.root_nodes.iter().map(|&(_, n)| n).sum();
++            let on_best = self
++                .root_nodes
++                .iter()
++                .find(|&&(m, _)| m == mv)
++                .map_or(0, |&(_, n)| n);
++            let effort_permille = if total > 0 {
++                u32::try_from(on_best * 1000 / total).unwrap_or(0)
++            } else {
++                0
++            };
+             report(&Info {
+                 depth,
+                 score: Score::from_internal(score),
+@@ -1200,6 +1248,8 @@ impl Search {
+                 time_ms: self.elapsed_ms(),
+                 pv: self.last_pv.clone(),
+                 hashfull: self.tt.permille_used(),
++                effort_permille,
++                changements: self.root_changes,
+             });
+ 
+             // Un mat trouvé ne s'améliore pas en cherchant plus loin.
+@@ -1280,6 +1330,8 @@ impl Search {
+         previous: i32,
+         scratch: &mut [(Move, i32)],
+     ) -> i32 {
++        self.root_nodes.clear();
++        self.root_changes = 0;
+         if iteration <= ASPIRATION_MIN_DEPTH || previous.abs() > MATE_THRESHOLD {
+             return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
+         }
+@@ -2165,6 +2217,7 @@ impl Search {
+             // fenêtre nulle inverse le type du nœud.
+             let full_cut = !(first && pv_node) && !cut_node;
+             let reduced_cut = if reduction > 0 { true } else { full_cut };
++            let before = self.nodes;
+             let mut score = -self.search_node(
+                 &child,
+                 new_depth - reduction,
+@@ -2180,8 +2233,17 @@ impl Search {
+             if !first && !self.aborted && score > alpha && score < beta {
+                 score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
+             }
++            let premier = first;
+             first = false;
+             self.path.pop();
++            if ply == 0 {
++                self.root_changes += u32::from(!premier && !self.aborted && score > alpha);
++                let spent = self.nodes - before;
++                match self.root_nodes.iter_mut().find(|(m, _)| *m == mv) {
++                    Some((_, n)) => *n += spent,
++                    None => self.root_nodes.push((mv, spent)),
++                }
++            }
+ 
+             if self.aborted {
+                 return 0;
+diff --git a/engine/src/tt.rs b/engine/src/tt.rs
+index 3743cf8b..1900f21e 100644
+--- a/engine/src/tt.rs
++++ b/engine/src/tt.rs
+@@ -388,6 +388,32 @@ impl TranspositionTable {
+         self.generation.store(0, Ordering::Relaxed);
+     }
+ 
++    /// SONDE — copie de la table entière, génération comprise. Sert à rejouer
++    /// une recherche prolongée sans que la partie en garde la trace.
++    #[must_use]
++    pub fn snapshot(&self) -> (Vec<(u64, u64)>, u8) {
++        (
++            self.entries()
++                .map(|e| {
++                    (
++                        e.key_xor_data.load(Ordering::Relaxed),
++                        e.data.load(Ordering::Relaxed),
++                    )
++                })
++                .collect(),
++            self.generation.load(Ordering::Relaxed),
++        )
++    }
++
++    /// SONDE — rétablit une copie prise par [`TranspositionTable::snapshot`].
++    pub fn restore(&self, snapshot: &(Vec<(u64, u64)>, u8)) {
++        for (entry, &(key, data)) in self.entries().zip(&snapshot.0) {
++            entry.key_xor_data.store(key, Ordering::Relaxed);
++            entry.data.store(data, Ordering::Relaxed);
++        }
++        self.generation.store(snapshot.1, Ordering::Relaxed);
++    }
++
+     /// Marque le début d'une nouvelle recherche.
+     ///
+     /// Les entrées des recherches précédentes restent lisibles mais deviennent
+diff --git a/tools/Cargo.toml b/tools/Cargo.toml
+index a00cd19e..42b68abb 100644
+--- a/tools/Cargo.toml
++++ b/tools/Cargo.toml
+@@ -73,6 +73,11 @@ path = "src/bin/spsa.rs"
+ name = "nnue-probe"
+ path = "src/bin/nnue_probe.rs"
+ 
++# SONDE JETABLE — vit dans sa rustine de l'attic, jamais dans l'arbre.
++[[bin]]
++name = "alloc-probe"
++path = "src/bin/alloc_probe.rs"
++
+ # La vitesse de notre construction d'un adversaire contre le binaire que son
+ # auteur publie (B-0095) : lancé sur runner par `.github/workflows/classes.yml`,
+ # entrée `vitesse`.
+diff --git a/tools/sonde-alloc/analyser.py b/tools/sonde-alloc/analyser.py
+new file mode 100644
+index 00000000..a9fd86ca
+--- /dev/null
++++ b/tools/sonde-alloc/analyser.py
+@@ -0,0 +1,204 @@
++#!/usr/bin/env python3
++"""Lecteur de la sonde de l'allocation (`alloc-probe`, T-0122), la pendule du jour.
++
++Chaque ligne JSON est un coup d'une vraie partie : la trace de la recherche
++PROLONGÉE (jusqu'à `mult` budgets, depuis une copie de la table et des
++historiques) et celle de la recherche NORMALE qui a joué. Une itération est
++`[profondeur, instant_ms, coup, cp, nœuds, effort_pour_mille, changements]`.
++
++1. la cohérence : la règle du jour, simulée sur la trace prolongée, rend-elle
++   le coup que la recherche normale a joué ?
++2. la comptabilité du temps : les arrêts, et le temps JETÉ dans les itérations
++   interrompues ;
++3. P(l'itération suivante change le coup), par classe de stabilité, avec
++   l'intervalle à 95 % d'un rééchantillonnage des PARTIES ;
++4. les douces proportionnelles à ces probabilités, calibrées au temps moyen de
++   la règle du jour ; ce qu'elles ajoutent en plis d'accord avec l'oracle — la
++   décision au bout de la trace —, apprises sur une moitié des parties,
++   évaluées sur l'autre ;
++5. les mêmes probabilités, à classe tenue, selon la stabilité du score et les
++   changements de meilleur coup de l'itération (T-0125).
++
++Usage : analyser.py fichier.jsonl [...]
++"""
++import json
++import math
++import random
++import sys
++from collections import defaultdict
++
++PLIS_PAR_DOUBLEMENT = 1.38  # F-0015
++MATE = 20_000
++CLASSES = ["vient de changer", "2-3", "4-6", "7+"]
++DU_JOUR = dict(zip(CLASSES, (1.825, 0.885, 0.513, 0.257)))
++SEPTEMBRE = dict(zip(CLASSES, (26.1, 12.7, 7.3, 3.7)))
++DURE = 3.0
++
++
++def charger(chemins):
++    coups = []
++    for chemin in chemins:
++        for ligne in open(chemin, encoding="utf-8"):
++            try:
++                coups.append(json.loads(ligne))
++            except json.JSONDecodeError:
++                pass  # ligne tronquée par un arrêt en cours de partie
++    return [c for c in coups if c["ext"]]
++
++
++def classe(ext, i):
++    k = 1
++    while i - k >= 0 and ext[i - k][2] == ext[i][2]:
++        k += 1
++    return CLASSES[0 if k == 1 else 1 if k <= 3 else 2 if k <= 6 else 3]
++
++
++def simuler(c, douces, dure_f=DURE, m=1.0):
++    """La règle du jour : pas d'itération après la douce de la classe, abandon
++    à la dure. Rend (indice achevé, temps, cause, temps jeté)."""
++    ext, b = c["ext"], c["budget"] * m
++    dure = max(1, min(dure_f * b, c["remaining"] - 50))
++    dernier, t = None, 0
++    for i, it in enumerate(ext):
++        if dernier is not None and t >= min(dure, b * douces[classe(ext, dernier)]):
++            return dernier, t, "douce", 0
++        if it[1] > dure:
++            return dernier, dure, "dure", dure - t
++        dernier, t = i, it[1]
++    if abs(ext[-1][3]) > MATE:
++        return dernier, t, "fin", 0
++    if t >= min(dure, b * douces[classe(ext, dernier)]):
++        return dernier, t, "douce", 0
++    return dernier, dure, "dure", dure - t
++
++
++def evaluer(coups, douces, dure_f=DURE, m=1.0):
++    accord = temps = 0
++    for c in coups:
++        i, t, _, _ = simuler(c, douces, dure_f, m)
++        accord += i is not None and c["ext"][i][2] == c["ext"][-1][2]
++        temps += t
++    return accord / len(coups), temps / sum(c["budget"] for c in coups)
++
++
++def probabilites(coups):
++    n = defaultdict(lambda: [0, 0])
++    for c in coups:
++        ext = c["ext"]
++        for i in range(len(ext) - 1):
++            v = n[classe(ext, i)]
++            v[0] += 1
++            v[1] += ext[i + 1][2] != ext[i][2]
++    return {k: (n[k][1] + 1) / (n[k][0] + 2) for k in CLASSES}, {k: n[k][0] for k in CLASSES}
++
++
++def calibrer(coups, proba, cible):
++    lo, hi = 0.01, 60.0
++    for _ in range(40):
++        k = (lo + hi) / 2
++        if evaluer(coups, {c: k * proba[c] for c in CLASSES})[1] > cible:
++            hi = k
++        else:
++            lo = k
++    return {c: lo * proba[c] for c in CLASSES}
++
++
++MULTS = [0.35, 0.5, 0.71, 1.0, 1.41, 2.0]
++
++
++def supplement(coups, douces):
++    """Plis d'accord de `douces` sur la règle du jour, à temps ramené égal par
++    la courbe de la règle du jour, budget multiplié."""
++    a, t = evaluer(coups, douces)
++    a0, t0 = evaluer(coups, DU_JOUR)
++    courbe = [evaluer(coups, DU_JOUR, m=m) for m in MULTS]
++
++    def temps_de(accord):
++        for (x0, y0), (x1, y1) in zip(courbe, courbe[1:]):
++            if x0 <= accord <= x1 and x1 > x0:
++                return y0 * (y1 / y0) ** ((accord - x0) / (x1 - x0))
++        return None
++
++    te, te0 = temps_de(a), temps_de(a0)
++    return PLIS_PAR_DOUBLEMENT * math.log2((te / t) / (te0 / t0)) if te and te0 else None
++
++
++def par_partie(coups):
++    d = defaultdict(list)
++    for c in coups:
++        d[c["game"]].append(c)
++    return d
++
++
++def tirages(coups, f, n):
++    d, rng = par_partie(coups), random.Random(7)
++    ids = sorted(d)
++    out = [f([c for g in (rng.choice(ids) for _ in ids) for c in d[g]]) for _ in range(n)]
++    return [x for x in out if x is not None]
++
++
++def ic(v):
++    v = sorted(v)
++    return v[int(0.025 * len(v))], v[min(len(v) - 1, int(0.975 * len(v)))]
++
++
++def main():
++    coups = charger(sys.argv[1:])
++    print(f"{len(coups)} coups, {len(par_partie(coups))} parties, horizon jusqu'à "
++          f"{max(c['ext'][-1][1] / c['budget'] for c in coups):.1f} budgets")
++    sims = [simuler(c, DU_JOUR) for c in coups]
++    ok = sum(i is not None and c["ext"][i][2] == c["played"] for c, (i, *_) in zip(coups, sims))
++    print(f"1. la règle simulée rend le coup joué : {100 * ok / len(coups):.1f} %")
++    depense = sum(s[1] for s in sims)
++    b = sum(c["budget"] for c in coups)
++    causes = defaultdict(int)
++    for s in sims:
++        causes[s[2]] += 1
++
++    def part_jetee(ens):
++        s = [simuler(c, DU_JOUR) for c in ens]
++        return 100 * sum(x[3] for x in s) / sum(x[1] for x in s)
++
++    bas, haut = ic(tirages(coups, part_jetee, 300))
++    print(f"2. temps / budget {depense / b:.3f} simulé, {sum(c['used'] for c in coups) / b:.3f} réel ; arrêts : "
++          + ", ".join(f"{k} {100 * v / len(coups):.1f} %" for k, v in sorted(causes.items()))
++          + f" ; temps JETÉ {part_jetee(coups):.1f} % [{bas:.1f} ; {haut:.1f}]")
++    proba, effectif = probabilites(coups)
++    tirs = tirages(coups, lambda e: probabilites(e)[0], 300)
++    print("3. P(l'itération suivante change le coup) :")
++    for k in CLASSES:
++        bas, haut = ic([100 * t[k] for t in tirs])
++        print(f"   {k:18} {100 * proba[k]:5.1f} % [{bas:.1f} ; {haut:.1f}], {effectif[k]} itérations ; {SEPTEMBRE[k]} % en septembre")
++    cible = evaluer(coups, DU_JOUR)[1]
++    neuves = calibrer(coups, proba, cible)
++    print("4. douces recalées, en pour mille : " + ", ".join(f"{round(1000 * neuves[k])}" for k in CLASSES)
++          + " ; du jour : " + ", ".join(f"{round(1000 * DU_JOUR[k])}" for k in CLASSES)
++          + f" ; dans l'échantillon {supplement(coups, neuves)}")
++    ids = sorted(par_partie(coups))
++    random.Random(20261223).shuffle(ids)
++    moitie = set(ids[: len(ids) // 2])
++    for nom, app, test in (("A → B", moitie, None), ("B → A", None, moitie)):
++        a = [c for c in coups if (c["game"] in moitie) == (app is not None)]
++        e = [c for c in coups if (c["game"] in moitie) == (test is not None)]
++        d = calibrer(a, probabilites(a)[0], evaluer(a, DU_JOUR)[1])
++        v = tirages(e, lambda x, d=d: supplement(x, d), 100)
++        s = supplement(e, d)
++        print(f"   {nom} : {'hors de la courbe' if s is None else f'{s:+.2f} pli d’accord'}, IC 95 % "
++              + (f"[{ic(v)[0]:+.2f} ; {ic(v)[1]:+.2f}]" if v else "—"))
++    n = defaultdict(lambda: [0, 0])
++    for c in coups:
++        ext = c["ext"]
++        for i in range(2, len(ext) - 1):
++            k, change = classe(ext, i), ext[i + 1][2] != ext[i][2]
++            ecart = abs(ext[i][3] - ext[i - 1][3])
++            for cle in ((k, "score à moins de 12" if ecart < 12 else "score à 12 et plus"),
++                        (k, f"{min(ext[i][6], 3)} changement(s)")):
++                n[cle][0] += 1
++                n[cle][1] += change
++    print("5. la même, à classe tenue, selon le score et les changements de l'itération :")
++    for k in CLASSES:
++        print(f"   {k:18} " + " ; ".join(f"{q} {100 * g / t:.1f} % ({t})" for (kk, q), (t, g) in sorted(n.items()) if kk == k))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/src/bin/alloc_probe.rs b/tools/src/bin/alloc_probe.rs
+new file mode 100644
+index 00000000..1ad4bb86
+--- /dev/null
++++ b/tools/src/bin/alloc_probe.rs
+@@ -0,0 +1,251 @@
++//! SONDE JETABLE — l'allocation inégale : où un surcroît de temps change-t-il
++//! la décision, et où un temps retiré ne coûte-t-il rien ?
++//!
++//! Vit dans sa rustine de l'attic, avec l'instrumentation qu'elle lit (copie
++//! de la table, effort à la racine) : jamais dans l'arbre.
++//!
++//! # Le régime
++//!
++//! Des parties entières, depuis le livre des matchs, pendule qui décroît,
++//! **une table par camp** comme en match — `b2_probe` en partageait une entre
++//! les deux camps. Chaque coup est joué par la recherche NORMALE, au budget
++//! que le moteur se donne : c'est elle qui fait avancer la partie et la table.
++//!
++//! # La mesure
++//!
++//! Avant chaque recherche normale, la table et les historiques du camp au
++//! trait — tout ce qu'une recherche laisse à la suivante — sont copiés, puis
++//! une recherche PROLONGÉE jusqu'à `mult × budget` part de cette copie et
++//! rapporte chaque itération achevée : profondeur, instant, coup, score,
++//! effort à la racine. Le tout est ensuite rétabli, pour que la partie ne
++//! garde aucune trace de la recherche prolongée — sans quoi elle jouerait
++//! dans une table plus chaude que celle d'un match.
++//!
++//! La recherche prolongée avance exactement comme la normale jusqu'à ce que
++//! la normale s'arrête : même position, même table, mêmes nœuds. Toute règle
++//! d'arrêt se simule donc hors ligne sur sa trace — c'est le rôle de
++//! `tools/sonde-alloc/analyser.py`.
++//!
++//! Une recherche à l'horloge n'est pas déterministe : les chiffres
++//! appartiennent à leur machine, comme un étalonnage de runner.
++//!
++//! Usage : `alloc-probe <parties> <base_ms> <inc_ms> <premier_indice_du_livre> <livre.epd> <sortie.jsonl> [mult] [hash]`
++use std::fmt::Write as _;
++use std::io::Write as _;
++use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::time::{Duration, Instant};
++
++use cozy_chess::{Board, Color, Move};
++use shallowred::eval::is_insufficient_material;
++use shallowred::position::Position;
++use shallowred::search::{Info, Limits, Score, Search};
++
++/// La MÊME formule que `time_budget_ms`, `movestogo` à douze par défaut.
++fn budget_ms(remaining: u64, inc: u64) -> u64 {
++    (remaining / 12 + inc / 2).clamp(1, remaining.saturating_sub(50).max(1))
++}
++
++fn cp(score: Score) -> i32 {
++    match score {
++        Score::Cp(cp) => cp,
++        Score::Mate(m) if m > 0 => 30_000 - m,
++        Score::Mate(m) => -30_000 - m,
++    }
++}
++
++fn legal_count(board: &Board) -> usize {
++    let mut n = 0;
++    board.generate_moves(|set| {
++        n += set.len();
++        false
++    });
++    n
++}
++
++fn iteration_json(info: &Info) -> String {
++    let mv = info.pv.first().map_or_else(String::new, Move::to_string);
++    format!(
++        "[{},{},\"{}\",{},{},{},{}]",
++        info.depth,
++        info.time_ms,
++        mv,
++        cp(info.score),
++        info.nodes,
++        info.effort_permille,
++        info.changements
++    )
++}
++
++/// Une ligne EPD : les quatre premiers champs forment la FEN.
++fn epd_to_fen(line: &str) -> Option<String> {
++    let fields: Vec<&str> = line.split_whitespace().take(4).collect();
++    (fields.len() == 4).then(|| format!("{} 0 1", fields.join(" ")))
++}
++
++fn main() {
++    let args: Vec<String> = std::env::args().skip(1).collect();
++    let arg = |i: usize| args.get(i).map(String::as_str);
++    let games: usize = arg(0).and_then(|a| a.parse().ok()).unwrap_or(1);
++    let base: u64 = arg(1).and_then(|a| a.parse().ok()).unwrap_or(8_000);
++    let inc: u64 = arg(2).and_then(|a| a.parse().ok()).unwrap_or(80);
++    let first: usize = arg(3).and_then(|a| a.parse().ok()).unwrap_or(0);
++    let book = arg(4).unwrap_or("tools/book.epd");
++    let out = arg(5).unwrap_or("alloc.jsonl");
++    let mult: u64 = arg(6).and_then(|a| a.parse().ok()).unwrap_or(6);
++    let hash: usize = arg(7).and_then(|a| a.parse().ok()).unwrap_or(16);
++    let network = match shallowred::nnue::embedded() {
++        Ok(network) => network,
++        Err(message) => {
++            eprintln!("réseau embarqué illisible : {message}");
++            std::process::exit(1);
++        }
++    };
++
++    let lines: Vec<String> = std::fs::read_to_string(book)
++        .unwrap_or_default()
++        .lines()
++        .filter_map(epd_to_fen)
++        .collect();
++    if lines.is_empty() {
++        eprintln!("livre vide ou illisible : {book}");
++        std::process::exit(1);
++    }
++    let Ok(mut file) = std::fs::File::create(out) else {
++        eprintln!("sortie impossible : {out}");
++        std::process::exit(1);
++    };
++
++    for g in 0..games {
++        let Some(fen) = lines.get((first + g) % lines.len()) else {
++            continue;
++        };
++        let Ok(mut position) = Position::from_fen(fen) else {
++            continue;
++        };
++        // Une table par camp, comme en match.
++        let stops = [
++            Arc::new(AtomicBool::new(false)),
++            Arc::new(AtomicBool::new(false)),
++        ];
++        let mut engines = [
++            Search::new(Arc::clone(&stops[0])),
++            Search::new(Arc::clone(&stops[1])),
++        ];
++        // Le moteur qui joue : le réseau embarqué, la table de `match.yml`.
++        for engine in &mut engines {
++            engine.set_network(Some(Arc::clone(&network)));
++            engine.resize_table(hash);
++        }
++        let mut clock = [base, base];
++        // Scores des recherches normales, du point de vue des Blancs, pour
++        // l'adjudication — la même que `match.yml`.
++        let mut white_scores: Vec<i32> = Vec::new();
++        let started = Instant::now();
++
++        for ply in 0..400usize {
++            let board = position.board().clone();
++            let legal = legal_count(&board);
++            if legal == 0
++                || position.is_repetition()
++                || position.is_fifty_move_draw()
++                || is_insufficient_material(&board)
++            {
++                break;
++            }
++            let side = board.side_to_move();
++            let s = usize::from(side == Color::Black);
++            let remaining = clock[s];
++            let budget = budget_ms(remaining, inc);
++
++            // La recherche prolongée, depuis une copie de la table.
++            let snapshot = engines[s].snapshot();
++            stops[s].store(false, Ordering::Relaxed);
++            let stop = Arc::clone(&stops[s]);
++            let horizon = budget * mult;
++            let timer = std::thread::spawn(move || {
++                std::thread::sleep(Duration::from_millis(horizon));
++                stop.store(true, Ordering::Relaxed);
++            });
++            let mut extended = String::new();
++            let infinite = Limits {
++                infinite: true,
++                ..Limits::default()
++            };
++            engines[s].go(&position, &infinite, |info| {
++                if !extended.is_empty() {
++                    extended.push(',');
++                }
++                extended.push_str(&iteration_json(info));
++            });
++            let _ = timer.join();
++            engines[s].restore(&snapshot);
++            stops[s].store(false, Ordering::Relaxed);
++
++            // La recherche normale, qui joue.
++            let limits = Limits {
++                wtime: Some(clock[0]),
++                btime: Some(clock[1]),
++                winc: Some(inc),
++                binc: Some(inc),
++                ..Limits::default()
++            };
++            let mut normal = String::new();
++            let mut last_cp = 0;
++            let start = Instant::now();
++            let played = engines[s].go(&position, &limits, |info| {
++                if !normal.is_empty() {
++                    normal.push(',');
++                }
++                normal.push_str(&iteration_json(info));
++                last_cp = cp(info.score);
++            });
++            let used = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
++            let Some(mv) = played else { break };
++
++            let mut line = String::new();
++            let _ = write!(
++                line,
++                "{{\"game\":{},\"ply\":{},\"side\":\"{}\",\"remaining\":{},\"budget\":{},\"used\":{},\"legal\":{},\"played\":\"{}\",\"ext\":[{}],\"norm\":[{}]}}",
++                first + g,
++                ply,
++                if s == 0 { "w" } else { "b" },
++                remaining,
++                budget,
++                used,
++                legal,
++                mv,
++                extended,
++                normal
++            );
++            let _ = writeln!(file, "{line}");
++
++            if used >= remaining + inc {
++                eprintln!("partie {} : perte au temps au demi-coup {ply}", first + g);
++                break;
++            }
++            clock[s] = remaining + inc - used;
++            position.play(mv);
++
++            white_scores.push(if s == 0 { last_cp } else { -last_cp });
++            let n = white_scores.len();
++            // Abandon : quatre coups de chaque camp à 600 cp ou plus, même sens.
++            if n >= 8 {
++                let tail = &white_scores[n - 8..];
++                if tail.iter().all(|&v| v >= 600) || tail.iter().all(|&v| v <= -600) {
++                    break;
++                }
++            }
++            // Nulle : après le 40e coup, huit coups de chaque camp à 10 cp ou moins.
++            if ply >= 80 && n >= 16 && white_scores[n - 16..].iter().all(|&v| v.abs() <= 10) {
++                break;
++            }
++        }
++        let _ = file.flush();
++        eprintln!(
++            "partie {} finie en {:.0} s",
++            first + g,
++            started.elapsed().as_secs_f64()
++        );
++    }
++}
+diff --git a/tools/sonde-alloc/formes.py b/tools/sonde-alloc/formes.py
+new file mode 100644
+index 00000000..fcd58cdc
+--- /dev/null
++++ b/tools/sonde-alloc/formes.py
+@@ -0,0 +1,45 @@
++#!/usr/bin/env python3
++"""formes.py : les facteurs de Reckless (8d7d1dd) posés sur la douce du jour, un par un, constantes telles
++quelles, l'échelle seule recalée au temps moyen ; le gain en plis d'accord à temps égal, IC 95 % par les parties."""
++import os, random, sys
++from multiprocessing import Pool
++sys.argv = sys.argv[:1]
++import score as S, analyser as A
++
++def etats(c):
++    ext, moy, s, pv, out = c["ext"], None, 0, 0, []
++    for i, it in enumerate(ext):
++        cp = it[3]; moy = cp if moy is None else int((moy + cp) / 2)
++        s = s + 1 if abs(cp - moy) < 12 else 0
++        pv = pv + 1 if i and ext[i-1][2] == it[2] else 0
++        out.append((A.CLASSES.index(A.classe(ext, i)), dict(s=s, pv=pv, effort=it[5] / 1000, chute=c["avant"] - cp, chg=it[6])))
++    c["etat"] = out
++import math
++F = {
++ "score stable":  lambda e: max(1.2664 - 0.0416 * e["s"], 0.8642),
++ "effort":        lambda e: max(3.1838 - 2.6554 * e["effort"], 0.5460),
++ "chute":         lambda e: min(max(0.7426 + 0.0480 * e["chute"], 0.7214), 1.4031),
++ "changements":   lambda e: 1.15 + math.log1p(0.2526 * e["chg"]),
++}
++F["score+effort"] = lambda e: F["score stable"](e) * F["effort"](e)
++F["score+effort+chute"] = lambda e: F["score+effort"](e) * F["chute"](e)
++# Le score du coup précédent du même camp, tel que la recherche normale l'a laissé.
++prec = {}
++for c in S.COUPS:
++    cle = (c["game"], c["side"]); fin = [x for x in c["norm"]][-1][3] if c.get("norm") else c["ext"][-1][3]
++    c["avant"] = prec.get(cle, fin); prec[cle] = fin
++for c in S.COUPS: etats(c)
++fab = lambda nom: (lambda ech: (lambda k, e: ech * S.JOUR[k] * F[nom](e)))
++S.jour = lambda k, e: S.JOUR[k]
++def un(args):
++    nom, graine = args; d = {}
++    for c in S.COUPS: d.setdefault(c["game"], []).append(c)
++    rng = random.Random(graine); ids = sorted(d)
++    ens = S.COUPS if graine == 0 else [c for g in (rng.choice(ids) for _ in ids) for c in d[g]]
++    ech = S.caler(ens, fab(nom)); return nom, graine, ech, S.gain(ens, fab(nom)(ech))
++if __name__ == "__main__":
++    n = int(os.environ.get("N", "40"))
++    with Pool(int(os.environ.get("P", "2"))) as p: r = p.map(un, [(k, g) for k in F for g in range(n + 1)], chunksize=2)
++    for k in F:
++        pt = [(e, g) for m, i, e, g in r if m == k and i == 0][0]; v = sorted(g for m, i, e, g in r if m == k and i and g is not None)
++        print(f"{k:20} échelle {pt[0]:.3f}  gain {pt[1]:+.3f} pli  [{v[max(0,int(.025*len(v)))]:+.3f} ; {v[min(len(v)-1,int(.975*len(v)))]:+.3f}]")
+diff --git a/tools/sonde-alloc/score.py b/tools/sonde-alloc/score.py
+new file mode 100644
+index 00000000..4b59e075
+--- /dev/null
++++ b/tools/sonde-alloc/score.py
+@@ -0,0 +1,103 @@
++#!/usr/bin/env python3
++"""score.py : T-0125, la première forme de Reckless (stabilité du score) simulée sur la trace de T-0122.
++
++La douce de la classe de stabilité du coup se multiplie par
++`max(haut - pente * s, bas)`, s = itérations de suite dont le score est à moins
++de 12 de la moyenne glissante (Reckless 8d7d1dd). Deux formes :
++- `reckless` : ses trois constantes, l'échelle seule recalée au temps moyen du jour ;
++- `apprise`  : la douce proportionnelle à P(changement | classe du coup, s nul ou non), apprise.
++Le gain se lit en plis d'accord avec l'oracle, à temps ramené égal, sur la moitié qui n'a pas servi.
++"""
++import math, random, sys, os
++from collections import defaultdict
++from multiprocessing import Pool
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import analyser as A
++
++def prepare(c):
++    """Par itération : la classe du coup et la stabilité du score, calculées une fois."""
++    ext, moy, s, out = c["ext"], None, 0, []
++    for i, it in enumerate(ext):
++        cp = it[3]
++        moy = cp if moy is None else int((moy + cp) / 2)
++        s = s + 1 if abs(cp - moy) < 12 else 0
++        out.append((A.CLASSES.index(A.classe(ext, i)), s))
++    c["etat"] = out
++    return c
++
++def simuler(c, douce, m=1.0):
++    ext, b = c["ext"], c["budget"] * m
++    dure = max(1, min(A.DURE * b, c["remaining"] - 50))
++    dernier, t = None, 0
++    for i, it in enumerate(ext):
++        if dernier is not None and t >= min(dure, b * douce(*c["etat"][dernier])):
++            return dernier, t
++        if it[1] > dure:
++            return dernier, dure
++        dernier, t = i, it[1]
++    if abs(ext[-1][3]) > A.MATE or t >= min(dure, b * douce(*c["etat"][dernier])):
++        return dernier, t
++    return dernier, dure
++
++JOUR = [A.DU_JOUR[k] for k in A.CLASSES]
++def jour(k, s): return JOUR[k]
++def forme(e, haut, pente, bas): return lambda k, s: e * JOUR[k] * max(haut - pente * s, bas)
++def table(e, t): return lambda k, s: e * t[k][min(s, 2)]
++
++def evaluer(coups, douce, m=1.0):
++    a = t = 0
++    for c in coups:
++        i, d = simuler(c, douce, m)
++        a += i is not None and c["ext"][i][2] == c["ext"][-1][2]; t += d
++    return a / len(coups), t / sum(c["budget"] for c in coups)
++
++def caler(coups, fabrique):
++    cible, lo, hi = evaluer(coups, jour)[1], 0.05, 40.0
++    for _ in range(30):
++        e = (lo * hi) ** 0.5
++        if evaluer(coups, fabrique(e))[1] > cible: hi = e
++        else: lo = e
++    return lo
++
++def gain(coups, douce):
++    a, t = evaluer(coups, douce); a0, t0 = evaluer(coups, jour)
++    courbe = [evaluer(coups, jour, m) for m in (0.5, 0.71, 0.84, 1.0, 1.19, 1.41, 2.0)]
++    def temps(x):
++        for (x0, y0), (x1, y1) in zip(courbe, courbe[1:]):
++            if x0 <= x <= x1 and x1 > x0: return y0 * (y1 / y0) ** ((x - x0) / (x1 - x0))
++    te, te0 = temps(a), temps(a0)
++    return A.PLIS_PAR_DOUBLEMENT * math.log2((te / t) / (te0 / t0)) if te and te0 else None
++
++def apprendre(coups):
++    n = defaultdict(lambda: [1, 2])
++    for c in coups:
++        for i in range(len(c["ext"]) - 1):
++            k, s = c["etat"][i]; v = n[k, min(s, 2)]
++            v[1] += 1; v[0] += c["ext"][i + 1][2] != c["ext"][i][2]
++    return [[n[k, q][0] / n[k, q][1] for q in range(3)] for k in range(4)], {kq: v[1] for kq, v in n.items()}
++
++COUPS = [prepare(c) for c in A.charger(sys.argv[1:] or [os.path.join(os.path.dirname(os.path.abspath(__file__)), "trace.jsonl")])]
++def moities(graine):
++    ids = sorted({c["game"] for c in COUPS}); random.Random(graine).shuffle(ids); m = set(ids[: len(ids) // 2])
++    return [c for c in COUPS if c["game"] in m], [c for c in COUPS if c["game"] not in m]
++
++def essai(args):
++    """Une coupe en deux moitiés : apprendre sur l'une, lire sur l'autre, dans les deux sens."""
++    nom, graine = args; out = []
++    for app, lire in (lambda a, b: ((a, b), (b, a)))(*moities(graine)):
++        if nom == "apprise":
++            t = apprendre(app)[0]; f = lambda e, t=t: table(e, t)
++        else:
++            f = {"reckless": lambda e: forme(e, 1.2664, 0.0416, 0.8642), "forte": lambda e: forme(e, 1.6, 0.15, 0.7)}[nom]
++        out.append(gain(lire, f(caler(app, f))))
++    return nom, out
++
++N = int(os.environ.get("N", "20"))
++if __name__ == "__main__":
++    t, n = apprendre(COUPS)
++    print(len(COUPS), "coups ; P(changement) par classe du coup, s = 0, 1, 2 et plus :")
++    for k, nom in enumerate(A.CLASSES): print(f"  {nom:18}", "  ".join(f"{100*t[k][q]:5.1f} % ({n[k,q]})" for q in range(3)))
++    with Pool(2) as p: res = p.map(essai, [(nom, g) for nom in ("reckless", "forte", "apprise") for g in range(N)], chunksize=1)
++    for nom in ("reckless", "forte", "apprise"):
++        v = sorted(x for m, o in res if m == nom for x in o if x is not None)
++        print(f"{nom:9} {len(v)} lectures : médiane {v[len(v)//2]:+.3f} pli, de {v[1]:+.3f} à {v[-2]:+.3f}")

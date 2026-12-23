@@ -28,6 +28,10 @@ Reckless, marge quadratique sans plafond plus un terme de correction
 (`3b50b02`, « 2.07 +- 1.60 »), et sans coupure quand le coup de la table
 est tranquille (`ad2a326`, « 2.56 +- 2.05 »), les deux à `8.0+0.08s`.
 
+**Le second écran** (J-2026-12-23-AG) : la coupure amortie (`bmi`) est **fermée**, sans effet
+sur l'arbre ; `evtt` part en match (T-0130) ; `rfpmi`, `qsmi` et `rfpcap` grossissent
+l'arbre et passent en queue, si des places restent libres.
+
 ## Satisfait quand
 
 - [ ] chaque retour amorti et la valeur de la table comme évaluation : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

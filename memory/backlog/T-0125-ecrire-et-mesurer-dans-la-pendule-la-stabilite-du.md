@@ -8,6 +8,14 @@ stabilité du score (`246a521` de Reckless, « 6.15 +- 4.12 » à `8.0+0.08s`) e
 selon les changements de meilleur coup à la racine (`781078d`, « 4.00 +- 2.68 »
 à `40.0+0.40s`).
 
+**À la sonde du 23 déc.** (J-2026-12-23-AJ), la stabilité du score porte un signal net, les
+changements de coup dans l'itération presque aucun : la première forme d'abord, simulée
+sur `tools/references/sonde-allocation-2026-12-23.jsonl.xz` avant tout match.
+
+**La simulation ne montre aucun gain** (J-2026-12-23-AN) : −0,05 pli (−0,12 à +0,04) pour la
+stabilité du score, 0,00 (−0,03 à +0,02) pour les changements de coup. Elle passe derrière les
+candidats de L-0069 ; elle ne se ferme pas, faute d'une mesure en jeu.
+
 ## Fait quand
 
 - [ ] leur verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal
