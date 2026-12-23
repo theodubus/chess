@@ -219,6 +219,13 @@ const LMR_FIRST_REDUCED: usize = 3;
 /// plateau ; 3 est là où il commence.
 const LMP_MAX_DEPTH: i32 = 3;
 
+/// Les plis que perd un coup de la table qui n'est pas seul à tenir, là où une
+/// coupure s'attend — voir l'extension négative de `search_node`. Un pli à son
+/// entrée (C47), aux seuls nœuds où la table la promettait ; trois, et aux
+/// nœuds de coupure aussi, rendent l'arbre à × 0,896 au rejeu de 4 071
+/// positions de parties, profondeur 12 (J-2026-12-23-AG).
+const NEGATIVE_EXTENSION: i32 = 3;
+
 reglage! {
     /// Nombre de coups tranquilles toujours examinés, avant le terme quadratique.
     ///
@@ -2007,14 +2014,15 @@ impl Search {
                 }
                 if is_singular(score, sbeta) {
                     extension = 1;
-                } else if self.negative_extensions_on() && hit.is_some_and(|hit| hit.score >= beta)
+                } else if self.negative_extensions_on()
+                    && (cut_node || hit.is_some_and(|hit| hit.score >= beta))
                 {
                     // EXTENSION NÉGATIVE (C47). Un autre coup atteint `sbeta`
-                    // — le coup de la table n'est pas seul à tenir —, et la
-                    // table promet déjà la coupure : le nœud coupera
-                    // vraisemblablement sans lui. Il se cherche un pli plus
-                    // court, ce que ses rivaux auraient payé à sa place.
-                    extension = -1;
+                    // — le coup de la table n'est pas seul à tenir —, et le
+                    // nœud attend une coupure, ou la table la promet déjà :
+                    // il coupera vraisemblablement sans lui. Il se cherche
+                    // trois plis plus court, comme chez Stockfish 19 (B-0115).
+                    extension = -NEGATIVE_EXTENSION;
                     #[cfg(test)]
                     {
                         self.negative_extended = true;
