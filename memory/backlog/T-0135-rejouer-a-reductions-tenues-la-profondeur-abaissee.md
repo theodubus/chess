@@ -16,5 +16,5 @@ L-0070 et de L-0071 dans la file.
 
 ## Fait quand
 
-- [ ] son arbre à réductions tenues, au journal, contre un attendu écrit avant
+- [x] son arbre à réductions tenues, au journal, contre un attendu écrit avant (J-2026-12-23-BB)
 - [ ] son verdict à `8+0,08` si elle passe, ou sa fermeture par la règle

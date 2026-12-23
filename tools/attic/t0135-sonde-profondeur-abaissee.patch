@@ -1,0 +1,113 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 557fd149..b0987f41 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -100,7 +100,14 @@ use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move
+ // qu'elles auraient détruites, en ombre ; 19 montées d'alpha des autres coups
+ // que les tranquilles ; 20 dont `plein` ; 21 leurs re-recherches ; 22 captures
+ // et 23 échecs vus à la place et à la profondeur de la LMR, réduits ou non.
+-pub static SONDES: [AtomicU64; 24] = [const { AtomicU64::new(0) }; 24];
++//
++// La quatrième lecture (T-0135, B-0111), posée sur celles-là :
++// - `amoins:K` : K plis de moins aux coups qui suivent un relèvement d'alpha
++//   sans coupure, entre les profondeurs 4 et 11 (Stockfish 19) ;
++// - `offset:N` : N ajouté à la note que lit la LMR, à rien d'autre.
++// Compteurs : 24 abaissements ; 25 décisions de LMR qui en subissent un, leurs
++// plis comptés dans 3.
++pub static SONDES: [AtomicU64; 26] = [const { AtomicU64::new(0) }; 26];
+ /// SONDE : ce que la victime retire à la réduction, en 1/1024 de pli.
+ fn victime(piece: Piece) -> i32 {
+     match piece {
+@@ -152,6 +159,8 @@ struct Ecran {
+     echr: bool,
+     omb: bool,
+     plein: Option<i32>,
++    amoins: Option<i32>,
++    offset: Option<i32>,
+ }
+ static E: std::sync::LazyLock<Ecran> = std::sync::LazyLock::new(|| {
+     let mut v = Ecran::default();
+@@ -197,12 +206,14 @@ static E: std::sync::LazyLock<Ecran> = std::sync::LazyLock::new(|| {
+             "echr" => v.echr = true,
+             "omb" => v.omb = true,
+             "plein" => v.plein = valeur,
++            "amoins" => v.amoins = valeur,
++            "offset" => v.offset = valeur,
+             _ => panic!("ECRAN2 : variante inconnue « {mot} »"),
+         }
+         assert!(
+             !matches!(
+                 nom,
+-                "lmpmax" | "lmpo" | "fph" | "fpho" | "pente" | "fmax" | "fin" | "plein"
++                "lmpmax" | "lmpo" | "fph" | "fpho" | "pente" | "fmax" | "fin" | "plein" | "amoins" | "offset"
+             ) || valeur.is_some(),
+             "{mot} : sans valeur"
+         );
+@@ -2178,7 +2189,7 @@ impl Search {
+         // nœuds ne cherchaient aucun coup tranquille.
+         // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
+         // racine : l'approfondissement itératif y garde toujours un coup.
+-        let depth = if ply > 0 {
++        let mut depth = if ply > 0 {
+             // Une recherche singulière a son coup de la table : exclu.
+             let a_un_coup = has_search_move(hit, tt_move) || excluded.is_some();
+             if E.iir6 {
+@@ -2218,7 +2229,8 @@ impl Search {
+         let mut tried = [NO_MOVE; MALUS_QUIETS];
+         let mut tried_count = 0usize;
+         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
+-        let prune_threshold = if let Some(max) = E.lmpmax {
++        let mut abaisse = 0;
++        let mut prune_threshold = if let Some(max) = E.lmpmax {
+             (depth <= max).then(|| lmp_limit(depth) / if improving { 1 } else { 2 })
+         } else {
+             lmp_threshold(depth, improving)
+@@ -2414,7 +2426,7 @@ impl Search {
+                     fine.div_euclid(1_024)
+                 } else {
+                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE
+-                        - self.lmr_note(note) / LMR_HISTORY_DIVISOR
++                        - (self.lmr_note(note) + E.offset.unwrap_or(0)) / LMR_HISTORY_DIVISOR
+                 }
+             } else {
+                 0
+@@ -2532,7 +2544,10 @@ impl Search {
+                 neuf = faite > 0 && (!quiet || echec);
+                 let place = if !quiet || echec { 16 } else { 2 };
+                 sonde(place);
+-                SONDES[place + 1].fetch_add(faite as u64, Ordering::Relaxed);
++                SONDES[place + 1].fetch_add((faite + abaisse) as u64, Ordering::Relaxed);
++                if abaisse > 0 {
++                    sonde(25);
++                }
+                 faite
+             } else if let Some(seuil) = E.plein
+                 && !first
+@@ -2665,6 +2680,16 @@ impl Search {
+                         }
+                         break;
+                     }
++                    if let Some(plis) = E.amoins
++                        && depth > 3
++                        && depth < 12
++                        && score.abs() < MATE_THRESHOLD
++                    {
++                        depth -= plis;
++                        abaisse += plis;
++                        prune_threshold = lmp_threshold(depth, improving);
++                        sonde(24);
++                    }
+                 }
+             }
+             // Au-delà de `MALUS_QUIETS` tranquilles, les suivants ne sont plus
+diff --git a/tools/sonde-ecran2/lire.py b/tools/sonde-ecran2/lire.py
+index 35e52c4b..8027ac99 100644
+--- a/tools/sonde-ecran2/lire.py
++++ b/tools/sonde-ecran2/lire.py
+@@ -55,3 +55,6 @@ for chemin, r in rejeux:
+         print(f"{'':22}   T-0134 : {s[16]} réductions neuves de {s[17] / max(s[16], 1):.2f} plis, plein {s[20]}, "
+               f"re-recherches {s[21]} ; captures vues {s[22]}, échecs {s[23]}, tranquilles réduits {s[2]} ; "
+               f"montées {montees}, détruites en ombre {s[18]} ({pc(s[18], montees)})")
++    if len(s) > 24 and s[24]:
++        print(f"{'':22}   T-0135 : {s[24]} abaissements, {s[25]} décisions de LMR qui en subissent un "
++              f"({pc(s[25], s[2])})")
