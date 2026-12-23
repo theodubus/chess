@@ -46,7 +46,7 @@
 
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 
-use cozy_chess::{Move, Piece, Square};
+use cozy_chess::{Board, Move, Piece, Square};
 
 use crate::eval::MATE_THRESHOLD;
 
@@ -567,6 +567,41 @@ impl TranspositionTable {
     }
 }
 
+/// Le compteur des cinquante coups au-delà duquel la clé de la table le dit,
+/// et la largeur de ses seaux, en demi-coups — voir [`table_key`].
+const CLOCK_FROM: u8 = 14;
+const CLOCK_BUCKET: u8 = 8;
+
+/// La clé sous laquelle la table range une position : son hash, mêlé au
+/// compteur des cinquante coups par seaux de huit demi-coups dès quatorze,
+/// comme `adjust_key50` de Stockfish (B-0124).
+///
+/// Le hash de `cozy-chess` ne dit pas le compteur : la même position, à deux
+/// demi-coups de la nulle ou juste après une prise, partageait son entrée, et
+/// la table rendait à l'une le score de l'autre. Par seaux, parce que chaque
+/// valeur séparée est un résultat que la recherche ne retrouve plus ; dès
+/// quatorze seulement, parce que rien n'y presse avant.
+///
+/// **La table seule l'emploie** : la détection des répétitions compare des
+/// positions, et y mêler le compteur la rendrait aveugle.
+#[must_use]
+pub fn table_key(board: &Board) -> u64 {
+    let clock = board.halfmove_clock();
+    match clock.checked_sub(CLOCK_FROM) {
+        None => board.hash(),
+        Some(past) => board.hash() ^ clock_key(u64::from(past / CLOCK_BUCKET)),
+    }
+}
+
+/// La clé d'un seau du compteur : splitmix64, dont la graine est le numéro du
+/// seau. Calculée au lieu d'être tirée, elle ne dépend de rien d'autre.
+fn clock_key(bucket: u64) -> u64 {
+    let mut z = (bucket + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
 /// Normalise un score de mat avant stockage : la distance devient relative à la
 /// position elle-même et non à la racine de la recherche.
 fn score_to_tt(score: i32, ply: i32) -> i32 {
@@ -711,6 +746,32 @@ mod tests {
             8,
             "la profonde doit survivre"
         );
+    }
+
+    #[test]
+    fn la_cle_de_la_table_dit_le_compteur_par_seaux_de_huit() {
+        let at = |clock: u8| {
+            let fen = format!("4k3/8/8/8/8/8/3R4/4K3 w - - {clock} 80");
+            table_key(&fen.parse().unwrap())
+        };
+        let hash = at(0);
+        assert_eq!(
+            hash,
+            "4k3/8/8/8/8/8/3R4/4K3 w - - 0 80"
+                .parse::<Board>()
+                .unwrap()
+                .hash()
+        );
+        // Sous quatorze, le hash seul ; puis une clé par seau de huit, et
+        // toutes distinctes.
+        assert!((0..14).all(|clock| at(clock) == hash));
+        let keys: Vec<u64> = (14..=100).map(at).collect();
+        for (i, key) in keys.iter().enumerate() {
+            assert_ne!(*key, hash, "compteur {}", i + 14);
+            for (j, other) in keys.iter().enumerate() {
+                assert_eq!(key == other, i / 8 == j / 8, "{} et {}", i + 14, j + 14);
+            }
+        }
     }
 
     #[test]
