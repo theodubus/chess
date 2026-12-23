@@ -1,0 +1,167 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..cde1a05f 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -1652,7 +1652,7 @@ impl Search {
+         beta: i32,
+         scratch: &mut [(Move, i32)],
+     ) -> i32 {
+-        self.search_node(board, depth, ply, alpha, beta, false, scratch)
++        self.search_node(board, depth, ply, alpha, beta, false, 0, scratch)
+     }
+ 
+     /// LE TYPE DE NŒUD (n° 23, comme Stockfish 16, `search.cpp`) : un nœud
+@@ -1660,6 +1660,9 @@ impl Search {
+     /// à fenêtre nulle, ou d'un nœud dont le type s'inverse — la re-recherche
+     /// à profondeur pleine et le coup nul passent `!cut_node`, la variante
+     /// principale `false`, la vérification singulière le type du nœud.
++    ///
++    /// `parent_reduction` est la réduction que la LMR du parent vient d'ôter à
++    /// cette recherche, zéro pour toute autre — voir [`hindsight`].
+     #[allow(clippy::too_many_arguments)]
+     fn search_node(
+         &mut self,
+@@ -1669,6 +1672,7 @@ impl Search {
+         mut alpha: i32,
+         beta: i32,
+         cut_node: bool,
++        parent_reduction: i32,
+         scratch: &mut [(Move, i32)],
+     ) -> i32 {
+         let pv_node = i64::from(beta) - i64::from(alpha) > 1;
+@@ -1840,6 +1844,18 @@ impl Search {
+                 .and_then(|p| self.evals.get(p).copied().flatten())
+         };
+         let improving = is_improving(static_eval, back(2), back(4));
++        // LA RÉDUCTION DU PARENT, RELUE APRÈS COUP (B-0115) — voir
++        // [`hindsight`]. Jamais dans une recherche singulière, dont la
++        // profondeur est déjà choisie contre celle du nœud entier.
++        let depth = match (static_eval, back(1)) {
++            (Some(ours), Some(theirs)) if excluded.is_none() => hindsight(
++                depth,
++                parent_reduction,
++                ours + theirs,
++                self.network_margin(HINDSIGHT_MARGIN),
++            ),
++            _ => depth,
++        };
+         if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
+             return score;
+         }
+@@ -1885,6 +1901,7 @@ impl Search {
+                 -beta,
+                 -beta + 1,
+                 !cut_node,
++                0,
+                 rest,
+             );
+             self.path.pop();
+@@ -1995,6 +2012,7 @@ impl Search {
+                     sbeta - 1,
+                     sbeta,
+                     cut_node,
++                    0,
+                     rest,
+                 );
+                 if let Some(slot) = self.excluded.get_mut(ply) {
+@@ -2172,13 +2190,15 @@ impl Search {
+                 low,
+                 high,
+                 reduced_cut,
++                reduction,
+                 rest,
+             );
+             if reduction > 0 && !self.aborted && score > alpha {
+-                score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
++                score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, 0, rest);
+             }
+             if !first && !self.aborted && score > alpha && score < beta {
+-                score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
++                score =
++                    -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, 0, rest);
+             }
+             first = false;
+             self.path.pop();
+@@ -3068,6 +3088,34 @@ fn refined_stand_pat(hit: Option<Hit>, stand: i32) -> i32 {
+     }
+ }
+ 
++/// Ce que les deux évaluations d'un coup réduit doivent sommer, en unités du
++/// réseau, pour que sa recherche perde encore un pli — voir [`hindsight`].
++/// Celle de Stockfish 19, prise telle quelle, écrantée à cette valeur seule
++/// (J-2026-12-23-AG).
++const HINDSIGHT_MARGIN: i32 = 166;
++
++/// La profondeur d'un nœud, ajustée à la réduction que son parent vient de lui
++/// ôter, une fois qu'on sait évaluer la position (Stockfish 19, B-0115).
++///
++/// `gain` est la somme des deux évaluations, la nôtre et celle de l'adversaire
++/// avant son coup, chacune de son point de vue : ce que son coup lui a coûté.
++/// La LMR a réduit ce coup sans le voir :
++/// - réduit d'au moins trois plis sans rien coûter à l'adversaire, il
++///   méritait mieux : un pli lui est rendu ;
++/// - réduit d'au moins deux et coûteux, au-delà de `margin`, il était bien
++///   jugé : un pli de plus lui est ôté, tant qu'il en reste un.
++///
++/// Les deux ne se croisent pas, `margin` étant positive.
++fn hindsight(depth: i32, parent_reduction: i32, gain: i32, margin: i32) -> i32 {
++    if parent_reduction >= 3 && gain <= 0 {
++        depth + 1
++    } else if parent_reduction >= 2 && depth >= 2 && gain > margin {
++        depth - 1
++    } else {
++        depth
++    }
++}
++
+ /// Un nœud qui garde de la profondeur se cherche en entier ; sans elle, il
+ /// passe en quiescence. Les deux sondent la table (B-0108), et une entrée
+ /// de la quiescence porte [`QS_DEPTH`], sous toute profondeur d'un nœud qui
+@@ -6219,6 +6267,47 @@ mod tests {
+         assert_eq!(refined_stand_pat(None, 12), 12, "aucune entrée");
+     }
+ 
++    #[test]
++    fn la_reduction_du_parent_se_relit_au_cout_de_son_coup() {
++        // Rien d'ajusté sans réduction, ni entre les deux seuils.
++        for reduction in 0..6 {
++            assert_eq!(hindsight(5, reduction, 1, 166), 5);
++            assert_eq!(hindsight(5, reduction, 166, 166), 5);
++        }
++        // Un coup qui n'a rien coûté : un pli rendu, dès trois plis réduits.
++        assert_eq!(hindsight(5, 2, 0, 166), 5);
++        assert_eq!(hindsight(5, 3, 0, 166), 6);
++        assert_eq!(hindsight(1, 3, -400, 166), 2);
++        // Un coup qui a coûté cher : un pli de moins, dès deux plis réduits,
++        // jamais le dernier.
++        assert_eq!(hindsight(5, 1, 167, 166), 5);
++        assert_eq!(hindsight(5, 2, 167, 166), 4);
++        assert_eq!(hindsight(2, 2, 167, 166), 1);
++        assert_eq!(hindsight(1, 2, 167, 166), 1);
++    }
++
++    #[test]
++    fn seule_la_reduction_du_parent_change_la_profondeur_du_noeud() {
++        // Le parent, l'adversaire, s'évaluait à zéro ; nous valons une dame de
++        // plus : son coup, réduit de deux plis, lui a coûté cher. La
++        // profondeur se lit dans l'entrée que le nœud écrit ; à six plis, la
++        // réduction itérative interne en ôte un à chacun des trois cas, quand
++        // à quatre elle n'agirait que sur le témoin.
++        let b = board("4k3/8/8/8/8/8/3PP3/3QK3 w - - 0 1");
++        let ecrite = |reduction, evalue: Option<i32>| {
++            let mut s = search();
++            s.evals[0] = evalue;
++            // Fenêtre haute : ni la futilité inverse ni le coup nul n'y coupent.
++            s.search_node(&b, 6, 1, 20_000, 20_001, false, reduction, &mut ardoise());
++            s.tt.probe(b.hash(), 1).map(|hit| hit.depth)
++        };
++        let temoin = ecrite(0, Some(0)).unwrap();
++        assert_eq!(ecrite(2, Some(0)), Some(temoin - 1));
++        assert_eq!(ecrite(2, None), Some(temoin), "le parent était en échec");
++        // La même réduction, le coup n'ayant rien coûté : un pli rendu à trois.
++        assert_eq!(ecrite(3, Some(-20_000)), Some(temoin + 1));
++    }
++
+     #[test]
+     fn la_quiescence_n_ecrit_jamais_une_borne_de_mat_hors_de_portee() {
+         // Au ply 6, une fenêtre héritée de mats plus proches que possible.

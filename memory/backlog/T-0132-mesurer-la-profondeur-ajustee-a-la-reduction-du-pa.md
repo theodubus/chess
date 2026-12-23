@@ -9,6 +9,9 @@ que les deux évaluations s'additionnent à plus de 166 ; à l'écran, × 0,952 
 0,975), presque tout par le second sens : 6,4 millions de profondeurs abaissées contre
 0,2 relevées. Chez Stockfish, le pli de plus a rendu +2,18 puis +1,17 (`a944f082`).
 
+**Écrit le 23 déc.** (`tools/attic/t0132-reduction-du-parent.patch`), ses tests passent ;
+reste à le confronter à `recul` au nœud près, avec le réseau.
+
 ## Fait quand
 
 - [ ] le candidat, à l'arbre de sa variante au nœud près, commité puis révoqué, sa rustine à l'attic

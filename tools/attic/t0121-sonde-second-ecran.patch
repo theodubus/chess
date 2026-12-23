@@ -634,15 +634,56 @@ index c9c706a8..6e77fc53 100644
              send(&bestmove_line(position.board(), best, ponder));
              search
          }));
+diff --git a/tools/sonde-ecran2/candidat.py b/tools/sonde-ecran2/candidat.py
+new file mode 100644
+index 00000000..6ffe210c
+--- /dev/null
++++ b/tools/sonde-ecran2/candidat.py
+@@ -0,0 +1,35 @@
++#!/usr/bin/env python3
++"""cand.py <T-NNNN> <rustine> : pose un candidat dans la copie de travail courante, sans vérifier.
++Applique la rustine, relève le banc aux profondeurs 6, 7 et 9, recopie la référence, bascule la table de l'attic."""
++import re, subprocess, sys, pathlib
++tache, rustine = sys.argv[1:3]
++run = lambda *a, **k: subprocess.run(a, text=True, capture_output=True, **k)
++assert not run("git", "status", "--porcelain").stdout.strip(), "copie de travail pas propre"
++r = run("git", "apply", f"tools/attic/{rustine}.patch"); assert r.returncode == 0, r.stderr
++b = run("cargo", "build", "--release", "--bin", "shallowred"); assert b.returncode == 0, b.stderr[-3000:]
++noeuds = {}
++for d in (6, 7, 9):
++    s = run("target/release/shallowred", "bench", str(d)); s = s.stdout + s.stderr
++    m = re.findall(r"Total nodes  : (\d+)", s)
++    assert m, s[-600:]
++    noeuds[d] = int(m[-1].replace(" ", ""))
++print("banc", noeuds)
++esp = lambda n, c: f"{n:,}".replace(",", c)
++def sub(p, rx, new):
++    t = pathlib.Path(p).read_text(); t2, k = re.subn(rx, new, t); assert k == 1, (p, k); pathlib.Path(p).write_text(t2)
++sub("AGENTS.md", r"Référence à la profondeur 7 : [\d ]+ nœuds\.", f"Référence à la profondeur 7 : {esp(noeuds[7],' ')} nœuds.")
++sub("README.md", r"Référence à la profondeur 7 : \*\*[\d ]+\*\* nœuds\.", f"Référence à la profondeur 7 : **{esp(noeuds[7],' ')}** nœuds.")
++sub("engine/tests/bench_reference.rs", r"const NOEUDS: u64 = [\d_]+;", f"const NOEUDS: u64 = {esp(noeuds[6],'_')};")
++p = pathlib.Path("tools/attic/README.md"); out = []
++for l in p.read_text().split("\n"):
++    m = re.match(r"\| `([\w.-]+\.patch)` \|", l)
++    if m and "`git apply --check` : **" in l:
++        ok = run("git", "apply", "--check", f"tools/attic/{m[1]}").returncode == 0
++        dit = "`git apply --check` : **oui" in l
++        if dit and not ok:
++            i = l.rindex("`git apply --check` : **oui"); l = l[:i] + f"`git apply --check` : **non** — le candidat de {tache} est dans l'arbre, le temps de son commit |"
++            print("bascule", m[1])
++        elif ok and not dit: print("!! s'applique et la table dit non :", m[1])
++    out.append(l)
++p.write_text("\n".join(out))
++print(run("git", "diff", "--stat").stdout)
 diff --git a/tools/sonde-ecran2/file.py b/tools/sonde-ecran2/file.py
 new file mode 100644
-index 00000000..6a06a12e
+index 00000000..135063bd
 --- /dev/null
 +++ b/tools/sonde-ecran2/file.py
 @@ -0,0 +1,46 @@
 +#!/usr/bin/env python3
 +"""File des matchs : une place rendue, un job lancé, seize au plus sur le compte.
-+Lit file.tsv, à côté de lui, à chaque tour (candidat<TAB>référence<TAB>nombre) ; l'API seule compte les jobs partis."""
++Lit file.tsv, à côté de lui, à chaque tour (candidat<TAB>référence<TAB>nombre, puis cadence, parties et sonde au besoin) ; l'API seule compte les jobs partis."""
 +import json, subprocess, sys, time, os
 +S = os.path.dirname(os.path.abspath(__file__))
 +R = "repos/theodubus/chess"
@@ -670,17 +711,17 @@ index 00000000..6a06a12e
 +    try:
 +        want = [l.rstrip("\n").split("\t") for l in open(f"{S}/file.tsv") if l.strip() and not l.startswith("#")]
 +        titles = [r["display_title"] for r in runs("match.yml", created=f"%3E{since}") if r["conclusion"] not in ("cancelled", "failure")]
-+        todo = [(c, r, int(n) - sum(t.startswith(f"Match {c} contre {r} ") for t in titles)) for c, r, n in want]
-+        left = [(c, r, k) for c, r, k in todo if k > 0]
++        todo = [(c, r, int(n) - sum(t.startswith(f"Match {c} contre {r} ") for t in titles), x) for c, r, n, *x in want]
++        left = [w for w in todo if w[2] > 0]
 +        if not left:
 +            print(time.strftime("%H:%M:%S"), "FILE VIDE", flush=True); sys.exit(0)
 +        a = active()
 +        if a < MAX:
-+            c, r, k = left[0]
-+            if "--sec" in sys.argv: print("lancerait", c[:8], r[:8], "reste", k, "actifs", a); sys.exit(0)
++            c, r, k, x = left[0]; tc, parties, sonde = x or ("8+0.08", "1400", "non")
++            if "--sec" in sys.argv: print("lancerait", c[:8], r[:8], tc, parties, sonde, "reste", k, "actifs", a); sys.exit(0)
 +            subprocess.run(["gh", "api", "-X", "POST", f"{R}/actions/workflows/match.yml/dispatches", "-f", "ref=main",
-+                "-f", f"inputs[candidat]={c}", "-f", f"inputs[reference]={r}", "-f", "inputs[cadence]=8+0.08",
-+                "-f", "inputs[parties]=1400", "-f", "inputs[graine]=auto"], check=True, capture_output=True)
++                "-f", f"inputs[candidat]={c}", "-f", f"inputs[reference]={r}", "-f", f"inputs[cadence]={tc}",
++                "-f", f"inputs[parties]={parties}", "-f", "inputs[graine]=auto", "-f", f"inputs[sonde]={sonde}"], check=True, capture_output=True)
 +            print(time.strftime("%H:%M:%S"), "lancé", c[:8], "contre", r[:8], "reste", k - 1, "actifs", a + 1, flush=True)
 +            time.sleep(45)
 +        else: time.sleep(120)
@@ -744,6 +785,33 @@ index 00000000..48d21cb9
 +              f"détruites {s[8]} ({pc(s[8], s[6])})")
 +    if s[14] + s[15]:
 +        print(f"{'':22}   recul : {s[14]} profondeurs relevées, {s[15]} abaissées")
+diff --git a/tools/sonde-ecran2/rejeu4.py b/tools/sonde-ecran2/rejeu4.py
+new file mode 100644
+index 00000000..2c045036
+--- /dev/null
++++ b/tools/sonde-ecran2/rejeu4.py
+@@ -0,0 +1,21 @@
++#!/usr/bin/env python3
++"""rejeu4.py <profondeur> <sortie.jsonl> <binaire> [ECRAN2] : rejouer.py sur les quarante parties, en quatre parts de front.
++Chaque partie repart d'un `ucinewgame` : découper par parties ne change aucun nœud."""
++import json, os, re, subprocess, sys, tempfile
++S = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirname(S))
++prof, sortie, binaire = sys.argv[1:4]; env = dict(os.environ)
++if len(sys.argv) > 4: env["ECRAN2"] = sys.argv[4]
++else: env.pop("ECRAN2", None)
++blocs = re.split(r"\n(?=\[Event )", open(f"{R}/tools/references/corpus-rejeu-n10r16h512e-2026-12-23.pgn").read())
++d = tempfile.mkdtemp(); ps = []
++for k in range(4):
++    open(f"{d}/{k}.pgn", "w").write("\n".join(blocs[k::4]))
++    ps.append(subprocess.Popen([sys.executable, f"{S}/rejouer.py", f"{d}/{k}.pgn", prof, f"{d}/{k}.jsonl", binaire], env=env))
++assert all(p.wait() == 0 for p in ps)
++L = []
++for k in range(4):
++    for l in open(f"{d}/{k}.jsonl"):
++        x = json.loads(l); x["partie"] = 4 * x["partie"] + k; L.append(x)
++L.sort(key=lambda x: (x["partie"], x["ply"]))
++open(sortie, "w").write("".join(json.dumps(x) + "\n" for x in L))
++print(os.path.basename(sortie), len(L), "positions", sum(x["noeuds"] for x in L), "nœuds")
 diff --git a/tools/sonde-ecran2/rejouer.py b/tools/sonde-ecran2/rejouer.py
 new file mode 100644
 index 00000000..1d0933f1
@@ -860,3 +928,17 @@ index 00000000..278e8f81
 +    print(e["id"],g(r"par cœur — (.*?) \|")[:32],"|",g(r"nœuds/s au bench\*\* \| \*\*(\d+)"),"n/s | prof",g(r"250 ms \| (\d+)"),"| parties",g(r"Games: (\d+)"),"| anomalies",ano,"| avert.",av,"|",ptn,"| Elo",g(r"\nElo: ([^,]*),"))
 +assert len(set(vec))==len(vec),"deux vecteurs identiques"
 +print(subprocess.run(["/home/user/chess/tools/mettre-en-commun.sh",*vec],capture_output=True,text=True,cwd="/home/user/chess").stdout.replace("homogeneite  match","\0")) if 0 else print("\n".join(l for l in subprocess.run(["/home/user/chess/tools/mettre-en-commun.sh",*vec],capture_output=True,text=True).stdout.split("\n") if not l.startswith(("homogeneite","match "))))
+diff --git a/tools/sonde-ecran2/verif.sh b/tools/sonde-ecran2/verif.sh
+new file mode 100755
+index 00000000..f0142adc
+--- /dev/null
++++ b/tools/sonde-ecran2/verif.sh
+@@ -0,0 +1,8 @@
++#!/usr/bin/env bash
++# verif.sh <journal> : compile tout de front, puis tools/verify.sh en entier, seul (des tests lisent l'horloge).
++log="$1"; : > "$log"
++cargo clippy -q --all-targets --all-features -- -D warnings > "$log.clippy" 2>&1 &
++cargo test -q --workspace --no-run > "$log.debug" 2>&1 &
++cargo test -q --workspace --release --no-run > "$log.release" 2>&1 &
++wait
++tools/verify.sh > "$log" 2>&1; echo "code=$?" >> "$log"

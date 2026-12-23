@@ -8,6 +8,9 @@ de la table quand sa borne le permet rend l'arbre à × 0,974 (0,949 à 0,999). 
 nul en plus, × 0,981 : la forme seule d'abord. Aucun test de Stockfish lu ne chiffre
 cette forme à elle seule dans la recherche principale.
 
+**Écrit le 23 déc.** (`tools/attic/t0130-futilite-inverse-par-la-table.patch`), ses tests
+passent ; reste à le confronter à `evtt` au nœud près.
+
 ## Fait quand
 
 - [ ] le candidat, à l'arbre de sa variante au nœud près, commité puis révoqué, sa rustine à l'attic
