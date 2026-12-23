@@ -78,9 +78,10 @@ réseau, et le dire au journal.
   `workflow_dispatch`), sa prédiction écrite avant : chaque fichier à son
   plafond quand seul le réseau a changé, les tests de recherche et le banc
   évaluant à la main ; sinon, ce qu'a rendu le crible.
-- **La force absolue** (skill `situer-le-moteur`) : une série contre les
-  moteurs classés de sa force (`classes.yml`), puis F-0011 ; plus contre
-  Stockfish bridé, sorti de la routine (D-0043). Pour le réseau qui sort
+- **La force absolue** (skill `situer-le-moteur`) : plus de série à chaque
+  réseau (D-0105) ; elle se joue quand les gains entrés depuis la
+  précédente atteignent ~+40 Elo à cadence longue, ou quand Théo la
+  demande. Ajouter le gain du réseau à ce compte. Pour le réseau qui sort
   de JA-0004, cette série est B-0096 : elle se joue sur le banc que
   JA-0008 a vérifié avant l'embarquement (D-0054, D-0059).
 - **Le contrôle à `60+0,6`** (D-0004, B-0149) : `main` contre le dernier

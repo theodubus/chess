@@ -10,5 +10,5 @@ forme et au critère de J-2026-12-22-AA, douze jobs de 1 400 parties.
 
 ## Fait quand
 
-- [ ] la sonde des marges rendue, le facteur du match décidé
+- [x] la sonde des marges rendue, le facteur du match décidé : 2,85 (J-2026-12-23-AA)
 - [ ] le verdict du match au journal, embarqué ou non, et F-0009 dit ce que l'étiqueteur a rendu

@@ -1,0 +1,14 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0126 — Garder le coup d'une itération interrompue s'il a été entièrement cherché, l'échéance douce recalée, et le mesurer
+
+> statut : ouvert · origine : J-2026-12-23-Y · besoin : B-0122 · après : T-0125 · lu : backlog@eeb1c8a0
+
+Le mécanisme de B-0122, sur la pendule que laisse T-0125 : un coup neuf d'une
+itération interrompue n'est rendu que s'il a été entièrement cherché, et
+l'échéance douce se recale. Il touche un invariant d'`AGENTS.md`, qu'une ADR
+récrit s'il gagne (C-0017@ce90b6f7).
+
+## Fait quand
+
+- [ ] un test garde qu'un coup partiellement cherché n'est jamais rendu
+- [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal

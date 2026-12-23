@@ -68,6 +68,9 @@ livre tient (F-0018). La cadence du verdict est donc la plus longue où
 il s'obtient encore (ADR-0029), à écrire avant de lancer. **Attendu** :
 aucun, l'arithmétique ne le donne pas, et le signe se mesure.
 
+**La mesure du mécanisme sort de l'attente de JA-0005** (D-0105) : T-0127, à 3+2,
+contre notre jumeau.
+
 ## Satisfait quand
 
 - [ ] le temps dépensé et la pendule restante par numéro de coup, à 3+2 ou 5+3, mesurés contre notre jumeau, et contre les adversaires de Lichess si les PGN de B-0103 sont là : au journal

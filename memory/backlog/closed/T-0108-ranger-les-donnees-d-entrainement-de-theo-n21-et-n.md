@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0108 — Copier b24, les données du réseau en cours, sur le disque dur de Théo, une fois la séance finie
 
-> statut : ouvert · origine : J-2026-12-22-AJ · pour : humain · besoin : B-0150 · après : T-0107 · lu : backlog@2fc39736
+> statut : fait · origine : J-2026-12-22-AJ · pour : humain · besoin : B-0150 · après : T-0107 · lu : backlog@2fc39736 · ref : J-2026-12-23-AA
 
 `pour : humain`. Pourquoi : B-0150. **Il ne reste que l'étape 4**, à faire
 une fois la séance de T-0107 finie : Théo l'a redit le 22 déc. au soir
@@ -46,4 +46,4 @@ cp -r "$D/b24" "$DISQUE/" && diff -rq "$D/b24" "$DISQUE/b24" && echo "b24 : copi
 ## Fait quand
 
 - [x] les étapes 1 à 3 faites, dites par Théo (J-2026-12-22-AN)
-- [ ] `b24` copié sur le disque dur après la séance, dit par Théo
+- [x] `b24` copié sur le disque dur après la séance, dit par Théo (J-2026-12-23-AA)
