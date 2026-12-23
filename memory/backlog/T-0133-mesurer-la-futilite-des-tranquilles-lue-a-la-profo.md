@@ -13,5 +13,5 @@ règle ensuite : 100 + 40 rend × 0,916, 50 + 40 × 0,846.
 
 ## Fait quand
 
-- [ ] le candidat, à l'arbre de sa variante au nœud près, commité puis révoqué, sa rustine à l'attic
+- [x] le candidat, à l'arbre de sa variante au nœud près, commité puis révoqué, sa rustine à l'attic (J-2026-12-23-AH)
 - [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal

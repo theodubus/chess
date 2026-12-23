@@ -10,7 +10,8 @@ resservir. Ce que chaque jeu peut encore servir : J-2026-12-22-AJ.
 Deux décisions restent, que l'agent prend et dit à Théo :
 - **n21 et n22** au verdict de n10r16h512f (B-0148) : s'il s'embarque, ils
   s'effacent du disque dur, sauf si un entraînement prévu veut leur
-  volume ; sinon ils restent ;
+  volume ; sinon ils restent. **Ils restent** : n10r16h512f ne s'embarque
+  pas (J-2026-12-23-AK), et le réseau qui joue en a appris ;
 - **leela** quand B-0053 se décide, son déclencheur étant la séance de
   B-0148 : effacé si l'idée est abandonnée.
 
