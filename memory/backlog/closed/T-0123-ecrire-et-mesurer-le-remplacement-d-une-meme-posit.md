@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0123 — Écrire et mesurer le remplacement d'une même position dans la table, à la règle d'Obsidian, son arbre regardé avant le match
 
-> statut : ouvert · origine : J-2026-12-23-Y · besoin : B-0124 · lu : backlog@eeb1c8a0
+> statut : fait · origine : J-2026-12-23-Y · besoin : B-0124 · lu : backlog@eeb1c8a0 · ref : J-2026-12-23-AX
 
 Le premier changement de B-0124 : `TranspositionTable::store_eval`
 (`engine/src/tt.rs`) ne récrit rien quand l'entrée de même clé et de même
@@ -16,5 +16,5 @@ règle qui ferme sans match s'écrit avant le rejeu.
 
 ## Fait quand
 
-- [ ] l'arbre au rejeu, au journal, contre la règle écrite avant
-- [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant, ou sa fermeture à l'écran
+- [x] l'arbre au rejeu, au journal, contre la règle écrite avant (J-2026-12-23-AE)
+- [x] son verdict à `8+0,08`, l'attendu et le critère écrits avant, ou sa fermeture à l'écran (J-2026-12-23-AX)

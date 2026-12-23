@@ -31,5 +31,5 @@ change, donc un match chacun.
 
 ## Satisfait quand
 
-- [ ] le remplacement d'Obsidian, la demande sur son test tranchée : son verdict à `8+0,08`, au journal
+- [x] le remplacement d'Obsidian, la demande sur son test tranchée : son verdict à `8+0,08`, au journal (J-2026-12-23-AX)
 - [ ] la clé mêlée aux cinquante coups : son verdict à `8+0,08`, au journal, gagnant ou non
