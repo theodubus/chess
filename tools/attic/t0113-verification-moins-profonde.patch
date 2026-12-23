@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 1a8ad0c7..c063b7c1 100644
+index 1a8ad0c7..8685135a 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -2082,7 +2082,7 @@ impl Search {
@@ -23,7 +23,7 @@ index 1a8ad0c7..c063b7c1 100644
              let (low, high) = if first {
                  (-beta, -alpha)
              } else {
-@@ -2166,7 +2171,11 @@ impl Search {
+@@ -2166,7 +2171,12 @@ impl Search {
                  rest,
              );
              if reduction > 0 && !self.aborted && score > alpha {
@@ -31,12 +31,13 @@ index 1a8ad0c7..c063b7c1 100644
 +                let reduced = new_depth - reduction;
 +                new_depth = verified_depth(new_depth, score, best);
 +                if new_depth > reduced {
-+                    score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
++                    score =
++                        -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
 +                }
              }
              if !first && !self.aborted && score > alpha && score < beta {
                  score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
-@@ -3338,6 +3347,27 @@ reglage! {
+@@ -3338,6 +3348,27 @@ reglage! {
      HISTORY_BONUS_PERCENT: i32 = 103
  }
  
@@ -64,7 +65,7 @@ index 1a8ad0c7..c063b7c1 100644
  /// La pente du bonus d'historique — voir [`history_bonus`].
  const HISTORY_BONUS_SLOPE: i32 = 336 * HISTORY_BONUS_PERCENT / 100;
  /// Le décalage du bonus d'historique — voir [`history_bonus`].
-@@ -6176,6 +6206,22 @@ mod tests {
+@@ -6176,6 +6207,22 @@ mod tests {
          }
      }
  
