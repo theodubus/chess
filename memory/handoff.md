@@ -1,0 +1,6 @@
+<!-- socle: couche=passation zone=publique -->
+# Passation
+
+> écrite : 2026-12-23T00:48:33Z · branche : claude/magical-goodall-xm2qyd · chaîne : 0
+
+Ce qui attend : D'abord, si elle est encore ouverte, la pull request de claude/magical-goodall-xm2qyd (le verdict de T-0106, l'attendu de T-0117), à fusionner en merge à CI verte, pour que 0175a83 reste atteignable. Puis le verdict de T-0112, ses douze jobs finis vers 4 h 15, heure de Paris, le 23 déc., la liste en J-2026-12-23-C, au critère de J-2026-12-22-BO (skill rendre-un-verdict). Puis T-0111, dont le candidat est à l'attic et déjà vérifié (J-2026-12-23-C), sur la base que T-0112 laisse, douze jobs dès que des places se libèrent, son attendu relu avant. La série de T-0117 au critère de J-2026-12-23-B : seize jobs lancés un par place rendue, les compter à l'API, les deux derniers Stockfish 19 à lancer après T-0111 ; rien ne s'en lit avant les dix-huit. Le balayage de mutation 51190118916 : search.rs, eval.rs et nnue.rs à lire, l'issue qu'il ouvre pour tt.rs à traiter, son plafond étant relevé. Le relevé de n10r16h512f quand Théo dit la séance finie, vers midi, puis lui redonner la commande de copie de b24 (T-0108, étape 4). T-0113 ensuite.
