@@ -41,10 +41,14 @@ des embarquements d'octobre 2026, dont le journal garde les récits.
 - Rien d'autre ne tourne dans le conteneur pendant la sonde, la mesure des
   nœuds par seconde surtout, qui se fait après ; une sonde coupée se
   relance sur les mêmes binaires.
-- **Elle se joue le tour ouvert**, un quart d'heure : le contrôle de fin de
-  tour compile et joue les tests sur tous les cœurs, et une sonde qu'il a
-  croisée se refait sans être lue (J-2026-12-23-X). La lancer en
-  arrière-plan, puis attendre par l'outil `Monitor`, sans rien compiler.
+- **Rien ne compile pendant ses quinze minutes** : une sonde qu'une
+  compilation ou des tests ont croisée se refait sans être lue
+  (J-2026-12-23-X, J-2026-12-23-Z). Deux contrôles compilent sans qu'on le
+  demande : la fin de tour, quand du code diffère de `main`, et le push,
+  même quand il n'a rien à envoyer. Donc ni commit ni push avant sa fin ;
+  et le tour ne se termine que si `git diff --name-only origin/main` ne
+  montre aucun code, sinon il reste ouvert. La lancer par deux commandes en
+  arrière-plan, dont la fin réveille l'agent.
 - La commande, une par binaire, les deux côte à côte :
 
 ```sh
