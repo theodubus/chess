@@ -5005,7 +5005,7 @@ index 00000000..7891b06a
 +
 diff --git a/tools/sonde-ecran2/file.py b/tools/sonde-ecran2/file.py
 new file mode 100644
-index 0000000..eb19de3
+index 0000000..1830b06
 --- /dev/null
 +++ b/tools/sonde-ecran2/file.py
 @@ -0,0 +1,51 @@
@@ -5041,7 +5041,7 @@ index 0000000..eb19de3
 +        titles = [r["display_title"] for r in runs("match.yml", created=f"%3E{since}") if r["conclusion"] not in ("cancelled", "failure")]
 +        # Un même commit des deux côtés se distingue par ses réglages, que le titre du run porte.
 +        regle = lambda x: x[3] if len(x) > 3 else ""
-+        memes = lambda t, c, r, x: t.startswith(f"Match {c} contre {r} ") and (
++        memes = lambda t, c, r, x: t.startswith(f"Match {c} contre {r} — {x[0] if x else '8+0.08'},") and (
 +            f", réglages du candidat {regle(x)}" in t if regle(x) else "réglages du candidat" not in t)
 +        todo = [(c, r, int(n) - sum(memes(t, c, r, x) for t in titles), x) for c, r, n, *x in want]
 +        left = [w for w in todo if w[2] > 0]
