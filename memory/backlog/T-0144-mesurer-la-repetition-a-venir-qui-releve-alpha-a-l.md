@@ -10,7 +10,11 @@ coucou, les clés de `cozy-chess` étant privées ; la fenêtre s'arrête au der
 (`null_marks`), comme `is_repetition`. Tests lus : J-2026-12-24-M, rang 3. **Son temps par nœud se
 mesure avant son attendu en Elo.**
 
+**La forme de l'écran a un défaut, corrigé avant le match** (J-2026-12-24-Q) : `alpha` relevé à la nulle,
+la futilité sautait le coup qui répète et la table coupait sur un majorant au-dessous ; le nœud rendait
+moins que la nulle tenue. Il ne rend plus jamais moins. L'arbre n'est donc plus celui de `cyc`.
+
 ## Fait quand
 
-- [ ] le candidat, à l'arbre de sa variante au nœud près, avec son test, commité puis révoqué, sa rustine à l'attic
+- [ ] le candidat, à l'arbre de sa variante hors la correction de J-2026-12-24-Q, avec ses tests, commité puis révoqué, sa rustine à l'attic
 - [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal

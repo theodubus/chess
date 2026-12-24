@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index f40adb2c..0e63ef00 100644
+index f40adb2c..b7e08cfd 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -27,7 +27,7 @@ use std::sync::Arc;
@@ -103,29 +103,38 @@ index f40adb2c..0e63ef00 100644
      /// Vrai si la position est nulle PAR RÈGLE, vue depuis la recherche.
      ///
      /// Une seule répétition suffit — c'est le critère de recherche, voir
-@@ -1738,6 +1788,21 @@ impl Search {
+@@ -1738,6 +1788,30 @@ impl Search {
              return DRAW;
          }
  
 +        // LA RÉPÉTITION À VENIR (T-0144) : un coup qui ramène une position du
 +        // chemin vaut la nulle, donc ce nœud vaut au moins elle. Jamais à la
 +        // racine, où il faut un coup et pas seulement un score.
++        //
++        // Sous une fenêtre qui enjambe la nulle, relever `alpha` ne suffit
++        // pas : la futilité saute alors le coup même qui répète, un majorant
++        // de la table au-dessous de la nulle devient utilisable, et le nœud
++        // rendait −436 pour une nulle tenue (revue de L-0076). Il se cherche
++        // donc au-dessus d'elle et ne rend jamais moins. La table, elle, reçoit
++        // le score cherché : la nulle dépend du chemin, pas de la position.
 +        if ply > 0
 +            && alpha < DRAW
 +            && self.sees_upcoming_repetition()
 +            && self.upcoming_repetition(board)
 +        {
-+            alpha = DRAW;
-+            if alpha >= beta {
++            if beta <= DRAW {
 +                self.nodes += 1;
-+                return alpha;
++                return DRAW;
 +            }
++            return self
++                .search_node(board, depth, ply, DRAW, beta, cut_node, scratch)
++                .max(DRAW);
 +        }
 +
          // ÉLAGAGE PAR DISTANCE AU MAT (C27). Au ply `ply`, le mieux atteignable
          // est de mater au ply suivant, `MATE - ply - 1`, et le pire d'être maté
          // ici même, `-MATE + ply`. Une borne héritée d'un ply moins profond
-@@ -3020,6 +3085,93 @@ fn futility_margin(depth: i32) -> i32 {
+@@ -3020,6 +3094,93 @@ fn futility_margin(depth: i32) -> i32 {
      FP_BASE + FP_PER_DEPTH * depth
  }
  
@@ -219,7 +228,7 @@ index f40adb2c..0e63ef00 100644
  /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
  /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
  /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
-@@ -6272,6 +6424,159 @@ mod tests {
+@@ -6272,6 +6433,194 @@ mod tests {
          );
      }
  
@@ -355,25 +364,60 @@ index f40adb2c..0e63ef00 100644
 +        assert!(absentes > 20, "trop peu de cas contraires : {absentes}");
 +    }
 +
-+    #[test]
-+    fn une_repetition_a_venir_borne_le_noeud_par_la_nulle() {
-+        // Le camp au trait a une dame de moins et peut défaire le dernier
-+        // va-et-vient : le nœud vaut au moins la nulle, sans la chercher.
-+        let mut b = board("6k1/5ppp/8/8/8/3q4/5PPP/R5K1 w - - 0 1");
-+        let mut chemin = vec![b.hash()];
-+        for uci in ["a1b1", "g8f8", "b1a1", "f8g8", "a1b1", "g8f8"] {
-+            let mv = cozy_chess::util::parse_uci_move(&b, uci).unwrap();
-+            b.play_unchecked(mv);
-+            chemin.push(b.hash());
++    /// Les Noirs ont une dame contre une tour, et la tour vient de faire
++    /// a1-c1-d1 pendant que le roi noir allait et venait : d1-c1 ramène une
++    /// position du chemin, qu'aucune n'a encore répétée. Rend la recherche
++    /// prête à chercher ce nœud au ply 1, et sa position.
++    fn repetition_a_portee(voit: bool) -> (Search, Board) {
++        let mut b = board("6k1/5pp1/7p/8/7q/8/5PPP/R5K1 w - - 0 1");
++        let mut s = search();
++        s.upcoming_repetition = voit;
++        s.path = vec![b.hash()];
++        for uci in ["a1c1", "g8f8", "c1d1", "f8g8"] {
++            b.play_unchecked(cozy_chess::util::parse_uci_move(&b, uci).unwrap());
++            s.path.push(b.hash());
 +        }
++        s.moved[1] = Some(piece_to_index(Color::Black, Piece::King, Square::G8));
++        assert!(
++            !s.is_rule_draw(&b),
++            "déjà nulle, le nœud ne prouverait rien"
++        );
++        (s, b)
++    }
++
++    #[test]
++    fn une_repetition_a_venir_coupe_le_noeud_sans_le_chercher() {
++        // Toute la fenêtre est sous la nulle : elle suffit à couper. Sans la
++        // voir, le nœud se cherche, et rend une dame de moins.
 +        let cherche = |voit: bool| {
-+            let mut s = search();
-+            s.upcoming_repetition = voit;
-+            s.path = chemin.clone();
-+            s.moved[1] = Some(piece_to_index(Color::Black, Piece::King, Square::F8));
-+            s.search_node(&b, 3, 1, -200, -100, false, &mut ardoise())
++            let (mut s, b) = repetition_a_portee(voit);
++            let score = s.search_node(&b, 3, 1, -200, -100, false, &mut ardoise());
++            (score, s.nodes())
 +        };
-+        assert_eq!(cherche(true), DRAW);
++        assert_eq!(cherche(true), (DRAW, 1));
++        let (score, noeuds) = cherche(false);
++        assert!(score < -200 && noeuds > 1, "{score} en {noeuds} nœuds");
++    }
++
++    #[test]
++    fn une_repetition_a_venir_ne_rend_jamais_moins_que_la_nulle() {
++        // La fenêtre enjambe la nulle : le nœud se cherche, et la futilité y
++        // saute le coup qui répète. Il vaut la nulle quand même, ce que la
++        // recherche aveugle trouve en jouant ce coup.
++        for depth in 3..=6 {
++            for voit in [false, true] {
++                let (mut s, b) = repetition_a_portee(voit);
++                let score = s.search_node(&b, depth, 1, -1_000, 1_000, false, &mut ardoise());
++                assert_eq!(score, DRAW, "profondeur {depth}, voit : {voit}");
++            }
++        }
++        // Et un majorant de la table, écrit par un autre chemin, ne la
++        // contredit pas, ni ne se fait récrire par elle.
++        let (mut s, b) = repetition_a_portee(true);
++        s.tt.store(b.hash(), None, -300, 9, Bound::Upper, 1);
++        let score = s.search_node(&b, 5, 1, -1_000, 1_000, false, &mut ardoise());
++        assert_eq!(score, DRAW, "le majorant de la table est rendu tel quel");
++        assert_eq!(s.tt.probe(b.hash(), 1).map(|hit| hit.score), Some(-300));
 +    }
 +
      #[test]

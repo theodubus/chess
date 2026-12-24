@@ -15,3 +15,7 @@ composent et se remesurent ensemble avant d'entrer.
 ### Passe 1 — 2026-12-24
 
 Commits : aecf054f..ef63d9aa
+- Bloquant : T-0144 rend moins que la nulle tenue quand la fenêtre l'enjambe
+- Bloquant : le test de coupure de T-0144 reste vert sans la technique
+- Bloquant : le test « en échec » de T-0143 porte sur une position sans échec
+- Ouvre : rien

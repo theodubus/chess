@@ -7,6 +7,10 @@ Forme `ccap` du quatrième écran, × 0,995 (J-2026-12-24-E) : la continuation t
 que le coup précédent capturait ou non. Tests lus : J-2026-12-24-M, rang 5. La table double de taille :
 **son temps par nœud se mesure avant son attendu en Elo.**
 
+**Si elle entre** : l'assertion « leur fin » d'`engine/src/memory.rs` vise la fin des deux premières
+grandes pages, devenue le milieu du bloc, à écrire sur sa taille ; et les commentaires « 4,7 Mio par
+auxiliaire » d'`engine/src/search.rs` deviennent faux, le bloc passant de 4 à 8 Mio (J-2026-12-24-Q).
+
 ## Fait quand
 
 - [ ] le candidat, à l'arbre de sa variante au nœud près, avec son test, commité puis révoqué, sa rustine à l'attic
