@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0156 — L'état redemande à l'humain, à chaque démarrage, une branche que le backlog dit gardée
 
-> statut : ouvert · origine : J-2026-12-24-W · pour : socle · lu : backlog@3980583e
+> statut : fait · origine : J-2026-12-24-W · pour : socle · lu : backlog@3980583e · ref : ce commit
 
 L'agent a décidé de garder une branche distante, et le backlog dit pourquoi et ce qui la ferait supprimer.
 Sans activité depuis sept jours, elle sort pourtant à chaque démarrage sous « ce qui revient à l'humain » :
@@ -21,4 +21,4 @@ Vu avec le socle 0.5.0.
 
 ## Satisfait quand
 
-- [ ] l'humain a envoyé l'issue
+- [x] l'humain a envoyé l'issue

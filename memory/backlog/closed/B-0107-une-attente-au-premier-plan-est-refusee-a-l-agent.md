@@ -8,7 +8,7 @@ une boucle `until … ; do sleep … ; done` sur une CI, un run ou un
 fichier : une demi-douzaine le 12 déc., d'où C-0014@50061edf, puis huit
 le 14 déc. malgré elle (J-2026-12-14-D). Théo a validé le 14 déc. un
 hook de chess qui les refuse (D-0074@64d4d832), et un constat au socle
-(n° 7 de `.socle/retours.md`).
+(n° 7 des retours au socle, fichier retiré le 24 déc. 2026).
 
 ## Modèle de menace
 

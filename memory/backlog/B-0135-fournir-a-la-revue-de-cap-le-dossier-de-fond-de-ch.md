@@ -3,8 +3,8 @@
 
 > statut : ouvert · origine : J-2026-12-15-AA · lu : backlog@a72e0a76
 
-La revue de cap, proposée au socle (`.socle/retours.md`, constat 11),
-reçoit de chaque projet sa part du dossier. L'objectif de chess est le
+La revue de cap, que le socle porte depuis (le skill
+`socle-direction-review`), reçoit de chaque projet sa part du dossier. L'objectif de chess est le
 meilleur Elo possible, sans plancher (C-0018) : sans cible, le cap se
 juge au **rythme** — l'Elo gagné par semaine et par lot, et s'il
 ralentit — et au **rendement marginal** — l'Elo espéré par unité de

@@ -14,4 +14,4 @@ et le relecteur de la revue de cap — garde son rang 2.
 
 ## Fait quand
 
-- [ ] dix lots mesurés, et `.socle/retours.md` amendé de leurs chiffres (B-0132)
+- [ ] dix lots mesurés, et leurs chiffres transmis au socle (`socle new defect`) (B-0132)

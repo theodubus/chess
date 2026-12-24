@@ -11,8 +11,8 @@ révocation et de rustine pour un `θ`), la mémoire (le journal, F-0010 ou
 la demande sur les tests, B-0017), et `engine/src/search.rs` seulement
 si le gain est démontré et la demande tranchée. Son `après` nomme
 L-0017, le dernier lot clos, et non L-0018, qui court en parallèle sur
-d'autres fichiers et attend ses runners (constat n° 3 de
-`.socle/retours.md`).
+d'autres fichiers et attend ses runners (constat n° 3 du
+fichier des retours au socle, retiré le 24 déc. 2026).
 
 ## Revues
 
