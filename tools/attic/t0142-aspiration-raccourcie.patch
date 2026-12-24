@@ -1,0 +1,107 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..de00eccb 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -605,6 +605,9 @@ pub struct Search {
+     /// Permet à un test de couper la seule modulation de la LMR par la note.
+     #[cfg(test)]
+     lmr_history: bool,
++    /// Les profondeurs auxquelles la boucle d'aspiration a cherché la racine.
++    #[cfg(test)]
++    aspiration_depths: Vec<i32>,
+     /// Permet à un test de désactiver la seule extension négative (C47),
+     /// les extensions singulières restant actives.
+     #[cfg(test)]
+@@ -680,6 +683,8 @@ impl Search {
+             #[cfg(test)]
+             lmr_history: true,
+             #[cfg(test)]
++            aspiration_depths: Vec::new(),
++            #[cfg(test)]
+             negative_extensions: true,
+             #[cfg(test)]
+             negative_extended: false,
+@@ -1270,6 +1275,12 @@ impl Search {
+     /// score hors fenêtre — on élargit et l'on recommence, ce qui coûte une
+     /// recherche mais reste rentable en moyenne.
+     ///
++    /// Un échec par le haut dit que le coup est meilleur que prévu, pas de
++    /// combien : le confirmer à pleine profondeur coûte cher et ne change
++    /// presque jamais le coup. Chaque échec par le haut de suite se recherche
++    /// donc un pli moins profond ([`aspiration_depth`], T-0142) ; un échec par
++    /// le bas, où le coup est en cause, rend toute la profondeur.
++    ///
+     /// Pas de pari aux premières profondeurs, ni autour d'un score de mat :
+     /// dans les deux cas le score précédent ne prédit rien.
+     fn search_root(
+@@ -1287,12 +1298,17 @@ impl Search {
+         let mut delta = self.scaled_margin(ASPIRATION_DELTA);
+         let mut alpha = previous.saturating_sub(delta).max(-INFINITY);
+         let mut beta = previous.saturating_add(delta).min(INFINITY);
++        let mut failed_high = 0;
+ 
+         loop {
++            let depth = aspiration_depth(depth, failed_high);
++            #[cfg(test)]
++            self.aspiration_depths.push(depth);
+             let score = self.negamax(board, depth, 0, alpha, beta, scratch);
+             if self.aborted {
+                 return score;
+             }
++            failed_high = consecutive_fail_highs(failed_high, score, beta);
+ 
+             if score <= alpha {
+                 // Échec par le bas : la position est pire que prévu. On abaisse
+@@ -3020,6 +3036,20 @@ fn futility_margin(depth: i32) -> i32 {
+     FP_BASE + FP_PER_DEPTH * depth
+ }
+ 
++/// La profondeur de la racine après `failed_high` échecs de suite de
++/// l'aspiration par le haut : un pli de moins à chacun, jamais sous 1
++/// (T-0142 ; Stockfish `081af908`, `failedHighCnt`).
++fn aspiration_depth(depth: i32, failed_high: i32) -> i32 {
++    (depth - failed_high).max(1)
++}
++
++/// Le nombre d'échecs de suite par le haut après une recherche de la racine
++/// qui a rendu `score` sous le plafond `beta` : un échec par le bas le remet à
++/// zéro.
++fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
++    if score >= beta { before + 1 } else { 0 }
++}
++
+ /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
+ /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
+ /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
+@@ -6272,6 +6302,31 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn un_echec_par_le_haut_raccourcit_la_recherche_suivante_d_un_pli() {
++        assert_eq!(aspiration_depth(8, 0), 8);
++        assert_eq!(aspiration_depth(8, 1), 7);
++        assert_eq!(aspiration_depth(8, 3), 5);
++        assert_eq!(aspiration_depth(2, 5), 1, "jamais sous un pli");
++        assert_eq!(
++            consecutive_fail_highs(0, 50, 50),
++            1,
++            "à bêta, c'est un échec"
++        );
++        assert_eq!(consecutive_fail_highs(2, 80, 50), 3);
++        assert_eq!(consecutive_fail_highs(2, 49, 50), 0, "sinon, tout repart");
++
++        // Le branchement : un pari bien trop bas échoue par le haut, un pari
++        // bien trop haut par le bas.
++        let b = board("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 1");
++        let mut bas = search();
++        bas.search_root(&b, 6, 8, -400, &mut ardoise());
++        assert_eq!(bas.aspiration_depths[..2], [6, 5], "échec par le haut");
++        let mut haut = search();
++        haut.search_root(&b, 6, 8, 400, &mut ardoise());
++        assert_eq!(haut.aspiration_depths[..2], [6, 6], "échec par le bas");
++    }
++
+     #[test]
+     fn sous_la_profondeur_minimale_la_fenetre_reste_pleine() {
+         // Le pari ne doit pas s'appliquer aux premières itérations : même un

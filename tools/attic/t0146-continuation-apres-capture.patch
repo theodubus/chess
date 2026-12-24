@@ -1,0 +1,173 @@
+diff --git a/engine/src/memory.rs b/engine/src/memory.rs
+index 27d7eb11..a2da7105 100644
+--- a/engine/src/memory.rs
++++ b/engine/src/memory.rs
+@@ -15,7 +15,7 @@
+ 
+ use std::mem::MaybeUninit;
+ 
+-use crate::search::{CORRECTION_SIZE, PIECE_TO};
++use crate::search::{CONTINUATION_CONTEXTS, CORRECTION_SIZE, PIECE_TO};
+ 
+ /// Une grande page : 2 Mo, en `x86_64` comme en `aarch64` à pages de 4 Ko.
+ #[cfg(any(target_os = "linux", test))]
+@@ -57,7 +57,7 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
+     vec
+ }
+ 
+-/// Ce que les recherches d'un fil ont appris, en un seul bloc : 4 Mo, deux
++/// Ce que les recherches d'un fil ont appris, en un seul bloc : 8 Mo, quatre
+ /// grandes pages sous Linux, au lieu de six vecteurs dont aucun n'en
+ /// couvrait une.
+ ///
+@@ -72,7 +72,8 @@ pub(crate) struct Histories {
+     /// Historique de continuation (A20) : la note d'un coup tranquille
+     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
+     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
+-    /// précédent, puis par celles du coup noté. `PIECE_TO²` entrées, 2,25 Mio.
++    /// précédent — et par ce que ce coup capturait ou non (T-0146) —, puis par
++    /// celles du coup noté. `2 × PIECE_TO²` entrées, 4,5 Mio.
+     ///
+     /// **Conservé d'un coup à l'autre, vidé par `ucinewgame`**, à l'inverse
+     /// du papillon, et c'est mesuré : rejouées à la profondeur 10 sur les
+@@ -81,7 +82,7 @@ pub(crate) struct Histories {
+     /// 3,1 %. Un papillon conservé, lui, le grossit de 4,4 %. Une table de
+     /// 590 000 entrées n'apprend rien en un coup ; une de 4 096 apprend en un
+     /// coup, et ce qu'elle garde du précédent l'égare.
+-    pub(crate) continuation: [i32; PIECE_TO * PIECE_TO],
++    pub(crate) continuation: [i32; CONTINUATION_CONTEXTS * PIECE_TO],
+     /// L'HISTORIQUE DE CORRECTION (n° 23) — ce que les recherches ont appris
+     /// de l'erreur de l'évaluation statique, par traits de la position :
+     /// la structure de pions, les pièces mineures, les pièces de chaque camp
+@@ -99,13 +100,15 @@ pub(crate) struct Histories {
+     pub(crate) continuation_correction: [i16; PIECE_TO * PIECE_TO],
+ }
+ 
+-// Deux grandes pages, pas une de plus : une table qui grandirait en
+-// demanderait une troisième, presque vide, à chaque fil.
++// Quatre grandes pages, dont la dernière presque vide : le prix de la seconde
++// moitié de la continuation (T-0146). Ses notes, bornées à 29 952, tiendraient
++// dans des `i16`, et le tout dans deux pages : une optimisation pure, à faire si
++// la séparation gagne son match.
+ #[cfg(target_os = "linux")]
+-const _: () = assert!(size_of::<Histories>() == 2 * HUGE_PAGE);
++const _: () = assert!(size_of::<Histories>() == 4 * HUGE_PAGE);
+ 
+ impl Histories {
+-    /// Tout à zéro, écrit sur place : quatre mégaoctets ne passent pas par
++    /// Tout à zéro, écrit sur place : huit mégaoctets ne passent pas par
+     /// la pile d'un fil.
+     #[allow(unsafe_code)]
+     pub(crate) fn new() -> Box<Self> {
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..a479a76a 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -98,6 +98,11 @@ pub const MAX_DEPTH: u32 = 64;
+ /// dans l'historique de continuation, douze pièces sur soixante-quatre cases.
+ pub(crate) const PIECE_TO: usize = 12 * 64;
+ 
++/// Les contextes de l'historique de continuation : un coup qui ne prend rien,
++/// puis le même coup quand il capture (T-0146). Une réponse à une capture n'est
++/// pas une réponse au même coup sur une case vide (Berserk `f2aaf92`).
++pub(crate) const CONTINUATION_CONTEXTS: usize = 2 * PIECE_TO;
++
+ /// Les deux coups qui précèdent un nœud, pour l'historique de continuation :
+ /// aucun, à la racine ou après un coup nul.
+ const NO_CONTEXT: [Option<usize>; 2] = [None, None];
+@@ -539,6 +544,9 @@ pub struct Search {
+     /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
+     /// remise à zéro n'est nécessaire entre deux recherches.
+     moved: Vec<Option<usize>>,
++    /// Par ply : le coup qui y a mené capturait-il ? Écrit avec `moved`, par le
++    /// nœud parent ; sans objet après un coup nul, où `moved` est `None`.
++    moved_captures: Vec<bool>,
+     /// L'évaluation statique de chaque ply du chemin, `None` quand le nœud
+     /// était en échec : le point de comparaison du drapeau `improving` —
+     /// voir [`is_improving`]. Écrite à chaque nœud de `negamax` avant ses
+@@ -660,6 +668,7 @@ impl Search {
+             histories: Histories::new(),
+             lmr: build_lmr_table(),
+             moved: vec![None; MAX_PLY + 1],
++            moved_captures: vec![false; MAX_PLY + 1],
+             evals: vec![None; MAX_PLY + 1],
+             excluded: vec![None; MAX_PLY + 1],
+             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
+@@ -879,6 +888,14 @@ impl Search {
+         )
+     }
+ 
++    /// Le coup qui a mené au ply `ply`, comme contexte de la continuation :
++    /// `None` à la racine et après un coup nul — voir [`CONTINUATION_CONTEXTS`].
++    fn continuation_context(&self, ply: usize) -> Option<usize> {
++        let index = self.moved.get(ply).copied().flatten()?;
++        let captured = self.moved_captures.get(ply).copied().unwrap_or(false);
++        Some(index + if captured { PIECE_TO } else { 0 })
++    }
++
+     /// L'entrée de continuation du nœud au ply `ply` : l'avant-dernier coup,
+     /// puis le dernier. Aucune après un coup nul, ni à la racine.
+     fn continuation_correction_index(&self, ply: usize) -> Option<usize> {
+@@ -1924,9 +1941,9 @@ impl Search {
+         // nôtre avant lui. La continuation note chaque tranquille sachant
+         // l'un et l'autre.
+         let context = [
+-            self.moved.get(ply).copied().flatten(),
++            self.continuation_context(ply),
+             ply.checked_sub(1)
+-                .and_then(|p| self.moved.get(p).copied().flatten()),
++                .and_then(|p| self.continuation_context(p)),
+         ];
+         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
+ 
+@@ -2096,6 +2113,9 @@ impl Search {
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
++            if let Some(slot) = self.moved_captures.get_mut(ply + 1) {
++                *slot = captured_piece(board, mv).is_some();
++            }
+             self.push_move(board, mv, ply);
+ 
+             // Réduction des coups tardifs.
+@@ -5288,6 +5308,40 @@ mod tests {
+         assert!(t.histories.continuation.iter().all(|&v| v == 0));
+     }
+ 
++    #[test]
++    fn la_continuation_distingue_une_capture_du_meme_coup_sans_prise() {
++        let mut s = search();
++        s.moved[2] = Some(5);
++        s.moved_captures[2] = false;
++        assert_eq!(s.continuation_context(2), Some(5));
++        s.moved_captures[2] = true;
++        assert_eq!(s.continuation_context(2), Some(PIECE_TO + 5));
++        // Après un coup nul, aucun contexte, quoi qu'il reste d'un cousin.
++        s.moved[2] = None;
++        assert_eq!(s.continuation_context(2), None);
++
++        // Le branchement, une position par moitié : au départ, les coupures
++        // tranquilles suivent des coups sans prise ; ici, l'une des rares suit
++        // une capture.
++        let notes = |position: &Position| {
++            let limits = Limits {
++                depth: Some(6),
++                ..Limits::default()
++            };
++            let mut s = search();
++            s.go(position, &limits, |_| {});
++            let (calmes, captures) = s.histories.continuation.split_at(PIECE_TO * PIECE_TO);
++            let nourrie = |moitie: &[i32]| moitie.iter().any(|&v| v != 0);
++            (nourrie(calmes), nourrie(captures))
++        };
++        assert!(notes(&Position::startpos()).0, "après un coup sans prise");
++        let tactique = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
++        assert!(
++            notes(&Position::from_fen(tactique).unwrap()).1,
++            "après une capture"
++        );
++    }
++
+     #[test]
+     fn le_malus_punit_les_tranquilles_essayes_et_reste_borne() {
+         let b = Board::default();

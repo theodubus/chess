@@ -1,0 +1,167 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..3b6cb924 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -605,6 +605,9 @@ pub struct Search {
+     /// Permet à un test de couper la seule modulation de la LMR par la note.
+     #[cfg(test)]
+     lmr_history: bool,
++    /// Permet à un test de rendre à la quiescence toutes ses captures.
++    #[cfg(test)]
++    late_captures: bool,
+     /// Permet à un test de désactiver la seule extension négative (C47),
+     /// les extensions singulières restant actives.
+     #[cfg(test)]
+@@ -680,6 +683,8 @@ impl Search {
+             #[cfg(test)]
+             lmr_history: true,
+             #[cfg(test)]
++            late_captures: true,
++            #[cfg(test)]
+             negative_extensions: true,
+             #[cfg(test)]
+             negative_extended: false,
+@@ -804,6 +809,18 @@ impl Search {
+         }
+     }
+ 
++    /// Vrai si la quiescence borne ses captures : toujours, hors test.
++    fn late_captures_on(&self) -> bool {
++        #[cfg(test)]
++        {
++            self.late_captures
++        }
++        #[cfg(not(test))]
++        {
++            true
++        }
++    }
++
+     /// La note qui module la LMR : celle du coup, toujours, hors test.
+     fn lmr_note(&self, note: i32) -> i32 {
+         #[cfg(test)]
+@@ -2404,7 +2421,7 @@ impl Search {
+ 
+         let mut best = if in_check { -INFINITY } else { alpha };
+         let mut best_move = None;
+-        for &(mv, _) in &buffer[..count] {
++        for (rank, &(mv, _)) in buffer[..count].iter().enumerate() {
+             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
+                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
+                 // victime, celle de l'agresseur et la promotion, donc une
+@@ -2415,13 +2432,23 @@ impl Search {
+                 continue;
+             }
+ 
++            let mut child = board.clone();
++            child.play_unchecked(mv);
++            // Jamais en échec, où toute parade compte, ni avant un score qui
++            // ne soit pas une défaite matée.
++            if !in_check
++                && best > -MATE_THRESHOLD
++                && self.late_captures_on()
++                && late_capture(rank, mv, self.moved.get(ply).copied().flatten(), &child)
++            {
++                continue;
++            }
++
+             // Le coup qui mène à l'enfant, que lit la continuation de la
+             // correction de son évaluation.
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
+-            let mut child = board.clone();
+-            child.play_unchecked(mv);
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+             // accumulateur : la quiescence le sondera (T-0089).
+             self.tt.prefetch(child.hash());
+@@ -3020,6 +3047,29 @@ fn futility_margin(depth: i32) -> i32 {
+     FP_BASE + FP_PER_DEPTH * depth
+ }
+ 
++/// Nombre de captures que la quiescence cherche hors échec avant de ne plus
++/// garder que les recaptures, les promotions et les échecs (T-0143).
++///
++/// Au rejeu à la profondeur 16, sur 4 704 positions de parties, 2 rend l'arbre
++/// à × 0,977 et 3 à × 0,979 (J-2026-12-24-E).
++const QS_MAX_CAPTURES: usize = 2;
++
++/// Vrai si la quiescence saute une capture parce qu'elle vient trop tard :
++/// `rank` captures la précèdent dans l'ordre, sautées ou non. `child` est la
++/// position qu'elle donne, `previous` le coup qui a mené au nœud
++/// ([`piece_to_index`]).
++///
++/// L'ordre met devant ce qui prend le plus gros ; après les premières, une
++/// capture ne sauve plus guère un nœud que celles-là n'ont pas sauvé. Trois
++/// font exception, qui changent la position plus que leur rang ne le dit : la
++/// recapture, la promotion et l'échec (Stockfish 19, `qsearch`).
++fn late_capture(rank: usize, mv: Move, previous: Option<usize>, child: &Board) -> bool {
++    rank >= QS_MAX_CAPTURES
++        && mv.promotion.is_none()
++        && previous.is_none_or(|index| index % 64 != mv.to as usize)
++        && child.checkers().is_empty()
++}
++
+ /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
+ /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
+ /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
+@@ -6272,6 +6322,59 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn la_quiescence_saute_les_captures_tardives_sauf_trois_cas() {
++        // Les Blancs prennent en d5 par le pion e4, sans échec.
++        let b = board("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1");
++        let prise = cozy_chess::util::parse_uci_move(&b, "e4d5").unwrap();
++        let mut calme = b.clone();
++        calme.play_unchecked(prise);
++        let ailleurs = Some(piece_to_index(Color::Black, Piece::Pawn, Square::A5));
++        let sur_place = Some(piece_to_index(Color::Black, Piece::Pawn, Square::D5));
++
++        assert!(!late_capture(QS_MAX_CAPTURES - 1, prise, ailleurs, &calme));
++        assert!(late_capture(QS_MAX_CAPTURES, prise, ailleurs, &calme));
++        assert!(
++            late_capture(QS_MAX_CAPTURES, prise, None, &calme),
++            "après un coup nul"
++        );
++        assert!(!late_capture(9, prise, sur_place, &calme), "une recapture");
++
++        // La même prise, qui découvre l'échec de la tour.
++        let b = board("4k3/8/8/3p4/4P3/8/8/4R1K1 w - - 0 1");
++        let mut echec = b.clone();
++        echec.play_unchecked(prise);
++        assert!(!late_capture(9, prise, ailleurs, &echec), "un échec");
++
++        let b = board("3r2k1/4P3/8/8/8/8/8/4K3 w - - 0 1");
++        let promotion = cozy_chess::util::parse_uci_move(&b, "e7d8n").unwrap();
++        let mut promue = b.clone();
++        promue.play_unchecked(promotion);
++        assert!(promue.checkers().is_empty());
++        assert!(
++            !late_capture(9, promotion, ailleurs, &promue),
++            "une promotion"
++        );
++    }
++
++    #[test]
++    fn borner_les_captures_allege_la_quiescence_et_jamais_en_echec() {
++        let noeuds = |fen: &str, bornee: bool| {
++            let mut s = search();
++            s.late_captures = bornee;
++            s.moved[0] = None;
++            s.quiescence(&board(fen), -INFINITY, INFINITY, 0, &mut ardoise());
++            s.nodes()
++        };
++        // Huit captures aux Blancs : la borne en saute.
++        let riche = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
++        assert!(noeuds(riche, true) < noeuds(riche, false));
++        // En échec, chaque parade se cherche, quel que soit son rang : ici
++        // quatre coups de roi, et aucune capture derrière eux.
++        let echec = "4k3/8/8/8/8/8/4r3/K7 w - - 0 1";
++        assert_eq!(noeuds(echec, true), noeuds(echec, false));
++    }
++
+     #[test]
+     fn sous_la_profondeur_minimale_la_fenetre_reste_pleine() {
+         // Le pari ne doit pas s'appliquer aux premières itérations : même un
