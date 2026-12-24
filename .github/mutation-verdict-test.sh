@@ -59,7 +59,9 @@ cas() { # cas <intitulé> <code attendu> <motif attendu dans la sortie> <dossier
         echecs=$((echecs + 1))
         return
     fi
-    if ! printf '%s' "$sortie" | grep -qF "$motif"; then
+    # Pas de tube : `grep -q` sort au premier trouvé, et `pipefail` prendrait
+    # pour un échec le SIGPIPE de `printf`, sous charge surtout.
+    if ! grep -qF -- "$motif" <<< "$sortie"; then
         printf 'ÉCHEC  %s : « %s » absent de la sortie\n%s\n' "$intitule" "$motif" "$sortie"
         echecs=$((echecs + 1))
         return
