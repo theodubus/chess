@@ -105,6 +105,20 @@ pub(crate) struct Histories {
 const _: () = assert!(size_of::<Histories>() == 2 * HUGE_PAGE);
 
 impl Histories {
+    /// SONDE — recopie `autre` sur place, champ par champ : quatre mégaoctets
+    /// ne passent pas par la pile.
+    pub(crate) fn copie(&mut self, autre: &Self) {
+        self.butterfly.copy_from_slice(&autre.butterfly);
+        self.continuation.copy_from_slice(&autre.continuation);
+        self.pawn_correction.copy_from_slice(&autre.pawn_correction);
+        self.minor_correction
+            .copy_from_slice(&autre.minor_correction);
+        self.non_pawn_correction
+            .copy_from_slice(&autre.non_pawn_correction);
+        self.continuation_correction
+            .copy_from_slice(&autre.continuation_correction);
+    }
+
     /// Tout à zéro, écrit sur place : quatre mégaoctets ne passent pas par
     /// la pile d'un fil.
     #[allow(unsafe_code)]

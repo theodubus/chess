@@ -388,6 +388,32 @@ impl TranspositionTable {
         self.generation.store(0, Ordering::Relaxed);
     }
 
+    /// SONDE — copie de la table entière, génération comprise. Sert à rejouer
+    /// une recherche prolongée sans que la partie en garde la trace.
+    #[must_use]
+    pub fn snapshot(&self) -> (Vec<(u64, u64)>, u8) {
+        (
+            self.entries()
+                .map(|e| {
+                    (
+                        e.key_xor_data.load(Ordering::Relaxed),
+                        e.data.load(Ordering::Relaxed),
+                    )
+                })
+                .collect(),
+            self.generation.load(Ordering::Relaxed),
+        )
+    }
+
+    /// SONDE — rétablit une copie prise par [`TranspositionTable::snapshot`].
+    pub fn restore(&self, snapshot: &(Vec<(u64, u64)>, u8)) {
+        for (entry, &(key, data)) in self.entries().zip(&snapshot.0) {
+            entry.key_xor_data.store(key, Ordering::Relaxed);
+            entry.data.store(data, Ordering::Relaxed);
+        }
+        self.generation.store(snapshot.1, Ordering::Relaxed);
+    }
+
     /// Marque le début d'une nouvelle recherche.
     ///
     /// Les entrées des recherches précédentes restent lisibles mais deviennent
