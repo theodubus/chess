@@ -5741,6 +5741,10 @@ mod tests {
         let mut s = search();
         s.set_threads(2);
         s.histories.continuation[123] = 4567;
+        // b1-d8, qu'aucune pièce ne joue : `go` ne peut que la garder ou tout
+        // vider. Attendre une note de la recherche dépendait de l'ordre des
+        // fils, les coupures triviales n'en écrivant plus (T-0118).
+        s.histories.butterfly[123] = 4567;
         s.helpers[0].histories.continuation[89] = 10;
         let position =
             Position::from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
@@ -5759,6 +5763,10 @@ mod tests {
         assert!(
             s.histories.butterfly.iter().any(|&v| v != 0),
             "le papillon vidé par go"
+        );
+        assert!(
+            s.histories.butterfly[123] >= 4567 / 2,
+            "une note du papillon perdue par go"
         );
         assert!(
             s.helpers[0].histories.continuation[89] >= 10 / 2,
