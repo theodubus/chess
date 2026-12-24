@@ -1,0 +1,11 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0076 — Lot JA-0009 : les cinq premières formes du quatrième écran, écrites, vérifiées et mesurées à 8+0,08
+
+> statut : ouvert · origine : J-2026-12-24-M · après : T-0142, T-0143, T-0144, T-0145, T-0146 · lu : backlog@83f7384d
+
+Les cinq formes que le quatrième écran désigne d'abord, dans l'ordre de ce que leur test a
+démontré chez leur moteur (J-2026-12-24-M). Chacune est extraite de
+`tools/attic/t0139-sonde-quatrieme-ecran.patch`, vérifiée en entier, commitée puis révoquée
+aussitôt, son match écrit en deux temps avant son premier job (ADR-0054). Toutes touchent
+`engine/src/search.rs`. Elles prennent la fin de la file, derrière T-0135. Deux gagnants se
+composent et se remesurent ensemble avant d'entrer.

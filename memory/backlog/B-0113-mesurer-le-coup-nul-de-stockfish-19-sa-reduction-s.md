@@ -31,7 +31,8 @@ seulement si les deux camps ont des pièces.
 
 **Le second écran** (J-2026-12-23-AG) : la garde par le coup de la table (`nultab`) est
 **fermée**, sans effet sur l'arbre ; la réduction sans prise facile part en match
-(T-0129) ; `nulr` et `nulcoup` passent en queue.
+(T-0129) ; `nulr` et `nulcoup` passent en queue. **T-0129 est abandonnée** : −1,92 ± 2,54
+(J-2026-12-24-J).
 
 ## Satisfait quand
 
