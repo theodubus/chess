@@ -1,0 +1,47 @@
+diff --git a/tools/sonde-largeur/batir.sh b/tools/sonde-largeur/batir.sh
+new file mode 100755
+index 0000000..d90e070
+--- /dev/null
++++ b/tools/sonde-largeur/batir.sh
+@@ -0,0 +1,17 @@
++#!/bin/bash
++# Bâtit le moteur AVX2 à chaque largeur, sur le réseau qui joue complété d'unités nulles : le même arbre, donc le
++# rejeu (tools/rejeu-entrelace.py) mesure le coût seul. Dans une copie de travail jetable, jamais dans le dépôt.
++#   batir.sh <copie de travail> <dossier des sorties> [largeurs...]
++set -euo pipefail
++ICI="$(cd "$(dirname "$0")" && pwd)"; ARBRE="$1"; S="$(mkdir -p "$2" && cd "$2" && pwd)"; shift 2
++cd "$ARBRE"
++git checkout -q -- engine/src/nnue.rs
++RESEAU=$(sed -n 's|^const EMBEDDED.*include_bytes!("../../\(reseaux/.*\)");|\1|p' engine/src/nnue.rs)
++for w in "${@:-512 640 768 1024}"; do for w in $w; do
++  python3 "$ICI/elargir.py" "$RESEAU" "$S/r$w.bin" "$w"
++  git checkout -q -- engine/src/nnue.rs
++  sed -i "s|^pub const HIDDEN: usize = 512;|pub const HIDDEN: usize = $w;|; s|include_bytes!(\"../../$RESEAU\");|include_bytes!(\"$S/r$w.bin\");|" engine/src/nnue.rs
++  RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release --bin shallowred --target-dir "$S/target"
++  cp "$S/target/release/shallowred" "$S/sr$w"
++done; done
++git checkout -q -- engine/src/nnue.rs
+diff --git a/tools/sonde-largeur/elargir.py b/tools/sonde-largeur/elargir.py
+new file mode 100644
+index 0000000..bfcbd25
+--- /dev/null
++++ b/tools/sonde-largeur/elargir.py
+@@ -0,0 +1,18 @@
++"""Complète d'unités nulles un réseau dense à une couche : même évaluation, plus large.
++    python3 elargir.py entrée.bin sortie.bin largeur_neuve [largeur=512] [seaux_roi=16] [seaux_sortie=8]"""
++import sys, array
++src, dst, neuf = sys.argv[1], sys.argv[2], int(sys.argv[3])
++h, kb, ob = 512, 16, 8
++v = array.array("h"); v.frombytes(open(src, "rb").read())
++rows = 768 * kb
++n = rows * h + h + ob * 2 * h + ob
++assert len(v) * 2 == (n * 2 + 63) // 64 * 64, (len(v) * 2, n * 2)
++zero = array.array("h", [0] * (neuf - h))
++out = array.array("h")
++for r in range(rows): out += v[r * h:(r + 1) * h] + zero          # poids des entrées
++out += v[rows * h:rows * h + h] + zero                              # biais de la couche
++o = rows * h + h
++for b in range(ob * 2): out += v[o + b * h:o + (b + 1) * h] + zero  # sorties : [seau][camp][unité]
++out += v[o + ob * 2 * h:o + ob * 2 * h + ob]
++raw = out.tobytes(); raw += b"\0" * (-len(raw) % 64)
++open(dst, "wb").write(raw); print(dst, len(raw))

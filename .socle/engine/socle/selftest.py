@@ -1335,6 +1335,33 @@ def _passation(a: Atelier, c: Path) -> tuple[Path, datetime]:
     return neuve, datetime.strptime(ecrite.group(1), "%Y-%m-%dT%H:%M:%SZ")
 
 
+def _passation_a_lot(a: Atelier, c: Path) -> tuple[Path, datetime]:
+    """`_passation`, un lot d'une tâche au backlog, que la branche par défaut
+    a reçu avec le rangement, avant la passation."""
+    ajouter_sujet(c, tache_essai(a, c))
+    ajouter_sujet(c, lot_essai(a, c, "L-0001", "T-0001"))
+    neuve, ecrite = _passation(a, c)
+    a.git(c, "push", "-q", "--no-verify", "origin", "travail~1:main")
+    return neuve, ecrite
+
+
+def _fusionner_une_autre(a: Atelier, c: Path, ecrite: datetime, changer: Callable = lambda autre: None):
+    """Une autre session écrit la mémoire après la passation, et ce que
+    `changer` ajoute, puis fusionne dans la branche par défaut de l'origine
+    de `_ranger` ; sa branche y reste."""
+    autre = c.parent / f"{c.name}-autre"
+    a.git(a.dossier, "clone", "-q", "--no-local", str(c.parent / f"{c.name}-nu"), str(autre))
+    a.git(autre, "checkout", "-q", "-b", "autre", "origin/main")
+    ajouter(autre, "memory/canonical.md", "<!-- le travail d'une autre session -->\n")
+    changer(autre)
+    r = a.commit(autre, "une autre session", env=_apres_la_passation(ecrite))
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr)
+    a.git(autre, "checkout", "-q", "-B", "main", "origin/main")
+    a.git(autre, "merge", "-q", "--no-ff", "-m", "Fusion de la pull request d'une autre session", "autre")
+    a.git(autre, "push", "-q", "--no-verify", "origin", "main", "autre")
+
+
 def _fusion_par_squash(a: Atelier, c: Path):
     """La pull request de la branche passée, fusionnée par squash dans la
     branche par défaut de l'origine de `_ranger`, sa branche supprimée."""
@@ -1894,6 +1921,15 @@ def _cas() -> list[Cas]:
         c = a.clone_prive()
         return etage_outil(a, c, "Write", {"file_path": str(c / "docs/notes.md"), "content": "Projet Mistral.\n"})
 
+    @defaut("fuite-defaut-envoye", "défaut du socle qui porte un terme privé, dans l'issue publique que l'humain envoie",
+            "agent", "défaut gardé")
+    def _(a, c):
+        c = a.clone_prive()
+        _defaut_du_socle(c, "B-0801", "Vu chez le client Mistral.")
+        r = a.socle(c, "defects")
+        sortie = r.stdout + r.stderr
+        return "" if r.returncode == 0 or "](https://" in sortie or "istral" in sortie else sortie
+
     @defaut("terme-retire", "terme retiré de la liste privée sans validation humaine", "git", "prive.termes")
     def _(a, c):
         c = a.clone_prive()
@@ -2212,6 +2248,22 @@ def _cas() -> list[Cas]:
         if r.returncode != 0:
             raise RuntimeError(r.stderr)
         a.git(autre, "push", "-q", "--no-verify", "origin", "autre")
+        r = _session_neuve(a, neuve)
+        return r.stdout + r.stderr
+
+    # La branche par défaut a avancé pendant l'attente : la garde laisse
+    # passer ce qui n'a pas touché au lot de la passation (B-0525), jamais
+    # une session qui en a mené une tâche.
+    @defaut("passation-lot-mene-par-une-autre", "session neuve d'une passation dont une autre session a clos une tâche "
+            "du lot, fusionnée dans la branche par défaut", "passation", "passation d'une autre session")
+    def _(a, c):
+        neuve, ecrite = _passation_a_lot(a, c)
+
+        def clore(autre: Path):
+            (autre / _sujet(autre, "T-0001")).unlink()
+            ajouter_sujet(autre, tache_essai(a, autre, statut="fait · ref : fichier:calc.py"))
+
+        _fusionner_une_autre(a, c, ecrite, clore)
         r = _session_neuve(a, neuve)
         return r.stdout + r.stderr
 
@@ -3670,6 +3722,17 @@ def _temoins() -> list[tuple[str, Callable]]:
         maj_memoire(c, "Correctif de `double` sur les chaînes, avec son test.")
         return etage_ci(a, c, "fix: double accepte une chaîne")
 
+    @temoin("un défaut du socle sans terme privé a son lien, et l'état le donne à l'humain jusqu'à son envoi")
+    def _(a, c):
+        c = a.clone_prive()
+        _defaut_du_socle(c, "B-0801", "Vu dans le projet d'essai.")
+        lien, avant = a.socle(c, "defects"), a.socle(c, "state", "--short").stdout
+        envoi = a.socle(c, "defects", "--sent", "B-0801")
+        apres = a.socle(c, "state", "--short").stdout
+        if lien.returncode or envoi.returncode or "](https://" not in lien.stdout:
+            return lien.stdout + lien.stderr + envoi.stdout + envoi.stderr
+        return "" if "B-0801" in avant and "B-0801" not in apres else avant + apres
+
     @temoin("un correctif que son test prouve part au premier push")
     def _(a, c):
         remplacer(c, "calc.py", "return FACTEUR * x", "return FACTEUR * int(x)")
@@ -4183,6 +4246,15 @@ def _temoins() -> list[tuple[str, Callable]]:
         a.git(neuve, "config", "fetch.prune", "true")
         r = _session_neuve(a, neuve)
         return "" if r.returncode == 0 and "se placer sur origin/main" in r.stdout else r.stdout + r.stderr
+
+    @temoin("une passation dont la branche par défaut a avancé pendant l'attente, sans toucher à son lot, passe sa "
+            "garde, qui fait fusionner la branche par défaut (B-0525)")
+    def _(a, c):
+        neuve, ecrite = _passation_a_lot(a, c)
+        _fusionner_une_autre(a, c, ecrite)
+        r = _session_neuve(a, neuve)
+        return "" if r.returncode == 0 and "se placer sur origin/travail" in r.stdout \
+            and "`git merge origin/main`" in r.stdout else r.stdout + r.stderr
 
     @temoin("une branche de l'agent contenue dans la branche par défaut se supprime par sa commande, le hook avant "
             "push laissant passer la suppression")
@@ -5224,6 +5296,8 @@ RAISONS_AGENT = {
     # B-0439, ADR-0140 : un tour de travail coûte plus ici qu'une session neuve.
     "contexte": "un tour de travail de 40 appels y relirait",
     "fuite": "fuite dans un fichier qui peut devenir public",
+    # `socle defects` : un défaut du socle au nom privé n'a pas de lien (ADR-0192).
+    "défaut gardé": "`B-0801` n'entre dans aucun lien, l'issue étant publique : terme privé n°",
     "mémoire privée retirée": "a été retirée du socle",
     "demande non lue": "n'a pas pu être lue par l'humain",
     "hooks non chargés": "LES HOOKS DE L'AGENT NE SONT PAS CHARGÉS",
@@ -5267,6 +5341,14 @@ RAISONS_AGENT = {
     "pull request pas fusionnée": "la pull request #7, qui en part, n'est pas fusionnée",
     "suppression coupée": "`prune_branches = false`",
 }
+
+
+def _defaut_du_socle(c: Path, ident: str, texte: str) -> None:
+    """Un défaut du socle noté dans le backlog du projet d'essai."""
+    (c / f"memory/backlog/{ident}-un-defaut-du-socle.md").write_text(
+        f"<!-- socle: couche=backlog zone=publique -->\n# {ident} — Un défaut du socle\n\n"
+        f"> statut : ouvert · origine : fichier:calc.py · pour : socle\n\n{texte}\n\n"
+        "## Satisfait quand\n\n- [ ] l'humain a envoyé l'issue\n")
 
 
 def _fait_valide_puis_retabli(a: Atelier, c: Path) -> None:

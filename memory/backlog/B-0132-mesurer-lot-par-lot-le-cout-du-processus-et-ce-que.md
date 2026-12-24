@@ -20,4 +20,4 @@ que la clôture note déjà.
 
 - [x] pour un lot clos, un outil rend ses points de chaque fenêtre, ses appels du modèle, dans la conversation et chez ses sous-agents, et la part de ces appels prise par le socle : ses commandes, ses skills, les refus de ses hooks
 - [ ] chaque refus d'un hook ou d'une garde, sur ces lots, est classé — vraie prise, fausse alerte ou mise en forme — avec sa raison
-- [ ] dix lots mesurés, et `.socle/retours.md` amendé de leurs chiffres : le coût du processus et, par mécanisme, son coût contre ses prises
+- [ ] dix lots mesurés, et leurs chiffres transmis au socle (`socle new defect`) : le coût du processus et, par mécanisme, son coût contre ses prises

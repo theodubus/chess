@@ -1,21 +1,21 @@
 # Verrou du moteur — écrit par l'installeur, jamais à la main.
 # La CI recalcule l'empreinte ; un moteur altéré dans le projet fait échouer `moteur.empreinte`.
-version = "0.3.3"
+version = "0.5.0"
 mode = "projet"
 engine_dir = ".socle/engine"
-fingerprint = "sha256:e2e4098aa20ade07104ea8e977807523a792c92f50f660d563f09b7fcde11cdc"
-copied = "sha256:e2e4098aa20ade07104ea8e977807523a792c92f50f660d563f09b7fcde11cdc"
-files = 116
+fingerprint = "sha256:5dbc3af610cdfae6dc42645cc3b8ebfcda2a229a223ea8fb0dca1efe31c4889f"
+copied = "sha256:5dbc3af610cdfae6dc42645cc3b8ebfcda2a229a223ea8fb0dca1efe31c4889f"
+files = 117
 format = 4
 
 # Les fichiers protégés que l'installeur a posés hors du moteur, et l'empreinte de chacun : tant qu'ils l'ont, la fin de tour les compte à la mise à jour.
 [installed]
 ".claude/settings.json" = "sha256:3be5bb26e498f4b25e10df179cf72e226f82d4ad2b7bdbb015a7dc9f8e25c96d"
-".claude/skills/socle-batch/SKILL.md" = "sha256:5b8a0f85e16dfe948b7131edd9daa8c9db7a9ccbdc5bb78505abad2f3ab12b46"
+".claude/skills/socle-batch/SKILL.md" = "sha256:3785d6f7128978469d5b431f9a78436aca7015fb18a7a25e2b34a304ccf36dd2"
 ".claude/skills/socle-direction-review/SKILL.md" = "sha256:2331440bd2566078493b8d59457abf20d8b4b51554430115ddcddfe8f7db64d4"
 ".claude/skills/socle-handoff/SKILL.md" = "sha256:47a12a8bf74902a63c6bdb7499443c7cfa14aded0b1c064d3c956a948ab328bc"
 ".claude/skills/socle-request/SKILL.md" = "sha256:8ab3177dcaa1b6427afbc4a639630679dcd03382e0e1ee0303ad6574c577f763"
 ".claude/skills/socle-resume/SKILL.md" = "sha256:efa032342b1a6d9b662dcb37db3f506f99949dc42e7d15613d58dfca75ad6674"
 ".claude/skills/socle-review/SKILL.md" = "sha256:2b367282daa81747f4954ffe0c8c50f77490a7bfb3fd0135f26e97862ebd7dde"
-".claude/skills/socle-update/SKILL.md" = "sha256:0c4dc5fbf9ec16d14b1661dc122ad0b5512bc8591b7a4df93db0d941cd4c172f"
-".github/workflows/socle.yml" = "sha256:aa6cf550889485abd713f36b0ab63ec319846fda084e1d247131aea14937f4eb"
+".claude/skills/socle-update/SKILL.md" = "sha256:f27a809f7763292aff1840ad0db3e805d55f1110adc386aa199a352c6c2fbd87"
+".github/workflows/socle.yml" = "sha256:e67c94c3704fb62682e4b622ce2704b22e25fd5905c12c8aaa67d8afb752a2ae"

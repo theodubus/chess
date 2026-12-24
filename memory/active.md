@@ -5,10 +5,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le groupe de T-0147 est dans `main`** (#454, J-2026-12-24-AO) ; trois trous de test de l'extension négative fermés ensuite, à arbre
-identique.
+**Le socle est en 0.5.0** (#457, D-0111). Un défaut du socle se note par `socle new defect`, plus dans un fichier (D-0112).
 
-**La file des matchs**, sur sa base, dans l'ordre de J-2026-12-24-AL : n10r16h512g (T-0141), T-0149, puis T-0142 à T-0146, T-0124,
+**La file des matchs**, dans l'ordre de J-2026-12-24-AL : n10r16h512g (T-0141), T-0149, puis T-0142 à T-0146, T-0124,
 `echr`, `capp`, `plein`, T-0135. T-0132 est abandonnée, L-0070 close (J-2026-12-24-AP).
 
 **L-0069, L-0071, L-0072, L-0076** : les verdicts, **en deux temps** (ADR-0054), par `tools/mettre-en-commun.sh --regard`.
@@ -19,9 +18,10 @@ jusqu'à son verdict.
 
 ## Prochaines étapes
 
-1. **La mise à jour du socle**, demandée par Théo pour la session suivante (J-2026-12-24-AO), la file relancée d'abord.
-2. Le balayage de mutation lu contre l'attendu de J-2026-12-24-AO.
-3. Au verdict de n10r16h512g : le prochain réseau proposé à Théo (C-0028, T-0141).
+1. Le verdict de n10r16h512g (T-0141), puis le prochain réseau proposé à Théo (C-0028). 768 unités : × 1,127 du temps, −5 à
+   +8 Elo attendus, sous le seuil de D-0007 (J-2026-12-24-AV).
+2. Le verdict de T-0149, puis ceux de la file à mesure.
+3. Le balayage de mutation du mardi 29 déc., lu contre l'attendu de J-2026-12-24-AO.
 4. Les gagnants se composent ; puis T-0137, et le test de la note à la profondeur 9.
 
 **À chaque passation**, `python3 tools/mesure-lot.py extraire <fichier>` garde les

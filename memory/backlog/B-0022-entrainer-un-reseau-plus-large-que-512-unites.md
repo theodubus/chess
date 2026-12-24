@@ -14,6 +14,10 @@ Théo le 12 nov. 2026 (D-0007) : réel si le gain mesuré au pas précédent,
 au point, atteint +10 Elo ; marginal en dessous. De 384 à 512 unités, il
 était d'environ +8 : sous le seuil.
 
+**Son coût, mesuré le 24 déc. avant tout entraînement** (J-2026-12-24-AV) : au même arbre, 768 unités prennent × 1,127 du temps de 512,
+soit 16 à 21 Elo à rendre à nœuds égaux ; 640, × 1,057 ; 1 024, × 1,282. Attendu à temps égal, confiance faible : −5 à +8 pour 768,
+toujours sous le seuil. Se rouvre par un levier d'inférence, ou par un volume qui paie nettement au verdict de T-0141.
+
 ## Satisfait quand
 
 - [x] Théo a dit le seuil qui sépare un gain réel d'un gain marginal
