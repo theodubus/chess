@@ -14,8 +14,8 @@ J-2026-12-23-T la juge : au-dessus de × 1,01, fermée sans match. Son code, à 
 dans `tools/attic/t0105-sonde-ecran-commun.patch`. **Derrière** les candidats de L-0069, de
 L-0070 et de L-0071 dans la file.
 
-**Son commit attend D-0108** : le candidat cherche plus profond dans cinq tests, dont un change une ligne
-d'assertion, ce que le contrôle refuse sans l'accord de Théo.
+**D-0108 est validée** (24 déc.) : le candidat change la profondeur de recherche de cinq tests, dans son
+commit, et la garde s'il gagne.
 
 ## Fait quand
 

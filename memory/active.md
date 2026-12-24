@@ -12,9 +12,9 @@ session : archiver l'ancienne, puis la relancer (son `file.tsv` : J-2026-12-23-B
 **L-0069, L-0070, L-0071** : les verdicts, dans l'ordre de la file ; T-0128 d'abord
 (critère : J-2026-12-23-AH), et la lecture de T-0127 (J-2026-12-23-AM).
 
-**L-0072** : le candidat de T-0135, à l'attic, vérifié en entier (J-2026-12-23-BJ), attend
-D-0108 pour son commit ; puis la file, le dernier (J-2026-12-23-BB). T-0136 attend les
-verdicts, que ses arbres à la profondeur 16 confronteront (J-2026-12-23-BC).
+**L-0072** : D-0108 validée, le candidat de T-0135 se commite, se révoque et entre en file, le
+dernier (J-2026-12-23-BB). T-0136 attend les verdicts, que ses arbres à la profondeur 16
+confronteront (J-2026-12-23-BC).
 
 **À Théo** : le second réseau tourne sur sa carte (T-0114), fin attendue le 24 déc. au
 matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
@@ -24,7 +24,7 @@ Un critère se lit **en deux temps depuis ADR-0054**, par `tools/mettre-en-commu
 
 ## Prochaines étapes
 
-1. L'écran de T-0139 (L-0074), en marche (J-2026-12-23-BP) ; D-0108 répondue, T-0135 en file.
+1. Le commit de T-0135 ; l'écran de T-0139 (L-0074), à relancer (J-2026-12-24-A).
 2. Le verdict de chaque match fini ; deux gagnants se composent.
 3. Le match de T-0137, vérifié en entier, puis T-0125 ; le balayage de mutation, mardi.
 
