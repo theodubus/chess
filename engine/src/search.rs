@@ -98,11 +98,6 @@ pub const MAX_DEPTH: u32 = 64;
 /// dans l'historique de continuation, douze pièces sur soixante-quatre cases.
 pub(crate) const PIECE_TO: usize = 12 * 64;
 
-/// Les contextes de l'historique de continuation : un coup qui ne prend rien,
-/// puis le même coup quand il capture (T-0146). Une réponse à une capture n'est
-/// pas une réponse au même coup sur une case vide (Berserk `f2aaf92`).
-pub(crate) const CONTINUATION_CONTEXTS: usize = 2 * PIECE_TO;
-
 /// Les deux coups qui précèdent un nœud, pour l'historique de continuation :
 /// aucun, à la racine ou après un coup nul.
 const NO_CONTEXT: [Option<usize>; 2] = [None, None];
@@ -551,9 +546,6 @@ pub struct Search {
     /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
     /// remise à zéro n'est nécessaire entre deux recherches.
     moved: Vec<Option<usize>>,
-    /// Par ply : le coup qui y a mené capturait-il ? Écrit avec `moved`, par le
-    /// nœud parent ; sans objet après un coup nul, où `moved` est `None`.
-    moved_captures: Vec<bool>,
     /// L'évaluation statique de chaque ply du chemin, `None` quand le nœud
     /// était en échec : le point de comparaison du drapeau `improving` —
     /// voir [`is_improving`]. Écrite à chaque nœud de `negamax` avant ses
@@ -675,7 +667,6 @@ impl Search {
             histories: Histories::new(),
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
-            moved_captures: vec![false; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
             excluded: vec![None; MAX_PLY + 1],
             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
@@ -893,14 +884,6 @@ impl Search {
                 read(&self.histories.continuation_correction, index)
             }),
         )
-    }
-
-    /// Le coup qui a mené au ply `ply`, comme contexte de la continuation :
-    /// `None` à la racine et après un coup nul — voir [`CONTINUATION_CONTEXTS`].
-    fn continuation_context(&self, ply: usize) -> Option<usize> {
-        let index = self.moved.get(ply).copied().flatten()?;
-        let captured = self.moved_captures.get(ply).copied().unwrap_or(false);
-        Some(index + if captured { PIECE_TO } else { 0 })
     }
 
     /// L'entrée de continuation du nœud au ply `ply` : l'avant-dernier coup,
@@ -1957,9 +1940,9 @@ impl Search {
         // nôtre avant lui. La continuation note chaque tranquille sachant
         // l'un et l'autre.
         let context = [
-            self.continuation_context(ply),
+            self.moved.get(ply).copied().flatten(),
             ply.checked_sub(1)
-                .and_then(|p| self.continuation_context(p)),
+                .and_then(|p| self.moved.get(p).copied().flatten()),
         ];
         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
 
@@ -2129,9 +2112,6 @@ impl Search {
             self.tt.prefetch(child.hash());
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
-            }
-            if let Some(slot) = self.moved_captures.get_mut(ply + 1) {
-                *slot = captured_piece(board, mv).is_some();
             }
             self.push_move(board, mv, ply);
 
@@ -5363,41 +5343,6 @@ mod tests {
         let mut t = search();
         t.remember_quiet(&b, coup, 2, 3, NO_CONTEXT);
         assert!(t.histories.continuation.iter().all(|&v| v == 0));
-    }
-
-    #[test]
-    fn la_continuation_distingue_une_capture_du_meme_coup_sans_prise() {
-        let mut s = search();
-        s.moved[2] = Some(5);
-        s.moved_captures[2] = false;
-        assert_eq!(s.continuation_context(2), Some(5));
-        s.moved_captures[2] = true;
-        assert_eq!(s.continuation_context(2), Some(PIECE_TO + 5));
-        // Après un coup nul, aucun contexte, quoi qu'il reste d'un cousin.
-        s.moved[2] = None;
-        assert_eq!(s.continuation_context(2), None);
-
-        // Le branchement, une position par moitié : au départ, les coupures
-        // tranquilles suivent des coups sans prise ; ici, une centaine suit
-        // une capture. À la profondeur 6, aucune : les coupures triviales
-        // n'apprennent rien.
-        let notes = |position: &Position| {
-            let limits = Limits {
-                depth: Some(8),
-                ..Limits::default()
-            };
-            let mut s = search();
-            s.go(position, &limits, |_| {});
-            let (calmes, captures) = s.histories.continuation.split_at(PIECE_TO * PIECE_TO);
-            let nourrie = |moitie: &[i32]| moitie.iter().any(|&v| v != 0);
-            (nourrie(calmes), nourrie(captures))
-        };
-        assert!(notes(&Position::startpos()).0, "après un coup sans prise");
-        let tactique = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
-        assert!(
-            notes(&Position::from_fen(tactique).unwrap()).1,
-            "après une capture"
-        );
     }
 
     #[test]

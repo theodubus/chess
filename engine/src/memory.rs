@@ -15,7 +15,7 @@
 
 use std::mem::MaybeUninit;
 
-use crate::search::{CONTINUATION_CONTEXTS, CORRECTION_SIZE, PIECE_TO};
+use crate::search::{CORRECTION_SIZE, PIECE_TO};
 
 /// Une grande page : 2 Mo, en `x86_64` comme en `aarch64` à pages de 4 Ko.
 #[cfg(any(target_os = "linux", test))]
@@ -57,7 +57,7 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
     vec
 }
 
-/// Ce que les recherches d'un fil ont appris, en un seul bloc : 8 Mo, quatre
+/// Ce que les recherches d'un fil ont appris, en un seul bloc : 4 Mo, deux
 /// grandes pages sous Linux, au lieu de six vecteurs dont aucun n'en
 /// couvrait une.
 ///
@@ -72,8 +72,7 @@ pub(crate) struct Histories {
     /// Historique de continuation (A20) : la note d'un coup tranquille
     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
-    /// précédent — et par ce que ce coup capturait ou non (T-0146) —, puis par
-    /// celles du coup noté. `2 × PIECE_TO²` entrées, 4,5 Mio.
+    /// précédent, puis par celles du coup noté. `PIECE_TO²` entrées, 2,25 Mio.
     ///
     /// **Conservé d'un coup à l'autre, vidé par `ucinewgame`**, à l'inverse
     /// du papillon, et c'est mesuré : rejouées à la profondeur 10 sur les
@@ -82,7 +81,7 @@ pub(crate) struct Histories {
     /// 3,1 %. Un papillon conservé, lui, le grossit de 4,4 %. Une table de
     /// 590 000 entrées n'apprend rien en un coup ; une de 4 096 apprend en un
     /// coup, et ce qu'elle garde du précédent l'égare.
-    pub(crate) continuation: [i32; CONTINUATION_CONTEXTS * PIECE_TO],
+    pub(crate) continuation: [i32; PIECE_TO * PIECE_TO],
     /// L'HISTORIQUE DE CORRECTION (n° 23) — ce que les recherches ont appris
     /// de l'erreur de l'évaluation statique, par traits de la position :
     /// la structure de pions, les pièces mineures, les pièces de chaque camp
@@ -100,15 +99,13 @@ pub(crate) struct Histories {
     pub(crate) continuation_correction: [i16; PIECE_TO * PIECE_TO],
 }
 
-// Quatre grandes pages, dont la dernière presque vide : le prix de la seconde
-// moitié de la continuation (T-0146). Ses notes, bornées à 29 952, tiendraient
-// dans des `i16`, et le tout dans deux pages : une optimisation pure, à faire si
-// la séparation gagne son match.
+// Deux grandes pages, pas une de plus : une table qui grandirait en
+// demanderait une troisième, presque vide, à chaque fil.
 #[cfg(target_os = "linux")]
-const _: () = assert!(size_of::<Histories>() == 4 * HUGE_PAGE);
+const _: () = assert!(size_of::<Histories>() == 2 * HUGE_PAGE);
 
 impl Histories {
-    /// Tout à zéro, écrit sur place : huit mégaoctets ne passent pas par
+    /// Tout à zéro, écrit sur place : quatre mégaoctets ne passent pas par
     /// la pile d'un fil.
     #[allow(unsafe_code)]
     pub(crate) fn new() -> Box<Self> {
