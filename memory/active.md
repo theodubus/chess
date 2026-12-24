@@ -5,10 +5,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le socle 0.3.3** est posé (J-2026-12-24-G) ; ses fichiers protégés attendent la réponse
-à D-0109, puis la fusion à CI verte. La session ne fait rien d'autre.
-
-**La file des matchs** : T-0118 et T-0129 joués, T-0131 et T-0130 en cours, puis T-0132,
+**La file des matchs** : T-0118 et T-0129 joués, T-0131, T-0130 et T-0132 en cours, puis
 T-0124, `echr`, `capp`, `plein`, T-0135. Archiver la session d'avant, puis la relancer
 (son `file.tsv` : J-2026-12-23-BL, plus la ligne de J-2026-12-24-F).
 
@@ -19,13 +16,13 @@ par `tools/mettre-en-commun.sh --regard`. Un match à prolonger passe à 24 dans
 **L-0074** : l'écran de T-0139 est lu ; quinze formes candidates, cinq à choisir sur leurs
 tests relus (J-2026-12-24-E).
 
-**À Théo** : le second réseau tourne sur sa carte (T-0114), fin attendue le 24 déc. au
-matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
+**Le second réseau de B-0148 est arrivé** sur `reseau/b148` (T-0114, J-2026-12-24-I) : le
+relever, son attendu en J-2026-12-23-AK ; garder la branche et les données jusque-là.
 
 ## Prochaines étapes
 
-1. La réponse à D-0109, puis la fusion du socle.
-2. Le verdict de T-0118, puis de chaque match fini ; deux gagnants se composent.
+1. Le verdict de T-0118, puis de chaque match fini ; deux gagnants se composent.
+2. Le relevé de `n10r16h512g`, par le skill `embarquer-un-reseau`.
 3. Les cinq de T-0139 ; T-0137, quand la file atteint `plein` ; T-0140 avant T-0125.
 
 **À chaque passation**, `python3 tools/mesure-lot.py extraire <fichier>` garde les
