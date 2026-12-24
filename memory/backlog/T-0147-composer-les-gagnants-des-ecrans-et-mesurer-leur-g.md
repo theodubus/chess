@@ -9,6 +9,6 @@ bit près, et le groupe se mesure contre elle (skill `passer-a-l-ecran`, § 5). 
 
 ## Fait quand
 
-- [ ] l'arbre du groupe contre le produit de ses membres, et privé de chacun, au journal avant le match
-- [ ] le candidat du groupe, `tools/verify.sh` en entier, commité puis révoqué, l'attendu et le critère écrits avant
+- [x] l'arbre du groupe contre le produit de ses membres, et privé de chacun, au journal avant le match (J-2026-12-24-S)
+- [x] le candidat du groupe, `tools/verify.sh` en entier, commité puis révoqué, l'attendu et le critère écrits avant (J-2026-12-24-V, à deux et à trois)
 - [ ] son verdict à `8+0,08` ; le groupe entre, ou la bissection s'ouvre

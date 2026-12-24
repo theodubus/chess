@@ -12,8 +12,9 @@ ne s'y écrit pas.
 
 ## À transmettre
 
-Rien au 24 déc. 2026. Version du socle en place : 0.3.3 (notes jusqu'à
-2026-12-23-p).
+Version du socle en place : 0.3.3 (notes jusqu'à 2026-12-23-p).
+
+21. (24 déc. 2026) L'état renvoie à l'humain une branche que l'agent a décidé de garder. `proto/c5-l16x32`, sans activité depuis sept jours, sort dans « ce qui revient à l'humain » (« examiner la branche distante… »), à chaque démarrage, alors que le backlog dit qu'elle se garde et pourquoi. L'agent l'a donc redemandé à Théo : « C'est toi qui m'a dit de la garder a la base, c'est a toi de savoir ». La seule façon de la faire taire est `[human] keep_branches`, dans la politique, que l'agent n'écrit pas. Proposition : que l'agent puisse déclarer dans la mémoire une branche gardée, avec sa raison et ce qui la ferait supprimer, et que l'état ne la redise plus à l'humain tant que cette raison tient.
 
 ## Corrigés
 

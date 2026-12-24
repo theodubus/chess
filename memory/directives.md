@@ -133,3 +133,10 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > Je veux avoir sur le pc portable uniquement ce qui sert aux entraînements suivants
 >
 > Et sur le disque dur uniquement ce qui a une chance de resservir plus tard
+
+## C-0027 — Ce que l'agent a déjà décidé et noté ne se redemande pas à Théo : proto/c5-l16x32 se garde, l'agent le sait
+
+> statut : en vigueur · source : J-2026-12-24-W · date : 2026-12-24
+
+> Comment ça c'est toi qui me demande si la branche proto/c5-l16x32 se garde ??
+> C'est toi qui m'a dit de la garder a la base, c'est a toi de savoir

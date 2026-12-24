@@ -5,8 +5,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0077, la composition** : T-0131 (+4,82 ± 2,60) et T-0130 (+5,52 ± 2,61) ont gagné contre la même base ; leur
-groupe se mesure contre elle avant d'entrer (J-2026-12-24-S). T-0118 le rejoint si son second regard l'adopte.
+**L-0077, la composition** : le groupe de T-0130 et T-0131, gagnants contre la même base, se mesure avant d'entrer
+(J-2026-12-24-S). **Ses deux formes sont commitées** (J-2026-12-24-V) : T-0118 dit laquelle se joue.
 
 **La file des matchs** finit ce qui était lancé, T-0118 à 24, la trace de T-0140, T-0132 ; le groupe passe en
 tête. **Le reste attend son verdict** pour prendre sa base, reposé et revérifié en entier : n10r16h512g (T-0141),
@@ -22,7 +22,7 @@ jusqu'à son verdict.
 
 ## Prochaines étapes
 
-1. Le second regard de T-0118, puis le groupe lancé, à deux ou à trois.
+1. Le second regard de T-0118, puis le groupe en tête de la file, à deux ou à trois, et la pull request.
 2. Au verdict du groupe : l'entrée, puis les onze candidats reposés sur sa base ; T-0137 après `plein`.
 3. La trace de T-0140 lue aux règles de J-2026-12-24-N et de J-2026-12-24-Q, avant T-0125.
 
