@@ -9,6 +9,9 @@ coups, la table, le reste. Chaque part se confirme par un doublement à arbre id
 Il sert d'abord à choisir le réseau : ce qu'il faudrait gagner par nœud pour que la largeur, les menaces ou les couches passent, et si un
 levier connu peut le rendre (la voie AVX-512 de B-0070 comprise).
 
+**Les menaces** (B-0117) se mesurent aussi sur un accumulateur plus étroit, 384 puis 256 unités, par
+`tools/attic/b0117-menaces-poids-nuls.patch` : Stockfish a payé les siennes en ramenant le sien de 3 072 à 1 024 (J-2026-12-22-Q).
+
 ## Fait quand
 
 - [ ] la part de chaque poste au journal, avec sa méthode et son incertitude

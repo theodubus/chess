@@ -14,7 +14,7 @@ base d'avant le réseau.
 **L-0069, L-0071, L-0072, L-0076** : les verdicts, **en deux temps** (ADR-0054), par `tools/mettre-en-commun.sh --regard`.
 Un match à prolonger passe à 24, en tête de la file.
 
-**Le réseau suivant** : la recherche moins chère d'abord, l'entraînement long à la fin (J-2026-12-24-BC). D-0113 attend la réponse de Théo.
+**Le réseau suivant** : la recherche moins chère d'abord, l'entraînement long à la fin (J-2026-12-24-BC, D-0113 refusée).
 
 ## Prochaines étapes
 
