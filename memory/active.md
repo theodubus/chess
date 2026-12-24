@@ -5,9 +5,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La file des matchs** : T-0118 prolongé à 24, puis n10r16h512g (T-0141, `1c275e1e` contre `c04af2a7`,
-douze), la trace de T-0140 (`0548eae0` contre `09f19b83`, quatre, `1+0.01`, 2 parties, `oui`), et la suite
-de J-2026-12-23-BL et J-2026-12-24-F : T-0131, T-0130, T-0132, T-0124, `echr`, `capp`, `plein`, T-0135.
+**La file des matchs** : T-0118 prolongé à 24, n10r16h512g (T-0141), la trace de T-0140, puis T-0131,
+T-0130, T-0132, T-0124, `echr`, `capp`, `plein`, T-0135. Son `file.tsv` entier : J-2026-12-24-P.
 Archiver la session d'avant, puis la relancer.
 
 **L-0069 à L-0072** : les verdicts, dans l'ordre de la file, **en deux temps** (ADR-0054),
