@@ -11,5 +11,5 @@ J-2026-12-23-AK.
 
 ## Fait quand
 
-- [ ] la sonde des marges rendue, le facteur du match décidé
+- [x] la sonde des marges rendue, le facteur du match décidé : 2,85 (J-2026-12-24-L)
 - [ ] le verdict du match au journal, embarqué ou non, et F-0009 dit ce que le volume a rendu

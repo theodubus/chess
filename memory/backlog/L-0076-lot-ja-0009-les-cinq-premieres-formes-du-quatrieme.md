@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # L-0076 — Lot JA-0009 : les cinq premières formes du quatrième écran, écrites, vérifiées et mesurées à 8+0,08
 
-> statut : ouvert · origine : J-2026-12-24-M · après : T-0142, T-0143, T-0144, T-0145, T-0146 · lu : backlog@83f7384d
+> statut : en cours · origine : J-2026-12-24-M · après : T-0142, T-0143, T-0144, T-0145, T-0146 · lu : backlog@83f7384d · utilisation-début : 26 % @ 2026-12-24T14:10:00Z, 55 % @ 2026-12-27T20:00:00Z
 
 Les cinq formes que le quatrième écran désigne d'abord, dans l'ordre de ce que leur test a
 démontré chez leur moteur (J-2026-12-24-M). Chacune est extraite de
