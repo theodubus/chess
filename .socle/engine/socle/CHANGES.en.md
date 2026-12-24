@@ -19,6 +19,239 @@ asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
 
+# 0.3.3 — 2026-12-24
+
+## 2026-12-23-p — A renamed default branch no longer misleads the engine under a recent git
+
+Since its version 2.48, `git fetch` notes the default branch of the remote repository by itself, but does not correct that
+note when the branch changes its name. The engine believed it, and its checks failed on a branch that was gone. It now takes
+a branch that exists.
+
+To do: nothing.
+
+## 2026-12-23-o — The session that handed over no longer stays in the list, and the guard no longer takes its commits for another's
+
+Two defects of the handoff, seen by a human. The session that had written the handoff stayed in their list when the
+platform wrongly credited it with unpushed work, or when it still waited for a CI or a reminder: the next one now takes
+over that wait and archives it, with all the earlier ones that handed over. Only a turn or a computation still running there
+keeps them, until it finishes, a recurring task the human gave them, or work they asked of them since.
+
+And a request to resume could be refused as if another session had worked: it was enough that the previous session had
+committed between writing its handoff and committing it, once its branch was merged and deleted.
+
+To do: nothing.
+
+## 2026-12-23-n — The CI of a private project can run in a public copy of its code
+
+GitHub counts the CI minutes of a private repository, not those of a public one. A project can now
+stay private, memory and history included, and push its code alone to a public repository, where
+its tests and the socle's self-test run; the private repository only runs the checks, one to two
+minutes per push. The human says what may leave, in the policy, and nothing leaves without their
+approval; everything else stays, and what leaves is read again before it does. The agent reads the
+verdict of both halves with `socle public-copy result --wait`. The guide says when to choose this
+way and its steps, “A public copy for the CI of a private project”.
+
+The CI of a project whose default branch is named neither `main` nor `master` now recognises it too:
+it judges the first push of a branch from there, instead of without a base.
+
+To do: nothing; a project that declares no copy keeps its CI as it is.
+
+## 2026-12-23-m — A fix is judged before it leaves, and an approved request always admits it
+
+A fix delivers a test that fails on the commit before, which only the CI checked. Refused there, it
+was already pushed, with no way out: one more commit changes nothing, redoing it takes a forced
+push, and an approved request admitted it in two cases only. JustCook had to publish its branch
+again, with the human's agreement, to get out of it.
+
+The hook before the push now replays the tests of the fixes about to leave, three minutes at most,
+and refuses the one the CI would refuse, while the commit can still be redone. Each commit is
+judged only once: pushed again as it is, it leaves, and the CI decides. Once pushed, a request that
+the human approves and that names the commit admits it, whatever the fault. The refusal says which
+of the two ways out applies. A pull request already blocked by `tests.regression` is freed that way.
+
+To do: nothing.
+
+## 2026-12-23-l — A cloud session that opens is named with the agent's first action
+
+The name of a session (status, time, repository, subject) was only set if the agent loaded the
+`socle-resume` skill: some sessions worked for a long time without it, or until the end. The
+start-up state now asks for it at the top, with the command and the identifier of the session.
+
+To do: nothing.
+
+## 2026-12-23-k — The private memory, in a second repository or encrypted, is removed from the socle
+
+The two private memory modes (`[private] mode` of the policy) are gone: their commands, their
+checks, their page in the guide and the `socle-private-memory` skill go with them. No known
+project used them, and the second repository did not work in a cloud session. A project that keeps
+one loses nothing: the installer refuses to update it, and the `prive.mode-retire` check says what
+to do with it.
+
+The list of private terms stays, for a private repository whose code may become public. It lives
+in `.socle/private-terms.txt`, and `prive.fuites` refuses a changed file that contains one of its
+terms, outside the memory and the agent's instructions. Commit messages and pull requests are no
+longer judged: those of a private repository stay private. The review before publication (`socle
+reviewed`) goes too.
+
+To do: nothing; the update removes the skill itself, a protected file its request already cites.
+
+## 2026-12-23-j — The agent can arm GitHub's auto-merge, where it is allowed to merge
+
+Under a policy that allows the agent to merge, the hook lets through, in a cloud session, the
+request for the auto-merge of its pull request, and its cancellation: GitHub then merges by
+itself once the checks it requires are green. The hook reads the head of the pull request from
+GitHub, and refuses if it is not the last commit the agent pushed. The direct merge stays, and
+nothing changes under another policy.
+
+To do: nothing.
+
+# 0.3.2 — 2026-12-23
+
+## 2026-12-23-c — A new session finds the project's private memory again, or says how
+
+In companion mode, a new container only had the public repository: the state said
+the private memory was unavailable, with neither address nor command, and that
+nothing was up to the human. The start of a session now clones the private
+repository at the commit of the lock, at the address the human gave; otherwise the
+state says the command, and what is up to the human. `socle private recover` does
+the same on request. Resuming a handoff moves the private memory to the lock of its
+branch, with `socle private extract`, which fetches a commit the clone does not have
+yet.
+
+The address comes from `[private] repo` of the policy, which makes this name public,
+otherwise from the variable `SOCLE_PRIVE_DEPOT` of the sessions' environment.
+
+To do: nothing; without an address, the state itself asks the human for it, in a
+clone that lacks the private repository.
+
+## 2026-12-23-b — A public push waits until the private commit of its lock is on the remote private repository
+
+In companion mode, nothing required pushing the private repository: the public push
+went through, the CI failed, and a recycled container took the memory away. The
+pre-push hook now refuses, and gives the command that pushes the private commit, on
+a branch named like that of the public repository; `socle private lock` gives it
+too, and refuses to move the lock back. A branch already pushed with a lost lock gets
+out of it: the refusal says how.
+
+To do: nothing; push the private repository before the public one, as the skill
+`socle-private-memory` says.
+
+## 2026-12-23-a — The private memory is judged against its own base, and a private approval counts only once
+
+With a private memory, the engine only read it in its present state. A private
+approval already merged covered a loosened guardrail again, without asking the
+human anything; the pre-push hook refused a protected file that the human had
+approved in private; a private citation already committed was refused as soon as
+the cited entry changed; and the index of an all-private backlog always had the
+same fingerprint. At a commit of the public repository, the private memory is now
+that of the commit its lock points to, or what the filter decrypts. A private
+approval covers what the same one would cover in public, no more and no less, and
+a private answer can no longer be changed.
+
+To do: nothing; with a private memory, an index fingerprint cited on a branch not
+merged yet may be refused once, and the refusal says how to read it again.
+
+## 2026-12-22-s — A more recent push cancels the CI runs of the previous one
+
+Pushes close together piled up their runs of the socle's workflow, and the merge
+waited for all of them to end. A more recent push now cancels those of the
+previous one, on the same branch or the same pull request. A cancelled run is
+not a failure: only that of the last commit counts. On the default branch, none
+is cancelled.
+
+To do: nothing; the workflow is a protected file, which the request of the
+update already cites.
+
+## 2026-12-22-r — A project's CI no longer runs the socle's self-test on every push
+
+The CI ran the socle's self-test again on every push, for the branch and for the
+pull request, four minutes each time, although its verdict does not depend on
+the project. `socle ci` now runs it only if the engine, its lock or the socle's
+workflow changed since the base, and on the default branch; otherwise, it says
+so in one line. An update of the socle therefore runs it before its merge. The
+job keeps its name, which the branch protection requires.
+
+To do: nothing.
+
+## 2026-12-22-q — Resuming no longer asks to delete branches when the policy turns that off
+
+The steps the guard prints on resuming asked for `socle prune-branches` even
+under `prune_branches = false`, in the policy's `[irreversible]` section: the
+command then refused. The step is no longer printed under that setting. A
+directive written in plain words ("delete no branch") is something the socle
+cannot read: this setting is what tells it.
+
+To do: nothing; this setting is the human's, who writes it in the policy if they
+do not want the agent to delete its branches.
+
+## 2026-12-22-p — The state gives the real last journal entry, beyond twenty-six in a day
+
+The state sorted the journal's identifiers as text: from the twenty-seventh
+entry of a day, it gave `Z` as the last one, before `AA`. They are now ordered
+as they are written.
+
+To do: nothing.
+
+## 2026-12-22-o — A Kotlin test written `= runTest { … }` is read in full
+
+The body of a function written as an expression stopped at its first blank
+line: a coroutine test whose assertion came after it passed for hollow, and
+`tests.creux` refused it. It is now read up to the brace, or the parenthesis,
+that closes what it opens.
+
+To do: nothing.
+
+## 2026-12-22-n — A failure the human has already been told no longer blocks the end of later turns
+
+When the end-of-turn checks failed on something the agent cannot fix, the hook
+blocked again on every turn, and the agent repeated its message to the human who
+had asked it to wait. Once the failure has been told, later turns of the same
+session go through, with the report as a message, as long as neither the files
+nor the failing checks change. The commit, the push and the CI still refuse.
+
+To do: nothing.
+
+## 2026-12-22-m — An update the agent cannot push can be undone
+
+The hook kept from any restoring the files that a pending request cites, even
+one never pushed: an update whose push was refused could neither move forward
+nor be undone. A request the origin has never had no longer keeps them; pushed,
+or answered, it does. Claude Code's settings remain the human's: an update that
+changed them is not wholly undone without them. And `git restore --staged`,
+which only restores the index, is no longer taken for a write: a local commit is
+undone that way to correct its request.
+
+To do: nothing.
+
+# 0.3.1 — 2026-12-22
+
+## 2026-12-22-l — The update of the socle ends with its whole report, in a single block
+
+The `socle-update` skill said what the report contains, not when to give it: it
+came in pieces, turn after turn, and the human had to ask for it. A last step
+asks for it, whole, in a single block to copy. The skill no longer takes for a
+fault a "!! cut" line that the state already printed before the update, and says
+to read the notes with the reading tool or `sed`, an inline script being refused
+by the hook.
+
+To do: nothing.
+
+## 2026-12-22-k — The merge the policy permits the agent is allowed in advance in Claude Code's settings
+
+Under a policy that lets the agent merge its pull request, Claude Code's auto
+mode sometimes blocked that merge and asked the human to allow it; a scheduled
+session would have waited for them. On installation and update, the installer
+adds a narrow permission to the project's Claude Code settings: the guide's
+merge command, in the origin's repository. The hook still judges the pull
+request and its head. Under a policy that does not permit the merge, nothing is
+added, and the permission laid down earlier is removed; the project's own do
+not change. Tried on a local session, with a fake `gh`. Claude Code ignores it in
+a folder it has not been told to trust: in a cloud session, a request that
+comes back is worth reporting.
+
+To do: nothing; Claude Code's settings are a protected file, which the update's
+request already cites.
+
 # 0.3.0 — 2026-12-22
 
 ## 2026-12-22-j — The socle has numbered versions, and the state says when the next one is worth it

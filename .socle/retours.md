@@ -12,53 +12,19 @@ ne s'y écrit pas.
 
 ## À transmettre
 
-Version du socle en place : 0.3.0, mise à jour du 22 déc. 2026 (notes
-jusqu'à 2026-12-22-j) ; les douze constats d'avant transmis le 16 déc.
-(J-2026-12-16-K). Le 20 reste, aucune note ne le nommant et la garde
-lisant toujours les seules suppressions ; les constats 21 à 30 sont
-corrigés (« Corrigés ») ; le 31 vient du soir de cette mise à jour.
-
-20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
-    retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à
-    voir au prochain réveil d'un tel clone » : vu). La session
-    programmée du 16 déc. à 21 h 50 a démarré sur `a2b5a4b`, 58 commits
-    derrière `origin/claude/cool-ritchie-majn7m`, sans travail local.
-    Ce vieux commit portait une passation du 15 déc., reprise depuis.
-    Le hook de démarrage disait bien « la reprise se place sur la
-    référence que la garde nomme », mais la garde a refusé : « la
-    passation de ce clone, écrite à 2026-12-15T14:04:31Z, n'est pas
-    poussée : aucune branche de origin ne la porte ; pousser, puis
-    relancer ». Elle avait été poussée, puis retirée ; pousser n'y
-    pouvait rien. `git merge --ff-only` de la branche distante, puis la
-    garde l'a acceptée. `_locale` juge la passation du clone avant de
-    voir que sa tête est un ancêtre strict de la branche qui porte la
-    passation en attente ; celle du clone n'est sans doute pas trouvée
-    parmi les retraits que `connues` lit.
-    Revu le 17 déc. à 9 h 18 : la session programmée a démarré sur le
-    même `a2b5a4b`, 68 commits derrière, et la garde a refusé de même ;
-    `git merge --ff-only`, puis elle a accepté. La cause, lue au source
-    (0.2.0) : la passation du 15 déc. n'a jamais été SUPPRIMÉE, elle a
-    été récrite sur place (`M`) par les passations suivantes, et
-    `_retraits` ne lit que les suppressions (`--diff-filter=D`) ; son
-    estampille n'est donc ni sur une tête ni parmi les retraits, et
-    `_locale` la dit non poussée. Proposé : que `_locale` ne juge pas une
-    passation dont le commit est un ancêtre d'une branche de l'origine,
-    ou que les retraits lisent aussi les réécritures.
-    Revu le 17 déc. à 12 h 10 : troisième fois, même `a2b5a4b`, 75
-    commits derrière ; même refus, même `git merge --ff-only`.
-
-31. (22 déc. 2026) L'état donne à l'humain une action qu'il ne peut pas
-    encore faire. Une tâche `pour : humain` dont l'`après` nomme une tâche
-    encore ouverte s'imprime sous « ce qui revient à l'humain » comme les
-    autres, sans dire qu'elle attend : T-0108, la copie de données qu'une
-    séance d'entraînement est en train de lire, y figure avec
-    `après : T-0107`, ouverte. L'agent la redonne donc à chaque récap ;
-    Théo : « C'est deja fait pour les données (sauf les données du reseau
-    en cours […]) ». Proposé : que l'état range sous « plus tard » les
-    actions dont l'`après` est ouvert, avec ce qu'elles attendent, et que
-    « Pour toi » ne les reprenne pas.
+Rien au 24 déc. 2026. Version du socle en place : 0.3.3 (notes jusqu'à
+2026-12-23-p).
 
 ## Corrigés
+
+Rangé ici à la mise à jour du 24 déc. 2026, corrigé bien avant ; son texte
+entier est dans l'historique de ce fichier, au commit d'avant
+(J-2026-12-24-I).
+
+- 20, la reprise d'un clone en retard sur sa branche, refusée : par
+  2026-12-14-d, comme le 1. Le moteur du clone en retard, celui d'avant
+  cette note, refusait encore ; rejoué le 24 déc. sur `a2b5a4b`, le commit
+  où il s'est produit, ce moteur-là refuse et celui de la 0.3.3 accepte.
 
 Par la mise à jour de la nuit du 21 au 22 déc. 2026 (notes jusqu'à
 2026-12-21-n), rangés ici à celle du 22 déc. au soir ; le texte entier de
@@ -128,6 +94,21 @@ de session ; 15, les lignes d'attente imprimées à chaque commit d'une
 mise à jour ; 18, la lecture d'un fichier protégé par un script en ligne.
 
 ## Transmis
+
+Le constat 31, donné à Théo à sa demande le 24 déc. 2026, à la mise à jour
+vers la 0.3.3 (J-2026-12-24-I) ; relu au source de cette version, aucune
+note ne le nommant :
+
+31. (22 déc. 2026) L'état donne à l'humain une action qu'il ne peut pas
+    encore faire. Une tâche `pour : humain` dont l'`après` nomme une tâche
+    encore ouverte s'imprime sous « ce qui revient à l'humain » comme les
+    autres, sans dire qu'elle attend : T-0108, la copie de données qu'une
+    séance d'entraînement est en train de lire, y figure avec
+    `après : T-0107`, ouverte. L'agent la redonne donc à chaque récap ;
+    Théo : « C'est deja fait pour les données (sauf les données du reseau
+    en cours […]) ». Proposé : que l'état range sous « plus tard » les
+    actions dont l'`après` est ouvert, avec ce qu'elles attendent, et que
+    « Pour toi » ne les reprenne pas.
 
 30. (21 déc. 2026) **Bloquant, transmis par Théo le 21 déc. au
     soir** (J-2026-12-21-AN, J-2026-12-21-AO), en prompt.

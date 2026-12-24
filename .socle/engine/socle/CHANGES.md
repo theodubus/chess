@@ -21,6 +21,242 @@ titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
 
+# 0.3.3 — 2026-12-24
+
+## 2026-12-23-p — Une branche par défaut renommée ne trompe plus le moteur sous un git récent
+
+Depuis sa version 2.48, `git fetch` note de lui-même la branche par défaut du dépôt distant, mais ne corrige pas cette note
+quand la branche change de nom. Le moteur la croyait, et ses contrôles échouaient sur une branche disparue. Il prend
+maintenant une branche qui existe.
+
+À faire : rien.
+
+## 2026-12-23-o — La session qui a passé la main ne reste plus dans la liste, et la garde ne prend plus ses commits pour ceux d'une autre
+
+Deux défauts de la passation, vus par un humain. La session qui avait écrit la passation restait dans sa liste quand la
+plateforme lui prêtait à tort du travail non poussé, ou quand elle attendait encore une CI ou un rappel : la suivante
+reprend maintenant cette attente et l'archive, elle et toutes celles d'avant qui ont passé la main. Seuls les retiennent un
+tour ou un calcul qui y tourne encore, le temps qu'il finisse, une tâche récurrente que l'humain leur a donnée, ou un travail
+qu'il leur a demandé depuis.
+
+Et une demande de reprendre pouvait être refusée comme si une autre session avait travaillé : il suffisait que la session
+d'avant ait commité entre l'écriture de sa passation et son commit, sa branche une fois fusionnée et supprimée.
+
+À faire : rien.
+
+## 2026-12-23-n — La CI d'un projet privé peut tourner dans une copie publique de son code
+
+GitHub compte les minutes de CI d'un dépôt privé, pas celles d'un dépôt public. Un projet peut
+maintenant rester privé, mémoire et historique compris, et pousser son code seul dans un dépôt
+public, où tournent ses tests et l'auto-test du socle ; le dépôt privé ne joue que les contrôles,
+une à deux minutes par push. L'humain dit ce qui a le droit de partir, dans la politique, et rien
+ne part sans son accord ; tout le reste reste, et ce qui part est relu avant de partir. L'agent lit
+le verdict des deux moitiés par `socle public-copy result --wait`. Le guide dit quand choisir cette
+voie et ses gestes, « Une copie publique pour la CI d'un projet privé ».
+
+La CI d'un projet dont la branche par défaut ne s'appelle ni `main` ni `master` la reconnaît aussi :
+elle y juge le premier push d'une branche depuis elle, au lieu de le juger sans base.
+
+À faire : rien ; un projet qui ne déclare pas de copie garde sa CI telle quelle.
+
+## 2026-12-23-m — Un correctif se juge avant de partir, et une demande validée l'admet toujours
+
+Un correctif livre un test qui échoue sur le commit d'avant, ce que seule la CI vérifiait. Refusé
+là, il était déjà poussé, et sans issue : un commit de plus n'y change rien, le refaire demande un
+push forcé, et une demande validée ne l'admettait que dans deux cas. JustCook a dû republier sa
+branche, avec l'accord de l'humain, pour en sortir.
+
+Le hook avant envoi rejoue maintenant les tests des correctifs qui partent, trois minutes au plus,
+et refuse celui que la CI refuserait, quand le commit se refait encore. Chaque commit n'est jugé
+qu'une fois : repoussé tel quel, il part, et la CI tranche. Une fois poussé, une demande que
+l'humain valide et qui nomme le commit l'admet, quelle que soit la faute. Le refus dit laquelle
+des deux issues vaut. Une pull request déjà bloquée par `tests.regression` se débloque ainsi.
+
+À faire : rien.
+
+## 2026-12-23-l — Une session cloud qui s'ouvre se nomme avec la première action de l'agent
+
+Le nom d'une session (statut, heure, dépôt, sujet) ne se posait que si l'agent chargeait le skill
+`socle-resume` : certaines sessions travaillaient longtemps sans lui, ou jusqu'au bout. L'état du
+démarrage le demande maintenant en tête, avec la commande et l'identifiant de la session.
+
+À faire : rien.
+
+## 2026-12-23-k — La mémoire privée, en second dépôt ou chiffrée, est retirée du socle
+
+Les deux modes de mémoire privée (`[private] mode` de la politique) ne sont plus là : leurs
+commandes, leurs contrôles, leur page du guide et le skill `socle-private-memory` partent. Aucun
+projet connu ne s'en servait, et le second dépôt ne marchait pas en session cloud. Un projet qui
+en garde un ne perd rien : l'installeur refuse de le mettre à jour, et le contrôle
+`prive.mode-retire` dit quoi en faire.
+
+La liste des termes privés reste, pour un dépôt privé dont le code peut devenir public. Elle vit
+dans `.socle/private-terms.txt`, et `prive.fuites` refuse un fichier modifié qui contient un de
+ses termes, hors de la mémoire et des instructions de l'agent. Les messages de commit et les pull
+requests ne se jugent plus : ceux d'un dépôt privé restent privés. La relecture avant publication
+(`socle reviewed`) part aussi.
+
+À faire : rien ; la mise à jour retire elle-même le skill, un fichier protégé que sa demande cite
+déjà.
+
+## 2026-12-23-j — L'agent peut armer la fusion automatique de GitHub, là où il a le droit de fusionner
+
+Sous une politique qui permet la fusion à l'agent, le hook laisse passer, en session cloud, la
+demande de fusion automatique de sa pull request, et son annulation : GitHub fusionne alors
+lui-même quand les contrôles qu'il exige sont verts. Le hook lit la tête de la pull request
+auprès de GitHub, et refuse si ce n'est pas le dernier commit que l'agent a poussé. La fusion
+directe reste, et rien ne change sous une autre politique.
+
+À faire : rien.
+
+# 0.3.2 — 2026-12-23
+
+## 2026-12-23-c — Une session neuve retrouve la mémoire privée du projet, ou dit comment
+
+En mode compagnon, un conteneur neuf n'avait que le dépôt public : l'état disait
+la mémoire privée indisponible, sans adresse ni commande, et que rien ne revenait
+à l'humain. Le démarrage d'une session clone maintenant le dépôt privé au commit
+du verrou, à l'adresse que l'humain a donnée ; sinon l'état dit la commande, et ce
+qui revient à l'humain. `socle private recover` fait de même à la demande. La
+reprise d'une passation met la mémoire privée au verrou de sa branche, par `socle
+private extract`, qui va chercher un commit que le clone n'a pas encore.
+
+L'adresse vient de `[private] repo` de la politique, qui rend ce nom public, sinon de
+la variable `SOCLE_PRIVE_DEPOT` de l'environnement des sessions.
+
+À faire : rien ; sans adresse, l'état la demande lui-même à l'humain, dans un clone à
+qui le dépôt privé manque.
+
+## 2026-12-23-b — Un push public attend que le commit privé de son verrou soit sur le dépôt privé distant
+
+En mode compagnon, rien n'exigeait de pousser le dépôt privé : le push public
+passait, la CI échouait, et un conteneur recyclé emportait la mémoire. Le hook avant
+push refuse maintenant, et donne la commande qui pousse le commit privé, sur une
+branche du nom de celle du dépôt public ; `socle private lock` la donne aussi, et
+refuse de faire reculer le verrou. Une branche déjà poussée avec un verrou perdu en
+repart : le refus dit comment.
+
+À faire : rien ; pousser le dépôt privé avant le public, comme le dit le skill
+`socle-private-memory`.
+
+## 2026-12-23-a — La mémoire privée se juge contre sa propre base, et une validation privée ne vaut qu'une fois
+
+Avec une mémoire privée, le moteur ne la lisait qu'à son état présent. Une
+validation privée déjà fusionnée couvrait de nouveau un garde-fou assoupli, sans
+rien demander à l'humain ; le hook avant push refusait un fichier protégé que
+l'humain avait validé en privé ; une citation privée déjà commitée était refusée
+dès que l'entrée citée changeait ; et l'index d'un backlog tout privé avait
+toujours la même empreinte. À un commit du dépôt public, la mémoire privée est
+maintenant celle du commit que son verrou désigne, ou ce que le filtre déchiffre.
+Une validation privée couvre ce que couvrirait la même en public, ni plus ni
+moins, et une réponse privée ne se modifie plus.
+
+À faire : rien ; avec une mémoire privée, une empreinte d'index citée sur une branche
+pas encore fusionnée peut être refusée une fois, et le refus dit comment la relire.
+
+## 2026-12-22-s — Un push plus récent annule les exécutions de la CI du précédent
+
+Des push rapprochés empilaient leurs exécutions du workflow du socle, et la
+fusion attendait la fin de toutes. Un push plus récent annule maintenant celles
+du précédent, sur la même branche ou la même pull request. Une exécution annulée
+n'est pas un échec : seule compte celle du dernier commit. Sur la branche par
+défaut, aucune n'est annulée.
+
+À faire : rien ; le workflow est un fichier protégé, que la demande de la mise à
+jour cite déjà.
+
+## 2026-12-22-r — La CI d'un projet ne joue plus l'auto-test du socle à chaque push
+
+La CI rejouait l'auto-test du socle à chaque push, pour la branche et pour la
+pull request, quatre minutes à chaque fois, alors que son verdict ne dépend pas
+du projet. `socle ci` ne le joue plus que si le moteur, son verrou ou le
+workflow du socle a changé depuis la base, et sur la branche par défaut ; sinon,
+il le dit en une ligne. Une mise à jour du socle le rejoue donc avant sa fusion.
+Le travail garde son nom, que la protection de la branche exige.
+
+À faire : rien.
+
+## 2026-12-22-q — La reprise ne demande plus de supprimer les branches quand la politique le coupe
+
+Les étapes que la garde imprime à la reprise demandaient `socle prune-branches`
+même sous `prune_branches = false`, dans la section `[irreversible]` de la
+politique : la commande refusait ensuite. L'étape ne s'imprime plus sous ce
+réglage. Une consigne écrite en toutes lettres (« ne supprime aucune branche »),
+le socle ne sait pas la lire : c'est ce réglage qui la lui dit.
+
+À faire : rien ; ce réglage est à l'humain, qui l'écrit dans la politique s'il
+ne veut pas que l'agent supprime ses branches.
+
+## 2026-12-22-p — L'état donne la vraie dernière entrée du journal, au-delà de vingt-six dans la journée
+
+L'état triait les identifiants du journal comme du texte : dès la
+vingt-septième entrée d'une journée, il donnait `Z` pour la dernière, avant
+`AA`. Elles se rangent maintenant dans l'ordre où elles sont écrites.
+
+À faire : rien.
+
+## 2026-12-22-o — Un test Kotlin écrit `= runTest { … }` se lit en entier
+
+Le corps d'une fonction écrite en expression s'arrêtait à sa première ligne
+vide : un test de coroutine dont l'assertion venait après passait pour creux, et
+`tests.creux` le refusait. Il se lit maintenant jusqu'à l'accolade, ou la
+parenthèse, qui ferme ce qu'il ouvre.
+
+À faire : rien.
+
+## 2026-12-22-n — Un échec déjà dit à l'humain ne bloque plus la fin des tours suivants
+
+Quand les contrôles de fin de tour échouent sur ce que l'agent ne peut pas
+corriger, le hook bloquait de nouveau à chaque tour, et l'agent répétait son
+message à l'humain qui l'avait fait attendre. Une fois l'échec dit, les tours
+suivants de la même session passent, avec le rapport en message, tant que ni les
+fichiers ni les contrôles en échec ne changent. Le commit, le push et la CI
+refusent toujours.
+
+À faire : rien.
+
+## 2026-12-22-m — Une mise à jour que l'agent ne peut pas pousser se défait
+
+Le hook gardait de toute remise en état les fichiers que cite une demande en
+attente, même jamais poussée : une mise à jour dont le push était refusé ne
+pouvait plus ni avancer ni se défaire. Une demande que l'origine n'a jamais eue
+ne les garde plus ; poussée, ou répondue, si. Les réglages de Claude Code restent
+à l'humain : une mise à jour qui les a changés ne se défait pas en entier sans
+lui. Et `git restore --staged`, qui ne remet que l'index, n'est plus pris pour
+une écriture : un commit local se défait ainsi pour en corriger la demande.
+
+À faire : rien.
+
+# 0.3.1 — 2026-12-22
+
+## 2026-12-22-l — La mise à jour du socle finit par son compte rendu entier, en un seul bloc
+
+Le skill `socle-update` disait ce que porte le compte rendu, pas quand le
+donner : il arrivait par morceaux, au fil des tours, et l'humain devait le
+réclamer. Une dernière étape le demande, entier, en un seul bloc à copier. Le
+skill ne tient plus pour une faute une ligne « !! coupé » que l'état imprimait
+déjà avant la mise à jour, et dit de lire les notes par l'outil de lecture ou
+`sed`, un script en ligne étant refusé par le hook.
+
+À faire : rien.
+
+## 2026-12-22-k — La fusion que la politique permet à l'agent est autorisée d'avance dans les réglages de Claude Code
+
+Sous une politique qui permet à l'agent de fusionner sa pull request, le mode
+automatique de Claude Code bloquait parfois cette fusion et demandait à
+l'humain de l'autoriser ; une session programmée l'aurait attendu. À
+l'installation et à la mise à jour, l'installeur ajoute aux réglages de Claude
+Code du projet une autorisation étroite : la commande de fusion du guide, dans
+le dépôt de l'origine. Le hook juge toujours la pull request et sa tête. Sous
+une politique qui ne permet pas la fusion, rien n'est ajouté, et l'autorisation
+posée auparavant est retirée ; celles du projet ne changent pas. Essayée sur
+une session locale, avec un faux `gh`. Claude Code l'ignore dans un dossier
+auquel il n'a pas accordé sa confiance : en session cloud, une demande qui
+reviendrait est à signaler.
+
+À faire : rien ; les réglages de Claude Code sont un fichier protégé, que la
+demande de la mise à jour cite déjà.
+
 # 0.3.0 — 2026-12-22
 
 ## 2026-12-22-j — Le socle a des versions numérotées, et l'état dit quand la suivante vaut la peine
