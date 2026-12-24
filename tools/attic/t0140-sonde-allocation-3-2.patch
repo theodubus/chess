@@ -1052,3 +1052,74 @@ index 00000000..1ad4bb86
 +        );
 +    }
 +}
+diff --git a/tools/sonde-alloc/par_tranche.py b/tools/sonde-alloc/par_tranche.py
+new file mode 100644
+index 0000000..7fd0c4b
+--- /dev/null
++++ b/tools/sonde-alloc/par_tranche.py
+@@ -0,0 +1,65 @@
++#!/usr/bin/env python3
++"""T-0140 : la lecture qui décide de `comparer.py` (0,1 à 3 budgets), la composition des demi-coups tenue.
++
++    par_tranche.py <trace de référence> <trace de l'autre cadence> [tirages]
++
++La trace de l'autre cadence s'arrête au milieu d'une partie, donc surreprésente les débuts (J-2026-12-24-Q).
++Chaque classe se lit par tranche de demi-coups, puis se pondère par les tranches de la RÉFÉRENCE : le rapport
++ne compare que des coups du même moment de la partie. Une tranche vide d'un côté sort des deux, et se dit.
++IC 95 % en rééchantillonnant les parties de chaque trace.
++"""
++import random
++import sys
++from collections import defaultdict
++
++from comparer import CLASSES, TRANCHES, classes, ic, ouvrir
++
++
++def charger(chemin):
++    parties = defaultdict(lambda: [[0] * 8 for _ in TRANCHES])
++    for c in ouvrir(chemin):
++        ext, cl = c["ext"], classes(c["ext"])
++        k = next(k for k, (a, b) in enumerate(TRANCHES) if a <= c["ply"] <= b)
++        compte = parties[c["game"]][k]
++        for i in range(len(ext) - 1):
++            if 0.1 * c["budget"] <= ext[i][1] <= 3 * c["budget"]:
++                compte[2 * cl[i]] += 1
++                compte[2 * cl[i] + 1] += ext[i + 1][2] != ext[i][2]
++    return list(parties.values())
++
++
++def somme(parties):
++    return [[sum(p[t][k] for p in parties) for k in range(8)] for t in range(len(TRANCHES))]
++
++
++def tenues(a, b):
++    """Par classe, la probabilité de chaque trace aux poids de la première ; et les tranches écartées."""
++    rendu = []
++    for k in range(4):
++        gardees = [t for t in range(len(TRANCHES)) if a[t][2 * k] and b[t][2 * k]]
++        poids = sum(a[t][2 * k] for t in gardees)
++        if not poids:
++            rendu.append((float("nan"), float("nan"), len(TRANCHES)))
++            continue
++        pa = sum(a[t][2 * k + 1] for t in gardees) / poids
++        pb = sum(a[t][2 * k] * b[t][2 * k + 1] / b[t][2 * k] for t in gardees) / poids
++        rendu.append((pa, pb, len(TRANCHES) - len(gardees)))
++    return rendu
++
++
++def main():
++    tirages = int(sys.argv[3]) if len(sys.argv) > 3 else 1000
++    a, b = charger(sys.argv[1]), charger(sys.argv[2])
++    rng = random.Random(20261224)
++    point = tenues(somme(a), somme(b))
++    tires = [tenues(somme(rng.choices(a, k=len(a))), somme(rng.choices(b, k=len(b)))) for _ in range(tirages)]
++    print(f"{len(a)} parties contre {len(b)}, 0,1 à 3 budgets, tranches de la référence")
++    for k, classe in enumerate(CLASSES):
++        pa, pb, vides = point[k]
++        r = ic([t[k][1] / t[k][0] for t in tires if t[k][0] > 0])
++        print(f"  {classe:17} {100 * pa:5.1f} %   {100 * pb:5.1f} %   rapport {pb / pa:.2f} [{r[0]:.2f} ; {r[1]:.2f}]"
++              + (f"   {vides} tranche(s) écartée(s)" if vides else ""))
++
++
++if __name__ == "__main__":
++    main()
