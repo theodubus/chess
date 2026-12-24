@@ -34,7 +34,7 @@ use crate::memory::Histories;
 use crate::nnue::{Accumulators, Network, RefreshCache};
 use crate::position::{Position, repetitions};
 use crate::see;
-use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
+use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, table_key, unpack_move};
 
 /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
 /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
@@ -1068,7 +1068,7 @@ impl Search {
             _ => None,
         };
         from_pv
-            .or_else(|| self.tt.probe(child.hash(), 0).and_then(|hit| hit.mv))
+            .or_else(|| self.tt.probe(table_key(&child), 0).and_then(|hit| hit.mv))
             .filter(|&mv| child.is_legal(mv))
     }
 
@@ -1790,7 +1790,7 @@ impl Search {
             return 0;
         }
 
-        let key = board.hash();
+        let key = table_key(board);
         let ply_i32 = i32::try_from(ply).unwrap_or(0);
         let hit = self.tt.probe(key, ply_i32);
 
@@ -2109,7 +2109,7 @@ impl Search {
             // accumulateur (T-0089) : `search_node` comme la quiescence le
             // sonderont (B-0108).
             let new_depth = depth - 1 + extension;
-            self.tt.prefetch(child.hash());
+            self.tt.prefetch(table_key(&child));
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
@@ -2341,7 +2341,7 @@ impl Search {
         // profondeur 10 et −14,2 % à la 12 (J-2026-12-21-AB). La coupure,
         // hors de la variante principale seulement, comme chez Stockfish :
         // une variante principale coupée ici perdrait sa suite.
-        let key = board.hash();
+        let key = table_key(board);
         let ply_i32 = i32::try_from(ply).unwrap_or(0);
         let pv_node = i64::from(beta) - i64::from(alpha) > 1;
         let hit = self.tt.probe(key, ply_i32);
@@ -2444,7 +2444,7 @@ impl Search {
             child.play_unchecked(mv);
             // Le seau de l'enfant, préchargé avant la dérivation de son
             // accumulateur : la quiescence le sondera (T-0089).
-            self.tt.prefetch(child.hash());
+            self.tt.prefetch(table_key(&child));
             self.push_move(board, mv, ply);
 
             let score = -self.quiescence(&child, -beta, -alpha, ply + 1, rest);
