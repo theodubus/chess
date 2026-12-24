@@ -413,8 +413,11 @@ def calculer(projet: config.Projet, contenus: bool = True, supplement: list[str]
     # Les branches de l'agent déjà contenues ailleurs : il les supprime
     # lui-même, et l'état le lui dit, hors de ce qui revient à l'humain.
     pour_l_agent: list[str] = []
+    # Les actions de l'humain qui attendent encore une autre entrée
+    # (ADR-0188).
+    plus_tard: list[humain.Element] = []
     try:
-        elements = humain.a_faire(projet, pour_l_agent)
+        elements = humain.a_faire(projet, pour_l_agent, plus_tard)
     except Exception as e:  # l'état ne bloque jamais le démarrage
         erreur = erreur_(e)
     autres, branche, mutation = [], [], []
@@ -461,6 +464,10 @@ def calculer(projet: config.Projet, contenus: bool = True, supplement: list[str]
     else:
         ajouter(ACTION, _elements([trad("ce qui revient à l'humain : incalculable ({erreur})", erreur=erreur)],
                                   [humain.lignes(e) for e in autres], plafond))
+    if plus_tard:
+        ajouter(ACTION, _elements([trad("plus tard pour l'humain : {n} — il ne peut pas encore le faire ; ne pas le "
+                                        "mettre dans « Pour toi » avant", n=len(plus_tard))],
+                                  [humain.lignes(e) for e in plus_tard], plafond))
     if pour_l_agent:
         from socle import branches
 
@@ -489,6 +496,14 @@ def calculer(projet: config.Projet, contenus: bool = True, supplement: list[str]
             ajouter(ACTION, [[ligne]])
     except Exception as e:
         ajouter(ACTION, [[trad("passation : illisible ({erreur})", erreur=erreur_(e))]])
+    # Dans le dépôt où arrivent les défauts du socle vus dans les projets, les
+    # issues qui les portent (ADR-0192) ; ailleurs, rien.
+    from socle import defects as defauts
+
+    try:
+        ajouter(ACTION, _blocs(defauts.lignes_des_issues(projet)))
+    except Exception as e:
+        ajouter(ACTION, [[trad("issues   : illisibles ({erreur})", erreur=erreur_(e))]])
     # Les lignes du hook, chaque bloc insécable (un échec avec sa sortie).
     if supplement is not None:
         ajouter(ACTION, [str(b).strip("\n").splitlines() for b in supplement])
