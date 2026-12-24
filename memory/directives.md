@@ -140,3 +140,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 
 > Comment ça c'est toi qui me demande si la branche proto/c5-l16x32 se garde ??
 > C'est toi qui m'a dit de la garder a la base, c'est a toi de savoir
+
+## C-0028 — Dès qu'un nouveau réseau vaut d'être entraîné, l'agent le propose à Théo : le sujet ne se perd pas
+
+> statut : en vigueur · source : J-2026-12-24-AE · date : 2026-12-24
+
+> D'une manière generale je veux que l'agent le demande, a chaque fois que c'est pertinent d'entraîner un nouveau reseau (entrées menaces, reseaux plus larges, plus de données, plus de passes, plus de sceaux du roi, etc) dès que c'est pertinent de le faire je veux qu'on teste une amélioration de reseau, pas que le sujet se perde

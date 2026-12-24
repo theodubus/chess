@@ -22,6 +22,7 @@ jusqu'à son verdict.
 
 1. La trace de T-0140, vers 16 h 30, lue aux règles de J-2026-12-24-N et de J-2026-12-24-Q, avant T-0125.
 2. Au verdict du groupe : l'entrée, la pull request, puis les onze candidats posés sur sa base ; T-0137 après `plein`.
+3. Au verdict de n10r16h512g : le prochain réseau proposé à Théo (C-0028, T-0141).
 
 **À chaque passation**, `python3 tools/mesure-lot.py extraire <fichier>` garde les
 sources de la session (B-0132). Quotas doublés jusqu'au 4 janv. (C-0025).
