@@ -3584,10 +3584,30 @@ fn time_budget_ms(limits: &Limits, side: Color) -> Option<u64> {
     let remaining = remaining?;
     let increment = increment.unwrap_or(0);
     let moves_to_go = u64::from(limits.movestogo.unwrap_or(MOVES_TO_GO_DEFAUT)).max(1);
-    let budget = remaining / moves_to_go + increment / 2;
+    let percent = if limits.movestogo.is_some() {
+        CONTROL_INCREMENT_PERCENT
+    } else {
+        OPEN_INCREMENT_PERCENT
+    };
+    Some(flat_budget_ms(remaining, moves_to_go, increment, percent))
+}
+
+/// La part plate d'un coup : `remaining / moves`, plus `percent` pour cent de
+/// l'incrément. Fonction pure, pour qu'un test la lise à d'autres valeurs que
+/// les défauts.
+fn flat_budget_ms(remaining: u64, moves: u64, increment: u64, percent: u64) -> u64 {
+    let budget = (remaining / moves).saturating_add(increment.saturating_mul(percent) / 100);
     // Toujours garder une marge : une pendule à zéro perd la partie, quelle
     // que soit la position.
-    Some(budget.clamp(1, remaining.saturating_sub(50).max(1)))
+    budget.clamp(1, remaining.saturating_sub(50).max(1))
+}
+
+/// La dure d'un coup : `percent` pour cent du budget, jamais plus de
+/// `clock_percent` pour cent de la pendule ni que la marge n'en laisse.
+fn hard_deadline_ms(budget: u64, remaining: u64, percent: u64, clock_percent: u64) -> u64 {
+    (budget.saturating_mul(percent) / 100)
+        .min(remaining.saturating_mul(clock_percent) / 100)
+        .clamp(1, remaining.saturating_sub(50).max(1))
 }
 
 /// Les échéances d'un coup, en millisecondes depuis le début de la recherche.
@@ -3665,7 +3685,12 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
         Color::Black => limits.btime,
     }
     .unwrap_or(budget);
-    let mut hard = (budget * HARD_PERCENT / 100).clamp(1, remaining.saturating_sub(50).max(1));
+    let (percent, clock_percent) = if limits.movestogo.is_some() {
+        (HARD_PERCENT, 100)
+    } else {
+        (OPEN_HARD_PERCENT, OPEN_CLOCK_PERCENT)
+    };
+    let mut hard = hard_deadline_ms(budget, remaining, percent, clock_percent);
     if let Some(moves_to_go) = limits.movestogo.map(u64::from).filter(|&n| n >= 2) {
         // Ce que les coups suivants gardent avant le contrôle : la moitié de
         // leur part plate chacun, arrondie vers le haut — la garantie tient
@@ -3723,11 +3748,37 @@ const SOFT_PERMILLE: [u64; STABILITY_CLASSES] = [1825, 885, 513, 257];
 /// [`deadlines_ms`].
 const HARD_PERCENT: u64 = 300;
 
-/// Coups supposés restants quand l'interface n'annonce pas `movestogo`.
-///
-/// Mesuré, pas choisi : voir `time_budget_ms`. Valait trente, ce qui laissait
-/// 48 % de la pendule inutilisée en fin de partie.
-const MOVES_TO_GO_DEFAUT: u32 = 12;
+/// Ce que le budget compte de l'incrément avant un contrôle annoncé, en pour
+/// cent.
+const CONTROL_INCREMENT_PERCENT: u64 = 50;
+
+reglage! {
+    /// La même part, sans contrôle annoncé. Simulé (T-0149, J-2026-12-24-AH),
+    /// l'incrément entier s'accorde mieux avec l'oracle, l'horizon porté à
+    /// quinze coups.
+    OPEN_INCREMENT_PERCENT: u64 = 50
+}
+
+reglage! {
+    /// L'échéance dure sans contrôle annoncé, en pour cent du budget.
+    OPEN_HARD_PERCENT: u64 = 300
+}
+
+reglage! {
+    /// Sans contrôle annoncé, la part de la pendule qu'un seul coup peut
+    /// prendre au plus, en pour cent : cent ne borne rien, la marge restant
+    /// seule. Une dure plus longue la demande, sans quoi une pendule de deux
+    /// ou trois incréments se viderait d'un coup.
+    OPEN_CLOCK_PERCENT: u64 = 100
+}
+
+reglage! {
+    /// Coups supposés restants quand l'interface n'annonce pas `movestogo`.
+    ///
+    /// Mesuré, pas choisi : voir `time_budget_ms`. Valait trente, ce qui laissait
+    /// 48 % de la pendule inutilisée en fin de partie.
+    MOVES_TO_GO_DEFAUT: u32 = 12
+}
 
 /// La graine du tirage : le hash Zobrist, forcé impair.
 ///
@@ -7039,6 +7090,26 @@ mod tests {
             None,
             "une recherche à profondeur imposée n'a pas d'échéance"
         );
+    }
+
+    #[test]
+    fn la_part_plate_et_la_dure_suivent_leurs_reglages() {
+        // Quinze coups et l'incrément entier : 60000/15 + 1000.
+        assert_eq!(flat_budget_ms(60_000, 15, 1_000, 100), 5_000);
+        // La moitié s'arrondit vers le bas, comme `increment / 2`.
+        assert_eq!(flat_budget_ms(60_000, 12, 101, 50), 5_050);
+        // Jamais plus que la pendule moins la marge, jamais zéro.
+        assert_eq!(flat_budget_ms(300, 15, 1_000, 100), 250);
+        assert_eq!(flat_budget_ms(30, 15, 0, 100), 1);
+        // Un incrément absurde sature au lieu de déborder.
+        assert_eq!(flat_budget_ms(1_000, 15, u64::MAX, 100), 950);
+
+        // Quatre budgets, tant que la moitié de la pendule les couvre.
+        assert_eq!(hard_deadline_ms(5_000, 60_000, 400, 50), 20_000);
+        assert_eq!(hard_deadline_ms(12_000, 60_000, 400, 50), 30_000);
+        // À cent pour cent de la pendule, la marge seule la borne.
+        assert_eq!(hard_deadline_ms(250, 300, 400, 100), 250);
+        assert_eq!(hard_deadline_ms(1, 30, 400, 50), 1);
     }
 
     #[test]
