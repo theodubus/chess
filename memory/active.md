@@ -5,12 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La file des matchs**, douze jobs chacun : T-0128, T-0118,
+**La file des matchs**, douze jobs chacun : T-0118,
 T-0129, T-0131, T-0130, T-0132, T-0124, `echr`, `capp`, `plein`, T-0135. Elle s'arrête avec la
 session : la relancer (son `file.tsv` : J-2026-12-23-BL, plus T-0135, J-2026-12-24-B).
 
-**L-0069, L-0070, L-0071** : les verdicts, dans l'ordre de la file ; T-0128 d'abord
-(critère : J-2026-12-23-AH).
+**L-0069, L-0070, L-0071** : les verdicts, dans l'ordre de la file, T-0118 d'abord.
 
 **L-0072** : T-0135 est en file (`286a67df`) ; T-0136 attend les verdicts (J-2026-12-23-BC).
 
@@ -20,7 +19,7 @@ session : la relancer (son `file.tsv` : J-2026-12-23-BL, plus T-0135, J-2026-12-
 matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
 
 Un critère se lit **en deux temps depuis ADR-0054**, par `tools/mettre-en-commun.sh
---regard`, sauf T-0128. Un match à prolonger passe à 24 dans le `file.tsv`, en tête.
+--regard`. Un match à prolonger passe à 24 dans le `file.tsv`, en tête.
 
 ## Prochaines étapes
 
