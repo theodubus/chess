@@ -16,6 +16,10 @@ itérations stables, et une recherche plus profonde en aligne davantage : *méca
 
 Elle passe devant T-0125, la règle ayant été écrite avant la mesure (J-2026-12-23-AM).
 
+**La lecture, précisée avant la trace** (J-2026-12-24-Q) : l'arrêt à 180 minutes surreprésente les débuts
+de partie, où un coup change davantage. Les probabilités se lisent aussi par tranche de demi-coups,
+pondérées par les tranches de la référence ; si les deux lectures se contredisent, celle-ci décide.
+
 ## Fait quand
 
 - [ ] les probabilités qu'un coup change à 3+2, au journal, contre celles de `8+0,08`

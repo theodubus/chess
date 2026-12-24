@@ -1,0 +1,23 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0148 — Écrire et mesurer les neuf formes restantes du quatrième écran, une fois lus les verdicts des cinq premières
+
+> statut : ouvert · origine : J-2026-12-24-M · besoin : B-0115 · après : T-0142, T-0143, T-0144, T-0145, T-0146 · lu : backlog@97aef036
+
+Quatorze formes du quatrième écran (T-0139) restaient candidates après la relecture de leurs tests ; cinq
+sont parties (T-0142 à T-0146). Les neuf autres, dans l'ordre de ce que leur test a démontré chez leur
+moteur (J-2026-12-24-M), leur arbre à la profondeur 16 entre parenthèses (J-2026-12-24-E) :
+
+1. `petit:428`, la petite ProbCut par la table (× 0,895), presque toute hors échec, là où Stockfish n'a
+   rien mesuré ; `cc4`, la correction à quatre plis (× 0,968) ; `basly` (× 0,981) ; `r96` (× 0,997) ;
+   `nul1` (× 0,992, B-0114) ;
+2. sans test trouvé dans les quatre dépôts lus : `etc:4` (× 0,901, son temps par nœud à mesurer
+   d'abord), `qsoft` (× 0,968), `nul2` (× 0,982), `fin` (× 1,011).
+
+Leur code est dans `tools/attic/t0139-sonde-quatrieme-ecran.patch`. **Les verdicts des cinq premières
+décident du nombre** : si l'écart entre l'arbre et l'Elo s'y confirme (T-0136), seules celles dont un
+test démontre un gain ailleurs partent en match ; les autres se ferment, la raison au journal.
+
+## Fait quand
+
+- [ ] les formes qui partent, choisies sur les cinq premiers verdicts et sur T-0136, au journal, avec la raison de celles qui se ferment
+- [ ] de chacune qui part : son candidat à l'arbre de sa variante, à l'attic, et son verdict à `8+0,08`, l'attendu et le critère écrits avant

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0114 — Entraîner le second réseau de B-0148, n10r16h512g, quand Théo est prêt
 
-> statut : ouvert · origine : J-2026-12-22-AV · besoin : B-0148 · pour : humain · après : T-0107 · lu : backlog@ab40d2fc
+> statut : fait · origine : J-2026-12-22-AV · besoin : B-0148 · pour : humain · après : T-0107 · lu : backlog@ab40d2fc · ref : J-2026-12-24-K
 
 `pour : humain`. **Lancé par Théo le 23 déc., dit vers 14 h, heure de Paris** ;
 fin attendue le 24 déc. entre ~7 h 15 et 8 h 30, à la durée de `n10r16h512f`.
@@ -40,4 +40,4 @@ avec Ctrl+C et dis-le-moi : il refait le premier réseau.
 
 ## Fait quand
 
-- [ ] `n10r16h512g` poussé sur `reseau/b148`, dit par Théo, ou son échec rapporté avec `resume.txt`
+- [x] `n10r16h512g` poussé sur `reseau/b148` le 24 déc. à 7 h 18, heure de Paris, relevé dans tous ses attendus (J-2026-12-24-K)

@@ -1,0 +1,145 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index f40adb2c..52104a31 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -605,6 +605,9 @@ pub struct Search {
+     /// Permet à un test de couper la seule modulation de la LMR par la note.
+     #[cfg(test)]
+     lmr_history: bool,
++    /// Permet à un test de couper la seule futilité des captures.
++    #[cfg(test)]
++    capture_futility: bool,
+     /// Permet à un test de désactiver la seule extension négative (C47),
+     /// les extensions singulières restant actives.
+     #[cfg(test)]
+@@ -680,6 +683,8 @@ impl Search {
+             #[cfg(test)]
+             lmr_history: true,
+             #[cfg(test)]
++            capture_futility: true,
++            #[cfg(test)]
+             negative_extensions: true,
+             #[cfg(test)]
+             negative_extended: false,
+@@ -804,6 +809,18 @@ impl Search {
+         }
+     }
+ 
++    /// Vrai si la futilité des captures est active : toujours, hors test.
++    fn capture_futility_on(&self) -> bool {
++        #[cfg(test)]
++        {
++            self.capture_futility
++        }
++        #[cfg(not(test))]
++        {
++            true
++        }
++    }
++
+     /// La note qui module la LMR : celle du coup, toujours, hors test.
+     fn lmr_note(&self, note: i32) -> i32 {
+         #[cfg(test)]
+@@ -2088,6 +2105,30 @@ impl Search {
+                 continue;
+             }
+ 
++            // Futilité des captures (T-0145) : même la pièce prise et la marge
++            // en plus, l'évaluation n'atteint pas `alpha`. Les gardes de la
++            // futilité des tranquilles, moins une : le coup de la table se
++            // cherche toujours, une recherche l'ayant déjà retenu.
++            if !quiet
++                && !in_check
++                && ply > 0
++                && depth <= CAPTURE_FP_MAX_DEPTH
++                && best > -MATE_THRESHOLD
++                && alpha < MATE_THRESHOLD
++                && Some(mv) != tt_move
++                && mv.promotion.is_none()
++                && child.checkers().is_empty()
++                && self.capture_futility_on()
++                && let Some(victim) = captured_piece(board, mv)
++                && frontier_futile(
++                    *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
++                    self.network_margin(capture_futility_margin(depth, victim)),
++                    alpha,
++                )
++            {
++                continue;
++            }
++
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+             // accumulateur (T-0089) : `search_node` comme la quiescence le
+             // sonderont (B-0108).
+@@ -3020,7 +3061,27 @@ fn futility_margin(depth: i32) -> i32 {
+     FP_BASE + FP_PER_DEPTH * depth
+ }
+ 
+-/// Vrai si un coup tranquille est futile à la frontière : l'évaluation
++/// Profondeur restante maximale de la futilité des captures (T-0145).
++const CAPTURE_FP_MAX_DEPTH: i32 = 8;
++
++/// Ce que l'évaluation, une fois `victim` prise, peut encore gagner à la
++/// profondeur `depth` : la valeur de la prise, plus une marge qui croît avec la
++/// profondeur. En unités du RÉSEAU, celles de Stockfish 19 prises telles
++/// quelles (`src/search.cpp`, étape 15) : au rejeu à la profondeur 16, sur
++/// 4 704 positions de parties, elles rendent l'arbre à × 0,948 en détruisant
++/// 0,03 % des montées d'`alpha` d'une capture (J-2026-12-24-E).
++fn capture_futility_margin(depth: i32, victim: Piece) -> i32 {
++    let value = match victim {
++        Piece::Pawn => 208,
++        Piece::Knight => 781,
++        Piece::Bishop => 825,
++        Piece::Rook => 1_276,
++        Piece::Queen | Piece::King => 2_538,
++    };
++    234 + 247 * (depth - 1) + value
++}
++
++/// Vrai si un coup est futile à la frontière : l'évaluation
+ /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
+ /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
+ /// bouger l'évaluation de plus que la marge à si peu de profondeur, et la
+@@ -6272,6 +6333,42 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn la_marge_des_captures_croit_avec_la_prise_et_la_profondeur() {
++        assert_eq!(capture_futility_margin(1, Piece::Pawn), 442);
++        assert_eq!(capture_futility_margin(1, Piece::Knight), 1_015);
++        assert_eq!(capture_futility_margin(1, Piece::Bishop), 1_059);
++        assert_eq!(capture_futility_margin(1, Piece::Rook), 1_510);
++        assert_eq!(capture_futility_margin(1, Piece::Queen), 2_772);
++        assert_eq!(capture_futility_margin(8, Piece::Pawn), 2_171);
++    }
++
++    #[test]
++    fn une_capture_futile_se_saute_sauf_si_elle_donne_echec_ou_promeut() {
++        // Les Blancs ont une dame et une tour de moins : prendre un pion n'y
++        // change rien. La première capture se cherche toujours, faute de score
++        // avant elle ; c'est la suivante qui se saute, contre une fenêtre à
++        // l'égalité.
++        let noeuds = |fen: &str, active: bool| {
++            let mut s = search();
++            s.capture_futility = active;
++            s.path = vec![0, board(fen).hash()];
++            s.moved[1] = Some(piece_to_index(Color::Black, Piece::King, Square::G8));
++            s.search_node(&board(fen), 1, 1, -1, 0, false, &mut ardoise());
++            s.nodes()
++        };
++        let calme = "3qr1k1/5ppp/8/1n1p4/P3P3/8/5PPP/6K1 w - - 0 1";
++        assert!(noeuds(calme, true) < noeuds(calme, false), "la prise en d5");
++        // La même prise, qui découvre l'échec d'une tour ; et une prise qui
++        // promeut : cherchées toutes les deux.
++        for (cas, fen) in [
++            ("échec", "3qk3/r4ppp/8/1n1p4/P3P3/8/5PPP/4R1K1 w - - 0 1"),
++            ("promotion", "1q1r2k1/r1P2ppp/8/8/8/8/5PPP/6K1 w - - 0 1"),
++        ] {
++            assert_eq!(noeuds(fen, true), noeuds(fen, false), "{cas}");
++        }
++    }
++
+     #[test]
+     fn sous_la_profondeur_minimale_la_fenetre_reste_pleine() {
+         // Le pari ne doit pas s'appliquer aux premières itérations : même un
