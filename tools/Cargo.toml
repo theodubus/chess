@@ -73,11 +73,6 @@ path = "src/bin/spsa.rs"
 name = "nnue-probe"
 path = "src/bin/nnue_probe.rs"
 
-# SONDE JETABLE — vit dans sa rustine de l'attic, jamais dans l'arbre.
-[[bin]]
-name = "alloc-probe"
-path = "src/bin/alloc_probe.rs"
-
 # La vitesse de notre construction d'un adversaire contre le binaire que son
 # auteur publie (B-0095) : lancé sur runner par `.github/workflows/classes.yml`,
 # entrée `vitesse`.

@@ -402,12 +402,6 @@ pub struct Info {
     pub pv: Vec<Move>,
     /// Remplissage de la table de transposition, en pour mille.
     pub hashfull: u32,
-    /// SONDE — part des nœuds de la racine passée sur le meilleur coup, en
-    /// pour mille, sur l'itération achevée.
-    pub effort_permille: u32,
-    /// SONDE — changements de meilleur coup à la racine pendant l'itération :
-    /// un coup après le premier qui relève `alpha` (T-0125).
-    pub changements: u32,
 }
 
 /// Table triangulaire de variante principale.
@@ -532,11 +526,6 @@ pub struct Search {
     /// Vrai pour un auxiliaire. Il publie ses nœuds, ne rapporte rien, ne
     /// consulte aucune pendule et ne touche pas à la génération de la table.
     is_helper: bool,
-    /// SONDE — nœuds passés sous chaque coup de la racine, sur l'itération en
-    /// cours (fenêtres d'aspiration comprises).
-    root_nodes: Vec<(Move, u64)>,
-    /// SONDE — voir [`Info::changements`].
-    root_changes: u32,
     /// Deux coups tranquilles par ply ayant provoqué une coupure bêta.
     ///
     /// Un coup qui réfute une variante à un ply donné en réfute souvent
@@ -634,12 +623,6 @@ pub struct Search {
     checked_accumulators: Option<std::cell::Cell<u64>>,
 }
 
-/// SONDE — voir [`Search::snapshot`].
-pub struct Memoire {
-    table: (Vec<(u64, u64)>, u8),
-    histories: Box<Histories>,
-}
-
 impl Search {
     /// Crée une recherche pilotée par le drapeau d'arrêt fourni.
     #[must_use]
@@ -673,8 +656,6 @@ impl Search {
             published_nodes: Arc::new(AtomicU64::new(0)),
             published: 0,
             is_helper: false,
-            root_nodes: Vec::new(),
-            root_changes: 0,
             killers: vec![[0; 2]; MAX_PLY],
             histories: Histories::new(),
             lmr: build_lmr_table(),
@@ -725,24 +706,6 @@ impl Search {
         self.threads = thread_count(threads);
         let helpers = (1..self.threads).map(|_| self.new_helper()).collect();
         self.helpers = helpers;
-    }
-
-    /// SONDE — ce qu'une recherche laisse à la suivante, la table et les
-    /// historiques, pour les rétablir après une recherche prolongée.
-    #[must_use]
-    pub fn snapshot(&self) -> Memoire {
-        let mut histories = Histories::new();
-        histories.copie(&self.histories);
-        Memoire {
-            table: self.tt.snapshot(),
-            histories,
-        }
-    }
-
-    /// SONDE — rétablit une copie prise par [`Search::snapshot`].
-    pub fn restore(&mut self, memoire: &Memoire) {
-        self.tt.restore(&memoire.table);
-        self.histories.copie(&memoire.histories);
     }
 
     /// Nombre de fils de recherche.
@@ -1230,16 +1193,6 @@ impl Search {
             best = Some(mv);
             previous = score;
             self.last_pv = self.pv.line();
-            let total: u64 = self.root_nodes.iter().map(|&(_, n)| n).sum();
-            let on_best = self
-                .root_nodes
-                .iter()
-                .find(|&&(m, _)| m == mv)
-                .map_or(0, |&(_, n)| n);
-            let effort_permille = (on_best * 1000)
-                .checked_div(total)
-                .and_then(|part| u32::try_from(part).ok())
-                .unwrap_or(0);
             report(&Info {
                 depth,
                 score: Score::from_internal(score),
@@ -1247,8 +1200,6 @@ impl Search {
                 time_ms: self.elapsed_ms(),
                 pv: self.last_pv.clone(),
                 hashfull: self.tt.permille_used(),
-                effort_permille,
-                changements: self.root_changes,
             });
 
             // Un mat trouvé ne s'améliore pas en cherchant plus loin.
@@ -1329,8 +1280,6 @@ impl Search {
         previous: i32,
         scratch: &mut [(Move, i32)],
     ) -> i32 {
-        self.root_nodes.clear();
-        self.root_changes = 0;
         if iteration <= ASPIRATION_MIN_DEPTH || previous.abs() > MATE_THRESHOLD {
             return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
         }
@@ -2216,7 +2165,6 @@ impl Search {
             // fenêtre nulle inverse le type du nœud.
             let full_cut = !(first && pv_node) && !cut_node;
             let reduced_cut = if reduction > 0 { true } else { full_cut };
-            let before = self.nodes;
             let mut score = -self.search_node(
                 &child,
                 new_depth - reduction,
@@ -2232,17 +2180,8 @@ impl Search {
             if !first && !self.aborted && score > alpha && score < beta {
                 score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
             }
-            let premier = first;
             first = false;
             self.path.pop();
-            if ply == 0 {
-                self.root_changes += u32::from(!premier && !self.aborted && score > alpha);
-                let spent = self.nodes - before;
-                match self.root_nodes.iter_mut().find(|(m, _)| *m == mv) {
-                    Some((_, n)) => *n += spent,
-                    None => self.root_nodes.push((mv, spent)),
-                }
-            }
 
             if self.aborted {
                 return 0;
