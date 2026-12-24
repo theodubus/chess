@@ -9,8 +9,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 contre `05e3978`, douze jobs lancés à 15 h 30, heure de Paris ; verdict vers 18 h 15, au critère de J-2026-12-24-S.
 
 **La file des matchs** : le groupe, puis T-0132. **Le reste attend le verdict du groupe** pour prendre sa base :
-n10r16h512g (T-0141), les cinq de L-0076, T-0124, `echr`, `capp`, `plein`, T-0135 ; vérifiés d'avance à trois,
-les trois derniers récrits.
+n10r16h512g (T-0141), les cinq de L-0076, T-0124, `echr`, `capp`, `plein`, T-0135 ; à vérifier
+d'avance à trois, deux verts sur onze (J-2026-12-24-AD).
 
 **L-0069 à L-0072** : les verdicts, **en deux temps** (ADR-0054), par `tools/mettre-en-commun.sh --regard`.
 Un match à prolonger passe à 24 dans le `file.tsv`, en tête. T-0136 les attend tous.
