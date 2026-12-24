@@ -612,10 +612,6 @@ pub struct Search {
     /// Permet à un test de couper la seule modulation de la LMR par la note.
     #[cfg(test)]
     lmr_history: bool,
-    /// Permet à un test de rendre leurs plis aux coups qui suivent un
-    /// relèvement d'`alpha`.
-    #[cfg(test)]
-    lowered_after_raise: bool,
     /// Permet à un test de désactiver la seule extension négative (C47),
     /// les extensions singulières restant actives.
     #[cfg(test)]
@@ -690,8 +686,6 @@ impl Search {
             singular_extensions: true,
             #[cfg(test)]
             lmr_history: true,
-            #[cfg(test)]
-            lowered_after_raise: true,
             #[cfg(test)]
             negative_extensions: true,
             #[cfg(test)]
@@ -810,19 +804,6 @@ impl Search {
         #[cfg(test)]
         {
             self.frontier_futility
-        }
-        #[cfg(not(test))]
-        {
-            true
-        }
-    }
-
-    /// Vrai si un relèvement d'`alpha` abaisse la profondeur des coups
-    /// suivants : toujours, hors test.
-    fn lowers_after_raise(&self) -> bool {
-        #[cfg(test)]
-        {
-            self.lowered_after_raise
         }
         #[cfg(not(test))]
         {
@@ -1947,7 +1928,7 @@ impl Search {
         // nœuds ne cherchaient aucun coup tranquille.
         // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
         // racine : l'approfondissement itératif y garde toujours un coup.
-        let mut depth = if ply > 0 {
+        let depth = if ply > 0 {
             // Une recherche singulière a son coup de la table : exclu.
             iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
         } else {
@@ -1981,8 +1962,8 @@ impl Search {
         // Les tranquilles réellement cherchés, que punira une coupure (C49).
         let mut tried = [NO_MOVE; MALUS_QUIETS];
         let mut tried_count = 0usize;
-        // Il suit la profondeur, qu'un relèvement d'`alpha` abaisse plus bas.
-        let mut prune_threshold = lmp_threshold(depth, improving);
+        // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
+        let prune_threshold = lmp_threshold(depth, improving);
 
         while let Some(mv) = picker.next_move(self, board) {
             // Compté AVANT toute coupure : `moves` dit après la boucle s'il
@@ -2161,7 +2142,7 @@ impl Search {
                 let note = self.quiet_score(mv, piece_to(board, mv), context);
                 modulated_reduction(
                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-                    self.lmr_note(note + LMR_NOTE_OFFSET + RAISE_NOTE_OFFSET),
+                    self.lmr_note(note + LMR_NOTE_OFFSET),
                     depth,
                 )
             } else {
@@ -2243,15 +2224,6 @@ impl Search {
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
                         }
                         break;
-                    }
-                    // LA PROFONDEUR ABAISSÉE (T-0135, Stockfish 19) : un coup
-                    // a relevé `alpha` sans couper, ce que seule la variante
-                    // principale permet ; les suivants, qui devraient faire
-                    // mieux encore, se cherchent deux plis moins profond, et la
-                    // table reçoit cette profondeur-là.
-                    if self.lowers_after_raise() {
-                        depth = depth_after_raise(depth, score);
-                        prune_threshold = lmp_threshold(depth, improving);
                     }
                 }
             }
@@ -3452,29 +3424,6 @@ fn correction_bonus(best: i32, estimate: i32, depth: i32) -> i32 {
     i32::try_from(raw.clamp(-limit, limit)).unwrap_or(0)
 }
 
-/// Les profondeurs où un relèvement d'`alpha` abaisse la suite, et de combien
-/// de plis — voir [`depth_after_raise`].
-const RAISE_DEPTHS: std::ops::RangeInclusive<i32> = 4..=11;
-const RAISE_PLIES: i32 = 2;
-
-/// La profondeur des coups qui suivent un relèvement d'`alpha` sans coupure :
-/// deux plis de moins entre 4 et 11, la même ailleurs, et sur un score de mat,
-/// dont la distance se cherche jusqu'au bout.
-fn depth_after_raise(depth: i32, score: i32) -> i32 {
-    if RAISE_DEPTHS.contains(&depth) && score.abs() < MATE_THRESHOLD {
-        depth - RAISE_PLIES
-    } else {
-        depth
-    }
-}
-
-/// Ce que toute note gagne de plus, au-dessus de [`LMR_NOTE_OFFSET`] (T-0135) :
-/// les plis de [`depth_after_raise`] s'ajoutent à une réduction déjà réglée, et
-/// ce décalage rend la réduction MOYENNE d'avant à la profondeur que le moteur
-/// joue : 2,802 plis contre 2,821, au rejeu de 1 916 positions à la profondeur
-/// 16 (J-2026-12-24-AC). Il déplace la réduction, il n'en ajoute pas.
-const RAISE_NOTE_OFFSET: i32 = 750;
-
 fn modulated_reduction(base: i32, note: i32, depth: i32) -> i32 {
     (base - note / LMR_HISTORY_DIVISOR).min(depth - 2).max(0)
 }
@@ -4207,10 +4156,6 @@ mod tests {
         let position = Position::startpos();
         let b = Board::default();
         let noeuds = |mut s: Search| {
-            // Hors sujet ici, la profondeur abaissée de T-0135 écrit la racine
-            // deux plis moins profond, et une borne haute de l'itération
-            // d'avant lui résiste : l'entrée exacte qu'il faut manquerait.
-            s.lowered_after_raise = false;
             let avant = Limits {
                 depth: Some((SINGULAR_MIN_DEPTH - 1) as u32),
                 ..Limits::default()
@@ -4448,18 +4393,16 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "~30 M nœuds : critère d'acceptation, à exécuter en release"]
+    #[ignore = "~10 M nœuds : critère d'acceptation, à exécuter en release"]
     fn l_extension_negative_raccourcit_l_arbre() {
         // Le coup de la table qui n'est pas seul à tenir, quand la table
         // promet la coupure, se cherche un pli plus court (C47). Sur 102
         // positions, à la profondeur 10 : avec contre sans vaut 0,941, 0,965
         // et 0,928 sur les trois jeux de réglages, quand à la 9 la marge
-        // tombe à 1,5 % (J-2026-12-12-Q). La profondeur abaissée de T-0135
-        // repousse son effet : rien de la 9 à la 12, 0,902 à la 13. D'où la
-        // 13, où `main` sans elle rend 0,819, contre 0,962 à la 10.
+        // tombe à 1,5 % (J-2026-12-12-Q).
         let (avec, sans) = (
-            noeuds_de_l_echantillon(13, search),
-            noeuds_de_l_echantillon(13, search_sans_neg),
+            noeuds_de_l_echantillon(10, search),
+            noeuds_de_l_echantillon(10, search_sans_neg),
         );
         assert!(
             avec < sans,
@@ -4470,20 +4413,20 @@ mod tests {
     #[test]
     fn chaque_extension_change_l_arbre_du_banc() {
         // Le pendant des deux critères d'acceptation dans la suite de debug,
-        // la seule que lance le balayage de mutation : à la profondeur 10,
-        // chacune change le compte du banc. La 9 suffisait avant la
-        // profondeur abaissée de T-0135, qui y éteint l'extension négative. Un
+        // la seule que lance le balayage de mutation : à la profondeur 9, la
+        // moins chère qui atteigne des nœuds de profondeur 8, où les
+        // extensions s'appliquent, chacune change le compte du banc. Un
         // mécanisme débranché le laisserait égal ; son sens, ce test ne le
         // garde pas, les deux d'au-dessus si.
-        let sans_neg = noeuds_du_banc(10, search_sans_neg);
+        let sans_neg = noeuds_du_banc(9, search_sans_neg);
         assert_ne!(
-            noeuds_du_banc(10, search),
+            noeuds_du_banc(9, search),
             sans_neg,
             "l'extension négative ne change rien au banc"
         );
         assert_ne!(
             sans_neg,
-            noeuds_du_banc(10, search_sans_se),
+            noeuds_du_banc(9, search_sans_se),
             "les extensions singulières ne changent rien au banc"
         );
     }
@@ -4504,10 +4447,10 @@ mod tests {
         //
         // Sondé sur les six positions du banc, le 3 déc. 2026 : à la
         // profondeur 9, celle-ci et une autre seulement en voient une ; à la
-        // 10, toutes. Sous la profondeur abaissée de T-0135, celle-ci n'en voit
-        // plus à la 10 : elle se cherche à la 12.
+        // 10, toutes. Celle-ci à la 10, la moins chère, garde un pli de marge
+        // au témoin.
         let limits = Limits {
-            depth: Some(12),
+            depth: Some(10),
             ..Limits::default()
         };
         let position =
@@ -5662,40 +5605,6 @@ mod tests {
     }
 
     #[test]
-    fn un_relevement_d_alpha_abaisse_la_suite_de_deux_plis() {
-        assert_eq!(depth_after_raise(3, 0), 3);
-        assert_eq!(depth_after_raise(4, 0), 2);
-        assert_eq!(depth_after_raise(11, 0), 9);
-        assert_eq!(depth_after_raise(12, 0), 12);
-        // Un mat, trouvé ou subi, garde sa profondeur.
-        assert_eq!(depth_after_raise(8, MATE_THRESHOLD - 1), 6);
-        assert_eq!(depth_after_raise(8, MATE_THRESHOLD), 8);
-        assert_eq!(depth_after_raise(8, 1 - MATE_THRESHOLD), 6);
-        assert_eq!(depth_after_raise(8, -MATE_THRESHOLD), 8);
-    }
-
-    #[test]
-    fn la_profondeur_abaissee_apres_un_relevement_change_l_arbre() {
-        // Le branchement, au TOTAL sur le banc, jamais sur une position (C36).
-        let limits = Limits {
-            depth: Some(8),
-            ..Limits::default()
-        };
-        let (mut avec, mut sans) = (0, 0);
-        for fen in crate::bench::BENCH_FENS {
-            let position = Position::from_fen(fen).unwrap();
-            let mut s = search();
-            s.go(&position, &limits, |_| {});
-            avec += s.nodes();
-            let mut s = search();
-            s.lowered_after_raise = false;
-            s.go(&position, &limits, |_| {});
-            sans += s.nodes();
-        }
-        assert!(avec < sans, "{avec} nœuds contre {sans} sans l'abaissement");
-    }
-
-    #[test]
     fn la_lmr_lit_la_note_des_tranquilles() {
         // Le branchement : sans la note, la LMR ne cherche pas le même
         // arbre. Au TOTAL sur le banc, à la profondeur 8, jamais sur une
@@ -6236,18 +6145,14 @@ mod tests {
         // La garde ne décide rien en partie, l'itération précédente laissant
         // toujours son coup ; elle décide dans une table vide, et la
         // profondeur stockée le dit.
-        // La profondeur abaissée après un relèvement d'`alpha` (T-0135) change
-        // aussi la profondeur stockée : coupée ici, l'IIR s'y lit seule.
         let b = Board::default();
         let mut racine = search();
-        racine.lowered_after_raise = false;
         racine.negamax(&b, IIR_MIN_DEPTH, 0, -INFINITY, INFINITY, &mut ardoise());
         let hit = racine.tt.probe(b.hash(), 0).unwrap();
         assert_eq!(i32::from(hit.depth), IIR_MIN_DEPTH);
         // Témoin : la même position au ply 1, sans coup de la table, perd son
         // pli — la profondeur stockée voit donc bien l'IIR.
         let mut interieur = search();
-        interieur.lowered_after_raise = false;
         interieur.negamax(&b, IIR_MIN_DEPTH, 1, -INFINITY, INFINITY, &mut ardoise());
         let hit = interieur.tt.probe(b.hash(), 1).unwrap();
         assert_eq!(i32::from(hit.depth), IIR_MIN_DEPTH - 1);
@@ -6257,13 +6162,11 @@ mod tests {
     fn le_coup_d_une_entree_de_quiescence_n_empeche_pas_l_iir() {
         // B-0108 : la quiescence écrit son meilleur coup, et la recherche le
         // lit comme coup de la table. L'IIR ne le compte pas : la profondeur
-        // stockée le dit, comme pour la garde de la racine ci-dessus, la
-        // profondeur abaissée coupée de même.
+        // stockée le dit, comme pour la garde de la racine ci-dessus.
         let b = Board::default();
         let e4 = Some("e2e4".parse().unwrap());
         let profondeur_stockee = |depth| {
             let mut s = search();
-            s.lowered_after_raise = false;
             s.tt.store(b.hash(), e4, 0, depth, Bound::Upper, 1);
             s.negamax(&b, IIR_MIN_DEPTH, 1, -INFINITY, INFINITY, &mut ardoise());
             i32::from(s.tt.probe(b.hash(), 1).unwrap().depth)
@@ -7903,13 +7806,12 @@ mod tests {
     fn le_fil_principal_publie_ses_noeuds_lui_aussi() {
         // Sans quoi un auxiliaire tiendrait le budget sans compter les nœuds
         // du fil principal. Un seul fil : le compte est déterministe.
-        // Profondeur 11 : la recherche doit franchir plusieurs intervalles
+        // Profondeur 9 : la recherche doit franchir plusieurs intervalles
         // de publication, et l'arbre rétrécit à chaque élagage ajouté — à
-        // la 7, le groupe du n° 9 n'en cherchait plus que 6 944 nœuds, et à
-        // la 9, la profondeur abaissée de T-0135, 7 903. D'où la 11.
+        // la 7, le groupe du n° 9 n'en cherchait plus que 6 944 nœuds.
         let mut s = search();
         let limits = Limits {
-            depth: Some(11),
+            depth: Some(9),
             ..Limits::default()
         };
         s.go(&Position::startpos(), &limits, |_| {});
@@ -7934,14 +7836,14 @@ mod tests {
         // fil principal. Privé de CPU, il laissait les auxiliaires chercher
         // sans borne. Appelé ici sans fil, donc déterministe : les autres
         // fils ont déjà publié 40 000 nœuds, et l'auxiliaire doit s'arrêter
-        // après les 10 000 qui restent — pas chercher ses onze plis entiers.
+        // après les 10 000 qui restent — pas chercher ses neuf plis entiers.
         let mut s = search();
         s.set_threads(2);
         let mut aux = s.helpers.pop().unwrap();
         let position = Position::startpos();
         s.published_nodes.store(40_000, Ordering::Relaxed);
 
-        aux.search_as_helper(position.board(), position.history(), 11, Some(50_000));
+        aux.search_as_helper(position.board(), position.history(), 9, Some(50_000));
 
         assert!(
             (10_000..=10_001).contains(&aux.nodes),
