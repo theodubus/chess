@@ -1,0 +1,57 @@
+source	heure	sous-agent	entrée	cache lu	cache écrit	sortie	outils	nature	dont cinq minutes
+modèle	2026-12-24T19:15:31.220Z	non	2	61608	47886	322	Bash:python3 .socle/socle session-title running "reprise de L-0077, la comp=ok | Bash:git fetch --prune origin 2>&1 | tail -20; python3 .socle/socle handoff=ok	commande du socle	0
+modèle	2026-12-24T19:15:37.015Z	non	2	109494	3211	481	mcp__claude-code-remote__set_session_title=ok | Bash:git status --short | head; git checkout -B claude/charming-dijkstra-l6=ok | Skill:socle-resume=ok	skill du socle	0
+modèle	2026-12-24T19:15:41.876Z	non	4	112705	7304	604	Bash:date -u; cat memory/handoff.md; cat memory/active.md; for j in AK AL A=ok | Bash:git rm -q memory/handoff.md && git commit -q -m "Reprise de la passati=ok	commande du socle	0
+modèle	2026-12-24T19:16:12.678Z	non	2	120009	8725	1288	Bash:date -u -d @1798157400; date -u; timeout 100 python3 .socle/socle prun=ok | Bash:gh api repos/theodubus/chess/pulls/454 --jq '{state,merged,draft,merge=ok | Bash:for s in in_progress queued; do echo "== $s"; gh api "repos/theodubus/=ok | mcp__claude-code-remote__list_triggers=ok | mcp__claude-code-remote__get_session=ok | mcp__claude-code-remote__list_sessions=ok	commande du socle	0
+modèle	2026-12-24T19:16:32.528Z	non	1	128734	14297	1339	mcp__claude-code-remote__archive_session=ok | mcp__claude-code-remote__send_later=ok | mcp__claude-code-remote__send_later=ok | Bash:cat .claude/skills/rendre-un-verdict/SKILL.md; cat /tmp/claude-0/s/034=ok | Bash:for t in T-0132 T-0141 T-0147 T-0149; do python3 .socle/socle show $t;=ok	commande du socle	0
+modèle	2026-12-24T19:16:47.558Z	non	2	143031	17206	901	Bash:D=/tmp/claude-0/s/034217503048/scratchpad/outils/tools/sonde-ecran2; c=ok | Bash:gh api "repos/theodubus/chess/actions/workflows/match.yml/runs?created=ok	mémoire	0
+modèle	2026-12-24T19:17:22.713Z	non	2	160237	2565	981	Bash:pgrep -af file.py; true=ok | Bash:cd /tmp/claude-0/s/034217503048/scratchpad/outils/tools/sonde-ecran2 &=ok | Bash:python3 .socle/socle show J-2026-12-23-AP; python3 .socle/socle show A=ok | Bash:python3 .socle/socle state --short | sed -n 1,60p; python3 .socle/socl=ok	commande du socle	0
+modèle	2026-12-24T19:17:37.538Z	non	1	162802	10021	663	Bash:grep -rn "51190118916" memory | cut -c1-300; gh api "repos/theodubus/c=ok | Bash:SHA=$(git rev-parse HEAD); gh api "repos/theodubus/chess/commits/$SHA/=ok	commande du socle	0
+modèle	2026-12-24T19:17:46.754Z	non	2	172823	4268	1039	Bash:sleep 1; until [ -z "$(gh api "repos/theodubus/chess/commits/4bbbbf9b1=ok | Bash:git diff origin/main HEAD --stat -- engine .github tools/*.sh | tail; =ok | Bash:cat tools/mutants.sh | sed -n 1,200p; which cargo-mutants; ls ~/.cargo=erreur	travail	0
+modèle	2026-12-24T19:18:00.540Z	non	2	177091	13298	1335	Bash:grep -n "mutants" .github/workflows/mutation.yml | sed -n 1,40p; (time=ok | Bash:sed -n 60,260p .github/workflows/mutation.yml; sed -n 1,60p memory/jou=ok	commande du socle	0
+modèle	2026-12-24T19:18:06.600Z	non	2	190389	8141	467	Bash:sleep 45; cat /tmp/claude-0/s/034217503048/scratchpad/install-mutants.=ok	travail	0
+modèle	2026-12-24T19:18:57.019Z	non	2	198530	821	767	Bash:for i in $(seq 1 10); do [ -x ~/.cargo/bin/cargo-mutants ] && break; s=erreur | Bash:python3 .socle/socle show B-0115 | head -60; sed -n '/## 5/,$p' .claud=ok	commande du socle	0
+modèle	2026-12-24T19:19:02.467Z	non	1	199351	3420	315	Bash:tail -2 /tmp/claude-0/s/034217503048/scratchpad/install-mutants.log; l=ok	travail	0
+modèle	2026-12-24T19:19:06.540Z	non	2	202771	444	677	Bash:python3 .socle/socle show F-0009; python3 .socle/socle show C-0028; py=ok | Bash:sleep 50; cat /tmp/claude-0/s/034217503048/scratchpad/install-mutants.=ok	commande du socle	0
+modèle	2026-12-24T19:20:01.360Z	non	2	203215	8480	893	Bash:tools/mutants.sh --in-diff /tmp/claude-0/s/034217503048/scratchpad/gro=ok | Bash:cat /tmp/claude-0/-home-user-chess/11bba331-f7cf-56ae-bcd6-061db3deecd=ok	mémoire	0
+modèle	2026-12-24T19:20:10.252Z	non	2	211695	5801	958	Bash:for i in B-0028 B-0053 B-0066 B-0117 B-0012 B-0024 B-0059 D-0007 D-009=ok | Bash:cat /tmp/claude-0/-home-user-chess/11bba331-f7cf-56ae-bcd6-061db3deecd=ok	commande du socle	0
+modèle	2026-12-24T19:20:17.155Z	non	2	217496	2094	142	Read:/root/.claude/projects/-home-user-chess/11bba331-f7cf-56ae-bcd6-061db3=ok	travail	0
+modèle	2026-12-24T19:20:19.354Z	non	2	219590	18793	362	Bash:gh api "repos/theodubus/chess/commits/4bbbbf9b1bdb36e3cbd7de9ed8463694=ok	mémoire	0
+modèle	2026-12-24T19:20:33.412Z	non	2	238383	995	1744	Bash:cd /tmp/claude-0/s/034217503048/scratchpad/outils/tools/sonde-ecran2 &=ok | ToolSearch=ok	travail	0
+modèle	2026-12-24T19:20:51.565Z	non	1	239378	5288	441	TaskStop=ok | Bash:R=repos/theodubus/chess/actions/workflows/match.yml/runs; until [ "$(g=ok	travail	0
+modèle	2026-12-24T19:20:55.588Z	non	2	244666	894	453	Bash:cd /tmp/claude-0/s/034217503048/scratchpad/outils/tools/sonde-ecran2 &=ok | Bash:sleep 5; pgrep -af "file.py"; cat /tmp/claude-0/-home-user-chess/11bba=ok	travail	0
+modèle	2026-12-24T19:21:09.424Z	non	2	245560	740	754	WrapUp=ok	travail	0
+modèle	2026-12-24T19:21:14.563Z	non	2	246300	783	518		réponse sans outil	0
+modèle	2026-12-24T19:27:38.838Z	non	4	247083	879	357	Bash:cat /tmp/claude-0/-home-user-chess/11bba331-f7cf-56ae-bcd6-061db3deecd=ok	travail	0
+modèle	2026-12-24T19:27:42.381Z	non	2	247962	1594	277	Bash:grep -n -i "revue\|relect\|relu" memory/journal/2026-12-22.md | cut -c=ok	commande du socle	0
+modèle	2026-12-24T19:27:47.428Z	non	2	249556	1281	544	Bash:gh api -X PUT repos/theodubus/chess/pulls/454/merge -f merge_method=me=ok	travail	0
+modèle	2026-12-24T19:28:09.061Z	non	1	250837	865	930	Bash:git checkout -q -B claude/charming-dijkstra-l6yhrj origin/main && git =ok | Bash:S=$(git rev-parse origin/main); until r=$(gh api "repos/theodubus/ches=ok	travail	0
+modèle	2026-12-24T19:28:15.847Z	non	2	251702	3886	462	Bash:sed -n 4405,4600p engine/src/search.rs; sed -n 600,640p engine/src/sea=ok | Bash:cat /tmp/claude-0/s/034217503048/scratchpad/crible.log | tail -n +4; c=ok	travail	0
+modèle	2026-12-24T19:28:27.402Z	non	2	255588	6728	2712	Bash:W=/tmp/claude-0/s/034217503048/scratchpad/wt && git worktree add -q --=ok	travail	0
+modèle	2026-12-24T19:28:46.809Z	non	2	262316	3159	502	Bash:cd /tmp/claude-0/s/034217503048/scratchpad/wt && sed -i 's|coupure s.a=ok	travail	0
+modèle	2026-12-24T19:28:51.431Z	non	2	265475	2426	635	Bash:cd /tmp/claude-0/s/034217503048/scratchpad/wt && git diff > ../extract=ok | Bash:D=/tmp/claude-0/s/034217503048/scratchpad/crible/mutants.out; until [ =ok	travail	0
+modèle	2026-12-24T19:29:00.774Z	non	2	267901	1156	576	TaskStop=ok | Bash:cd /tmp/claude-0/s/034217503048/scratchpad/wt && for p in b0100-sonde-=ok	travail	0
+modèle	2026-12-24T19:29:04.185Z	non	1	269057	2573	893	Bash:cd /tmp/claude-0/s/034217503048/scratchpad/wt && python3 - <<'E' p='en=ok	travail	0
+modèle	2026-12-24T19:29:14.981Z	non	2	271630	3265	314	WrapUp=ok	travail	0
+modèle	2026-12-24T19:29:19.031Z	non	2	274895	343	335		réponse sans outil	0
+modèle	2026-12-24T19:38:38.308Z	non	4	275238	700	555	Bash:date -u; cat /tmp/claude-0/-home-user-chess/11bba331-f7cf-56ae-bcd6-06=ok | Bash:cd /tmp/claude-0/s/034217503048/scratchpad/wt && export CARGO_TARGET_D=ok	travail	0
+modèle	2026-12-24T19:39:23.070Z	non	2	275938	1611	591	Bash:for d in 6 7 9; do target/release/shallowred bench $d | grep -i "nod.*=ok	travail	0
+modèle	2026-12-24T19:39:30.901Z	non	2	277549	2645	711	Bash:time tools/verify.sh > /tmp/claude-0/s/034217503048/scratchpad/verify.=ok | Bash:gh api "repos/theodubus/chess/actions/workflows/match.yml/runs?created=ok	commande du socle	0
+modèle	2026-12-24T19:39:38.257Z	non	2	280194	3506	508	Bash:sleep 110; cat /tmp/claude-0/-home-user-chess/11bba331-f7cf-56ae-bcd6-=ok | Bash:python3 .socle/socle new --help | head -40; python3 .socle/socle show =ok	commande du socle	0
+modèle	2026-12-24T19:41:33.215Z	non	2	283700	5887	358	Bash:cat /tmp/claude-0/s/034217503048/scratchpad/verify.log | grep -v "^tes=ok	travail	0
+modèle	2026-12-24T19:41:41.362Z	non	2	289587	461	724	Bash:python3 .socle/socle new journal "Reprise de 20 h 15 : #454 fusionnée =ok	commande du socle	0
+modèle	2026-12-24T19:41:48.002Z	non	2	290048	3610	1804	Bash:python3 - <<'E' p='memory/journal/2026-12-22.md'; t=open(p).read() old=ok	mémoire	0
+modèle	2026-12-24T19:42:01.801Z	non	2	293658	1898	381	WrapUp=ok	travail	0
+modèle	2026-12-24T19:42:04.854Z	non	2	295556	410	244		réponse sans outil	0
+modèle	2026-12-24T19:46:34.420Z	non	2	295966	1312	574	Bash:date -u; grep -v "^test \|^$\|Compiling\|running" /tmp/claude-0/s/0342=ok | Bash:sed -n '/## Changer de session/,$p' .claude/skills/socle-batch/SKILL.m=ok	travail	0
+modèle	2026-12-24T19:46:39.460Z	non	2	297278	3554	897	Bash:git add -A && git commit -q -m "L'extension négative : ses deux règles=ok | Bash:cd /tmp/claude-0/s/034217503048/scratchpad/outils/tools/sonde-ecran2 &=ok	travail	0
+modèle	2026-12-24T19:47:13.971Z	non	2	300832	3199	1010	Bash:tools/mutants.sh --file engine/src/search.rs --re 'expects_cut|table_m=ok | Bash:V=$(grep -oE '\| [0-9]+,[0-9]+,[0-9]+,[0-9]+,[0-9]+ \|' /tmp/claude-0/=ok	commande du socle	0
+modèle	2026-12-24T19:47:24.148Z	non	1	304031	4652	870	Bash:python3 .socle/socle close --help | head -30; grep -n "recul" memory/j=ok | mcp__claude-code-remote__list_events=ok	commande du socle	0
+modèle	2026-12-24T19:47:29.589Z	non	2	308683	2979	2277	Bash:python3 - <<'E' import re S='/tmp/claude-0/s/034217503048/scratchpad/o=ok	commande du socle	0
+modèle	2026-12-24T19:47:57.288Z	non	2	311662	4334	1454	Bash:ls tools/references | grep b0132; python3 tools/mesure-lot.py --help 2=ok	commande du socle	0
+modèle	2026-12-24T19:48:02.842Z	non	2	315996	5852	1203	Bash:gh api "repos/theodubus/chess/actions/runs?head_sha=$(git rev-parse or=ok	commande du socle	0
+modèle	2026-12-24T19:48:13.821Z	non	2	321848	2645	476	TaskStop=ok | Bash:cat memory/active.md | wc; tail -12 memory/active.md; sleep 40; cat /t=ok	mémoire	0
+modèle	2026-12-24T19:49:00.290Z	non	2	324493	2023	1289	Bash:cd /tmp/claude-0/s/034217503048/scratchpad && python3 - <<'E' import r=ok	travail	0
+modèle	2026-12-24T19:49:07.935Z	non	2	326516	2483	1407	Bash:rm -rf /tmp/claude-0/s/034217503048/scratchpad/essai && python3 tools/=sans réponse	commande du socle	0
+refus	2026-12-24T19:18:58.416Z						PreToolUse:Bash:Attente au premier plan : une boucle `while`, `until` ou `for` qui fait `sleep`. Tant qu'elle dure, un message de Théo reste en file (C-0014, D-0074). La relanc	autre hook	
+refus	2026-12-24T19:46:32+00:00						Stop:contexte	socle	

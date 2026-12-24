@@ -220,10 +220,10 @@ const LMR_FIRST_REDUCED: usize = 3;
 const LMP_MAX_DEPTH: i32 = 3;
 
 /// Les plis que perd un coup de la table qui n'est pas seul à tenir, là où une
-/// coupure s'attend — voir l'extension négative de `search_node`. Un pli à son
-/// entrée (C47), aux seuls nœuds où la table la promettait ; trois, et aux
-/// nœuds de coupure aussi, rendent l'arbre à × 0,896 au rejeu de 4 071
-/// positions de parties, profondeur 12 (J-2026-12-23-AG).
+/// coupure s'attend — voir [`table_move_extension`]. Un pli à son entrée (C47),
+/// aux seuls nœuds où la table la promettait ; trois, et aux nœuds de coupure
+/// aussi, rendent l'arbre à × 0,896 au rejeu de 4 071 positions de parties,
+/// profondeur 12 (J-2026-12-23-AG).
 const NEGATIVE_EXTENSION: i32 = 3;
 
 reglage! {
@@ -2021,21 +2021,13 @@ impl Search {
                 if self.aborted {
                     return 0;
                 }
-                if is_singular(score, sbeta) {
-                    extension = 1;
-                } else if self.negative_extensions_on()
-                    && (cut_node || hit.is_some_and(|hit| hit.score >= beta))
+                extension = table_move_extension(
+                    is_singular(score, sbeta),
+                    self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
+                );
+                #[cfg(test)]
                 {
-                    // EXTENSION NÉGATIVE (C47). Un autre coup atteint `sbeta`
-                    // — le coup de la table n'est pas seul à tenir —, et le
-                    // nœud attend une coupure, ou la table la promet déjà :
-                    // il coupera vraisemblablement sans lui. Il se cherche
-                    // trois plis plus court, comme chez Stockfish 19 (B-0115).
-                    extension = -NEGATIVE_EXTENSION;
-                    #[cfg(test)]
-                    {
-                        self.negative_extended = true;
-                    }
+                    self.negative_extended |= extension < 0;
                 }
             }
 
@@ -2972,6 +2964,32 @@ fn singular_beta(hit: crate::tt::Hit, depth: i32, margin: i32) -> Option<i32> {
 /// borne : le balayage du 6 oct. 2026 laissait passer `<=` et `==`.
 fn is_singular(score: i32, sbeta: i32) -> bool {
     score < sbeta
+}
+
+/// Le nœud attend-il une coupure ? Oui si son type l'annonce, ou si la valeur
+/// de la table atteint déjà `beta`. L'un des deux suffit : à son entrée,
+/// l'extension négative n'écoutait que la table (C47) ; les nœuds de coupure
+/// s'y ajoutent depuis T-0131.
+fn expects_cut(cut_node: bool, hit: Option<Hit>, beta: i32) -> bool {
+    cut_node || hit.is_some_and(|hit| hit.score >= beta)
+}
+
+/// Les plis que gagne le coup de la table après sa vérification singulière :
+/// un s'il est seul à tenir (C41) ; [`NEGATIVE_EXTENSION`] de MOINS s'il ne
+/// l'est pas là où une coupure s'attend — un autre coup atteint `sbeta`, le
+/// nœud coupera vraisemblablement sans lui (C47 ; Stockfish 19, B-0115).
+///
+/// Extraite de `search_node` pour qu'un test en lise le signe : le crible du
+/// 24 déc. 2026 laissait vivre trois plis de PLUS au lieu de moins, les tests
+/// d'arbre ne demandant à la suite de debug qu'un arbre différent.
+fn table_move_extension(singular: bool, expects_cut: bool) -> i32 {
+    if singular {
+        1
+    } else if expects_cut {
+        -NEGATIVE_EXTENSION
+    } else {
+        0
+    }
 }
 
 /// Cette capture peut-elle perdre du matériel ?
@@ -4191,6 +4209,38 @@ mod tests {
         // À la borne, un autre coup l'atteint : plus seul.
         assert!(!is_singular(100, 100));
         assert!(!is_singular(101, 100));
+    }
+
+    #[test]
+    fn un_coup_de_table_qui_n_est_pas_seul_perd_des_plis_la_ou_une_coupure_s_attend() {
+        assert_eq!(table_move_extension(true, false), 1);
+        assert_eq!(table_move_extension(true, true), 1, "seul à tenir : le pli");
+        assert_eq!(table_move_extension(false, false), 0);
+        assert!(
+            table_move_extension(false, true) < 0,
+            "l'extension négative allonge la recherche"
+        );
+        assert_eq!(table_move_extension(false, true), -NEGATIVE_EXTENSION);
+    }
+
+    #[test]
+    fn une_coupure_s_attend_au_noeud_de_coupure_ou_quand_la_table_la_promet() {
+        let hit = |score| {
+            Some(Hit {
+                mv: None,
+                score,
+                depth: 8,
+                bound: Bound::Lower,
+                eval: None,
+            })
+        };
+        assert!(expects_cut(false, hit(50), 50), "la table atteint bêta");
+        assert!(expects_cut(false, hit(51), 50), "la table dépasse bêta");
+        assert!(!expects_cut(false, hit(49), 50));
+        assert!(!expects_cut(false, None, 50));
+        // Le type du nœud suffit, quoi que dise la table.
+        assert!(expects_cut(true, hit(49), 50));
+        assert!(expects_cut(true, None, 50));
     }
 
     #[test]
