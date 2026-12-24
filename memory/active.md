@@ -6,15 +6,15 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 ## En cours
 
 **La file des matchs**, douze jobs chacun : la sonde de T-0127, T-0128, T-0118,
-T-0129, T-0131, T-0130, T-0132, T-0124, `echr`, `capp`, `plein`. Elle s'arrête avec la
-session : archiver l'ancienne, puis la relancer (son `file.tsv` : J-2026-12-23-BL).
+T-0129, T-0131, T-0130, T-0132, T-0124, `echr`, `capp`, `plein`, T-0135. Elle s'arrête avec la
+session : la relancer (son `file.tsv` : J-2026-12-23-BL, plus T-0135, J-2026-12-24-B).
 
 **L-0069, L-0070, L-0071** : les verdicts, dans l'ordre de la file ; T-0128 d'abord
 (critère : J-2026-12-23-AH), et la lecture de T-0127 (J-2026-12-23-AM).
 
-**L-0072** : D-0108 validée, le candidat de T-0135 se commite, se révoque et entre en file, le
-dernier (J-2026-12-23-BB). T-0136 attend les verdicts, que ses arbres à la profondeur 16
-confronteront (J-2026-12-23-BC).
+**L-0072** : T-0135 est en file (`286a67df`) ; T-0136 attend les verdicts (J-2026-12-23-BC).
+
+**L-0074** : l'écran de T-0139 tourne depuis 1 h 24, à lire à sa règle (J-2026-12-23-BN).
 
 **À Théo** : le second réseau tourne sur sa carte (T-0114), fin attendue le 24 déc. au
 matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
@@ -24,7 +24,8 @@ Un critère se lit **en deux temps depuis ADR-0054**, par `tools/mettre-en-commu
 
 ## Prochaines étapes
 
-1. Le commit de T-0135 ; l'écran de T-0139 (L-0074), à relancer (J-2026-12-24-A).
+1. **Le lot fini, une passation manuelle : la session suivante met à jour le socle**, à la
+   demande de Théo (J-2026-12-24-B).
 2. Le verdict de chaque match fini ; deux gagnants se composent.
 3. Le match de T-0137, vérifié en entier, puis T-0125 ; le balayage de mutation, mardi.
 
