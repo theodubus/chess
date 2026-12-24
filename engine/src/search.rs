@@ -557,7 +557,8 @@ pub struct Search {
     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
     /// singulière n'est pas un enfant, c'est le nœud privé d'un coup.
     excluded: Vec<Option<Move>>,
-    /// Réductions précalculées, indexées par profondeur puis par rang du coup.
+    /// Réductions précalculées, en 1/1024 de pli, indexées par profondeur puis
+    /// par rang du coup.
     lmr: Vec<i32>,
     /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
     ///
@@ -612,6 +613,9 @@ pub struct Search {
     /// Permet à un test de couper la seule modulation de la LMR par la note.
     #[cfg(test)]
     lmr_history: bool,
+    /// Permet à un test d'épargner à nouveau les captures perdantes à la LMR.
+    #[cfg(test)]
+    lmr_losing: bool,
     /// Permet à un test de désactiver la seule extension négative (C47),
     /// les extensions singulières restant actives.
     #[cfg(test)]
@@ -686,6 +690,8 @@ impl Search {
             singular_extensions: true,
             #[cfg(test)]
             lmr_history: true,
+            #[cfg(test)]
+            lmr_losing: true,
             #[cfg(test)]
             negative_extensions: true,
             #[cfg(test)]
@@ -804,6 +810,18 @@ impl Search {
         #[cfg(test)]
         {
             self.frontier_futility
+        }
+        #[cfg(not(test))]
+        {
+            true
+        }
+    }
+
+    /// Vrai si la LMR réduit les captures perdantes : toujours, hors test.
+    fn reduces_losing(&self) -> bool {
+        #[cfg(test)]
+        {
+            self.lmr_losing
         }
         #[cfg(not(test))]
         {
@@ -1369,14 +1387,20 @@ impl Search {
         self.aborted
     }
 
-    /// La réduction à appliquer à un coup tardif.
+    /// La réduction à appliquer à un coup tardif, en plis entiers.
     fn reduction(&self, depth: i32, index: usize) -> i32 {
+        (self.fine_reduction(depth, index) / PLY_FRACTION).max(1)
+    }
+
+    /// La même, en 1/1024 de pli : ce qu'une capture perdante en retire vaut
+    /// moins d'un pli.
+    fn fine_reduction(&self, depth: i32, index: usize) -> i32 {
         let depth = (depth.max(0) as usize).min(LMR_TABLE_SIDE - 1);
         let index = index.min(LMR_TABLE_SIDE - 1);
         self.lmr
             .get(depth * LMR_TABLE_SIDE + index)
             .copied()
-            .unwrap_or(1)
+            .unwrap_or(PLY_FRACTION)
     }
 
     fn is_repetition(&self, board: &Board) -> bool {
@@ -2124,7 +2148,9 @@ impl Search {
             //
             // Ce qu'on ne réduit jamais, et pourquoi :
             // - les captures et promotions, qui changent le matériel et dont
-            //   l'évaluation superficielle est trompeuse ;
+            //   l'évaluation superficielle est trompeuse — sauf les captures
+            //   que l'échange statique dit perdantes (T-0134), d'autant moins
+            //   que leur victime vaut ;
             // - les coups qui donnent échec, forcés par nature ;
             // - les positions où l'on est soi-même en échec, où tout coup est
             //   une parade obligée ;
@@ -2145,6 +2171,18 @@ impl Search {
                     self.lmr_note(note + LMR_NOTE_OFFSET),
                     depth,
                 )
+            } else if picker.gives_losing()
+                && self.reduces_losing()
+                && let Some(victim) = captured_piece(board, mv)
+                && mv.promotion.is_none()
+                && !in_check
+                && child.checkers().is_empty()
+                && depth >= LMR_MIN_DEPTH
+                && index >= LMR_FIRST_REDUCED
+            {
+                let fine = self.fine_reduction(depth, index)
+                    + i32::from(cut_node) * LMR_CUT_NODE * PLY_FRACTION;
+                losing_capture_reduction(fine, victim, depth)
             } else {
                 0
             };
@@ -2727,6 +2765,12 @@ impl<'b> MovePicker<'b> {
         }
     }
 
+    /// Vrai si le coup que `next_move` vient de rendre est une capture
+    /// perdante : elles sortent, l'étage des tranquilles déjà posé.
+    fn gives_losing(&self) -> bool {
+        self.stage == Stage::Quiet
+    }
+
     /// Vrai si une capture perdante attend encore son tour : quitter la boucle
     /// des coups la sauterait. `negamax` le vérifie en test quand l'élagage par
     /// compte la quitte.
@@ -3116,6 +3160,9 @@ fn has_depth_left(depth: i32) -> bool {
 
 const LMR_TABLE_SIDE: usize = 64;
 
+/// Les fractions d'un pli dans la table des réductions.
+const PLY_FRACTION: i32 = 1_024;
+
 reglage! {
     /// Le terme constant de la réduction des coups tardifs, en centièmes de
     /// pli — voir [`build_lmr_table`] : 78, soit 0,78, le θ de la deuxième
@@ -3148,10 +3195,33 @@ fn build_lmr_table() -> Vec<i32> {
     for depth in 1..LMR_TABLE_SIDE {
         for index in 1..LMR_TABLE_SIDE {
             let value = base + (depth as f64).ln() * (index as f64).ln() / divisor;
-            table[depth * LMR_TABLE_SIDE + index] = (value as i32).max(1);
+            table[depth * LMR_TABLE_SIDE + index] = (value * f64::from(PLY_FRACTION)) as i32;
         }
     }
     table
+}
+
+/// Ce que la victime d'une capture perdante retire à sa réduction, en 1/1024
+/// de pli : la note de Stockfish 19 (`statScore`), sans l'historique des
+/// captures, que le moteur n'a pas.
+fn victim_relief(victim: Piece) -> i32 {
+    match victim {
+        Piece::Pawn => 152,
+        Piece::Knight => 571,
+        Piece::Bishop => 603,
+        Piece::Rook => 933,
+        Piece::Queen | Piece::King => 1_855,
+    }
+}
+
+/// La réduction d'une capture perdante : celle de son rang, en 1/1024 de pli,
+/// moins ce que vaut sa victime ; jamais sous zéro, ni au point de sauter la
+/// profondeur restante.
+fn losing_capture_reduction(fine: i32, victim: Piece, depth: i32) -> i32 {
+    (fine - victim_relief(victim))
+        .div_euclid(PLY_FRACTION)
+        .min(depth - 2)
+        .max(0)
 }
 
 /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
@@ -5625,6 +5695,46 @@ mod tests {
             sans += s.nodes();
         }
         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+    }
+
+    #[test]
+    fn une_capture_perdante_se_reduit_d_autant_moins_que_sa_victime_vaut() {
+        // Deux plis et 200/1024 : un pion n'en retire pas assez pour perdre
+        // un pli, un cavalier en perd un, une dame deux.
+        let fine = 2 * PLY_FRACTION + 200;
+        assert_eq!(losing_capture_reduction(fine, Piece::Pawn, 10), 2);
+        assert_eq!(losing_capture_reduction(fine, Piece::Knight, 10), 1);
+        assert_eq!(losing_capture_reduction(fine, Piece::Bishop, 10), 1);
+        assert_eq!(losing_capture_reduction(fine, Piece::Rook, 10), 1);
+        assert_eq!(losing_capture_reduction(fine, Piece::Queen, 10), 0);
+        // Un pli tout juste, à la fraction près.
+        assert_eq!(losing_capture_reduction(1_024 + 152, Piece::Pawn, 10), 1);
+        assert_eq!(losing_capture_reduction(1_023 + 152, Piece::Pawn, 10), 0);
+        // Jamais sous zéro, ni au point de vider la recherche.
+        assert_eq!(losing_capture_reduction(0, Piece::Queen, 10), 0);
+        assert_eq!(losing_capture_reduction(9 * 1_024, Piece::Pawn, 5), 3);
+    }
+
+    #[test]
+    fn la_lmr_reduit_les_captures_perdantes() {
+        // Le branchement, au TOTAL sur le banc, jamais sur une position
+        // (C36) : sans la réduction des captures perdantes, un autre arbre.
+        let limits = Limits {
+            depth: Some(8),
+            ..Limits::default()
+        };
+        let (mut avec, mut sans) = (0, 0);
+        for fen in crate::bench::BENCH_FENS {
+            let position = Position::from_fen(fen).unwrap();
+            let mut s = search();
+            s.go(&position, &limits, |_| {});
+            avec += s.nodes();
+            let mut s = search();
+            s.lmr_losing = false;
+            s.go(&position, &limits, |_| {});
+            sans += s.nodes();
+        }
+        assert_ne!(avec, sans, "aucune capture perdante réduite au banc");
     }
 
     #[test]
