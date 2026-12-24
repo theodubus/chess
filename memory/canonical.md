@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-24
+> statut : mesuré · preuve : J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-24
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Chaque verdict est au journal, sous les
@@ -90,6 +90,7 @@ preuves.
 | relâchement de la LMR en variante principale | aucun | quatre formes sans gain démontré : la plus haute +2,79 ± 3,09 (C65) ; sur la base actuelle +1,61 ± 2,23 (C74) | ~0 à +2 | déprioritisé |
 | marge singulière (`SINGULAR_MARGIN`) | 4·d (θ), dès la profondeur 8 | sans extension contre 10·d +10,66 ± 3,43 (C41) et 20·d +1,13 (C41b), soit 20·d ~−9,5 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L | inconnue | SPSA |
 | historique de correction | 81 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
+| coupure triviale | bonus comme toute coupure | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 : +2,90 ± 1,84 (T-0118) | son groupe | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(336·d − 547, 1, 1561)` × 103 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
 | diviseur de la pendule (`MOVES_TO_GO_DEFAUT`) | 12 | 30 → 12 +19,13 ± 6,31 (C21) ; 12 sature une allocation plate, 10 alloue moins | ~0 : saturé | une allocation inégale, pas un autre diviseur |
 | douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 contre C24 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
@@ -201,16 +202,13 @@ la variance d'une mise en commun reste sous ~× 1,15 jusqu'à soixante jobs
 (× 6,4 avec le livre de 500) : la condition d'ADR-0034. Au-delà, un livre
 plus grand.
 
-## F-0019 — Le balayage de search.rs : 208 à 264 minutes sur 350 en novembre 2026, puis deux morceaux
+## F-0019 — Le balayage de search.rs, en deux morceaux : 131 à 216 minutes chacun sur 350, en décembre 2026
 
-> statut : mesuré · preuve : J-2026-11-23-J, J-2026-11-24-L, J-2026-11-26-F, run 42767998423, run 44035126032, run 45359852119 · source : les jobs « Mutation — search.rs », lus à l'API le 24 et le 26 nov. 2026 · date : 2026-11-24
+> statut : mesuré · preuve : J-2026-12-24-AB, J-2026-11-23-J, J-2026-11-24-L, J-2026-11-26-F · source : les jobs « Mutation — search.rs » des huit balayages du 3 au 22 déc., lus à l'API · date : 2026-12-24
 
-107 minutes le 6 oct., coupé à 180 le 12, la limite d'alors, passée depuis
-à 350 ; 218 le 10 nov., 264 le 17, 208 le 24 : l'écart d'une semaine à
-l'autre suit le runner (F-0017) autant que le fichier. Un job coupé rend un
-résumé `INCOMPLET` : le verdict casse et ouvre une issue, mais la mesure du
-fichier est perdue. Depuis T-0003, `search.rs` se balaie en deux morceaux ;
-leur durée se relève au premier balayage qui les porte.
+D'une semaine à l'autre l'écart suit le runner (F-0017) autant que le
+fichier. Entier, il prenait 208 à 264 minutes en novembre ; un job coupé
+rend un résumé `INCOMPLET`, et la mesure du fichier est perdue.
 
 ## F-0021 — La dispersion du rejeu : 4,7 % par tour apparié ; cent vingt tours séparent ~1 %
 
