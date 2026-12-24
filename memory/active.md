@@ -8,9 +8,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 **L-0077, la composition** : le groupe de T-0130 et T-0131, gagnants contre la même base, se mesure avant d'entrer
 (J-2026-12-24-S). **Ses deux formes sont commitées** (J-2026-12-24-V) : T-0118 dit laquelle se joue.
 
-**La file des matchs** finit ce qui était lancé, T-0118 à 24, la trace de T-0140, T-0132 ; le groupe passe en
-tête. **Le reste attend son verdict** pour prendre sa base, reposé et revérifié en entier : n10r16h512g (T-0141),
-les cinq de L-0076, T-0124, `echr`, `capp`, `plein`, T-0135, dont le décalage de la note se revérifie d'abord.
+**La file des matchs** finit T-0118 à 24 et la trace de T-0140 ; le groupe y passe en tête, avant T-0132
+(J-2026-12-24-X). **Le reste attend son verdict** pour prendre sa base, reposé et revérifié : n10r16h512g (T-0141),
+les cinq de L-0076, T-0124, `echr`, `capp`, `plein`, T-0135, son décalage de la note d'abord.
 
 **L-0069 à L-0072** : les verdicts, **en deux temps** (ADR-0054), par `tools/mettre-en-commun.sh --regard`.
 Un match à prolonger passe à 24 dans le `file.tsv`, en tête. T-0136 les attend tous.
