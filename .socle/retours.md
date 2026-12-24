@@ -12,11 +12,12 @@ ne s'y écrit pas.
 
 ## À transmettre
 
-Version du socle en place : 0.3.0, mise à jour du 22 déc. 2026 (notes
-jusqu'à 2026-12-22-j) ; les douze constats d'avant transmis le 16 déc.
-(J-2026-12-16-K). Le 20 reste, aucune note ne le nommant et la garde
-lisant toujours les seules suppressions ; les constats 21 à 30 sont
-corrigés (« Corrigés ») ; le 31 vient du soir de cette mise à jour.
+Version du socle en place : 0.3.3, mise à jour du 24 déc. 2026 (notes
+jusqu'à 2026-12-23-p) ; les douze constats d'avant transmis le 16 déc.
+(J-2026-12-16-K). Le 20 et le 31 restent, relus au source de cette
+version : aucune note ne les nomme, la garde lit toujours les seules
+suppressions, et ce qui revient à l'humain ignore toujours l'`après`
+d'une tâche. Les constats 21 à 30 sont corrigés (« Corrigés »).
 
 20. (16 déc. 2026) La garde refuse encore la reprise d'un clone resté en
     retard sur sa branche (le constat 1, corrigé en 2026-12-14-d, « à

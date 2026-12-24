@@ -5,12 +5,12 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La session suivante met à jour le socle**, à la demande de Théo, et rien d'autre
-(J-2026-12-24-F) : le skill `socle-update`. Elle relance seulement la file des matchs.
+**Le socle 0.3.3** est posé (J-2026-12-24-G) ; ses fichiers protégés attendent la réponse
+à D-0109, puis la fusion à CI verte. La session ne fait rien d'autre.
 
-**La file des matchs** : T-0118, partie, T-0129, T-0131, T-0130, T-0132, T-0124, `echr`,
-`capp`, `plein`, T-0135. Archiver la session d'avant, puis la relancer (son `file.tsv` :
-J-2026-12-23-BL, plus la ligne de J-2026-12-24-F).
+**La file des matchs** : T-0118 et T-0129 joués, T-0131 et T-0130 en cours, puis T-0132,
+T-0124, `echr`, `capp`, `plein`, T-0135. Archiver la session d'avant, puis la relancer
+(son `file.tsv` : J-2026-12-23-BL, plus la ligne de J-2026-12-24-F).
 
 **L-0069 à L-0072** : les verdicts, dans l'ordre de la file, **en deux temps** (ADR-0054),
 par `tools/mettre-en-commun.sh --regard`. Un match à prolonger passe à 24 dans le
@@ -24,7 +24,7 @@ matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
 
 ## Prochaines étapes
 
-1. La mise à jour du socle, dans sa session.
+1. La réponse à D-0109, puis la fusion du socle.
 2. Le verdict de T-0118, puis de chaque match fini ; deux gagnants se composent.
 3. Les cinq de T-0139 ; T-0137, quand la file atteint `plein` ; T-0140 avant T-0125.
 

@@ -69,6 +69,11 @@ class Contexte:
     # le hook avant push donne les branches distantes qu'il envoie, que la
     # CI jugera sous leur nom (D-0087).
     branches: list[str] | None = None
+    # Avant un push : les seuls correctifs que `tests.regression` juge, ceux
+    # qui partent, et l'heure (`time.monotonic`) où il s'arrête. En CI, `None` :
+    # tous ceux de la plage, chacun sous le délai de l'adaptateur.
+    partants: frozenset[str] | None = None
+    echeance: float | None = None
     _cache: dict = field(default_factory=dict)
 
     @property
@@ -88,10 +93,7 @@ class Contexte:
     @cached_property
     def fichiers(self) -> list[str]:
         if self.tete is None:
-            # Le clone du dépôt privé (mode compagnon) est ignoré par git,
-            # mais c'est de la mémoire : les contrôles la lisent.
-            tous = set(outils.fichiers_courants(self.racine)) | set(memoire.fichiers_compagnon(self.racine))
-            return self.projet.hors_tiers(sorted(tous))
+            return self.projet.hors_tiers(sorted(outils.fichiers_courants(self.racine)))
         return self.projet.hors_tiers(outils.fichiers_a(self.racine, self.tete))
 
     @cached_property
@@ -100,14 +102,10 @@ class Contexte:
         return self.projet.hors_tiers(res)
 
     def lire(self, chemin: str) -> str | None:
-        """Le texte d'un fichier de la tête ; un fichier privé chiffré ici
-        n'a pas de texte lisible, les contrôles le prennent pour absent."""
+        """Le texte d'un fichier de la tête."""
         cle = ("t", chemin)
         if cle not in self._cache:
-            texte = outils.lire_a(self.racine, self.tete, chemin)
-            if memoire.est_prive(chemin) and not memoire.lisible(texte):
-                texte = None
-            self._cache[cle] = texte
+            self._cache[cle] = outils.lire_a(self.racine, self.tete, chemin)
         return self._cache[cle]
 
     def lire_base(self, chemin: str) -> str | None:
@@ -246,7 +244,7 @@ class Contexte:
         mem = self.memoire_base if self.base == self.depart else memoire.Memoire.charger(self.racine, self.depart)
         citees: set[str] = set()
         for e in mem.entrees("T"):
-            if not e.archivee and not e.basculee and e.statut not in memoire.BACKLOG_CLOS:
+            if not e.archivee and e.statut not in memoire.BACKLOG_CLOS:
                 citees |= {m.group(0) for m in memoire.ID_RE.finditer(e.texte)}
         vues = {demandes.identite(d) for d in self.validations_de_branche}
         return [Fusionnee(d, bool(d.id) and d.id in citees, self.racine, self.depart)
@@ -365,7 +363,8 @@ def charger_controles() -> dict[str, Controle]:
     seule liste, pour que `socle checks` et l'exécution voient les mêmes."""
     from socle import (checks_ratchet as controles_cliquet,  # noqa: F401
                        checks_docs as controles_docs, checks_memory as controles_memoire,
-                       checks_skills as controles_skills, checks_tests as controles_tests, private as prive)
+                       checks_skills as controles_skills, checks_tests as controles_tests, private as prive,
+                       public_copy as copie)
 
     return REGISTRE
 
@@ -577,14 +576,4 @@ def executer(ctx: Contexte, ids: list[str] | None = None, adoption: bool = True)
             _lancer(c, ctx, rapport)
         if c.id in tolerees:
             _appliquer_adoption(c.id, rapport.constats[debut:], tolerees[c.id], rapport, ctx)
-    # En CI, le journal d'un dépôt public est public : un constat de la zone
-    # privée n'y montre ni son texte ni son chemin, seulement qu'il existe.
-    if ctx.etage == "ci" and ctx.projet.pol("private", "mode"):
-        for constat in rapport.constats:
-            if constat.chemin and memoire.est_prive(constat.chemin):
-                constat.message = trad("constat masqué : zone privée (relancer les contrôles là où elle se lit)")
-                constat.chemin, constat.ligne = ctx.projet.chemins.prive + "/…", None
-                # Le détail d'un constat (l'historique d'un lot, T-0055) en
-                # dirait autant que son texte.
-                constat.detail = None
     return rapport

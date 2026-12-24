@@ -101,7 +101,7 @@ def entree_englobante(mem: memoire.Memoire, chemin: str, ligne: int) -> memoire.
 
 def deja_citee(soi: memoire.Entree | None, citation: str, avant: memoire.Memoire | None, texte_avant: str) -> bool:
     """La citation était là avant, dans la même entrée ou dans celle dont
-    elle vient (une entrée basculée en privé, un sujet archivé) ; hors de
+    elle vient (un sujet archivé) ; hors de
     toute entrée, dans le même fichier. Recopiée d'une autre entrée du
     fichier, elle se juge."""
     if soi is None:
@@ -112,7 +112,7 @@ def deja_citee(soi: memoire.Entree | None, citation: str, avant: memoire.Memoire
     # Une entrée renumérotée (ADR-0083) garde ce qu'elle citait sous son
     # ancien numéro.
     return any(ident in defs and citation in defs[ident][0].texte
-               for ident in (soi.id, *soi.depuis, *soi.anciens))
+               for ident in (soi.id, *soi.anciens))
 
 
 def entree_lue(plage: Plage, chemin: str, soi: memoire.Entree | None, ident: str, h: str) -> bool:

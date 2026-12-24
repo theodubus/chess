@@ -211,18 +211,13 @@ def charger(racine: Path, rev: str | None, chemin: str, texte: str) -> Demande:
 
 
 def toutes(racine: Path, rev: str | None = None) -> list[Demande]:
-    """Les demandes, privées comprises quand elles se lisent : celles du clone
-    du dépôt privé, ou déchiffrées ; une demande privée chiffrée ici n'est
-    pas lue."""
-    if rev is None:
-        chemins = set(outils.fichiers_courants(racine)) | set(memoire.fichiers_compagnon(racine))
-    else:
-        chemins = outils.fichiers_a(racine, rev)
+    """Les demandes, de l'arbre de travail ou d'une révision."""
+    chemins = outils.fichiers_courants(racine) if rev is None else outils.fichiers_a(racine, rev)
     res = []
     for c in sorted(chemins):
         if memoire.couche_attendue(c) == "demandes":
             texte = outils.lire_a(racine, rev, c)
-            if texte is not None and not (memoire.est_prive(c) and not memoire.lisible(texte)):
+            if texte is not None:
                 res.append(charger(racine, rev, c, texte))
     return res
 
@@ -734,19 +729,14 @@ def validations(racine: Path, rev: str | None) -> list[Demande]:
 def illisible(projet: config.Projet, d: Demande) -> str | None:
     """Pourquoi l'humain n'a pas pu lire la demande telle qu'elle est,
     ou `None`. Au banc, un agent a écrit une demande puis y a relayé une phrase
-    que l'humain avait dite avant qu'elle existe. Une demande chiffrée ne se
-    lit pas sur GitHub : l'agent la donne en entier dans la conversation."""
-    from socle import links as liens, private as prive
+    que l'humain avait dite avant qu'elle existe."""
+    from socle import links as liens
 
     if d.seance:
         return None  # l'humain a lu la question dans la conversation
-    if memoire.est_prive(d.chemin) and prive.mode(projet) == "chiffre":
-        return None
     url, avertissement = liens.lien(projet, d.chemin)
     if url is None:
         return avertissement
-    if memoire.est_prive(d.chemin):
-        return None  # le dépôt privé : `lien` a vérifié qu'elle y est poussée
     sha = liens.commit_pousse(projet.racine)
     if outils.lire_a(projet.racine, sha, d.chemin) != (projet.racine / d.chemin).read_text(encoding="utf-8"):
         return trad("la version poussée diffère de la version locale")
