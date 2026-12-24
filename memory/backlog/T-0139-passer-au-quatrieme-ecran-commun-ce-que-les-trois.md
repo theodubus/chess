@@ -14,7 +14,12 @@ Un seul binaire à interrupteurs, `ECRAN3`, sur le moteur de `main` ; le rejeu �
 moteur joue (B-0153). Protocole, attendus et règle : J-2026-12-23-BN. Chaque forme désignée reçoit
 sa tâche ; aucune ne part en match avant celles de la file.
 
+**L'écran est lu** (J-2026-12-24-E). Fermées : `hist`, `singb`, `rac`, `aspv`. En queue : `sing:6`, `fpsoft`.
+Candidates : `petit:428`, `etc:4`, `fpc`, `cc4`, `qsoft`, `aspn`, `cyc`, `qs:2`, `basly`, `nul2`, `cmaj`,
+`nul1`, `ccap`, `r96`, `fin`. **Reste** : relire le test de chacune chez son moteur, en choisir cinq au
+plus, puis leur tâche et leur candidat, le temps par nœud d'`etc` et de `cyc` mesuré.
+
 ## Fait quand
 
-- [ ] l'arbre de chaque forme à la profondeur 16, au journal, contre un attendu écrit avant
+- [x] l'arbre de chaque forme à la profondeur 16, au journal, contre un attendu écrit avant (J-2026-12-24-E)
 - [ ] chaque forme fermée avec sa raison, chaque forme désignée avec sa tâche et son candidat à l'attic

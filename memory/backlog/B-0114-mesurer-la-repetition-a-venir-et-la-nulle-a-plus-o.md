@@ -33,5 +33,5 @@ attend les tables coucou de ce besoin.
 
 ## Satisfait quand
 
-- [ ] la répétition à venir et la nulle à ±1 : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [x] la répétition à venir et la nulle à ±1 : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant (J-2026-12-24-E)
 - [ ] ce que l'écran désigne parmi la répétition à venir et la nulle à ±1 : son verdict à `8+0,08`, au journal
