@@ -146,3 +146,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-24-AE · date : 2026-12-24
 
 > D'une manière generale je veux que l'agent le demande, a chaque fois que c'est pertinent d'entraîner un nouveau reseau (entrées menaces, reseaux plus larges, plus de données, plus de passes, plus de sceaux du roi, etc) dès que c'est pertinent de le faire je veux qu'on teste une amélioration de reseau, pas que le sujet se perde
+
+## C-0029 — À une passation manuelle, la session arrête tout avant de rendre la main, la file des matchs comprise
+
+> statut : en vigueur · source : J-2026-12-24-AR · date : 2026-12-24
+
+> Mais je lance pas toujours sur le meme compte, c'est pas mieux de juste vraiment tout arrêter sur une session avant de lancer la suivante ? À chaque fois je relance direct après
