@@ -9,3 +9,9 @@ démontré chez leur moteur (J-2026-12-24-M). Chacune est extraite de
 aussitôt, son match écrit en deux temps avant son premier job (ADR-0054). Toutes touchent
 `engine/src/search.rs`. Elles prennent la fin de la file, derrière T-0135. Deux gagnants se
 composent et se remesurent ensemble avant d'entrer.
+
+## Revues
+
+### Passe 1 — 2026-12-24
+
+Commits : aecf054f..ef63d9aa
