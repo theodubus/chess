@@ -219,6 +219,13 @@ const LMR_FIRST_REDUCED: usize = 3;
 /// plateau ; 3 est là où il commence.
 const LMP_MAX_DEPTH: i32 = 3;
 
+/// Les plis que perd un coup de la table qui n'est pas seul à tenir, là où une
+/// coupure s'attend — voir l'extension négative de `search_node`. Un pli à son
+/// entrée (C47), aux seuls nœuds où la table la promettait ; trois, et aux
+/// nœuds de coupure aussi, rendent l'arbre à × 0,896 au rejeu de 4 071
+/// positions de parties, profondeur 12 (J-2026-12-23-AG).
+const NEGATIVE_EXTENSION: i32 = 3;
+
 reglage! {
     /// Nombre de coups tranquilles toujours examinés, avant le terme quadratique.
     ///
@@ -1422,16 +1429,21 @@ impl Search {
             }
         }
 
+        self.remember_killer(mv, ply);
+        let index = mv.from as usize * 64 + mv.to as usize;
+        if let Some(value) = self.histories.butterfly.get_mut(index) {
+            gravity(value, bonus, BUTTERFLY_CAP);
+        }
+    }
+
+    /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
+    fn remember_killer(&mut self, mv: Move, ply: usize) {
         let packed = pack_move(mv);
         if let Some(slot) = self.killers.get_mut(ply)
             && slot[0] != packed
         {
             slot[1] = slot[0];
             slot[0] = packed;
-        }
-        let index = mv.from as usize * 64 + mv.to as usize;
-        if let Some(value) = self.histories.butterfly.get_mut(index) {
-            gravity(value, bonus, BUTTERFLY_CAP);
         }
     }
 
@@ -1840,7 +1852,11 @@ impl Search {
                 .and_then(|p| self.evals.get(p).copied().flatten())
         };
         let improving = is_improving(static_eval, back(2), back(4));
-        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut static_eval) {
+        // La valeur de la table à la place de l'évaluation, quand sa borne la
+        // dit plus juste (B-0112) : pour cette coupure seulement.
+        let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
+        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut futility_eval)
+        {
             return score;
         }
 
@@ -2007,14 +2023,15 @@ impl Search {
                 }
                 if is_singular(score, sbeta) {
                     extension = 1;
-                } else if self.negative_extensions_on() && hit.is_some_and(|hit| hit.score >= beta)
+                } else if self.negative_extensions_on()
+                    && (cut_node || hit.is_some_and(|hit| hit.score >= beta))
                 {
                     // EXTENSION NÉGATIVE (C47). Un autre coup atteint `sbeta`
-                    // — le coup de la table n'est pas seul à tenir —, et la
-                    // table promet déjà la coupure : le nœud coupera
-                    // vraisemblablement sans lui. Il se cherche un pli plus
-                    // court, ce que ses rivaux auraient payé à sa place.
-                    extension = -1;
+                    // — le coup de la table n'est pas seul à tenir —, et le
+                    // nœud attend une coupure, ou la table la promet déjà :
+                    // il coupera vraisemblablement sans lui. Il se cherche
+                    // trois plis plus court, comme chez Stockfish 19 (B-0115).
+                    extension = -NEGATIVE_EXTENSION;
                     #[cfg(test)]
                     {
                         self.negative_extended = true;
@@ -2125,7 +2142,7 @@ impl Search {
                 let note = self.quiet_score(mv, piece_to(board, mv), context);
                 modulated_reduction(
                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-                    self.lmr_note(note),
+                    self.lmr_note(note + LMR_NOTE_OFFSET),
                     depth,
                 )
             } else {
@@ -2198,8 +2215,11 @@ impl Search {
                     self.pv.push(ply, mv);
                     if alpha >= beta {
                         // Un coup tranquille qui réfute une variante en réfute
-                        // souvent d'autres : on s'en souvient.
-                        if quiet {
+                        // souvent d'autres : on s'en souvient. Une coupure
+                        // triviale n'apprend que le killer.
+                        if quiet && is_trivial_cut(tried_count, depth) {
+                            self.remember_killer(mv, ply);
+                        } else if quiet {
                             self.remember_quiet(board, mv, ply, depth, context);
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
                         }
@@ -3068,6 +3088,24 @@ fn refined_stand_pat(hit: Option<Hit>, stand: i32) -> i32 {
     }
 }
 
+/// L'évaluation que lit la futilité inverse : l'évaluation statique, que la
+/// valeur de la table remplace dans le sens de sa borne ([`refined_stand_pat`],
+/// la règle de la quiescence). Une entrée trop peu profonde pour couper en sait
+/// encore plus qu'une évaluation sans recherche (B-0112).
+///
+/// **Jamais dans une recherche singulière** : la table y parle du nœud entier,
+/// la recherche du nœud privé de son meilleur coup — la même garde que la
+/// coupure par la table. Hors échec seulement : `static_eval` y vaut `None`.
+fn futility_eval(static_eval: Option<i32>, hit: Option<Hit>, singular: bool) -> Option<i32> {
+    static_eval.map(|eval| {
+        if singular {
+            eval
+        } else {
+            refined_stand_pat(hit, eval)
+        }
+    })
+}
+
 /// Un nœud qui garde de la profondeur se cherche en entier ; sans elle, il
 /// passe en quiescence. Les deux sondent la table (B-0108), et une entrée
 /// de la quiescence porte [`QS_DEPTH`], sous toute profondeur d'un nœud qui
@@ -3273,6 +3311,12 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
 /// Stockfish 16 en ajoute deux).
 const LMR_CUT_NODE: i32 = 2;
 
+/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
+/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
+/// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
+/// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
+const LMR_NOTE_OFFSET: i32 = 2_050;
+
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
 /// au point de sauter la profondeur restante.
@@ -3412,6 +3456,19 @@ fn history_bonus(depth: i32) -> i32 {
     (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX)
 }
 
+/// La profondeur jusqu'à laquelle une coupure du PREMIER tranquille cherché
+/// n'apprend rien — voir [`is_trivial_cut`].
+const TRIVIAL_CUT_MAX_DEPTH: i32 = 4;
+
+/// Vrai si la coupure d'un tranquille ne dit rien de lui : aucun autre
+/// tranquille n'a été cherché avant lui, `tried` à zéro, et la recherche est
+/// courte (B-0110 ; Berserk `3e475ed`). L'ordre l'avait déjà mis en tête ;
+/// lui donner un bonus à chaque fois ne ferait que saturer sa note, et la LMR
+/// lit cette note.
+fn is_trivial_cut(tried: usize, depth: i32) -> bool {
+    tried == 0 && depth <= TRIVIAL_CUT_MAX_DEPTH
+}
+
 /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
 /// produit passe par 64 bits : `|note| ≤ cap` et `|delta| ≤ cap`, donc
 /// l'amortissement tient sur 32 bits, pas le produit.
@@ -3527,10 +3584,30 @@ fn time_budget_ms(limits: &Limits, side: Color) -> Option<u64> {
     let remaining = remaining?;
     let increment = increment.unwrap_or(0);
     let moves_to_go = u64::from(limits.movestogo.unwrap_or(MOVES_TO_GO_DEFAUT)).max(1);
-    let budget = remaining / moves_to_go + increment / 2;
+    let percent = if limits.movestogo.is_some() {
+        CONTROL_INCREMENT_PERCENT
+    } else {
+        OPEN_INCREMENT_PERCENT
+    };
+    Some(flat_budget_ms(remaining, moves_to_go, increment, percent))
+}
+
+/// La part plate d'un coup : `remaining / moves`, plus `percent` pour cent de
+/// l'incrément. Fonction pure, pour qu'un test la lise à d'autres valeurs que
+/// les défauts.
+fn flat_budget_ms(remaining: u64, moves: u64, increment: u64, percent: u64) -> u64 {
+    let budget = (remaining / moves).saturating_add(increment.saturating_mul(percent) / 100);
     // Toujours garder une marge : une pendule à zéro perd la partie, quelle
     // que soit la position.
-    Some(budget.clamp(1, remaining.saturating_sub(50).max(1)))
+    budget.clamp(1, remaining.saturating_sub(50).max(1))
+}
+
+/// La dure d'un coup : `percent` pour cent du budget, jamais plus de
+/// `clock_percent` pour cent de la pendule ni que la marge n'en laisse.
+fn hard_deadline_ms(budget: u64, remaining: u64, percent: u64, clock_percent: u64) -> u64 {
+    (budget.saturating_mul(percent) / 100)
+        .min(remaining.saturating_mul(clock_percent) / 100)
+        .clamp(1, remaining.saturating_sub(50).max(1))
 }
 
 /// Les échéances d'un coup, en millisecondes depuis le début de la recherche.
@@ -3608,7 +3685,12 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
         Color::Black => limits.btime,
     }
     .unwrap_or(budget);
-    let mut hard = (budget * HARD_PERCENT / 100).clamp(1, remaining.saturating_sub(50).max(1));
+    let (percent, clock_percent) = if limits.movestogo.is_some() {
+        (HARD_PERCENT, 100)
+    } else {
+        (OPEN_HARD_PERCENT, OPEN_CLOCK_PERCENT)
+    };
+    let mut hard = hard_deadline_ms(budget, remaining, percent, clock_percent);
     if let Some(moves_to_go) = limits.movestogo.map(u64::from).filter(|&n| n >= 2) {
         // Ce que les coups suivants gardent avant le contrôle : la moitié de
         // leur part plate chacun, arrondie vers le haut — la garantie tient
@@ -3666,11 +3748,37 @@ const SOFT_PERMILLE: [u64; STABILITY_CLASSES] = [1825, 885, 513, 257];
 /// [`deadlines_ms`].
 const HARD_PERCENT: u64 = 300;
 
-/// Coups supposés restants quand l'interface n'annonce pas `movestogo`.
-///
-/// Mesuré, pas choisi : voir `time_budget_ms`. Valait trente, ce qui laissait
-/// 48 % de la pendule inutilisée en fin de partie.
-const MOVES_TO_GO_DEFAUT: u32 = 12;
+/// Ce que le budget compte de l'incrément avant un contrôle annoncé, en pour
+/// cent.
+const CONTROL_INCREMENT_PERCENT: u64 = 50;
+
+reglage! {
+    /// La même part, sans contrôle annoncé. Simulé (T-0149, J-2026-12-24-AH),
+    /// l'incrément entier s'accorde mieux avec l'oracle, l'horizon porté à
+    /// quinze coups.
+    OPEN_INCREMENT_PERCENT: u64 = 50
+}
+
+reglage! {
+    /// L'échéance dure sans contrôle annoncé, en pour cent du budget.
+    OPEN_HARD_PERCENT: u64 = 300
+}
+
+reglage! {
+    /// Sans contrôle annoncé, la part de la pendule qu'un seul coup peut
+    /// prendre au plus, en pour cent : cent ne borne rien, la marge restant
+    /// seule. Une dure plus longue la demande, sans quoi une pendule de deux
+    /// ou trois incréments se viderait d'un coup.
+    OPEN_CLOCK_PERCENT: u64 = 100
+}
+
+reglage! {
+    /// Coups supposés restants quand l'interface n'annonce pas `movestogo`.
+    ///
+    /// Mesuré, pas choisi : voir `time_budget_ms`. Valait trente, ce qui laissait
+    /// 48 % de la pendule inutilisée en fin de partie.
+    MOVES_TO_GO_DEFAUT: u32 = 12
+}
 
 /// La graine du tirage : le hash Zobrist, forcé impair.
 ///
@@ -6220,6 +6328,60 @@ mod tests {
     }
 
     #[test]
+    fn la_futilite_inverse_lit_la_valeur_de_la_table_dans_le_sens_de_sa_borne() {
+        let b = Board::default();
+        let depth = 2;
+        let margin = RFP_MARGIN * depth;
+        let eval = search().static_eval(&b, 1);
+        // Le score rendu si le nœud coupe sans rien chercher. L'entrée porte
+        // la profondeur de la quiescence : trop peu pour couper par la table.
+        let coupe = |beta, entree: Option<(i32, Bound)>| {
+            let mut s = search();
+            if let Some((score, bound)) = entree {
+                s.tt.store(b.hash(), None, score, QS_DEPTH, bound, 1);
+            }
+            let rendu = s.negamax(&b, depth, 1, beta - 1, beta, &mut ardoise());
+            (s.nodes == 1).then_some(rendu)
+        };
+        // Un point au-dessus de ce que l'évaluation seule permet de couper.
+        let juste_trop = eval - margin + 1;
+        let mieux = eval + 1;
+        assert_eq!(coupe(juste_trop, None), None, "le témoin, sans entrée");
+        assert_eq!(
+            coupe(juste_trop, Some((mieux, Bound::Lower))),
+            Some(mieux),
+            "un minorant au-dessus de l'évaluation fait couper"
+        );
+        assert_eq!(
+            coupe(juste_trop, Some((mieux, Bound::Upper))),
+            None,
+            "un majorant au-dessus ne dit rien"
+        );
+        // Là où l'évaluation seule coupe, un majorant plus bas l'en empêche.
+        let juste_assez = eval - margin;
+        assert_eq!(
+            coupe(juste_assez, None),
+            Some(eval),
+            "le témoin, sans entrée"
+        );
+        assert_eq!(coupe(juste_assez, Some((eval - 1, Bound::Upper))), None);
+    }
+
+    #[test]
+    fn une_recherche_singuliere_ne_lit_pas_la_table_pour_la_futilite_inverse() {
+        let hit = Some(Hit {
+            mv: None,
+            score: 300,
+            depth: 0,
+            bound: Bound::Lower,
+            eval: None,
+        });
+        assert_eq!(futility_eval(Some(12), hit, false), Some(300));
+        assert_eq!(futility_eval(Some(12), hit, true), Some(12));
+        assert_eq!(futility_eval(None, hit, false), None, "en échec");
+    }
+
+    #[test]
     fn la_quiescence_n_ecrit_jamais_une_borne_de_mat_hors_de_portee() {
         // Au ply 6, une fenêtre héritée de mats plus proches que possible.
         // Sans borne à l'entrée, la quiescence rendait `alpha` sans rien
@@ -6250,6 +6412,41 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn une_coupure_triviale_ne_dit_rien_du_coup() {
+        assert!(is_trivial_cut(0, 1));
+        assert!(is_trivial_cut(0, TRIVIAL_CUT_MAX_DEPTH));
+        assert!(!is_trivial_cut(0, TRIVIAL_CUT_MAX_DEPTH + 1));
+        assert!(!is_trivial_cut(1, 1));
+    }
+
+    /// Un roi en échec dont toutes les parades sont tranquilles, et un `bêta`
+    /// que la première dépasse. En échec, ni futilité inverse ni coup nul :
+    /// seule la coupure écrit dans les historiques.
+    fn premiere_parade_qui_coupe(depth: i32) -> (Search, Move) {
+        let b = board("k3r3/8/8/8/8/8/8/4K3 w - - 0 1");
+        let mut s = search();
+        let score = s.negamax(&b, depth, 1, -5_001, -5_000, &mut ardoise());
+        assert!(score >= -5_000, "la première parade doit couper : {score}");
+        let coupeur = unpack_move(s.killers[1][0]).unwrap();
+        assert!(captured_piece(&b, coupeur).is_none());
+        (s, coupeur)
+    }
+
+    #[test]
+    fn une_coupure_triviale_retient_le_killer_et_laisse_les_historiques() {
+        let (s, _) = premiere_parade_qui_coupe(2);
+        assert!(
+            s.histories.butterfly.iter().all(|&v| v == 0),
+            "une coupure triviale a nourri le papillon"
+        );
+        // Le témoin : plus profond, le même coup gagne sa note. Deux plis de
+        // plus, la réduction interne en ôtant un au nœud sans coup de table.
+        let (s, coupeur) = premiere_parade_qui_coupe(TRIVIAL_CUT_MAX_DEPTH + 2);
+        let papillon = coupeur.from as usize * 64 + coupeur.to as usize;
+        assert!(s.histories.butterfly[papillon] > 0);
     }
 
     #[test]
@@ -6893,6 +7090,26 @@ mod tests {
             None,
             "une recherche à profondeur imposée n'a pas d'échéance"
         );
+    }
+
+    #[test]
+    fn la_part_plate_et_la_dure_suivent_leurs_reglages() {
+        // Quinze coups et l'incrément entier : 60000/15 + 1000.
+        assert_eq!(flat_budget_ms(60_000, 15, 1_000, 100), 5_000);
+        // La moitié s'arrondit vers le bas, comme `increment / 2`.
+        assert_eq!(flat_budget_ms(60_000, 12, 101, 50), 5_050);
+        // Jamais plus que la pendule moins la marge, jamais zéro.
+        assert_eq!(flat_budget_ms(300, 15, 1_000, 100), 250);
+        assert_eq!(flat_budget_ms(30, 15, 0, 100), 1);
+        // Un incrément absurde sature au lieu de déborder.
+        assert_eq!(flat_budget_ms(1_000, 15, u64::MAX, 100), 950);
+
+        // Quatre budgets, tant que la moitié de la pendule les couvre.
+        assert_eq!(hard_deadline_ms(5_000, 60_000, 400, 50), 20_000);
+        assert_eq!(hard_deadline_ms(12_000, 60_000, 400, 50), 30_000);
+        // À cent pour cent de la pendule, la marge seule la borne.
+        assert_eq!(hard_deadline_ms(250, 300, 400, 100), 250);
+        assert_eq!(hard_deadline_ms(1, 30, 400, 50), 1);
     }
 
     #[test]
