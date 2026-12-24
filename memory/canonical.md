@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-23
+> statut : mesuré · preuve : J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-24
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Chaque verdict est au journal, sous les
@@ -84,7 +84,7 @@ preuves.
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
 | marges et constantes | le θ de la 2e campagne SPSA, au facteur du réseau | +2,11 ± 1,73 sur le 1er θ, lui +10,15 ± 1,75 ; le 3e θ, +1,26 ± 1,86, non retenu | ~0 à +3 | `SEE_PRUNE_MARGIN` seule ; une campagne ne suit plus le réseau d'office |
-| seuil de l'élagage par compte (`LMP_BASE`) | `5 + d²` (θ) | 6 : +22,85 ± 9,88 (C17, H1) ; 12 : +17,24 ± 8,51, H1 non retenu (sept., avant le réseau) | inconnue | SPSA |
+| seuil de l'élagage par compte (`LMP_BASE`) | `5 + d²` (θ) | 6 : +22,85 ± 9,88 (C17, H1) ; 12 : +17,24 ± 8,51, H1 non retenu (sept., avant le réseau) ; jusqu'à la profondeur 8 au lieu de 3 : +0,52 ± 2,60 (T-0128) | inconnue | SPSA |
 | diviseur de la note de la LMR | 5 699 (θ) | 4 000 −2,57, 9 000 −7,20 ; le décalage ± 2 000 plat (± 3,0) | ~0 à +2 | le diviseur par profondeur, le papillon double, à l'écran ; puis SPSA |
 | bonus de la LMR aux nœuds de coupure | 2 plis | contre la base sans bonus, 1 pli +3,29, 2 plis +5,06 ; 3 plis contre 2 −0,09 (± 3,1) | ~0 à +2 | SPSA |
 | relâchement de la LMR en variante principale | aucun | quatre formes sans gain démontré : la plus haute +2,79 ± 3,09 (C65) ; sur la base actuelle +1,61 ± 2,23 (C74) | ~0 à +2 | déprioritisé |

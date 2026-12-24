@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0125 — Mesurer les élagages des tranquilles notés par l'historique : le compte de coups et la futilité de Reckless, Berserk et Obsidian
 
-> statut : ouvert · origine : J-2026-12-14-P · lu : backlog@56847829
+> statut : fait · origine : J-2026-12-14-P · lu : backlog@56847829 · ref : J-2026-12-24-D
 
 Relevé de T-0064 (J-2026-12-14-P), rang 2 du complément. Notre élagage
 par compte de coups s'arrête à la profondeur 3 (`LMP_MAX_DEPTH`), au seuil
@@ -29,5 +29,5 @@ profondeur réduite (T-0133) partent en match ; `lmpech`, × 1,091, passe en que
 
 ## Satisfait quand
 
-- [ ] le compte de coups et la futilité de Reckless, Berserk et Obsidian : passés à l'écran, avec B-0069, l'attendu écrit avant
-- [ ] ce que l'écran désigne parmi ces élagages des tranquilles : son verdict à `8+0,08`, au journal
+- [x] le compte de coups et la futilité de Reckless, Berserk et Obsidian : passés à l'écran, avec B-0069, l'attendu écrit avant (J-2026-12-23-AG, J-2026-12-23-J)
+- [x] ce que l'écran désigne parmi ces élagages des tranquilles : son verdict à `8+0,08`, au journal : −1,47 ± 2,61 (J-2026-12-23-BH) et +0,52 ± 2,60 (J-2026-12-24-D), aucun n'entre

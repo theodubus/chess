@@ -5,29 +5,28 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La file des matchs**, douze jobs chacun : T-0128, T-0118,
-T-0129, T-0131, T-0130, T-0132, T-0124, `echr`, `capp`, `plein`, T-0135. Elle s'arrête avec la
-session : la relancer (son `file.tsv` : J-2026-12-23-BL, plus T-0135, J-2026-12-24-B).
+**La session suivante met à jour le socle**, à la demande de Théo, et rien d'autre
+(J-2026-12-24-F) : le skill `socle-update`. Elle relance seulement la file des matchs.
 
-**L-0069, L-0070, L-0071** : les verdicts, dans l'ordre de la file ; T-0128 d'abord
-(critère : J-2026-12-23-AH).
+**La file des matchs** : T-0118, partie, T-0129, T-0131, T-0130, T-0132, T-0124, `echr`,
+`capp`, `plein`, T-0135. Archiver la session d'avant, puis la relancer (son `file.tsv` :
+J-2026-12-23-BL, plus la ligne de J-2026-12-24-F).
 
-**L-0072** : T-0135 est en file (`286a67df`) ; T-0136 attend les verdicts (J-2026-12-23-BC).
+**L-0069 à L-0072** : les verdicts, dans l'ordre de la file, **en deux temps** (ADR-0054),
+par `tools/mettre-en-commun.sh --regard`. Un match à prolonger passe à 24 dans le
+`file.tsv`, en tête. T-0136 les attend tous.
 
-**L-0074** : l'écran de T-0139 tourne depuis 1 h 24, à lire à sa règle (J-2026-12-23-BN).
+**L-0074** : l'écran de T-0139 est lu ; quinze formes candidates, cinq à choisir sur leurs
+tests relus (J-2026-12-24-E).
 
 **À Théo** : le second réseau tourne sur sa carte (T-0114), fin attendue le 24 déc. au
 matin ; garder `reseau/b148` jusque-là. Son attendu : J-2026-12-23-AK.
 
-Un critère se lit **en deux temps depuis ADR-0054**, par `tools/mettre-en-commun.sh
---regard`, sauf T-0128. Un match à prolonger passe à 24 dans le `file.tsv`, en tête.
-
 ## Prochaines étapes
 
-1. **Le lot fini, une passation manuelle : la session suivante met à jour le socle**, à la
-   demande de Théo (J-2026-12-24-B).
-2. Le verdict de chaque match fini ; deux gagnants se composent.
-3. Le match de T-0137, vérifié en entier, puis T-0140 (la pendule à 3+2) avant T-0125 ; le balayage de mutation, mardi.
+1. La mise à jour du socle, dans sa session.
+2. Le verdict de T-0118, puis de chaque match fini ; deux gagnants se composent.
+3. Les cinq de T-0139 ; T-0137, quand la file atteint `plein` ; T-0140 avant T-0125.
 
 **À chaque passation**, `python3 tools/mesure-lot.py extraire <fichier>` garde les
 sources de la session (B-0132). Quotas doublés jusqu'au 4 janv. (C-0025).
