@@ -1619,14 +1619,14 @@ impl Network {
     }
 }
 
-/// Le réseau que le binaire embarque : n10r16h512g, la séance de B-0148 — la
-/// recette en étapes, l'architecture et les 800 superlots de n10r16h512e, sur
-/// 24,00 G positions étiquetées à 1 250 nœuds, 16,82 G par N10r16h512
-/// (B-0024) et 7,18 G par N10r10h512 (B-0023) : `(768 × 16 → 512) × 2 → 1`,
-/// seize seaux de roi en miroir, huit seaux de sortie, depuis zéro. Entraîné
-/// du 23 au 24 déc. 2026. Sa courbe de perte et la sortie complète de
-/// l'entraînement sont à côté de lui, dans `reseaux/`.
-const EMBEDDED: &[u8] = include_bytes!("../../reseaux/n10r16h512g-768x16hm-512-s8-800.bin");
+/// Le réseau que le binaire embarque : n10r16h512e, la séance de B-0139 —
+/// N10r16h512 refait à la recette en étapes, 36 + 36 de chauffe, 582 et 146
+/// superlots, sur ses données (16,81 G positions), son architecture et ses
+/// 800 superlots : `(768 × 16 → 512) × 2 → 1`, seize seaux de roi en miroir,
+/// huit seaux de sortie, depuis zéro. Entraîné du 19 au 20 déc. 2026. Sa
+/// courbe de perte et la sortie complète de l'entraînement sont à côté de
+/// lui, dans `reseaux/`.
+const EMBEDDED: &[u8] = include_bytes!("../../reseaux/n10r16h512e-768x16hm-512-s8-800.bin");
 
 /// Le réseau embarqué, lu une seule fois et partagé.
 ///
@@ -3670,7 +3670,7 @@ mod tests {
         // La confrontation de l'entraînement du réseau embarqué, rejouée à
         // chaque build : les dix-huit positions, ce qu'en disait le moteur et ce
         // qu'en disait bullet (`trainer.eval(fen) × 400`) au bout de
-        // l'entraînement — relevés dans `reseaux/n10r16h512g-768x16hm-512-s8-800.sortie.txt`.
+        // l'entraînement — relevés dans `reseaux/n10r16h512e-768x16hm-512-s8-800.sortie.txt`.
         // Le seul test qui confronte l'inférence à l'entraîneur sur un VRAI
         // réseau ; ceux d'au-dessus tiennent des réseaux aléatoires.
         //
@@ -3682,58 +3682,58 @@ mod tests {
         const CONFRONTATION: [(&str, i32, i32); 18] = [
             (
                 "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                45,
-                59,
+                68,
+                68,
             ),
             (
                 "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-                -313,
-                -306,
+                -341,
+                -351,
             ),
-            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 128, 120),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 111, 103),
             (
                 "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
-                63,
-                46,
+                -73,
+                -79,
             ),
             (
                 "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
-                65,
-                57,
+                36,
+                44,
             ),
             (
                 "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
-                49,
-                47,
+                45,
+                35,
             ),
             (
                 "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
-                -67,
-                -53,
+                -51,
+                -52,
             ),
             (
                 "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R b KQkq - 0 1",
-                406,
-                424,
+                465,
+                450,
             ),
             (
                 "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 b - - 0 1",
-                25,
-                26,
+                -3,
+                -3,
             ),
-            ("6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", -2873, -2888),
-            ("8/8/8/4k3/8/8/4KP2/8 w - - 0 1", 532, 531),
-            ("8/5pk1/6p1/8/8/1Q6/5PPP/6K1 b - - 0 1", -5280, -5302),
-            ("2kr3r/ppp2ppp/2n5/8/8/2N5/PPP2PPP/2KR3R w - - 0 12", 58, 60),
+            ("6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", -2965, -2961),
+            ("8/8/8/4k3/8/8/4KP2/8 w - - 0 1", 478, 479),
+            ("8/5pk1/6p1/8/8/1Q6/5PPP/6K1 b - - 0 1", -4269, -4248),
+            ("2kr3r/ppp2ppp/2n5/8/8/2N5/PPP2PPP/2KR3R w - - 0 12", 63, 67),
             (
                 "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
-                118,
-                114,
+                106,
+                99,
             ),
-            ("8/8/4k3/3p4/3P4/4K3/8/8 w - - 0 1", 36, 32),
-            ("4k3/8/8/2K5/8/8/8/R7 w - - 0 1", 1407, 1395),
-            ("8/8/3k4/8/3K4/8/8/8 w - - 0 1", -43, -43),
-            ("1k6/8/8/8/8/8/8/K7 b - - 0 1", -7, -7),
+            ("8/8/4k3/3p4/3P4/4K3/8/8 w - - 0 1", 14, 19),
+            ("4k3/8/8/2K5/8/8/8/R7 w - - 0 1", 1410, 1422),
+            ("8/8/3k4/8/3K4/8/8/8 w - - 0 1", -29, -30),
+            ("1k6/8/8/8/8/8/8/K7 b - - 0 1", -1, 2),
         ];
         let network = embedded().unwrap();
         let mut gaps = Vec::new();
