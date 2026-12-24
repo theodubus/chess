@@ -35,4 +35,5 @@ entrée : entraîné le 24 déc. (T-0114), son match est T-0141.
 
 - [x] la séance est jouée sur la carte de Théo et relevée dans ses attendus (J-2026-12-23-R)
 - [x] le réseau a son verdict à `8+0,08` contre le réseau qui joue, embarqué ou non, et F-0009 dit ce que l'étiqueteur a rendu (J-2026-12-23-AK)
-- [ ] le second réseau, `n10r16h512g`, la tranche et B-0023 à 1 250 nœuds, entraîné (T-0114) et jugé à `8+0,08` (T-0141)
+- [x] le second réseau, `n10r16h512g`, la tranche et B-0023 à 1 250 nœuds, entraîné (T-0114) et jugé à `8+0,08` (T-0141) : +3,10 ± 2,75, il joue (J-2026-12-24-AX)
+- [ ] son contrôle à `60+0,6` est relevé (T-0151)

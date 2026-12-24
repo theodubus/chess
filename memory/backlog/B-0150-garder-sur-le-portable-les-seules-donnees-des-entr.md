@@ -15,6 +15,12 @@ Deux décisions restent, que l'agent prend et dit à Théo :
 - **leela** quand B-0053 se décide, son déclencheur étant la séance de
   B-0148 : effacé si l'idée est abandonnée.
 
+**Relu au verdict de n10r16h512g** (J-2026-12-24-AX), qui s'embarque et n'a pas appris de n21 ni de n22 :
+- **sur le portable**, b24 et les 79 jobs de b23 à 1 250 nœuds restent : n10r16h512h en apprendrait (D-0113) ;
+- **n21 et n22 restent sur le disque dur** jusqu'au verdict de B-0028 : si deux fois plus de passes paient, leurs 16,81 G redeviennent
+  un volume à ajouter sans coûter une heure de runner ; sinon ils s'effacent ;
+- **leela** attend B-0053, comme avant.
+
 ## Satisfait quand
 
 - [ ] chaque jeu présent sur le portable sert à un entraînement prévu, et chaque jeu du disque dur a une entrée ouverte du backlog qui le relirait, dit par Théo
