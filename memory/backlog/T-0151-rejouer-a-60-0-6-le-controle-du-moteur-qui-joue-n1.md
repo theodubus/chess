@@ -9,5 +9,5 @@ ce qui est entré à `8+0,08` depuis tient à cadence longue ; ce n'est pas un v
 
 ## Fait quand
 
-- [ ] l'attendu, le critère et la puissance écrits avant de lancer, les quatre jobs au journal
+- [x] l'attendu, le critère et la puissance écrits avant de lancer (J-2026-12-24-AY)
 - [ ] le match relevé (skill `rendre-un-verdict`), son Elo à côté de la somme des verdicts à `8+0,08`, et F-0007 le dit
