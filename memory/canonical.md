@@ -17,38 +17,38 @@ le n° 21 le 24, le n° 22 le 29, B-0023 du 8 au 11 mars 2027, B-0024
 du 15 au 18 mars. Passé ces dates, la machine de Théo porte la seule
 copie. La copie de ce qui sert encore : D-0025, B-0077.
 
-## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h512e, depuis le 21 déc. 2026
+## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h512g, depuis le 24 déc. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-21-AE, J-2026-12-23-A · source : son match contre N10r16h512, `match.yml`, huit jobs · date : 2026-12-21
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-24-AX, J-2026-12-23-A · source : son match contre n10r16h512e, `match.yml`, douze jobs · date : 2026-12-24
 
-Le binaire embarque `reseaux/n10r16h512e-768x16hm-512-s8-800.bin`
+Le binaire embarque `reseaux/n10r16h512g-768x16hm-512-s8-800.bin`
 (constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 16 → 512) × 2 →
-1`, seize seaux de roi en miroir, huit seaux de sortie, appris sur les
-16,81 G positions des n° 21 et 22, 800 superlots, à la recette en
-étapes (B-0139). Il a battu N10r16h512, même architecture et mêmes
-données au cosinus, de +11,50 ± 2,23 Elo sur 22 400 parties à
-`8+0,08`, au facteur 2,85 (J-2026-12-21-AE). À `60+0,6`, `73e0398` bat
-N10r10h512 de +46,60 ± 8,46 (J-2026-12-23-A). L'évaluation faite main reste
+1`, seize seaux de roi en miroir, huit seaux de sortie, appris sur
+24,00 G positions étiquetées à 1 250 nœuds (B-0024, B-0023), 800
+superlots, à la recette en étapes. Il a battu n10r16h512e, même recette
+et 16,81 G positions plus anciennes, de +3,10 ± 2,75 Elo sur 16 800
+parties à `8+0,08`, au facteur 2,85. À `60+0,6`, le dernier contrôle est
+celui de n10r16h512e (`73e0398`, J-2026-12-23-A). L'évaluation faite main reste
 (`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
-recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-11-L,
-J-2026-11-30-C, J-2026-11-18-CL, J-2026-11-17-N.
+recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-21-AE,
+J-2026-12-11-L, J-2026-11-30-C, J-2026-11-18-CL.
 
 ## F-0008 — Le facteur des marges du réseau qui joue vaut 2,85
 
-> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G, J-2026-12-11-L, J-2026-12-21-G, J-2026-12-21-AE · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-12-21
+> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G, J-2026-12-11-L, J-2026-12-21-AE, J-2026-12-24-L, J-2026-12-24-AX · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-12-24
 
 L'aspiration et l'élagage delta passent par `scaled_margin`, multipliés
 par `NETWORK_MARGIN_PERCENT` / 100 quand un réseau joue : 285, soit 2,85,
 depuis N5l (14 oct. 2026). La futilité et la marge singulière, mesurées au
 réseau, passent par `network_margin` ; la futilité inverse ne passe par
-aucune des deux. Le facteur appartient au réseau ; son histoire, de N6r4
-à N10r16h512, est au journal (J-2026-12-21-AE). n10r16h512e, sondé dans
-la plage (J-2026-12-21-G), a gagné son match à 2,85 (J-2026-12-21-AE).
+aucune des deux. Le facteur appartient au réseau ; son histoire est au
+journal (J-2026-12-21-AE). n10r16h512g, sondé à +11,8 % du réseau d'avant
+(J-2026-12-24-L), a gagné son match à 2,85 (J-2026-12-24-AX).
 La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-24-AV · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 23 déc. · date : 2026-12-24
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-24-AV, J-2026-12-24-AX · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 24 déc. · date : 2026-12-24
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -56,14 +56,14 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
-| superlots | 800 | 400 → 800 +5,43 ± 3,34 à 4,63 G | +2 à +5 au doublement | 1 600, en dernier (B-0028) |
+| superlots | 800, soit 5,09 passes | 400 → 800 +5,43 ± 3,34, de 13 à 26 passes | +2 à +10 au doublement | 1 600 (B-0028, D-0113) |
 | poids du résultat | 0,5, au cosinus | 0,625 −1,86, 0,75 −2,95 (± 3,3) | rien au-dessus (m) | 0,375 ; rouvert si passes ou données changent |
 | forme du pas | en étapes, 36, 36, 582, 146 sur 800 (B-0123) | contre le cosinus, +4,59 ± 3,33 à 400 superlots, +11,50 ± 2,23 à 800 | inconnue : proportions jamais variées | aucun test |
 | perte | écart au carré | exposant 2,5 +0,84 ± 3,28 | ~0 ± 3 (m) | rouvert si les données changent |
 | taille de lot | 16 384 | 8 192 −5,43, 32 768 +2,30 (± 3,3) | 0 à +3 vers les grands | 32 768 avec son pas |
 | filtre des positions | ply ≥ 16 | 8 −3,78, 24 −4,37 (± 3,3) | fine (m) | 12 et 20 |
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
-| volume | 3,71 G vues au réseau qui joue | doubler +7,38 ± 3,40 ; à étiquette égale +8,94 ± 3,32 | ~+7 au doublement | chaque séance ; B-0024 |
+| volume | 24,00 G au réseau qui joue | doubler +7,38 ± 3,40 ; × 1,43 à 800 superlots, +1,7 ± 3,9 par différence | inconnue à 5 passes | après B-0028 |
 | étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
 | largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | 768 : × 1,127 du temps, −5 à +8 | B-0022 |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
@@ -107,7 +107,7 @@ preuves.
 
 ## F-0011 — La force absolue estimée du moteur sur la liste CCRL 40/15 : 3 464 ± 20, quatre adversaires, au 23 déc. 2026
 
-> statut : mesuré · preuve : J-2026-12-23-W, J-2026-12-23-B, J-2026-12-12-Y, J-2026-12-12-D, J-2026-12-03-G, J-2026-12-01-R, J-2026-11-18-AE · source : `classes.yml`, dix-huit jobs du 23 déc., dix-huit du 12, l'étalonnage du 3 · date : 2026-12-23
+> statut : mesuré · preuve : J-2026-12-23-W, J-2026-12-23-B, J-2026-12-12-Y, J-2026-12-12-D, J-2026-12-03-G, J-2026-12-01-R, J-2026-11-18-AE, J-2026-12-24-AX · source : `classes.yml`, dix-huit jobs du 23 déc., dix-huit du 12, l'étalonnage du 3 · date : 2026-12-23
 
 Liste 40/15 de la CCRL, 1 CPU, n10r16h512e au second `θ` (`73e03989`), en
 AVX2, banc vérifié (D-0054) : livre `8moves_v3`, tables aux adversaires.
@@ -117,12 +117,12 @@ p = 0,074. **Stockfish 19 s'écarte** des trois autres, −88 ± 68 ; sans lui,
 3 473 ± 22. Une série **non séparée** de celle du 12 déc. (N10r16h512,
 `32041a7`), 3 455 ± 18. **La règle** (D-0051) : un chiffre absolu ne vaut
 qu'à moins de ~100 de l'estimation. Le banc retrouve la liste (biais
-+32 ± 40) : rien de retranché. Les séries d'avant, sur `tools/book.epd`, qui
-tassait les écarts (× 0,64), ne se comparent qu'en le disant (D-0053).
++32 ± 40) : rien de retranché. Les séries d'avant se
+comparent selon D-0053.
 
 ## F-0013 — La quiescence ne teste pas la nulle après une parade tranquille : le correctif est écrit, arrêté par son critère
 
-> statut : mesuré · preuve : J-2026-11-18-AG, J-2026-11-18-BU · source : C31, deux matchs de 3 000 parties à `8+0,08`, relevés le 30 sept. 2026 · date : 2026-09-30
+> statut : mesuré · preuve : J-2026-11-18-AG, J-2026-11-18-BU, J-2026-12-24-AX · source : C31, deux matchs de 3 000 parties à `8+0,08`, relevés le 30 sept. 2026 · date : 2026-09-30
 
 `negamax` teste la nulle par règle à chaque nœud ; la quiescence ne la
 teste pas, et une parade tranquille, en échec, peut atteindre le centième
@@ -135,23 +135,17 @@ tests et sept défauts injectés, est la rustine
 borne haute d'un des deux matchs à −0,27, d'où l'arrêt par le critère d'un
 correctif de règle. Il n'est pas démontré coûteux. Le remesurer demande
 un fait technique neuf, jamais une seconde chance. Les échecs tranquilles
-en quiescence (C51, −10,77 ± 3,40) traversaient ces nulles, treize fois
-plus d'avertissements que la référence ; leur régression vient de l'arbre
-(+30,7 %), ce que la cécité leur coûte n'est pas mesuré, et ils ne se
-rouvrent qu'avec la nulle en quiescence, mesurés ensemble.
+en quiescence (C51) ne se rouvrent qu'avec elle.
 
 ## F-0014 — La relation de budget : parties × Elo ≈ 59 256 sur dix-huit SPRT, et elle tient aux deux cadences mesurées
 
-> statut : mesuré · preuve : J-2026-11-18-AV · source : les dix-huit SPRT du projet jusqu'au 22 sept. 2026, `parties × Elo` de chacun · date : 2026-09-22
+> statut : mesuré · preuve : J-2026-11-18-AV, J-2026-12-24-AX · source : les dix-huit SPRT du projet jusqu'au 22 sept. 2026, `parties × Elo` de chacun · date : 2026-09-22
 
 `parties × Elo` vaut 59 256 en médiane sur dix-huit SPRT, de 45 933 à
 80 178 : un budget estimé se lit à ± 50 %. Elle ne suit pas la cadence,
 à `1+0,01` et `8+0,08` : quatre techniques mesurées aux deux rendent des
 rapports de 0,85 à 1,12, quand leur Elo change d'un facteur 2,5 et
-parfois de signe. Réserve : seule l'une des quatre paires, le retrait de
-l'aspiration (1,04), est un contrôle apparié, les autres changeant de base
-entre les deux mesures ; et deux cadences ne disent rien d'une
-troisième. Elle dimensionne un match par l'Elo attendu à SA
+parfois de signe. Ses réserves : J-2026-12-24-AX. Elle dimensionne un match par l'Elo attendu à SA
 cadence ; tiré d'un verdict à `1+0,01`, ce budget n'est qu'un majorant.
 Elle ne vaut pas pour un SPRT coupé par le plafond, dont l'effectif n'est
 pas choisi par l'effet.

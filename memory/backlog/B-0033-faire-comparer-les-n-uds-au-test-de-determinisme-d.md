@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0033 — Faire comparer les nœuds au test de déterminisme de la recherche
 
-> statut : ouvert · origine : J-2026-11-12-H · après : B-0044 · lu : backlog@1b79ad04 · réserve : durcit un test d'invariant, hors des jalons du moteur ; déclencheur : le prochain lot formé qui touche `engine/src/search.rs`, où il se découpe et se mène · trié : L-0056
+> statut : ouvert · origine : J-2026-11-12-H · après : B-0044 · lu : backlog@1b79ad04
 
 Le test `la_recherche_est_deterministe` de `engine/src/search.rs` compare
 le coup rendu par deux recherches identiques, à la profondeur 4, sur une
@@ -12,7 +12,8 @@ des coups tranquilles change le compte de nœuds 300 fois sur 300, et le
 coup 156 fois seulement. Le test laisserait donc passer la faute une fois
 sur deux.
 
-Un changement de test du moteur : il attend la fin de l'adoption du socle.
+**Sorti de la réserve le 24 déc.** : son déclencheur, un lot qui touche `engine/src/search.rs`, est passé cinq fois sans qu'il se mène.
+Dans JA-0009, qui change cette recherche à chaque verdict.
 
 ## Satisfait quand
 

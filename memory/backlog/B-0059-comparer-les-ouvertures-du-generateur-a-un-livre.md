@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0059 — Comparer les ouvertures du générateur à un livre
 
-> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : aucune pénurie de diversité vue en usage, et le levier des données passe d'abord par l'étiqueteur ; la comparaison elle-même ne coûte qu'un comptage ; déclencheur : la clôture de JA-0004, qui fixe le budget de l'étiqueteur pour la suite : la diversité des ouvertures se compare alors à un livre, sans runner, avant toute génération · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : aucune pénurie de diversité vue en usage, et les données ne sont plus ce qui manque à 800 superlots (J-2026-12-24-AX) ; déclencheur : la prochaine génération, décidée après B-0028 · trié : L-0075 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : aucune pénurie de diversité vue en usage, et le levier des données passe d'abord par l'étiqueteur ; la comparaison elle-même ne coûte qu'un comptage ; déclencheur : la clôture de JA-0004, qui fixe le budget de l'étiqueteur pour la suite : la diversité des ouvertures se compare alors à un livre, sans runner, avant toute génération.
 
