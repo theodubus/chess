@@ -27,7 +27,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cozy_chess::{BitBoard, Board, BoardBuilder, Color, Move, Piece, Rank, Square};
+use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::memory::Histories;
@@ -557,8 +557,6 @@ pub struct Search {
     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
     /// singulière n'est pas un enfant, c'est le nœud privé d'un coup.
     excluded: Vec<Option<Move>>,
-    /// Ce qu'un coup réversible change à une clé — voir [`ReversibleKeys`].
-    reversible: &'static ReversibleKeys,
     /// Réductions précalculées, indexées par profondeur puis par rang du coup.
     lmr: Vec<i32>,
     /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
@@ -614,9 +612,6 @@ pub struct Search {
     /// Permet à un test de couper la seule modulation de la LMR par la note.
     #[cfg(test)]
     lmr_history: bool,
-    /// Permet à un test de rendre la recherche aveugle à la répétition à venir.
-    #[cfg(test)]
-    upcoming_repetition: bool,
     /// Permet à un test de désactiver la seule extension négative (C47),
     /// les extensions singulières restant actives.
     #[cfg(test)]
@@ -672,7 +667,6 @@ impl Search {
             histories: Histories::new(),
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
-            reversible: ReversibleKeys::shared(),
             evals: vec![None; MAX_PLY + 1],
             excluded: vec![None; MAX_PLY + 1],
             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
@@ -692,8 +686,6 @@ impl Search {
             singular_extensions: true,
             #[cfg(test)]
             lmr_history: true,
-            #[cfg(test)]
-            upcoming_repetition: true,
             #[cfg(test)]
             negative_extensions: true,
             #[cfg(test)]
@@ -812,18 +804,6 @@ impl Search {
         #[cfg(test)]
         {
             self.frontier_futility
-        }
-        #[cfg(not(test))]
-        {
-            true
-        }
-    }
-
-    /// Vrai si la recherche voit la répétition à venir : toujours, hors test.
-    fn sees_upcoming_repetition(&self) -> bool {
-        #[cfg(test)]
-        {
-            self.upcoming_repetition
         }
         #[cfg(not(test))]
         {
@@ -1409,36 +1389,6 @@ impl Search {
             .is_some_and(|window| repetitions(window, board.hash(), board.halfmove_clock()) > 0)
     }
 
-    /// Vrai si un coup réversible du camp au trait ramène une position du
-    /// chemin (T-0144, B-0114) : il a au moins la nulle, sans chercher.
-    ///
-    /// L'idée est de Marcel van Kervinck, la forme de Stockfish
-    /// (`upcoming_repetition`). Une position du chemin est à un coup si
-    /// l'adversaire est revenu exactement d'où il venait depuis : le OU
-    /// exclusif de ses coups, deux clés à la fois, est alors nul, ce qui se lit
-    /// sans rien générer. Le coup qui manque se cherche ensuite parmi les coups
-    /// légaux et non dans une table « coucou » : ce cas, moins d'un nœud sur
-    /// cent, aboutit trois fois sur quatre.
-    ///
-    /// La fenêtre est celle de [`Search::is_repetition`] : le dernier coup
-    /// irréversible, et jamais au-delà du dernier coup nul.
-    fn upcoming_repetition(&self, board: &Board) -> bool {
-        let from = self.null_marks.last().copied().unwrap_or(0);
-        let window = self.path.get(from..).unwrap_or_default();
-        let reach = usize::from(board.halfmove_clock()) + 1;
-        let window = &window[window.len().saturating_sub(reach)..];
-        let mut theirs = 0;
-        // Par paires, la plus récente d'abord : avant et après un coup adverse.
-        for (moves_ago, pair) in window.rchunks_exact(2).enumerate() {
-            let &[before, after] = pair else { return false };
-            theirs ^= before ^ after ^ self.reversible.side;
-            if theirs == 0 && moves_ago > 0 && self.reversible.reaches(board, before) {
-                return true;
-            }
-        }
-        false
-    }
-
     /// Vrai si la position est nulle PAR RÈGLE, vue depuis la recherche.
     ///
     /// Une seule répétition suffit — c'est le critère de recherche, voir
@@ -1798,30 +1748,6 @@ impl Search {
         if ply > 0 && self.is_rule_draw(board) {
             self.nodes += 1;
             return DRAW;
-        }
-
-        // LA RÉPÉTITION À VENIR (T-0144) : un coup qui ramène une position du
-        // chemin vaut la nulle, donc ce nœud vaut au moins elle. Jamais à la
-        // racine, où il faut un coup et pas seulement un score.
-        //
-        // Sous une fenêtre qui enjambe la nulle, relever `alpha` ne suffit
-        // pas : la futilité saute alors le coup même qui répète, un majorant
-        // de la table au-dessous de la nulle devient utilisable, et le nœud
-        // rendait −436 pour une nulle tenue (revue de L-0076). Il se cherche
-        // donc au-dessus d'elle et ne rend jamais moins. La table, elle, reçoit
-        // le score cherché : la nulle dépend du chemin, pas de la position.
-        if ply > 0
-            && alpha < DRAW
-            && self.sees_upcoming_repetition()
-            && self.upcoming_repetition(board)
-        {
-            if beta <= DRAW {
-                self.nodes += 1;
-                return DRAW;
-            }
-            return self
-                .search_node(board, depth, ply, DRAW, beta, cut_node, scratch)
-                .max(DRAW);
         }
 
         // ÉLAGAGE PAR DISTANCE AU MAT (C27). Au ply `ply`, le mieux atteignable
@@ -3112,93 +3038,6 @@ fn lmp_threshold(depth: i32, improving: bool) -> Option<usize> {
 /// unités du réseau — voir [`FP_BASE`].
 fn futility_margin(depth: i32) -> i32 {
     FP_BASE + FP_PER_DEPTH * depth
-}
-
-/// Les parts d'une clé de Zobrist que change un coup réversible : le trait, et
-/// la pièce qui bouge. Lues par différence entre deux plateaux, les clés de
-/// `cozy-chess` étant privées ; `tests` les confronte à ses propres clés.
-struct ReversibleKeys {
-    /// La part du trait.
-    side: u64,
-    /// Par camp, pièce et case. Celles des pions restent nulles, un coup de
-    /// pion ne se défaisant pas ; celles des rois sont relatives à la case e4,
-    /// un plateau sans roi ne se construisant pas : seule leur différence d'une
-    /// case à l'autre a un sens, et c'est la seule qui serve.
-    pieces: [[[u64; 64]; 6]; 2],
-}
-
-impl ReversibleKeys {
-    fn shared() -> &'static Self {
-        static KEYS: std::sync::LazyLock<ReversibleKeys> =
-            std::sync::LazyLock::new(ReversibleKeys::read);
-        &KEYS
-    }
-
-    fn read() -> Self {
-        let hash = |side: Color, pieces: &[(Square, Piece, Color)]| {
-            let mut builder = BoardBuilder::empty();
-            builder.side_to_move = side;
-            for &(square, piece, color) in pieces {
-                let slot = builder.square_mut(square);
-                if slot.is_some() {
-                    return None;
-                }
-                *slot = Some((piece, color));
-            }
-            builder.build().ok().map(|board| board.hash())
-        };
-        let mut pieces = [[[0; 64]; 6]; 2];
-        for color in Color::ALL {
-            for square in Square::ALL {
-                // Le trait à l'adversaire, que la pièce posée peut mettre en
-                // échec ; une seconde place pour les rois quand la première est
-                // prise, ou trop proche.
-                for (ours, theirs) in [(Square::A1, Square::H8), (Square::H1, Square::A8)] {
-                    let kings = [(ours, Piece::King, color), (theirs, Piece::King, !color)];
-                    let Some(empty) = hash(!color, &kings) else {
-                        continue;
-                    };
-                    for piece in [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen] {
-                        if let Some(with) =
-                            hash(!color, &[kings[0], kings[1], (square, piece, color)])
-                        {
-                            pieces[color as usize][piece as usize][square as usize] = with ^ empty;
-                        }
-                    }
-                    let king = |at| hash(!color, &[(at, Piece::King, color), kings[1]]);
-                    if let (Some(here), Some(origin)) = (king(square), king(Square::E4)) {
-                        pieces[color as usize][Piece::King as usize][square as usize] =
-                            here ^ origin;
-                    }
-                }
-            }
-        }
-        let board = Board::default();
-        let side = board
-            .null_move()
-            .map_or(0, |passed| board.hash() ^ passed.hash());
-        Self { side, pieces }
-    }
-
-    /// Vrai si un coup légal de `board` qui ne prend rien et ne bouge pas un
-    /// pion rend la position de clé `key`. La différence des clés nomme le
-    /// coup ; il ne se joue que pour confirmer.
-    fn reaches(&self, board: &Board, key: u64) -> bool {
-        let wanted = board.hash() ^ key ^ self.side;
-        let ours = &self.pieces[board.side_to_move() as usize];
-        board.generate_moves(|moves| {
-            let keys = &ours[moves.piece as usize];
-            let to = wanted ^ keys[moves.from as usize];
-            moves.piece != Piece::Pawn
-                && moves.into_iter().any(|mv| {
-                    keys[mv.to as usize] == to && captured_piece(board, mv).is_none() && {
-                        let mut child = board.clone();
-                        child.play_unchecked(mv);
-                        child.hash() == key
-                    }
-                })
-        })
-    }
 }
 
 /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
@@ -6577,194 +6416,6 @@ mod tests {
             ),
             "d8h4"
         );
-    }
-
-    #[test]
-    fn les_cles_reversibles_sont_celles_de_cozy_chess() {
-        // Chaque pièce sur chaque case, dans des positions sans droit de roque
-        // ni prise en passant : un coup tranquille change la clé de son départ,
-        // de son arrivée et du trait, et de rien d'autre.
-        let cles = ReversibleKeys::shared();
-        let mut vues = [[[false; 64]; 6]; 2];
-        for (fen, graine) in [
-            ("4k3/8/2n2b2/3q4/3Q4/2B2N2/8/R3K2r w - - 0 1", 1u64),
-            ("r3k3/8/2n2b2/8/8/2B2N2/8/4K2R b - - 0 1", 2),
-        ] {
-            let mut b = board(fen);
-            let mut etat = (graine * 2_654_435_761) | 1;
-            for _ in 0..4_000 {
-                let mut coups = Vec::new();
-                b.generate_moves(|set| {
-                    coups.extend(set);
-                    false
-                });
-                coups.retain(|&mv| captured_piece(&b, mv).is_none());
-                let us = b.side_to_move() as usize;
-                for &mv in &coups {
-                    let piece = b.piece_on(mv.from).unwrap() as usize;
-                    let mut enfant = b.clone();
-                    enfant.play_unchecked(mv);
-                    let (de, vers) = (mv.from as usize, mv.to as usize);
-                    assert_eq!(
-                        cles.pieces[us][piece][de] ^ cles.pieces[us][piece][vers] ^ cles.side,
-                        b.hash() ^ enfant.hash(),
-                        "{mv} dans {b}"
-                    );
-                    vues[us][piece][de] = true;
-                    vues[us][piece][vers] = true;
-                }
-                etat ^= etat << 13;
-                etat ^= etat >> 7;
-                etat ^= etat << 17;
-                if coups.is_empty() {
-                    b = board(fen);
-                } else {
-                    b.play_unchecked(coups[etat as usize % coups.len()]);
-                }
-            }
-        }
-        for camp in vues {
-            for piece in [Piece::Knight, Piece::Rook, Piece::Queen, Piece::King] {
-                assert!(
-                    camp[piece as usize].iter().all(|&v| v),
-                    "{piece} : une case jamais vue"
-                );
-            }
-            let fou = camp[Piece::Bishop as usize].iter().filter(|&&v| v).count();
-            assert!(fou >= 32, "le fou n'a vu que {fou} cases");
-        }
-    }
-
-    #[test]
-    fn la_repetition_a_venir_est_exactement_celle_qu_un_coup_donnerait() {
-        // L'oracle : jouer chaque coup légal, et demander à `is_repetition`.
-        // Des finales de rois et de tours, où l'on revient souvent sur ses pas,
-        // et le milieu de partie, où l'on n'y revient guère ; un coup nul de
-        // temps en temps, dont la marque borne la fenêtre.
-        let (mut vues, mut absentes) = (0, 0);
-        for (graine, fen) in [
-            "4k3/8/8/8/8/8/8/R3K3 w - - 0 1",
-            "r3k3/8/8/8/8/8/4P3/R3K3 b - - 0 1",
-            "8/8/3k4/8/8/2N1K3/8/6b1 w - - 0 1",
-            "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 1",
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            for partie in 1..=12u64 {
-                let mut s = search();
-                let mut b = board(fen);
-                s.path = vec![b.hash()];
-                s.null_marks.clear();
-                let mut etat = ((graine as u64 * 12 + partie) * 2_654_435_761) | 1;
-                for pli in 0..60 {
-                    let mut coups = Vec::new();
-                    b.generate_moves(|set| {
-                        coups.extend(set);
-                        false
-                    });
-                    if coups.is_empty() {
-                        break;
-                    }
-                    let attendu = coups.iter().any(|&mv| {
-                        let mut enfant = b.clone();
-                        enfant.play_unchecked(mv);
-                        s.path.push(enfant.hash());
-                        let nulle = s.is_repetition(&enfant);
-                        s.path.pop();
-                        nulle
-                    });
-                    assert_eq!(s.upcoming_repetition(&b), attendu, "{b} au pli {pli}");
-                    if attendu {
-                        vues += 1;
-                    } else {
-                        absentes += 1;
-                    }
-                    etat ^= etat << 13;
-                    etat ^= etat >> 7;
-                    etat ^= etat << 17;
-                    if pli % 17 == 16
-                        && let Some(passe) = b.null_move()
-                    {
-                        b = passe;
-                        s.path.push(b.hash());
-                        s.null_marks.push(s.path.len() - 1);
-                        continue;
-                    }
-                    // Un coup sur deux défait le précédent du même camp, quand
-                    // c'est possible : au hasard, une répétition serait rare.
-                    let retour = coups.iter().copied().find(|&mv| {
-                        let mut enfant = b.clone();
-                        enfant.play_unchecked(mv);
-                        s.path.iter().rev().nth(3) == Some(&enfant.hash())
-                    });
-                    let mv = match retour {
-                        Some(mv) if etat.is_multiple_of(4) => mv,
-                        _ => coups[(etat >> 8) as usize % coups.len()],
-                    };
-                    b.play_unchecked(mv);
-                    s.path.push(b.hash());
-                }
-            }
-        }
-        assert!(vues > 20, "trop peu de répétitions à venir : {vues}");
-        assert!(absentes > 20, "trop peu de cas contraires : {absentes}");
-    }
-
-    /// Les Noirs ont une dame contre une tour, et la tour vient de faire
-    /// a1-c1-d1 pendant que le roi noir allait et venait : d1-c1 ramène une
-    /// position du chemin, qu'aucune n'a encore répétée. Rend la recherche
-    /// prête à chercher ce nœud au ply 1, et sa position.
-    fn repetition_a_portee(voit: bool) -> (Search, Board) {
-        let mut b = board("6k1/5pp1/7p/8/7q/8/5PPP/R5K1 w - - 0 1");
-        let mut s = search();
-        s.upcoming_repetition = voit;
-        s.path = vec![b.hash()];
-        for uci in ["a1c1", "g8f8", "c1d1", "f8g8"] {
-            b.play_unchecked(cozy_chess::util::parse_uci_move(&b, uci).unwrap());
-            s.path.push(b.hash());
-        }
-        s.moved[1] = Some(piece_to_index(Color::Black, Piece::King, Square::G8));
-        assert!(
-            !s.is_rule_draw(&b),
-            "déjà nulle, le nœud ne prouverait rien"
-        );
-        (s, b)
-    }
-
-    #[test]
-    fn une_repetition_a_venir_coupe_le_noeud_sans_le_chercher() {
-        // Toute la fenêtre est sous la nulle : elle suffit à couper. Sans la
-        // voir, le nœud se cherche, et rend une dame de moins.
-        let cherche = |voit: bool| {
-            let (mut s, b) = repetition_a_portee(voit);
-            let score = s.search_node(&b, 3, 1, -200, -100, false, &mut ardoise());
-            (score, s.nodes())
-        };
-        assert_eq!(cherche(true), (DRAW, 1));
-        let (score, noeuds) = cherche(false);
-        assert!(score < -200 && noeuds > 1, "{score} en {noeuds} nœuds");
-    }
-
-    #[test]
-    fn une_repetition_a_venir_ne_rend_jamais_moins_que_la_nulle() {
-        // La fenêtre enjambe la nulle : le nœud se cherche, et la futilité y
-        // saute le coup qui répète. Il vaut la nulle quand même, ce que la
-        // recherche aveugle trouve en jouant ce coup.
-        for depth in 3..=6 {
-            for voit in [false, true] {
-                let (mut s, b) = repetition_a_portee(voit);
-                let score = s.search_node(&b, depth, 1, -1_000, 1_000, false, &mut ardoise());
-                assert_eq!(score, DRAW, "profondeur {depth}, voit : {voit}");
-            }
-        }
-        // Et un majorant de la table, écrit par un autre chemin, ne la
-        // contredit pas, ni ne se fait récrire par elle.
-        let (mut s, b) = repetition_a_portee(true);
-        s.tt.store(b.hash(), None, -300, 9, Bound::Upper, 1);
-        let score = s.search_node(&b, 5, 1, -1_000, 1_000, false, &mut ardoise());
-        assert_eq!(score, DRAW, "le majorant de la table est rendu tel quel");
-        assert_eq!(s.tt.probe(b.hash(), 1).map(|hit| hit.score), Some(-300));
     }
 
     #[test]
