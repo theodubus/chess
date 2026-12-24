@@ -97,3 +97,20 @@ réseau, et le dire au journal.
   temps de runner (B-0017, sa règle de reprise). B-0100 la rejoint, sorti de la réserve dans le même jalon
   qu'elle, s'il est encore ouvert : la marge du test de l'extension
   négative, que chaque `θ` déplace (D-0058).
+
+## 5. Le prochain réseau, embarqué ou non
+
+À chaque verdict de réseau, et chaque fois que la carte de Théo se libère,
+l'agent propose le réseau suivant sans attendre qu'on le lui demande
+(C-0028).
+
+- **Relire les pistes** : les lignes de F-0009, colonne « ensuite », et les
+  besoins de réseau du backlog, ceux en réserve compris, dont un
+  déclencheur a pu passer. Le verdict qu'on vient de rendre dit laquelle
+  monte : le volume qui paie encore appelle des données ou des passes ;
+  s'il ne paie plus, la forme change.
+- **La poser à Théo** : le réseau, son gain attendu et sa confiance, ses
+  heures de carte ; s'il y consent, le skill `preparer-une-seance`. Ce que
+  Théo a déjà écarté ne revient qu'avec un fait neuf.
+- **Sinon, écrire pourquoi** au journal, avec ce qui rouvrira la question,
+  et le lui dire au récap. La tâche du réseau ne se ferme pas avant.

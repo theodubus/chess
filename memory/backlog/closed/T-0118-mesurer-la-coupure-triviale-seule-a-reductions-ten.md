@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0118 — Mesurer la coupure triviale seule, à réductions tenues
 
-> statut : ouvert · origine : J-2026-12-22-BP · besoin : B-0110 · lu : backlog@598dff9c
+> statut : fait · origine : J-2026-12-22-BP · besoin : B-0110 · lu : backlog@598dff9c · ref : J-2026-12-24-AB
 
 `trivial`, la seule des trois formes de T-0110 dont le gain d'arbre survit
 quand la réduction moyenne de la LMR est tenue : la coupure du premier
@@ -20,9 +20,10 @@ tranquilles (T-0112) et l'ordre des perdantes (T-0111) changeant qui la LMR
 réduit.
 
 **Le premier regard** (ADR-0054), douze jobs : +2,42 ± 2,61, entre les seuils, donc douze de plus
-(J-2026-12-24-J). Le second se lit sur les vingt-quatre, `--regard 2`, et tranche.
+(J-2026-12-24-J). **Le second**, sur les vingt-quatre : +2,90 ± 1,84, adoptée (J-2026-12-24-AB) ; elle entre
+avec son groupe, T-0147.
 
 ## Fait quand
 
 - [x] le candidat rejoué sur la base du jour, à réductions tenues à 0,02 pli près ; au-dessus de × 0,985, elle se ferme sans match : × 0,977 à 2,452 plis contre 2,462 (J-2026-12-23-Q)
-- [ ] sinon son verdict à `8+0,08`, l'attendu et le critère écrits avant
+- [x] sinon son verdict à `8+0,08`, l'attendu et le critère écrits avant : +2,90 ± 1,84, adoptée au second regard (J-2026-12-24-AB)

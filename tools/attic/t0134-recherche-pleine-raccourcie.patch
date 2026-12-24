@@ -1,8 +1,8 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index f40adb2c..647708bb 100644
+index d64fcc36..9dc3cc11 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -550,7 +550,8 @@ pub struct Search {
+@@ -557,7 +557,8 @@ pub struct Search {
      /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
      /// singulière n'est pas un enfant, c'est le nœud privé d'un coup.
      excluded: Vec<Option<Move>>,
@@ -12,7 +12,7 @@ index f40adb2c..647708bb 100644
      lmr: Vec<i32>,
      /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
      ///
-@@ -605,6 +606,9 @@ pub struct Search {
+@@ -612,6 +613,9 @@ pub struct Search {
      /// Permet à un test de couper la seule modulation de la LMR par la note.
      #[cfg(test)]
      lmr_history: bool,
@@ -22,7 +22,7 @@ index f40adb2c..647708bb 100644
      /// Permet à un test de désactiver la seule extension négative (C47),
      /// les extensions singulières restant actives.
      #[cfg(test)]
-@@ -680,6 +684,8 @@ impl Search {
+@@ -687,6 +691,8 @@ impl Search {
              #[cfg(test)]
              lmr_history: true,
              #[cfg(test)]
@@ -31,7 +31,7 @@ index f40adb2c..647708bb 100644
              negative_extensions: true,
              #[cfg(test)]
              negative_extended: false,
-@@ -804,6 +810,19 @@ impl Search {
+@@ -811,6 +817,19 @@ impl Search {
          }
      }
  
@@ -51,7 +51,7 @@ index f40adb2c..647708bb 100644
      /// La note qui module la LMR : celle du coup, toujours, hors test.
      fn lmr_note(&self, note: i32) -> i32 {
          #[cfg(test)]
-@@ -1362,14 +1381,20 @@ impl Search {
+@@ -1369,14 +1388,20 @@ impl Search {
          self.aborted
      }
  
@@ -74,8 +74,8 @@ index f40adb2c..647708bb 100644
      }
  
      fn is_repetition(&self, board: &Board) -> bool {
-@@ -2128,6 +2153,29 @@ impl Search {
-                     self.lmr_note(note),
+@@ -2145,6 +2170,28 @@ impl Search {
+                     self.lmr_note(note + LMR_NOTE_OFFSET),
                      depth,
                  )
 +            } else if !first
@@ -92,11 +92,10 @@ index f40adb2c..647708bb 100644
 +                // rattrape comme les autres.
 +                let relief = match captured_piece(board, mv) {
 +                    Some(victim) => victim_relief(victim),
-+                    None => note_relief(self.lmr_note(self.quiet_score(
-+                        mv,
-+                        piece_to(board, mv),
-+                        context,
-+                    ))),
++                    None => {
++                        let note = self.quiet_score(mv, piece_to(board, mv), context);
++                        note_relief(self.lmr_note(note + LMR_NOTE_OFFSET))
++                    }
 +                };
 +                let fine = self.fine_reduction(depth, index)
 +                    + i32::from(cut_node) * LMR_CUT_NODE * PLY_FRACTION;
@@ -104,7 +103,7 @@ index f40adb2c..647708bb 100644
              } else {
                  0
              };
-@@ -3078,6 +3126,9 @@ fn has_depth_left(depth: i32) -> bool {
+@@ -3116,6 +3163,9 @@ fn has_depth_left(depth: i32) -> bool {
  
  const LMR_TABLE_SIDE: usize = 64;
  
@@ -114,7 +113,7 @@ index f40adb2c..647708bb 100644
  reglage! {
      /// Le terme constant de la réduction des coups tardifs, en centièmes de
      /// pli — voir [`build_lmr_table`] : 78, soit 0,78, le θ de la deuxième
-@@ -3110,12 +3161,40 @@ fn build_lmr_table() -> Vec<i32> {
+@@ -3148,12 +3198,40 @@ fn build_lmr_table() -> Vec<i32> {
      for depth in 1..LMR_TABLE_SIDE {
          for index in 1..LMR_TABLE_SIDE {
              let value = base + (depth as f64).ln() * (index as f64).ln() / divisor;
@@ -156,7 +155,7 @@ index f40adb2c..647708bb 100644
  /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
  /// `depth` : `3 + depth / 3` — 4 à la profondeur 3, 7 à la profondeur 12 (C32).
  ///
-@@ -5570,6 +5649,40 @@ mod tests {
+@@ -5627,6 +5705,40 @@ mod tests {
          assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
      }
  

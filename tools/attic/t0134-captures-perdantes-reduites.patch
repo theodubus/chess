@@ -1,8 +1,8 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index f40adb2c..b13a09bc 100644
+index d64fcc36..c43fb6fc 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -550,7 +550,8 @@ pub struct Search {
+@@ -557,7 +557,8 @@ pub struct Search {
      /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
      /// singulière n'est pas un enfant, c'est le nœud privé d'un coup.
      excluded: Vec<Option<Move>>,
@@ -12,7 +12,7 @@ index f40adb2c..b13a09bc 100644
      lmr: Vec<i32>,
      /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
      ///
-@@ -605,6 +606,9 @@ pub struct Search {
+@@ -612,6 +613,9 @@ pub struct Search {
      /// Permet à un test de couper la seule modulation de la LMR par la note.
      #[cfg(test)]
      lmr_history: bool,
@@ -22,7 +22,7 @@ index f40adb2c..b13a09bc 100644
      /// Permet à un test de désactiver la seule extension négative (C47),
      /// les extensions singulières restant actives.
      #[cfg(test)]
-@@ -680,6 +684,8 @@ impl Search {
+@@ -687,6 +691,8 @@ impl Search {
              #[cfg(test)]
              lmr_history: true,
              #[cfg(test)]
@@ -31,7 +31,7 @@ index f40adb2c..b13a09bc 100644
              negative_extensions: true,
              #[cfg(test)]
              negative_extended: false,
-@@ -804,6 +810,18 @@ impl Search {
+@@ -811,6 +817,18 @@ impl Search {
          }
      }
  
@@ -50,7 +50,7 @@ index f40adb2c..b13a09bc 100644
      /// La note qui module la LMR : celle du coup, toujours, hors test.
      fn lmr_note(&self, note: i32) -> i32 {
          #[cfg(test)]
-@@ -1362,14 +1380,20 @@ impl Search {
+@@ -1369,14 +1387,20 @@ impl Search {
          self.aborted
      }
  
@@ -73,7 +73,7 @@ index f40adb2c..b13a09bc 100644
      }
  
      fn is_repetition(&self, board: &Board) -> bool {
-@@ -2107,7 +2131,9 @@ impl Search {
+@@ -2124,7 +2148,9 @@ impl Search {
              //
              // Ce qu'on ne réduit jamais, et pourquoi :
              // - les captures et promotions, qui changent le matériel et dont
@@ -84,8 +84,8 @@ index f40adb2c..b13a09bc 100644
              // - les coups qui donnent échec, forcés par nature ;
              // - les positions où l'on est soi-même en échec, où tout coup est
              //   une parade obligée ;
-@@ -2128,6 +2154,18 @@ impl Search {
-                     self.lmr_note(note),
+@@ -2145,6 +2171,18 @@ impl Search {
+                     self.lmr_note(note + LMR_NOTE_OFFSET),
                      depth,
                  )
 +            } else if picker.gives_losing()
@@ -103,7 +103,7 @@ index f40adb2c..b13a09bc 100644
              } else {
                  0
              };
-@@ -2707,6 +2745,12 @@ impl<'b> MovePicker<'b> {
+@@ -2727,6 +2765,12 @@ impl<'b> MovePicker<'b> {
          }
      }
  
@@ -116,7 +116,7 @@ index f40adb2c..b13a09bc 100644
      /// Vrai si une capture perdante attend encore son tour : quitter la boucle
      /// des coups la sauterait. `negamax` le vérifie en test quand l'élagage par
      /// compte la quitte.
-@@ -3078,6 +3122,9 @@ fn has_depth_left(depth: i32) -> bool {
+@@ -3116,6 +3160,9 @@ fn has_depth_left(depth: i32) -> bool {
  
  const LMR_TABLE_SIDE: usize = 64;
  
@@ -126,7 +126,7 @@ index f40adb2c..b13a09bc 100644
  reglage! {
      /// Le terme constant de la réduction des coups tardifs, en centièmes de
      /// pli — voir [`build_lmr_table`] : 78, soit 0,78, le θ de la deuxième
-@@ -3110,12 +3157,35 @@ fn build_lmr_table() -> Vec<i32> {
+@@ -3148,12 +3195,35 @@ fn build_lmr_table() -> Vec<i32> {
      for depth in 1..LMR_TABLE_SIDE {
          for index in 1..LMR_TABLE_SIDE {
              let value = base + (depth as f64).ln() * (index as f64).ln() / divisor;
@@ -163,7 +163,7 @@ index f40adb2c..b13a09bc 100644
  /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
  /// `depth` : `3 + depth / 3` — 4 à la profondeur 3, 7 à la profondeur 12 (C32).
  ///
-@@ -5570,6 +5640,46 @@ mod tests {
+@@ -5627,6 +5697,46 @@ mod tests {
          assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
      }
  

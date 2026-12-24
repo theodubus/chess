@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0110-espacer-des-maintenant-la-revue-de-cap-de-cinq-a-d.md, dont l'empreinte suit.
+reponse = "refuser"
+texte = ""
+par = "Théo"
+date = "2026-12-24"
+canal = "conversation"
+citation = "Non on laisse comme maintenant c'est tres bien"
+empreinte = "sha256:010de8fe60b28f23d0056c407959f13abe0379540203039bfc864661c085158d"

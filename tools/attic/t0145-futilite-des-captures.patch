@@ -1,8 +1,8 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index f40adb2c..52104a31 100644
+index d64fcc36..c46d2177 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -605,6 +605,9 @@ pub struct Search {
+@@ -612,6 +612,9 @@ pub struct Search {
      /// Permet à un test de couper la seule modulation de la LMR par la note.
      #[cfg(test)]
      lmr_history: bool,
@@ -12,7 +12,7 @@ index f40adb2c..52104a31 100644
      /// Permet à un test de désactiver la seule extension négative (C47),
      /// les extensions singulières restant actives.
      #[cfg(test)]
-@@ -680,6 +683,8 @@ impl Search {
+@@ -687,6 +690,8 @@ impl Search {
              #[cfg(test)]
              lmr_history: true,
              #[cfg(test)]
@@ -21,7 +21,7 @@ index f40adb2c..52104a31 100644
              negative_extensions: true,
              #[cfg(test)]
              negative_extended: false,
-@@ -804,6 +809,18 @@ impl Search {
+@@ -811,6 +816,18 @@ impl Search {
          }
      }
  
@@ -40,7 +40,7 @@ index f40adb2c..52104a31 100644
      /// La note qui module la LMR : celle du coup, toujours, hors test.
      fn lmr_note(&self, note: i32) -> i32 {
          #[cfg(test)]
-@@ -2088,6 +2105,30 @@ impl Search {
+@@ -2105,6 +2122,30 @@ impl Search {
                  continue;
              }
  
@@ -71,7 +71,7 @@ index f40adb2c..52104a31 100644
              // Le seau de l'enfant, préchargé avant la dérivation de son
              // accumulateur (T-0089) : `search_node` comme la quiescence le
              // sonderont (B-0108).
-@@ -3020,7 +3061,27 @@ fn futility_margin(depth: i32) -> i32 {
+@@ -3040,7 +3081,27 @@ fn futility_margin(depth: i32) -> i32 {
      FP_BASE + FP_PER_DEPTH * depth
  }
  
@@ -100,7 +100,36 @@ index f40adb2c..52104a31 100644
  /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
  /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
  /// bouger l'évaluation de plus que la marge à si peu de profondeur, et la
-@@ -6272,6 +6333,42 @@ mod tests {
+@@ -5607,22 +5668,23 @@ mod tests {
+     #[test]
+     fn la_lmr_lit_la_note_des_tranquilles() {
+         // Le branchement : sans la note, la LMR ne cherche pas le même
+-        // arbre. Au TOTAL sur le banc, à la profondeur 8, jamais sur une
+-        // position (C36).
++        // arbre. Sur le banc entier, à la profondeur 8, jamais sur une
++        // position (C36), et position par position : deux écarts de signe
++        // contraire, −169 et +169 nœuds, ont rendu le même total.
+         let limits = Limits {
+             depth: Some(8),
+             ..Limits::default()
+         };
+-        let (mut avec, mut sans) = (0, 0);
++        let (mut avec, mut sans) = (Vec::new(), Vec::new());
+         for fen in crate::bench::BENCH_FENS {
+             let position = Position::from_fen(fen).unwrap();
+             let mut s = search();
+             s.go(&position, &limits, |_| {});
+-            avec += s.nodes();
++            avec.push(s.nodes());
+             let mut s = search();
+             s.lmr_history = false;
+             s.go(&position, &limits, |_| {});
+-            sans += s.nodes();
++            sans.push(s.nodes());
+         }
+         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+     }
+@@ -6418,6 +6480,42 @@ mod tests {
          );
      }
  

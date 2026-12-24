@@ -60,7 +60,7 @@ index 27d7eb11..a2da7105 100644
      #[allow(unsafe_code)]
      pub(crate) fn new() -> Box<Self> {
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index f40adb2c..a479a76a 100644
+index d64fcc36..cd0d2015 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -98,6 +98,11 @@ pub const MAX_DEPTH: u32 = 64;
@@ -75,7 +75,7 @@ index f40adb2c..a479a76a 100644
  /// Les deux coups qui précèdent un nœud, pour l'historique de continuation :
  /// aucun, à la racine ou après un coup nul.
  const NO_CONTEXT: [Option<usize>; 2] = [None, None];
-@@ -539,6 +544,9 @@ pub struct Search {
+@@ -546,6 +551,9 @@ pub struct Search {
      /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
      /// remise à zéro n'est nécessaire entre deux recherches.
      moved: Vec<Option<usize>>,
@@ -85,7 +85,7 @@ index f40adb2c..a479a76a 100644
      /// L'évaluation statique de chaque ply du chemin, `None` quand le nœud
      /// était en échec : le point de comparaison du drapeau `improving` —
      /// voir [`is_improving`]. Écrite à chaque nœud de `negamax` avant ses
-@@ -660,6 +668,7 @@ impl Search {
+@@ -667,6 +675,7 @@ impl Search {
              histories: Histories::new(),
              lmr: build_lmr_table(),
              moved: vec![None; MAX_PLY + 1],
@@ -93,7 +93,7 @@ index f40adb2c..a479a76a 100644
              evals: vec![None; MAX_PLY + 1],
              excluded: vec![None; MAX_PLY + 1],
              scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
-@@ -879,6 +888,14 @@ impl Search {
+@@ -886,6 +895,14 @@ impl Search {
          )
      }
  
@@ -108,7 +108,7 @@ index f40adb2c..a479a76a 100644
      /// L'entrée de continuation du nœud au ply `ply` : l'avant-dernier coup,
      /// puis le dernier. Aucune après un coup nul, ni à la racine.
      fn continuation_correction_index(&self, ply: usize) -> Option<usize> {
-@@ -1924,9 +1941,9 @@ impl Search {
+@@ -1940,9 +1957,9 @@ impl Search {
          // nôtre avant lui. La continuation note chaque tranquille sachant
          // l'un et l'autre.
          let context = [
@@ -120,7 +120,7 @@ index f40adb2c..a479a76a 100644
          ];
          let mut picker = MovePicker::new(buffer, tt_move, killers, context);
  
-@@ -2096,6 +2113,9 @@ impl Search {
+@@ -2113,6 +2130,9 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = Some(piece_to(board, mv));
              }
@@ -130,7 +130,7 @@ index f40adb2c..a479a76a 100644
              self.push_move(board, mv, ply);
  
              // Réduction des coups tardifs.
-@@ -5288,6 +5308,40 @@ mod tests {
+@@ -5345,6 +5365,41 @@ mod tests {
          assert!(t.histories.continuation.iter().all(|&v| v == 0));
      }
  
@@ -147,11 +147,12 @@ index f40adb2c..a479a76a 100644
 +        assert_eq!(s.continuation_context(2), None);
 +
 +        // Le branchement, une position par moitié : au départ, les coupures
-+        // tranquilles suivent des coups sans prise ; ici, l'une des rares suit
-+        // une capture.
++        // tranquilles suivent des coups sans prise ; ici, une centaine suit
++        // une capture. À la profondeur 6, aucune : les coupures triviales
++        // n'apprennent rien.
 +        let notes = |position: &Position| {
 +            let limits = Limits {
-+                depth: Some(6),
++                depth: Some(8),
 +                ..Limits::default()
 +            };
 +            let mut s = search();

@@ -75,4 +75,4 @@ contre notre jumeau.
 
 - [x] le temps dépensé et la pendule restante par numéro de coup, à 3+2 ou 5+3, mesurés contre notre jumeau, et contre les adversaires de Lichess si les PGN de B-0103 sont là : au journal (à 3+2, J-2026-12-24-C ; pas de PGN, B-0103 en pause)
 - [ ] ce que fait la pendule en partie longue à mort subite quand il reste peu de temps : mesuré, au journal
-- [ ] si une allocation selon la cadence ou le temps restant est écrite : son verdict à la cadence qu'elle vise, au journal ; sinon, la raison de n'en écrire aucune
+- [x] si une allocation selon la cadence ou le temps restant est écrite : son verdict à la cadence qu'elle vise, au journal ; sinon, la raison de n'en écrire aucune (aucune : seize budgets simulés sur la trace à 3+2 ne gagnent pas +0,5 point d'accord, J-2026-12-24-AG ; T-0149 mesure l'incrément entier, à toute cadence)

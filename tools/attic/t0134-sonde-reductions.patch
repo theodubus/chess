@@ -5005,17 +5005,17 @@ index 00000000..7891b06a
 +
 diff --git a/tools/sonde-ecran2/file.py b/tools/sonde-ecran2/file.py
 new file mode 100644
-index 00000000..135063bd
+index 0000000..1830b06
 --- /dev/null
 +++ b/tools/sonde-ecran2/file.py
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,51 @@
 +#!/usr/bin/env python3
 +"""File des matchs : une place rendue, un job lancé, seize au plus sur le compte.
-+Lit file.tsv, à côté de lui, à chaque tour (candidat<TAB>référence<TAB>nombre, puis cadence, parties et sonde au besoin) ; l'API seule compte les jobs partis."""
++Lit file.tsv, à côté de lui, à chaque tour (candidat<TAB>référence<TAB>nombre, puis cadence, parties, sonde et réglages du seul candidat au besoin) ; l'API seule compte les jobs partis."""
 +import json, subprocess, sys, time, os
 +S = os.path.dirname(os.path.abspath(__file__))
 +R = "repos/theodubus/chess"
-+MAX = 16
++MAX = int(os.environ.get("MAX", "16"))
 +def api(*a):
 +    p = subprocess.run(["gh", "api", *a], capture_output=True, text=True)
 +    if p.returncode: raise RuntimeError(p.stderr.strip()[:200])
@@ -5039,17 +5039,22 @@ index 00000000..135063bd
 +    try:
 +        want = [l.rstrip("\n").split("\t") for l in open(f"{S}/file.tsv") if l.strip() and not l.startswith("#")]
 +        titles = [r["display_title"] for r in runs("match.yml", created=f"%3E{since}") if r["conclusion"] not in ("cancelled", "failure")]
-+        todo = [(c, r, int(n) - sum(t.startswith(f"Match {c} contre {r} ") for t in titles), x) for c, r, n, *x in want]
++        # Un même commit des deux côtés se distingue par ses réglages, que le titre du run porte.
++        regle = lambda x: x[3] if len(x) > 3 else ""
++        memes = lambda t, c, r, x: t.startswith(f"Match {c} contre {r} — {x[0] if x else '8+0.08'},") and (
++            f", réglages du candidat {regle(x)}" in t if regle(x) else "réglages du candidat" not in t)
++        todo = [(c, r, int(n) - sum(memes(t, c, r, x) for t in titles), x) for c, r, n, *x in want]
 +        left = [w for w in todo if w[2] > 0]
 +        if not left:
 +            print(time.strftime("%H:%M:%S"), "FILE VIDE", flush=True); sys.exit(0)
 +        a = active()
 +        if a < MAX:
-+            c, r, k, x = left[0]; tc, parties, sonde = x or ("8+0.08", "1400", "non")
-+            if "--sec" in sys.argv: print("lancerait", c[:8], r[:8], tc, parties, sonde, "reste", k, "actifs", a); sys.exit(0)
++            c, r, k, x = left[0]; tc, parties, sonde, reglages = (*x, "")[:4] if x else ("8+0.08", "1400", "non", "")
++            if "--sec" in sys.argv: print("lancerait", c[:8], r[:8], tc, parties, sonde, "reste", k, "actifs", a, reglages); sys.exit(0)
 +            subprocess.run(["gh", "api", "-X", "POST", f"{R}/actions/workflows/match.yml/dispatches", "-f", "ref=main",
 +                "-f", f"inputs[candidat]={c}", "-f", f"inputs[reference]={r}", "-f", f"inputs[cadence]={tc}",
-+                "-f", f"inputs[parties]={parties}", "-f", "inputs[graine]=auto", "-f", f"inputs[sonde]={sonde}"], check=True, capture_output=True)
++                "-f", f"inputs[parties]={parties}", "-f", "inputs[graine]=auto", "-f", f"inputs[sonde]={sonde}",
++                *(["-f", f"inputs[reglages_candidat]={reglages}"] if reglages else [])], check=True, capture_output=True)
 +            print(time.strftime("%H:%M:%S"), "lancé", c[:8], "contre", r[:8], "reste", k - 1, "actifs", a + 1, flush=True)
 +            time.sleep(45)
 +        else: time.sleep(120)
