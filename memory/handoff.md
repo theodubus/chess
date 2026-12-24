@@ -1,7 +1,6 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-24T22:34:34Z · branche : claude/vibrant-tesla-zh0p23 · chaîne : 0
-> départ : 2026-12-25T00:15:00Z · utilisation : 55 % @ 2026-12-25T00:10:00Z, 50 % @ 2026-12-28T02:00:00Z · coût : 38 % (L-0066), 16 % (L-0077)
+> écrite : 2026-12-24T23:23:04Z · branche : claude/vibrant-tesla-zh0p23 · chaîne : 0
 
-Ce qui attend : Le verdict de T-0149, ses douze jobs finis vers 23 h 05 UTC, puis T-0142. La file des matchs tourne dans le conteneur de la session d'avant jusqu'à son archivage : la relancer aussitôt, file.py et le file.tsv de J-2026-12-24-BA. La pull request 458, n10r16h512g embarqué, est fusionnée par la session d'avant à CI verte ; vérifier seulement qu'elle l'est. Théo a deux réponses à donner, qui ne bloquent rien : D-0113, et les trois suggestions de la revue de cap, J-2026-12-24-AZ. La suite, pas à pas : J-2026-12-24-BA.
+Ce qui attend : La file des matchs, arrêtée à la passation manuelle : la relancer aussitôt, file.py et le file.tsv de J-2026-12-24-BA. Le verdict de T-0149, ses douze jobs finis ; T-0142, finie vers 01 h UTC ; le contrôle T-0151, fini vers 03 h 15 UTC. La réponse de Théo à D-0113, que l'agent conseille désormais de refuser. La pull request de cette branche, la mémoire seule, à fusionner avec le travail de la session. La suite, pas à pas : J-2026-12-24-BC.

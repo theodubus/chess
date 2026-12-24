@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # JA-0004 — L'architecture et les données suivantes
 
-> statut : ouvert · rang : 1 · origine : D-0004 · après : JA-0008, B-0072, B-0020, B-0140, B-0021, B-0023, B-0024, B-0022, B-0096, B-0104, B-0100, B-0107, B-0105, B-0123, B-0139, B-0144, B-0145, B-0148, B-0149, B-0150, B-0151 · lu : backlog@8019de4b · ancien : B-0025
+> statut : ouvert · rang : 1 · origine : D-0004 · après : JA-0008, B-0072, B-0020, B-0140, B-0021, B-0023, B-0024, B-0022, B-0096, B-0104, B-0100, B-0107, B-0105, B-0123, B-0139, B-0144, B-0145, B-0148, B-0149, B-0150, B-0151, B-0157 · lu : backlog@8019de4b · ancien : B-0025
 
 Troisième jalon : les deux axes d'architecture sans priorité basse sont
 jugés, chacun embarqué ou arrêté, et le budget de l'étiqueteur est fixé
@@ -26,5 +26,5 @@ prototype ; B-0022 ne les attend plus.
 ## Fait quand
 
 - [x] seize seaux de roi et les couches cachées ont chacun leur verdict (seize seaux embarqués, F-0007 ; couches cachées arrêtées, D-0093)
-- [ ] le budget de l'étiqueteur est mesuré à 1 250 nœuds
-- [ ] la série de force absolue du réseau embarqué est jouée sur le banc vérifié, et F-0011 la dit
+- [x] le budget de l'étiqueteur est mesuré à 1 250 nœuds (J-2026-12-14-N)
+- [x] la série de force absolue du réseau embarqué est jouée sur le banc vérifié, et F-0011 la dit (J-2026-12-23-W) ; la suivante après ~+40 Elo (D-0105)

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0112 — Mesurer les retours amortis et l'évaluation corrigée par la table
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
+> statut : fait · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · ref : J-2026-12-24-S
 
 Relevé de T-0063 (J-2026-12-14-J), rang 5. Le moteur rend ses scores
 bruts (« fail-soft ») : la futilité inverse rend l'évaluation, le stand
@@ -34,5 +34,5 @@ l'arbre et passent en queue, si des places restent libres.
 
 ## Satisfait quand
 
-- [ ] chaque retour amorti et la valeur de la table comme évaluation : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
-- [ ] ce que l'écran désigne parmi chaque retour amorti et la valeur de la table comme évaluation : son verdict à `8+0,08`, au journal
+- [x] chaque retour amorti et la valeur de la table comme évaluation : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant (J-2026-12-23-T, J-2026-12-23-AG)
+- [x] ce que l'écran désigne parmi chaque retour amorti et la valeur de la table comme évaluation : son verdict à `8+0,08`, au journal : `evtt`, +5,52 ± 2,61, entrée au groupe (J-2026-12-24-S, J-2026-12-24-AL) ; `rfpmi`, `qsmi` et `rfpcap` à T-0152

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0148 — Écrire et mesurer les neuf formes restantes du quatrième écran, une fois lus les verdicts des cinq premières
 
-> statut : ouvert · origine : J-2026-12-24-M · besoin : B-0115 · après : T-0142, T-0143, T-0144, T-0145, T-0146 · lu : backlog@97aef036
+> statut : ouvert · origine : J-2026-12-24-M · besoin : B-0115 · après : T-0142, T-0143, T-0144, T-0145, T-0146, T-0154 · lu : backlog@97aef036
 
 Quatorze formes du quatrième écran (T-0139) restaient candidates après la relecture de leurs tests ; cinq
 sont parties (T-0142 à T-0146). Les neuf autres, dans l'ordre de ce que leur test a démontré chez leur
