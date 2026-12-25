@@ -5,9 +5,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0079, la vitesse** : T-0159, les poids alignés et la mise à jour fondue, × 0,954 du temps au conteneur ; quatre runs de
-`rejeu.yml` tranchent (J-2026-12-25-I). Puis T-0157, les réseaux à proposer à Théo : 768 unités ne coûtent plus
-que × 1,087 (J-2026-12-25-G).
+**L-0079, la vitesse** : T-0159 est entrée, les poids alignés et la mise à jour fondue, × 0,945 du temps sur quatre runners
+(J-2026-12-25-K). Reste le coût des largeurs, relu sur les runners, puis T-0157, la séance de recherche à proposer à Théo.
 
 **La pendule de T-0149 est adoptée**, +5,23 ± 2,50 Elo (J-2026-12-25-A). Avant d'entrer : son contrôle, T-0158, dont les huit jobs
 jouent (J-2026-12-25-B), et **D-0115, qui attend Théo**.
@@ -20,7 +19,7 @@ Un match à prolonger passe à 24 dans le `file.tsv`, en tête. T-0136 les atten
 
 ## Prochaines étapes
 
-1. Le verdict de T-0159 aux runners, son entrée, puis T-0157.
+1. Le coût de 640 et de 768 unités aux runners, puis T-0157.
 2. Les verdicts à mesure : T-0151, T-0158, T-0143, T-0142 au second regard, la file.
 3. T-0125, sur la pendule neuve, une fois entrée.
 4. Le balayage de mutation du mardi 29 déc., lu contre J-2026-12-24-AO.

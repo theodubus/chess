@@ -15,6 +15,6 @@ ADR-0036), l'attendu et la règle écrits avant.
 
 ## Fait quand
 
-- [ ] le même arbre au banc et au réseau, et un test qui confronte chaque noyau au recalcul complet, un coup de chaque compte compris
-- [ ] le temps rendu sur les runners au journal, contre l'attendu écrit avant ; entré si la règle le dit, sinon sa rustine à l'attic
+- [x] le même arbre au banc et au réseau, et un test qui confronte chaque noyau au recalcul complet, un coup de chaque compte compris
+- [x] le temps rendu sur les runners au journal, contre l'attendu écrit avant ; entré si la règle le dit, sinon sa rustine à l'attic (J-2026-12-25-K)
 - [ ] le coût des largeurs, relu sur ce code-là, est ce que T-0157 cite

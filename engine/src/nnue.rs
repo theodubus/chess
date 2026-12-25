@@ -378,10 +378,32 @@ thread_local! {
     static CACHED_ROWS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// Une ligne de poids nulle : ce que [`Network::apply_move`] ajoute ou retire
-/// à la place d'une pièce qu'un coup ne déplace pas, pour que tous les coups
-/// passent par le même calcul.
-static ZERO_ROW: [i16; HIDDEN] = [0; HIDDEN];
+// Les mises à jour fondues en un seul passage ([`Network::update_side`]),
+// comptées par fil pour les tests : le chemin général rend le même
+// accumulateur, plus lentement, et seul ce compte distingue l'un de l'autre.
+#[cfg(test)]
+thread_local! {
+    static MERGED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Une ligne de poids, au début d'une ligne de cache.
+///
+/// Un `Box<[[i16; N]]>` ne promet que deux octets d'alignement, et la grande
+/// réserve d'un allocateur commence à seize octets d'une page : une lecture
+/// de 256 bits sur deux chevauchait alors deux lignes de cache. Avec la mise
+/// à jour en un passage de [`Network::update_side`], × 0,945 du temps à arbre
+/// identique sur quatre runners, de × 0,932 à × 0,965 (J-2026-12-25-K).
+#[derive(Clone, Copy)]
+#[repr(align(64))]
+struct Row<const N: usize>([i16; N]);
+
+/// Les lignes de `weights`, chacune au début d'une ligne de cache.
+fn rows<const N: usize>(weights: &[i16]) -> Box<[Row<N>]> {
+    let (chunks, _) = weights.as_chunks::<N>();
+    let mut rows = crate::memory::vec_with_capacity(chunks.len());
+    rows.extend(chunks.iter().map(|&chunk| Row(chunk)));
+    rows.into_boxed_slice()
+}
 
 /// Une moitié de la couche cachée : ce que voit un camp, avant activation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -507,7 +529,9 @@ pub const BLANK: Change = Change {
 
 /// Dérive du plateau parent et du coup ce que le coup fait aux pièces, SANS le
 /// jouer. Rend le nombre de modifications écrites dans `out` : au plus
-/// quatre — le roque en fait quatre, la promotion avec capture trois.
+/// quatre — le roque en fait quatre, la promotion avec capture trois. **Les
+/// pièces qui partent d'abord**, celles qui arrivent ensuite :
+/// [`Network::update_side`] lit cet ordre.
 ///
 /// Les deux cas qu'on rate, et que la vérité terrain a vérifiés :
 /// - **le roque**, que `cozy-chess` note roi-prend-tour : la case d'arrivée
@@ -812,12 +836,12 @@ pub struct Network {
     output_buckets: [usize; MAX_PIECES + 1],
     /// Une ligne de `HIDDEN` poids par entrée, bloc de roi par bloc de roi,
     /// quantifiés par `QA`.
-    feature_weights: Box<[[i16; HIDDEN]]>,
+    feature_weights: Box<[Row<HIDDEN>]>,
     /// Les biais de la couche cachée, quantifiés par `QA`.
     feature_bias: [i16; HIDDEN],
     /// Pour chaque seau de sortie, les poids du camp au trait puis ceux de
     /// l'autre, quantifiés par `QB`.
-    output_weights: Box<[[i16; 2 * HIDDEN]]>,
+    output_weights: Box<[Row<{ 2 * HIDDEN }>]>,
     /// Un biais de sortie par seau, quantifié par `QA × QB`.
     output_bias: Box<[i16]>,
     /// Les couches denses d'un réseau multicouche ; `None`, la sortie lit
@@ -1350,17 +1374,14 @@ impl Network {
             }
         }
         let output_buckets = std::array::from_fn(|pieces| arch.output_bucket(pieces));
-        let (rows, _) = weights.as_chunks::<HIDDEN>();
-        let mut feature_weights = crate::memory::vec_with_capacity(rows.len());
-        feature_weights.extend_from_slice(rows);
         let network = Self {
             arch,
             king_keys,
             output_buckets,
-            feature_weights: feature_weights.into_boxed_slice(),
+            feature_weights: rows(weights),
             feature_bias: <[i16; HIDDEN]>::try_from(bias)
                 .map_err(|_| "biais de la couche cachée mal découpés".to_owned())?,
-            output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
+            output_weights: rows(output),
             output_bias: Box::from(output_bias),
             dense,
         };
@@ -1381,7 +1402,7 @@ impl Network {
             let mut magnitudes: Vec<i32> = self
                 .feature_weights
                 .iter()
-                .map(|row| i32::from(row[unit]).abs())
+                .map(|row| i32::from(row.0[unit]).abs())
                 .collect();
             magnitudes.sort_unstable_by(|a, b| b.cmp(a));
             let worst = i32::from(bias).abs() + magnitudes.iter().take(MAX_PIECES).sum::<i32>();
@@ -1394,7 +1415,7 @@ impl Network {
         if let Some(&weight) = self
             .output_weights
             .iter()
-            .flatten()
+            .flat_map(|row| &row.0)
             .find(|&&weight| i32::from(weight).abs() > MAX_OUTPUT_WEIGHT)
         {
             return Err(format!(
@@ -1407,7 +1428,7 @@ impl Network {
 
     /// La ligne de poids d'une entrée.
     fn row(&self, feature: usize) -> &[i16; HIDDEN] {
-        &self.feature_weights[feature]
+        &self.feature_weights[feature].0
     }
 
     /// Un cache des recalculs neuf, à la mesure de ce réseau.
@@ -1538,10 +1559,13 @@ impl Network {
     /// L'accumulateur d'un camp après `changes`, dérivé de celui d'avant,
     /// dans le bloc et sous le retournement de `key` ([`Arch::king_key`]).
     ///
-    /// Au plus deux pièces apparaissent et deux disparaissent — le roque ;
-    /// les places libres lisent la ligne de zéros. Un seul passage écrit
-    /// l'enfant depuis le parent, la copie fondue dans la mise à jour, et
-    /// tous les coups prennent le même chemin (n° 16, chemin A).
+    /// **Un seul passage écrit l'enfant depuis le parent**, la copie fondue
+    /// dans la mise à jour, pour les deux formes que prend tout coup sauf le
+    /// roque : une pièce part et une arrive, ou deux partent, la prise
+    /// comprise. Chacune ne lit que ses lignes. Un chemin unique à quatre
+    /// lignes, des zéros aux places libres, valait mieux à 128 unités (n° 16) ;
+    /// à 512, ses deux lectures inutiles coûtent plus que la branche. Le gain
+    /// est mesuré avec celui de [`Row`], qui dit les deux.
     #[inline(always)]
     fn update_side(
         &self,
@@ -1551,37 +1575,50 @@ impl Network {
         changes: &[Change],
         key: (usize, usize),
     ) {
-        let mut added = [&ZERO_ROW; 2];
-        let mut removed = [&ZERO_ROW; 2];
-        let (mut adds, mut removes) = (0, 0);
-        for change in changes {
-            let row = self.row(bucketed(
+        let row = |change: &Change| {
+            self.row(bucketed(
                 key,
                 perspective,
                 change.color,
                 change.piece,
                 change.square,
-            ));
-            let (slots, used) = if change.added {
-                (&mut added, &mut adds)
-            } else {
-                (&mut removed, &mut removes)
-            };
-            if let Some(slot) = slots.get_mut(*used) {
-                *slot = row;
-                *used += 1;
+            ))
+        };
+        let source = &before[perspective as usize];
+        let target = &mut after[perspective as usize];
+        // `changes` rend les pièces qui partent avant celles qui arrivent.
+        match changes {
+            [gone, placed] => {
+                let (gone, placed) = (row(gone), row(placed));
+                for (i, value) in target.0.iter_mut().enumerate() {
+                    *value = source.0[i].wrapping_add(placed[i]).wrapping_sub(gone[i]);
+                }
+                #[cfg(test)]
+                MERGED.with(|count| count.set(count.get() + 1));
             }
-        }
-        let [a0, a1] = added;
-        let [r0, r1] = removed;
-        let source = &before[perspective as usize].0;
-        let target = &mut after[perspective as usize].0;
-        for (i, value) in target.iter_mut().enumerate() {
-            *value = source[i]
-                .wrapping_add(a0[i])
-                .wrapping_add(a1[i])
-                .wrapping_sub(r0[i])
-                .wrapping_sub(r1[i]);
+            [gone, taken, placed] => {
+                let (gone, taken, placed) = (row(gone), row(taken), row(placed));
+                for (i, value) in target.0.iter_mut().enumerate() {
+                    *value = source.0[i]
+                        .wrapping_add(placed[i])
+                        .wrapping_sub(gone[i])
+                        .wrapping_sub(taken[i]);
+                }
+                #[cfg(test)]
+                MERGED.with(|count| count.set(count.get() + 1));
+            }
+            // Le roque, et le cas impossible d'un coup sans pièce : ligne à
+            // ligne.
+            _ => {
+                *target = *source;
+                for change in changes {
+                    if change.added {
+                        target.add(row(change));
+                    } else {
+                        target.sub(row(change));
+                    }
+                }
+            }
         }
     }
 
@@ -1605,7 +1642,7 @@ impl Network {
             let bound = (MATE_THRESHOLD - 1) as f32;
             return output.clamp(-bound, bound) as i32;
         }
-        let weights = &self.output_weights[bucket];
+        let weights = &self.output_weights[bucket].0;
         let (ours, theirs) = weights.split_at(HIDDEN);
         let sum = dot(&accumulators[side_to_move as usize].0, ours)
             + dot(&accumulators[!side_to_move as usize].0, theirs);
@@ -3124,6 +3161,54 @@ mod tests {
             }
         }
         assert!(checked >= 1_000, "coups vérifiés : {checked}");
+    }
+
+    #[test]
+    fn tout_coup_sauf_le_roque_se_met_a_jour_en_un_seul_passage() {
+        // Le chemin général rend le même accumulateur, que le test précédent
+        // vérifie : seul le compte dit qu'un coup ordinaire ne le prend pas.
+        let network = random_network(11);
+        let mut cache = network.refresh_cache();
+        let (mut quiets, mut captures, mut castles) = (0, 0, 0);
+        for position in positions() {
+            let before = network.refresh(&position);
+            for mv in moves_of(&position) {
+                let mut buffer = [BLANK; 4];
+                let seen = match changes(&position, mv, &mut buffer) {
+                    2 => &mut quiets,
+                    3 => &mut captures,
+                    _ => &mut castles,
+                };
+                if *seen >= 50 {
+                    continue;
+                }
+                *seen += 1;
+                let castling = position.colors(position.side_to_move()).has(mv.to);
+                MERGED.with(|count| count.set(0));
+                let mut after = before;
+                network.apply_move(&before, &mut after, &position, mv, &mut cache);
+                assert_eq!(
+                    MERGED.with(std::cell::Cell::get),
+                    if castling { 0 } else { 2 },
+                    "{mv} sur {position}"
+                );
+            }
+        }
+        // Sans eux, un des trois chemins ne serait pas passé.
+        assert_eq!((quiets, captures), (50, 50));
+        assert!(castles >= 4, "roques couverts : {castles}");
+    }
+
+    #[test]
+    fn chaque_ligne_de_poids_commence_une_ligne_de_cache() {
+        let network = random_network(11);
+        for row in &network.feature_weights {
+            assert!(row.0.as_ptr().addr().is_multiple_of(64));
+        }
+        for row in &network.output_weights {
+            assert!(row.0.as_ptr().addr().is_multiple_of(64));
+        }
+        assert_eq!(size_of::<Row<HIDDEN>>(), size_of::<[i16; HIDDEN]>());
     }
 
     #[test]
