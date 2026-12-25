@@ -15,5 +15,5 @@ Leur code : `tools/attic/t0105-sonde-ecran-commun.patch`, une vieille base. La r
 
 ## Fait quand
 
-- [ ] les cinq rejouées à la 12 et à la 16 à réductions tenues, l'attendu écrit avant, au journal
+- [x] les cinq rejouées à la 12 et à la 16 à réductions tenues, l'attendu écrit avant, au journal (J-2026-12-25-BR, J-2026-12-25-BT)
 - [ ] celles qui partent, en réglages d'un seul commit révoqué, dans la file, leur attendu et leur critère écrits avant
