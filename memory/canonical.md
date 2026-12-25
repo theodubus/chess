@@ -19,7 +19,7 @@ copie. La copie de ce qui sert encore : D-0025, B-0077.
 
 ## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h512g, depuis le 24 déc. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-24-AX, J-2026-12-23-A · source : son match contre n10r16h512e, `match.yml`, douze jobs · date : 2026-12-24
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-24-AX, J-2026-12-25-N · source : son match contre n10r16h512e, `match.yml`, douze jobs · date : 2026-12-24
 
 Le binaire embarque `reseaux/n10r16h512g-768x16hm-512-s8-800.bin`
 (constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 16 → 512) × 2 →
@@ -27,8 +27,8 @@ Le binaire embarque `reseaux/n10r16h512g-768x16hm-512-s8-800.bin`
 24,00 G positions étiquetées à 1 250 nœuds (B-0024, B-0023), 800
 superlots, à la recette en étapes. Il a battu n10r16h512e, même recette
 et 16,81 G positions plus anciennes, de +3,10 ± 2,75 Elo sur 16 800
-parties à `8+0,08`, au facteur 2,85. À `60+0,6`, le dernier contrôle est
-celui de n10r16h512e (`73e0398`, J-2026-12-23-A). L'évaluation faite main reste
+parties à `8+0,08`, au facteur 2,85. À `60+0,6`, le moteur qui le joue
+rend +1,58 ± 7,83 contre `73e0398`, pour +18,3 à `8+0,08` : gain non démontré (J-2026-12-25-N, B-0158). L'évaluation faite main reste
 (`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
 recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-21-AE,
 J-2026-12-11-L, J-2026-11-30-C, J-2026-11-18-CL.
