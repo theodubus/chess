@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0062 — Dépenser selon l'écart des deux pendules
 
-> statut : ouvert · origine : J-2026-11-17-AI · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2) ; le signal est petit, et il se mesure contre le parent de `ebe93ad`, jamais contre soi-même ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-17-AI · priorité : basse · lu : backlog@c40befb4 · réserve : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2) ; le signal est petit, et il se mesure contre le parent de `ebe93ad`, jamais contre soi-même ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence · trié : L-0079 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : la conduite du temps compte dans la force visée (C-0019@4263f5d2) ; le signal est petit, et il se mesure contre le parent de `ebe93ad`, jamais contre soi-même ; déclencheur : le verdict de B-0131 (JA-0005), la pendule mesurée selon la cadence.
 

@@ -16,9 +16,10 @@ au point, atteint +10 Elo ; marginal en dessous. De 384 à 512 unités, il
 
 **Son coût, mesuré le 24 déc. avant tout entraînement** (J-2026-12-24-AV) : au même arbre, 768 unités prennent × 1,127 du temps de 512,
 soit 16 à 21 Elo à rendre à nœuds égaux ; 640, × 1,057 ; 1 024, × 1,282. Attendu à temps égal, confiance faible : −5 à +8 pour 768,
-toujours sous le seuil. Se rouvre par un levier d'inférence. Le
-volume ne l'a pas rouvert : +1,7 ± 3,9 pour × 1,43 de données (J-2026-12-24-AX). À relire au verdict de B-0028, un réseau plus large
-demandant plus de passes.
+toujours sous le seuil. **Rouvert le 25 déc. par un levier d'inférence**, T-0159 : sur les runners, 768 unités ne coûtent plus que
+× 1,098 du temps, 13 à 16 Elo à rendre ; attendu à temps égal, 0 à +11, confiance faible (J-2026-12-25-M). D-0116 propose de l'entraîner
+à 400 superlots, à côté d'une base de même durée. Le volume, lui, ne l'avait pas rouvert : +1,7 ± 3,9 pour × 1,43 de données
+(J-2026-12-24-AX). À relire au verdict de B-0028, un réseau plus large demandant plus de passes.
 
 ## Satisfait quand
 

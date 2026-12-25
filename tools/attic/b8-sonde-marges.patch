@@ -1,8 +1,8 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 442243b..7950a80 100644
+index 1a657342..90fc8671 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -87,6 +87,71 @@ macro_rules! reglage {
+@@ -91,6 +91,71 @@ macro_rules! reglage {
      };
  }
  
@@ -74,19 +74,23 @@ index 442243b..7950a80 100644
  /// Profondeur maximale de la recherche principale.
  pub const MAX_DEPTH: u32 = 64;
  
-@@ -1140,12 +1205,30 @@ impl Search {
-         let mut delta = self.scaled_margin(ASPIRATION_DELTA);
+@@ -1306,16 +1371,34 @@ impl Search {
          let mut alpha = previous.saturating_sub(delta).max(-INFINITY);
          let mut beta = previous.saturating_add(delta).min(INFINITY);
+         let mut failed_high = 0;
 +        let (mut fails_low, mut fails_high, mut nodes_failed) = (0u32, 0u32, 0u64);
 +        let nodes_start = self.nodes;
  
          loop {
+             let depth = aspiration_depth(depth, failed_high);
+             #[cfg(test)]
+             self.aspiration_depths.push(depth);
 +            let before = self.nodes;
              let score = self.negamax(board, depth, 0, alpha, beta, scratch);
              if self.aborted {
                  return score;
              }
+             failed_high = consecutive_fail_highs(failed_high, score, beta);
 +            if sonde_b8::active() && (score <= alpha || score >= beta) {
 +                nodes_failed += self.nodes - before;
 +                if score <= alpha {
@@ -105,7 +109,7 @@ index 442243b..7950a80 100644
  
              if score <= alpha {
                  // Échec par le bas : la position est pire que prévu. On abaisse
-@@ -2154,7 +2237,23 @@ impl Search {
+@@ -2512,7 +2595,23 @@ impl Search {
          }
  
          let static_eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
@@ -130,7 +134,7 @@ index 442243b..7950a80 100644
      }
  
      /// Vrai si les coups tranquilles restants doivent être abandonnés.
-@@ -2267,7 +2366,17 @@ impl Search {
+@@ -2625,7 +2724,17 @@ impl Search {
              return false;
          };
          let gain = self.params.mg_value[victim as usize].max(self.params.eg_value[victim as usize]);
@@ -151,7 +155,7 @@ index 442243b..7950a80 100644
  
 diff --git a/tools/sonde-b8/facteurs.py b/tools/sonde-b8/facteurs.py
 new file mode 100644
-index 0000000..9475e5d
+index 00000000..9475e5d0
 --- /dev/null
 +++ b/tools/sonde-b8/facteurs.py
 @@ -0,0 +1,68 @@
@@ -225,7 +229,7 @@ index 0000000..9475e5d
 +    main()
 diff --git a/tools/sonde-b8/lire.py b/tools/sonde-b8/lire.py
 new file mode 100644
-index 0000000..17dd685
+index 00000000..17dd6850
 --- /dev/null
 +++ b/tools/sonde-b8/lire.py
 @@ -0,0 +1,260 @@

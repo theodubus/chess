@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0157 — Accélérer le moteur à arbre identique : la compilation guidée par un profil, puis savoir où va le temps d'un nœud
 
-> statut : ouvert · origine : D-0114 · lu : backlog@a97fc6c3
+> statut : fait · origine : D-0114 · lu : backlog@a97fc6c3 · ref : ce commit
 
 Deuxième suggestion de la quatrième revue de cap (J-2026-12-24-AZ), retenue par Théo. Le préchargement et les grandes pages ont rendu
 × 0,928 et × 0,964 du temps sans un match (J-2026-12-19-P, J-2026-12-22-BL) ; depuis, aucune entrée active ne cherche de vitesse.

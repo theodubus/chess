@@ -19,7 +19,7 @@ copie. La copie de ce qui sert encore : D-0025, B-0077.
 
 ## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h512g, depuis le 24 déc. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-24-AX, J-2026-12-23-A · source : son match contre n10r16h512e, `match.yml`, douze jobs · date : 2026-12-24
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-24-AX, J-2026-12-25-N · source : son match contre n10r16h512e, `match.yml`, douze jobs · date : 2026-12-24
 
 Le binaire embarque `reseaux/n10r16h512g-768x16hm-512-s8-800.bin`
 (constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 16 → 512) × 2 →
@@ -27,8 +27,8 @@ Le binaire embarque `reseaux/n10r16h512g-768x16hm-512-s8-800.bin`
 24,00 G positions étiquetées à 1 250 nœuds (B-0024, B-0023), 800
 superlots, à la recette en étapes. Il a battu n10r16h512e, même recette
 et 16,81 G positions plus anciennes, de +3,10 ± 2,75 Elo sur 16 800
-parties à `8+0,08`, au facteur 2,85. À `60+0,6`, le dernier contrôle est
-celui de n10r16h512e (`73e0398`, J-2026-12-23-A). L'évaluation faite main reste
+parties à `8+0,08`, au facteur 2,85. À `60+0,6`, le moteur qui le joue
+rend +1,58 ± 7,83 contre `73e0398`, pour +18,3 à `8+0,08` : gain non démontré (J-2026-12-25-N, B-0158). L'évaluation faite main reste
 (`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
 recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-21-AE,
 J-2026-12-11-L, J-2026-11-30-C, J-2026-11-18-CL.
@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-24-AV, J-2026-12-24-AX · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 24 déc. · date : 2026-12-24
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 25 déc. · date : 2026-12-25
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -65,7 +65,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 24,00 G au réseau qui joue | doubler +7,38 ± 3,40 ; × 1,43 à 800 superlots, +1,7 ± 3,9 par différence | inconnue à 5 passes | après B-0028 |
 | étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
-| largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | 768 : × 1,127 du temps, −5 à +8 | B-0022 |
+| largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | 768 : × 1,098 du temps, 0 à +11 | D-0116 |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 seulement | inconnue | B-0066 |
 | couches cachées | aucune | 16x32 : −65,9 ± 4,7 ; compensé +18,7 ± 3,3 | 0 sous 0,85 n/s | B-0140 |
@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-25
+> statut : mesuré · preuve : J-2026-12-25-R, J-2026-12-25-Q, J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-25
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Chaque verdict est au journal, sous les
@@ -92,13 +92,14 @@ preuves.
 | historique de correction | 81 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(336·d − 547, 1, 1561)` × 103 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
-| diviseur de la pendule (`MOVES_TO_GO_DEFAUT`) | 12 | 30 → 12 +19,13 ± 6,31 (C21) ; 12 sature une allocation plate, 10 alloue moins | +5,23 ± 2,50, adopté | horizon 15, incrément entier, dure à 4 budgets : son contrôle (T-0158) |
+| diviseur de la pendule (`MOVES_TO_GO_DEFAUT`) | 12 | 30 → 12 +19,13 ± 6,31 (C21) ; 12 sature une allocation plate, 10 alloue moins | +5,23 ± 2,50, adopté | horizon 15, incrément entier, dure à 4 budgets : contrôlé, entre si D-0115 |
 | douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 contre C24 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | correctif entré au titre de la règle : +2,43 ± 6,01, à `40/8` (C26) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
 | table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV : +2,56 ± 2,58, borne basse −0,01 (T-0123) | ~0 à +5 | une autre marge, ou la même sur une base neuve |
 | futilité des tranquilles, la profondeur qui lit sa marge | celle du nœud, jusqu'à 6 | celle que la LMR laissera, note comprise, + 90 au-dessus d'`alpha` : −1,47 ± 2,61 (T-0133) | ~0 | une base neuve |
 | extension négative | 3 plis, aux nœuds de coupure aussi | contre 1 pli +4,82 ± 2,60 (T-0131), au groupe | inconnue | 2 et 4 plis |
+| aspiration, échec par le haut | un pli de moins à chaque échec de suite | +2,29 ± 1,80 (T-0142) | inconnue | un plancher |
 | profondeur selon la réduction du parent | aucune | −0,43 ± 2,56 (T-0132) | ~0 | aucun |
 | réduction du coup nul | `3 + d / 3` | un pli de plus sans prise facile : −1,92 ± 2,54 (T-0129) | inconnue | l'écart à bêta, en queue |
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |

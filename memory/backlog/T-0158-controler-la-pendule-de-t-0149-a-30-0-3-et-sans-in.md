@@ -14,6 +14,6 @@ demande à Théo. L'arbre au banc ne change pas.
 
 ## Fait quand
 
-- [ ] les deux contrôles relevés, à `30+0,3` et à `12+0`, et ce que chacun décide, au journal
+- [x] les deux contrôles relevés, à `30+0,3` et à `12+0`, et ce que chacun décide, au journal (J-2026-12-25-P, J-2026-12-25-Q)
 - [ ] la pendule entrée dans les défauts sous la forme que les contrôles laissent, `tools/verify.sh` vert, la demande sur les trois tests validée
 - [ ] F-0010 porte la pendule neuve, sa mesure et son prochain test

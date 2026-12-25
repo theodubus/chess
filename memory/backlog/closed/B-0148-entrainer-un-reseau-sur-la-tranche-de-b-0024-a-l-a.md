@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0148 — Entraîner un réseau sur la tranche de B-0024, à l'architecture et à la recette du réseau qui joue
 
-> statut : ouvert · origine : J-2026-12-22-U · lu : backlog@3a54c19c
+> statut : fait · origine : J-2026-12-22-U · lu : backlog@3a54c19c · ref : ce commit
 
 Première suggestion de la deuxième revue de cap, retenue par Théo
 (D-0100). La tranche de B-0024, close le 19 déc. (J-2026-12-19-A) :
@@ -36,4 +36,4 @@ entrée : entraîné le 24 déc. (T-0114), son match est T-0141.
 - [x] la séance est jouée sur la carte de Théo et relevée dans ses attendus (J-2026-12-23-R)
 - [x] le réseau a son verdict à `8+0,08` contre le réseau qui joue, embarqué ou non, et F-0009 dit ce que l'étiqueteur a rendu (J-2026-12-23-AK)
 - [x] le second réseau, `n10r16h512g`, la tranche et B-0023 à 1 250 nœuds, entraîné (T-0114) et jugé à `8+0,08` (T-0141) : +3,10 ± 2,75, il joue (J-2026-12-24-AX)
-- [ ] son contrôle à `60+0,6` est relevé (T-0151)
+- [x] son contrôle à `60+0,6` est relevé (T-0151, J-2026-12-25-N)

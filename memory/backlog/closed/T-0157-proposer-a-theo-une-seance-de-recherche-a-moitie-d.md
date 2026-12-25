@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0157 — Proposer à Théo une séance de recherche à moitié de passes : une base, puis les formes que le profil laisse possibles
 
-> statut : ouvert · origine : J-2026-12-24-BC · besoin : B-0022 · après : T-0156 · lu : backlog@a97fc6c3
+> statut : fait · origine : J-2026-12-24-BC · besoin : B-0022 · après : T-0156 · lu : backlog@a97fc6c3 · ref : ce commit
 
 Ce que Théo a demandé le 25 déc. (J-2026-12-24-BC) : apprendre ce que doit être le réseau à moindre coût, et garder l'entraînement long pour
 la fin. À 400 superlots, un réseau prend 8 h 42 de carte au lieu de 17 h 23.
@@ -15,4 +15,4 @@ la fin. À 400 superlots, un réseau prend 8 h 42 de carte au lieu de 17 h 23.
 
 ## Fait quand
 
-- [ ] la séance est proposée à Théo en demande, ses réseaux, leurs attendus et ses heures de carte écrits, ou la raison de n'en proposer aucune
+- [x] la séance est proposée à Théo en demande, ses réseaux, leurs attendus et ses heures de carte écrits, ou la raison de n'en proposer aucune (D-0116, J-2026-12-25-M)
