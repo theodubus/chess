@@ -8,5 +8,5 @@ l'appliquer aux deux gros changements déjà entrés, que T-0161 rejoue.
 
 ## Satisfait quand
 
-- [ ] les deux verdicts de T-0161 lus : celui qui perd à `60+0,6` a son dosage selon la profondeur, écranté puis mesuré aux deux cadences, ou le journal dit qu'aucun ne perd
+- [x] les deux verdicts de T-0161 lus : celui qui perd à `60+0,6` a son dosage selon la profondeur, écranté puis mesuré aux deux cadences, ou le journal dit qu'aucun ne perd
 - [ ] le premier contrôle de groupe d'ADR-0055 rendu, au journal

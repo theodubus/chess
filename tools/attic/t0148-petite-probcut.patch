@@ -1,0 +1,156 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index d4fb2f06..f2154951 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -143,6 +143,17 @@ reglage! {
+ /// jusqu'où la sonde a mesuré ses dégâts.
+ const FP_MAX_DEPTH: i32 = 6;
+ 
++/// De combien de plis l'entrée de la table peut manquer la profondeur du nœud
++/// pour que la petite ProbCut la croie encore. La valeur de Stockfish 19.
++const SMALL_PROBCUT_DEPTH_GAP: i32 = 4;
++
++reglage! {
++    /// L'écart au-dessus de bêta que la petite ProbCut exige d'une borne basse
++    /// de la table, en unités du réseau (T-0148) : la valeur de Stockfish 19,
++    /// jamais bissectée ici.
++    SMALL_PROBCUT_MARGIN: i32 = 428
++}
++
+ reglage! {
+     /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
+     /// en unités du RÉSEAU — mesurée à son échelle, pas transposée d'une autre
+@@ -1951,6 +1962,17 @@ impl Search {
+             depth
+         };
+ 
++        // Ni à la racine, où il faut un coup, ni dans une recherche singulière,
++        // qui parle du nœud privé du coup que la table a jugé.
++        if ply > 0
++            && excluded.is_none()
++            && let Some(score) = hit.and_then(|hit| {
++                small_prob_cut(hit, depth, beta, self.network_margin(SMALL_PROBCUT_MARGIN))
++            })
++        {
++            return score;
++        }
++
+         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
+         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
+         // nôtre avant lui. La continuation note chaque tranquille sachant
+@@ -3237,6 +3259,32 @@ pub fn null_move_worth_trying(static_eval: i32, beta: i32) -> bool {
+     static_eval >= beta
+ }
+ 
++/// Le score à rendre si la petite ProbCut coupe sur `hit`, sinon `None`
++/// (T-0148) : la borne relevée, `beta + margin`.
++///
++/// La table dit ce nœud au-dessus de `beta`, mais d'une recherche trop courte
++/// pour couper seule. Quand elle ne manque la profondeur que de quelques plis
++/// et dépasse `beta` d'une bonne marge, la recherche entière la contredirait
++/// rarement : c'est le pari de ProbCut, sans une recherche de plus.
++///
++/// **Mesuré le 24 déc. 2026**, à l'écran de la profondeur 16 : l'arbre rend
++/// × 0,895, presque tout hors échec, là où Stockfish n'a trouvé aucun gain —
++/// d'où un match, et non une conclusion tirée de l'arbre.
++///
++/// Une entrée de la quiescence n'a rien cherché : elle ne compte pas. Un mat
++/// non plus, dans un sens ni dans l'autre, la marge n'y mesurant plus rien.
++fn small_prob_cut(hit: Hit, depth: i32, beta: i32, margin: i32) -> Option<i32> {
++    let searched = i32::from(hit.depth);
++    let raised = beta + margin;
++    (hit.bound != Bound::Upper
++        && searched >= depth - SMALL_PROBCUT_DEPTH_GAP
++        && searched > QS_DEPTH
++        && beta.abs() < MATE_THRESHOLD
++        && hit.score.abs() < MATE_THRESHOLD
++        && hit.score >= raised)
++        .then_some(raised)
++}
++
+ /// La profondeur à laquelle chercher un nœud de profondeur restante `depth` :
+ /// un pli de moins quand la table n'y a pas de coup, à partir de
+ /// [`IIR_MIN_DEPTH`] — la réduction itérative interne (IIR, C34).
+@@ -4222,6 +4270,82 @@ mod tests {
+         assert!(!frontier_futile(1, 160, 160));
+     }
+ 
++    #[test]
++    fn la_petite_prob_cut_exige_une_borne_basse_assez_profonde_et_assez_haute() {
++        let hit = Hit {
++            mv: None,
++            score: 500,
++            depth: 6,
++            bound: Bound::Lower,
++            eval: None,
++        };
++        assert_eq!(small_prob_cut(hit, 10, 100, 400), Some(500));
++        let exact = Hit {
++            bound: Bound::Exact,
++            ..hit
++        };
++        assert_eq!(small_prob_cut(exact, 10, 100, 400), Some(500));
++
++        // Une borne haute ne promet rien au-dessus d'elle.
++        let upper = Hit {
++            bound: Bound::Upper,
++            ..hit
++        };
++        assert_eq!(small_prob_cut(upper, 10, 100, 400), None);
++        // Un pli de trop, un point de trop.
++        assert_eq!(small_prob_cut(hit, 11, 100, 400), None);
++        assert_eq!(small_prob_cut(hit, 10, 101, 400), None);
++        // La quiescence n'a rien cherché, si près que soit le nœud.
++        let quiescence = Hit {
++            depth: i8::try_from(QS_DEPTH).unwrap(),
++            ..hit
++        };
++        assert_eq!(small_prob_cut(quiescence, 1, 100, 400), None);
++        // Ni un mat de la table, ni une borne de mat.
++        let mate = Hit {
++            score: MATE_THRESHOLD,
++            ..hit
++        };
++        assert_eq!(small_prob_cut(mate, 10, 100, 400), None);
++        let below = Hit {
++            score: MATE_THRESHOLD - 1,
++            ..hit
++        };
++        assert_eq!(small_prob_cut(below, 10, 100, 400), Some(500));
++        assert_eq!(small_prob_cut(below, 10, -MATE_THRESHOLD, 400), None);
++        assert_eq!(
++            small_prob_cut(below, 10, 1 - MATE_THRESHOLD, 400),
++            Some(401 - MATE_THRESHOLD)
++        );
++    }
++
++    #[test]
++    fn la_petite_prob_cut_coupe_au_noeud_mais_ni_a_la_racine_ni_sans_son_coup() {
++        let b = board("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1");
++        let beta = 0;
++        // Une entrée à trois plis de moins que le nœud, bien au-dessus de bêta.
++        let run = |ply: usize, excluded: Option<Move>| {
++            let mut s = search();
++            let high = beta + s.network_margin(SMALL_PROBCUT_MARGIN) + 10;
++            s.tt.store(b.hash(), None, high, 3, Bound::Lower, 0);
++            s.path = vec![b.hash(); ply + 1];
++            s.moved[ply] = (ply > 0).then_some(0);
++            s.excluded[ply] = excluded;
++            let mut scratch = ardoise();
++            let score = s.search_node(&b, 6, ply, beta - 1, beta, true, &mut scratch);
++            (score, s.nodes, high - 10)
++        };
++        let (score, nodes, raised) = run(1, None);
++        assert_eq!(
++            (score, nodes),
++            (raised, 1),
++            "le nœud coupe sans rien chercher"
++        );
++        assert!(run(0, None).1 > 1, "la racine cherche");
++        let dame: Move = "d2d5".parse().unwrap();
++        assert!(run(1, Some(dame)).1 > 1, "la recherche singulière cherche");
++    }
++
+     #[test]
+     fn une_marge_mesuree_au_reseau_se_ramene_a_la_faite_main() {
+         let mut s = search();
