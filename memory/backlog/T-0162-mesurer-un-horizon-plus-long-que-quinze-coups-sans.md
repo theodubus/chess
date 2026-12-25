@@ -9,5 +9,5 @@ incrément, et vingt puis vingt-cinq coups se mesurent contre quinze à `12+0`, 
 
 ## Fait quand
 
-- [ ] l'horizon sans incrément réglable à part, la pendule avec incrément inchangée à la milliseconde, un test à l'appui
+- [x] l'horizon sans incrément réglable à part, la pendule avec incrément inchangée à la milliseconde, un test à l'appui (J-2026-12-25-AA)
 - [ ] vingt et vingt-cinq coups mesurés à `12+0`, l'attendu et le critère écrits avant, les pertes au temps relevées
