@@ -139,10 +139,42 @@ modèle	2026-12-25T06:00:08.763Z	non	2	219477	6512	983	Bash:cd /home/user/chess;
 modèle	2026-12-25T06:00:29.121Z	non	2	225989	1130	838	Bash:cd /home/user/chess; until grep -q "^code " /tmp/claude-0/-home-user-c=ok | WrapUp=ok	travail	0
 modèle	2026-12-25T06:00:38.472Z	non	2	227119	1120	704		réponse sans outil	0
 modèle	2026-12-25T06:05:23.346Z	non	4	228239	926	282	Bash:cd /home/user/chess; P=$(pgrep -f "tools/verify.sh" | head -1); [ -n "=ok	travail	0
-modèle	2026-12-25T06:06:57.327Z	non	2	229165	937	1022	Bash:cd /home/user/chess; P=$(pgrep -f "git push -q -u origin" | head -1); =sans réponse	commande du socle	0
+modèle	2026-12-25T06:06:57.327Z	non	2	229165	937	1022	Bash:cd /home/user/chess; P=$(pgrep -f "git push -q -u origin" | head -1); =ok	commande du socle	0
+modèle	2026-12-25T06:07:24.356Z	non	1	230102	1727	2132	Bash:cd /home/user/chess; cat > /tmp/claude-0/s/917278661975/scratchpad/s.m=ok | mcp__claude-code-remote__list_triggers=ok	commande du socle	0
+modèle	2026-12-25T06:07:41.469Z	non	2	231829	4802	1511	Bash:cd /home/user/chess; python3 .socle/socle handoff write --chain 2 --wa=erreur | mcp__claude-code-remote__delete_trigger=ok | mcp__claude-code-remote__delete_trigger=ok	commande du socle	0
+modèle	2026-12-25T06:07:54.866Z	non	2	236631	3225	1254	Bash:cd /home/user/chess; python3 .socle/socle handoff write --chain 2 --wa=ok | Bash:cat > /tmp/claude-0/s/917278661975/scratchpad/corps.md <<'EOF' **Un ch=ok	commande du socle	0
+modèle	2026-12-25T06:08:16.862Z	non	2	239856	1555	306	Bash:cd /home/user/chess; python3 .socle/socle handoff write --waiting "la =ok	commande du socle	0
+modèle	2026-12-25T06:08:20.871Z	non	2	241411	642	330	Bash:cd /home/user/chess; git add memory/handoff.md; git commit -q -F - <<'=ok	commande du socle	0
+modèle	2026-12-25T06:12:22.405Z	non	1	242053	2248	1366	Bash:cd /home/user/chess; T=5c4c9851c107131bef1a357a5210db537a054611; while=ok | mcp__claude-code-remote__send_later=ok | WrapUp=ok	outil de session	0
+modèle	2026-12-25T06:12:33.428Z	non	2	244301	1732	570		réponse sans outil	0
+modèle	2026-12-25T06:22:43.824Z	non	4	246033	934	203	Bash:cd /home/user/chess; cat /tmp/claude-0/-home-user-chess/b58bab95-759a-=ok	travail	0
+modèle	2026-12-25T06:22:46.317Z	non	2	246967	420	212	Bash:cd /home/user/chess; gh api -X PUT repos/theodubus/chess/pulls/462/mer=ok	travail	0
+modèle	2026-12-25T06:23:00.707Z	non	2	247387	334	546	Bash:cd /home/user/chess; M=c1b5393a1b6897b7829fce8a167a9b0ddfb6ce84; sleep=ok | WrapUp=ok	travail	0
+modèle	2026-12-25T06:23:05.661Z	non	2	247721	801	497		réponse sans outil	0
+modèle	2026-12-25T06:38:57.822Z	non	4	248522	861	299	Bash:cd /home/user/chess; cat /tmp/claude-0/-home-user-chess/b58bab95-759a-=ok | mcp__claude-code-remote__delete_trigger=ok	commande du socle	0
+modèle	2026-12-25T06:39:01.582Z	non	1	249383	1575	405	Bash:cd /home/user/chess; python3 .socle/socle handoff check | head -4 | cu=ok	commande du socle	0
+modèle	2026-12-25T06:39:05.026Z	non	2	250958	671	426	mcp__claude-code-remote__set_session_title=ok | WrapUp=ok	outil de session	0
+modèle	2026-12-25T06:39:15.653Z	non	2	251629	2342	1198		réponse sans outil	0
+modèle	2026-12-25T06:57:34.635Z	non	2	253971	33701	973	Bash:cd /home/user/chess; date -u; git fetch -q --prune origin; git status =ok | Bash:cd /home/user/chess; grep -n "^## J-2026-12-2[0-5]" memory/journal/202=ok	commande du socle	0
+modèle	2026-12-25T06:57:45.266Z	non	2	287672	7516	1390	Bash:cd /home/user/chess; git checkout -q -B claude/blissful-ptolemy-7o1rt8=ok | Bash:cd /home/user/chess; git log --no-merges --format='%h %s' 73e03989..or=ok	commande du socle	0
+modèle	2026-12-25T06:57:59.566Z	non	2	295188	7112	1094	Bash:cd /home/user/chess; python3 .socle/socle show T-0130 | sed -n 1,14p; =ok | Bash:cd /home/user/chess; L=$(grep -n "fn time_budget_ms" engine/src/search=ok	commande du socle	0
+modèle	2026-12-25T06:58:06.687Z	non	1	302300	10392	455	Bash:cd /home/user/chess; sed -n 3700,3835p engine/src/search.rs; sed -n 73=ok	travail	0
+modèle	2026-12-25T06:58:15.450Z	non	2	312692	4041	1626	Bash:cd /home/user/chess; python3 - <<'EOF' p='memory/journal/2026-12-24.md=ok | Bash:cd /home/user/chess; sed -n '/## Décision demandée/,/## Conséquences/p=ok	commande du socle	0
+modèle	2026-12-25T06:58:32.453Z	non	2	316733	7524	3720	Bash:cd /home/user/chess; python3 - <<'EOF' p='engine/src/search.rs' s=open=ok	travail	0
+modèle	2026-12-25T07:00:12.517Z	non	2	324257	4593	947	Bash:cd /home/user/chess; grep -n "^etape\|etape \"\|run_step\|^ *etape" to=ok	commande du socle	0
+modèle	2026-12-25T07:00:17.390Z	non	2	328850	2463	2576	Bash:cd /home/user/chess; python3 .socle/socle new journal "T-0158 : la pen=ok | Bash:cd /home/user/chess; S=/tmp/claude-0/s/917278661975/scratchpad; (tools=ok	commande du socle	0
+modèle	2026-12-25T07:00:49.678Z	non	2	331313	3753	2698	mcp__claude-code-remote__send_later=ok | mcp__claude-code-remote__send_later=ok | Bash:cd /home/user/chess; S=/tmp/claude-0/s/917278661975/scratchpad; tail -=ok | WrapUp=ok	commande du socle	0
+modèle	2026-12-25T07:01:05.730Z	non	1	335066	4607	1810		réponse sans outil	0
+modèle	2026-12-25T07:06:17.280Z	non	4	339673	2008	244	Bash:cd /home/user/chess; S=/tmp/claude-0/s/917278661975/scratchpad; P=$(pg=ok	travail	0
+modèle	2026-12-25T07:06:31.338Z	non	4	341681	610	756	Bash:cd /home/user/chess; S=/tmp/claude-0/s/917278661975/scratchpad; printf=ok	commande du socle	0
+modèle	2026-12-25T07:06:35.908Z	non	2	342291	1424	1126	Bash:cd /home/user/chess; python3 - <<'EOF' import glob p='memory/journal/2=ok	mémoire	0
+modèle	2026-12-25T07:06:44.395Z	non	2	343715	2439	356	Bash:cd /home/user/chess; S=/tmp/claude-0/s/917278661975/scratchpad; P=$(pg=ok	travail	0
+modèle	2026-12-25T07:07:00.165Z	non	2	346154	905	1113	Bash:cd /home/user/chess; git commit -q -F - <<'EOF' T-0158 : la pendule ne=ok | Bash:cd /home/user/chess; git add -A && git commit -q -F - <<'EOF' Théo val=ok | mcp__claude-code-remote__list_events=ok	commande du socle	0
+modèle	2026-12-25T07:07:47.457Z	non	1	347059	4483	1759	Bash:cd /home/user/chess; S=/tmp/claude-0/s/917278661975/scratchpad; cat > =sans réponse	commande du socle	0
 refus	2026-12-25T01:38:55.392Z						PreToolUse:Bash:écriture d'un fichier protégé (.socle/socle, cité par `python3 <<`, un écrivain que le hook ne sait pas lire : il peut l'écrire ; un fichier protégé se lit par 	socle	
 refus	2026-12-25T01:47:28+00:00						git-pre-commit:hooks.filtre	socle	
 refus	2026-12-25T01:54:00+00:00						Stop:contexte	socle	
 refus	2026-12-25T01:58:30.242Z						PreToolUse:Bash:écriture par le shell vers un chemin que le hook ne sait pas développer : `$F`. Une variable que ni l'environnement du hook ni la commande ne donnent, une subst	socle	
 refus	2026-12-25T03:05:10+00:00						git-pre-commit:memoire.lectures	socle	
 refus	2026-12-25T03:27:04+00:00						git-pre-commit:memoire.budgets	socle	
+refus	2026-12-25T06:07:49.219Z						PreToolUse:Bash:`gh api -X PATCH` sur une pull request refusé (politique, point 4) : les seuls champs `title` et `body`, chacun par `-f` ou `-F` (`-F body=@<fichier>` pour un t	socle	
