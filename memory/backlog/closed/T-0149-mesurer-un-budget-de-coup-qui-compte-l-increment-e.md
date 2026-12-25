@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0149 — Mesurer un budget de coup qui compte l'incrément entier au lieu de la moitié, simulé à +0,20 point d'accord aux deux cadences
 
-> statut : ouvert · origine : J-2026-12-24-AG · besoin : B-0131 · lu : backlog@b256814d
+> statut : fait · origine : J-2026-12-24-AG · besoin : B-0131 · lu : backlog@b256814d · ref : J-2026-12-25-A
 
 `time_budget_ms` compte `restant / 12 + incrément / 2`. Rejouée sur les traces de `8+0,08` et de 3+2
 (`tools/sonde-alloc/pendule.py`, dans `tools/attic/t0140-sonde-allocation-3-2.patch`), la pendule qui compte
@@ -22,5 +22,5 @@ au-dessus de zéro sur chacune des deux traces et vaut au moins +0,02 doublement
 
 ## Fait quand
 
-- [ ] la valeur retenue et son attendu, lus sur des parties qui ne l'ont pas choisie, au journal
-- [ ] le verdict à `8+0,08`, l'attendu et le critère écrits avant, zéro perte au temps ; ou sa fermeture par la grille
+- [x] la valeur retenue et son attendu, lus sur des parties qui ne l'ont pas choisie, au journal (J-2026-12-24-AH)
+- [x] le verdict à `8+0,08`, l'attendu et le critère écrits avant, zéro perte au temps ; ou sa fermeture par la grille (J-2026-12-25-A ; le contrôle et l'entrée : T-0158)

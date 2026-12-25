@@ -5,25 +5,25 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**n10r16h512g joue** depuis le 24 déc. (J-2026-12-24-AX). Son contrôle à `60+0,6`, T-0151, est en vol.
+**L-0079, la vitesse** : T-0159 est entrée, les poids alignés et la mise à jour fondue, × 0,945 du temps sur quatre runners
+(J-2026-12-25-K). Reste le coût des largeurs, relu sur les runners, puis T-0157, la séance de recherche à proposer à Théo.
 
-**La file des matchs** est arrêtée à la passation manuelle, à relancer sur le `file.tsv` de J-2026-12-24-BA. T-0149 est finie, à lire ;
-T-0142 et T-0151 finissent dans la nuit ; puis T-0143 à T-0146, `echr`, `capp`, `plein`, T-0135, T-0124. Ces formes gardent leur
-base d'avant le réseau.
+**La pendule de T-0149 est adoptée**, +5,23 ± 2,50 Elo (J-2026-12-25-A). Avant d'entrer : son contrôle, T-0158, dont les huit jobs
+jouent (J-2026-12-25-B), et **D-0115, qui attend Théo**.
+
+**La file des matchs** : T-0142 prolongée en tête (J-2026-12-25-F), puis T-0143 à T-0146, `echr`, `capp`, `plein`, T-0135, T-0124 ;
+son `file.tsv`, à la dernière passation.
 
 **L-0069, L-0071, L-0072, L-0076** : les verdicts, **en deux temps** (ADR-0054), par `tools/mettre-en-commun.sh --regard`.
-Un match à prolonger passe à 24, en tête de la file.
-
-**Le réseau suivant** : la recherche moins chère d'abord, l'entraînement long à la fin (J-2026-12-24-BC, D-0113 refusée).
+Un match à prolonger passe à 24 dans le `file.tsv`, en tête. T-0136 les attend tous.
 
 ## Prochaines étapes
 
-1. Le verdict de T-0149, puis T-0142, T-0151 et la suite de la file.
-2. La vitesse, B-0157 : la PGO (T-0155), puis le profil d'un nœud (T-0156), qui dit quelles formes de réseau restent possibles.
-3. ProbCut et cinq formes à la profondeur 16 (T-0154), avec T-0136, avant T-0148.
-4. La séance de recherche à 400 superlots, proposée à Théo une fois le profil lu (T-0157).
-5. Le balayage de mutation du mardi 29 déc., lu contre l'attendu de J-2026-12-24-AO.
-6. Les gagnants se composent sur le `main` du jour ; puis T-0137, B-0033, et la note à la profondeur 9.
+1. Le coût de 640 et de 768 unités aux runners, puis T-0157.
+2. Les verdicts à mesure : T-0151, T-0158, T-0143, T-0142 au second regard, la file.
+3. T-0125, sur la pendule neuve, une fois entrée.
+4. Le balayage de mutation du mardi 29 déc., lu contre J-2026-12-24-AO.
+5. T-0154, T-0153 ; trier B-0073 et B-0118, leur déclencheur tiré.
+6. Les gagnants se composent sur le `main` du jour ; puis T-0137, B-0033, et le test de la note à la profondeur 9.
 
-**À chaque passation**, `python3 tools/mesure-lot.py extraire <fichier>` garde les
-sources de la session (B-0132). Quotas doublés jusqu'au 4 janv. (C-0025).
+**À chaque passation**, `python3 tools/mesure-lot.py extraire <fichier>` (B-0132). Quotas doublés jusqu'au 4 janv. (C-0025).

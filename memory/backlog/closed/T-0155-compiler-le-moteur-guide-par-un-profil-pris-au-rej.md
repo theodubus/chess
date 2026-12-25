@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0155 — Compiler le moteur guidé par un profil pris au rejeu avec le réseau, et mesurer le temps rendu à arbre identique
 
-> statut : ouvert · origine : D-0114 · besoin : B-0157 · lu : backlog@a97fc6c3
+> statut : fait · origine : D-0114 · besoin : B-0157 · lu : backlog@a97fc6c3 · ref : J-2026-12-25-H
 
 Rien dans le dépôt n'a jamais essayé la PGO sur notre moteur ; `Cargo.toml` s'arrête à `lto = "fat"` et `codegen-units = 1`.
 
@@ -13,5 +13,5 @@ Rien dans le dépôt n'a jamais essayé la PGO sur notre moteur ; `Cargo.toml` s
 
 ## Fait quand
 
-- [ ] le temps rendu au rejeu sur les runners, à arbre identique, est au journal contre l'attendu écrit avant
-- [ ] entrée si la règle le dit, l'empreinte la même sur les quatre systèmes ; sinon sa rustine à l'attic, avec sa raison
+- [x] le temps rendu au rejeu sur les runners, à arbre identique, est au journal contre l'attendu écrit avant
+- [x] entrée si la règle le dit, l'empreinte la même sur les quatre systèmes ; sinon sa rustine à l'attic, avec sa raison (refusée, plus lente sur trois runners sur quatre : J-2026-12-25-H)

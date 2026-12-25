@@ -1,0 +1,137 @@
+diff --git a/.cargo/config.toml b/.cargo/config.toml
+new file mode 100644
+index 00000000..15a377f9
+--- /dev/null
++++ b/.cargo/config.toml
+@@ -0,0 +1,3 @@
++# Mesure de T-0155 seulement : chaque rustc de ce commit lit le profil.
++[build]
++rustc-wrapper = "tools/sonde-profil/rustc.sh"
+diff --git a/tools/sonde-profil/entrainer.py b/tools/sonde-profil/entrainer.py
+new file mode 100644
+index 00000000..483174d4
+--- /dev/null
++++ b/tools/sonde-profil/entrainer.py
+@@ -0,0 +1,10 @@
++"""entrainer.py <binaire> <corpus> <profondeur> <première> <dernière> : cherche chaque position de ces parties, au réseau, un fil."""
++import importlib.util,sys,time
++sp=importlib.util.spec_from_file_location("r",__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)),"..","rejeu-entrelace.py")); r=importlib.util.module_from_spec(sp); sp.loader.exec_module(r)
++b,c,d,a,z=sys.argv[1],r.lire_corpus(sys.argv[2]),sys.argv[3],int(sys.argv[4]),int(sys.argv[5])
++m=r.Moteur("e",b); m.dit("setoption name Hash value 64"); m.dit("isready","readyok"); t=time.time(); n=k=0
++for fen,coups in c[a:z]:
++    m.dit("ucinewgame"); m.dit("isready","readyok"); base=f"position fen {fen}" if fen else "position startpos"
++    for i in range(len(coups)):
++        m.dit(base+(" moves "+" ".join(coups[:i]) if i else "")); n+=m.dit(f"go depth {d}","bestmove") or 0; k+=1
++m.dit("quit"); m.p.wait(); print(k,"positions",n,"noeuds",round(time.time()-t,1),"s, code",m.p.returncode)
+diff --git a/tools/sonde-profil/postes.py b/tools/sonde-profil/postes.py
+new file mode 100644
+index 00000000..527bc1b2
+--- /dev/null
++++ b/tools/sonde-profil/postes.py
+@@ -0,0 +1,67 @@
++"""postes.py <binaire avec lignes> <perf.data> : la part de chaque poste dans le temps, chaque échantillon rangé par sa pile de fonctions en ligne."""
++import collections, re, subprocess, sys
++binaire, data = sys.argv[1:3]
++PERF = "/usr/lib/linux-tools-6.8.0-163/perf"
++REGLES = [  # la première règle dont le motif est dans une fonction de la pile gagne, de la plus précise à la plus large
++    ("réseau : sortie", r"Network::evaluate|avx2::dot|nnue::dot"),
++    ("réseau : reprise du roi", r"refresh_side"),
++    ("réseau : mise à jour", r"nnue::|^update_side$|^wrapping_(sub|add)$"),
++    ("échange statique", r"see::"),
++    ("table", r"tt::TranspositionTable|tt::Entry|tt::Slot|::probe$|::prefetch$|::store_eval$"),
++    ("plateau : jouer un coup", r"play_unchecked|Board::play|null_move|xor_square"),
++    ("génération des coups", r"king_safe_on|can_castle|generate_moves|add_\w+_legals|add_all_legals|is_legal|is_safe|target_squares"),
++    ("répétitions", r"repetition"),
++    ("ordre : tri", r"stage_moves.*|MovePicker.*|sort|::pick"),
++    ("historiques, correction comprise", r"histor|correction|gravity|continuation"),
++    ("évaluation faite main", r"eval::"),
++    ("recherche, le reste", r"shallowred"),
++]
++def net(f):
++    """Le chemin d'une fonction sans ses paramètres génériques : « <A as B>::f<C> » donne « A::f »."""
++    if f.startswith("<"):
++        n = 0
++        for i, c in enumerate(f):
++            n += (c == "<") - (c == ">" and f[i-1] != "-")
++            if not n: break
++        f = f[1:i].split(" as ")[0] + f[i+1:]
++    out, n = "", 0
++    for i, c in enumerate(f):
++        if c == "<": n += 1
++        elif c == ">" and f[i-1] != "-": n -= 1
++        elif not n: out += c
++    return re.sub(r"::h[0-9a-f]{16}", "", out).replace("::::", "::").rstrip(":")
++brut = subprocess.run([PERF, "script", "-i", data, "--comms", binaire.rsplit("/", 1)[-1], "-F", "ip,dso", "--show-mmap-events"], capture_output=True, text=True).stdout
++base = None; ips = collections.Counter(); hors = collections.Counter()
++nom = binaire.rsplit("/", 1)[-1]
++for l in brut.splitlines():
++    m = re.search(r"PERF_RECORD_MMAP2?.*\[0x([0-9a-f]+)\(0x([0-9a-f]+)\) @ (0x[0-9a-f]+|0).*: r-xp (\S+)", l)
++    if m:
++        if m[4].endswith("/" + nom): base = (int(m[1], 16), int(m[1], 16) + int(m[2], 16), int(m[3], 0))
++        continue
++    m = re.match(r"\s*([0-9a-f]+)\s+\((.*?)\)", l)
++    if m:
++        if m[2].endswith("/" + nom): ips[int(m[1], 16)] += 1
++        else: hors[m[2].rsplit("/", 1)[-1]] += 1
++# Du décalage dans le fichier à l'adresse virtuelle, par les segments ELF.
++seg = [(int(a[1], 16), int(a[2], 16), int(a[4], 16)) for a in (l.split() for l in subprocess.run(["readelf", "-lW", binaire], capture_output=True, text=True).stdout.splitlines()) if a[:1] == ["LOAD"]]
++def vaddr(ip):
++    off = ip - base[0] + base[2]
++    return next(v + off - o for o, v, t in seg if o <= off < o + t)
++liste = list(ips); sortie = subprocess.run(["addr2line", "-e", binaire, "-a", "-i", "-f", "-C"], input="\n".join(hex(vaddr(i)) for i in liste), capture_output=True, text=True).stdout
++piles, cour = [], None
++for l in sortie.splitlines():
++    if re.fullmatch(r"0x[0-9a-f]+", l): cour = []; piles.append(cour)
++    elif cour is not None: cour.append(l)
++total = sum(ips.values()) + sum(hors.values()); parts = collections.Counter(); reste = collections.Counter(); detail = collections.defaultdict(collections.Counter)
++for ip, pile in zip(liste, piles):
++    fonctions = [net(f) for f in pile[0::2]]
++    for poste, motif in REGLES:
++        f = next((f for f in fonctions if re.search(motif, f)), None)
++        if f: parts[poste] += ips[ip]; detail[poste][f + " · " + fonctions[0]] += ips[ip]; break
++    else: parts["autre"] += ips[ip]; reste[fonctions[0] if fonctions else "?"] += ips[ip]
++for n, k in hors.items(): parts["hors du binaire : " + n] += k
++print(total, "échantillons")
++for p, k in parts.most_common(): print(f"{100*k/total:6.2f} %  {p}")
++if "--detail" in sys.argv:
++    for p in detail: print("##", p); [print(f"   {100*k/total:5.2f} % {f}") for f, k in detail[p].most_common(8)]
++    print("## autre", reste.most_common(8))
+diff --git a/tools/sonde-profil/rustc.sh b/tools/sonde-profil/rustc.sh
+new file mode 100755
+index 00000000..c8e19fdb
+--- /dev/null
++++ b/tools/sonde-profil/rustc.sh
+@@ -0,0 +1,6 @@
++#!/usr/bin/env bash
++# Mesure de T-0155 : ajoute le profil aux seules compilations de `--release`, RUSTFLAGS restant à l'appelant.
++case " $* " in
++  *" opt-level=3 "*) exec "$@" "-Cprofile-use=$(cd "$(dirname "$0")" && pwd)/v3.profdata" ;;
++  *) exec "$@" ;;
++esac
+diff --git a/tools/sonde-profil/lire_rejeux.py b/tools/sonde-profil/lire_rejeux.py
+new file mode 100644
+index 0000000..7ac704d
+--- /dev/null
++++ b/tools/sonde-profil/lire_rejeux.py
+@@ -0,0 +1,21 @@
++"""Attend quatre rejeux du candidat donné, puis rend pour chacun la médiane du rapport candidat / témoin."""
++import json, re, statistics, subprocess, sys, time
++R = "repos/theodubus/chess/actions"; sha = sys.argv[1]
++def gh(p):
++    for _ in range(5):
++        r = subprocess.run(["gh", "api", p], capture_output=True, text=True)
++        if not r.returncode: return r.stdout
++        time.sleep(20)
++    sys.exit(r.stderr)
++while True:
++    runs = [r for r in json.loads(gh(f"{R}/workflows/rejeu.yml/runs?per_page=30"))["workflow_runs"] if sha in r["display_title"].split(" contre ")[0]]
++    if len(runs) >= 4 and all(r["status"] == "completed" for r in runs): break
++    time.sleep(30)
++meds = []
++for r in sorted(runs, key=lambda r: r["id"]):
++    j = json.loads(gh(f"{R}/runs/{r['id']}/jobs"))["jobs"][0]["id"]
++    t = re.sub(r"(?m)^\S+Z ", "", gh(f"{R}/jobs/{j}/logs")); t = t[t.rindex("## Rejeu entrelac"):]
++    g = lambda n: [(float(a), float(b), float(c)) for a, b, c in re.findall(rf"^{n} +× ([\d.]+) du temps, IC à 95 % × ([\d.]+) à × ([\d.]+)", t, re.M)]
++    c, w = g("candidat"), g("temoin"); m = statistics.median(x[0] / y[0] for x, y in zip(c, w)); meds.append(m)
++    print(r["id"], r["conclusion"], re.search(r"machine : (.*)", t)[1], "| candidat", c, "| témoin", w, "| rapport médian", round(m, 4))
++print("moyenne des rapports", round(statistics.mean(meds), 4), "sur", len(meds), "runs ; max", round(max(meds), 4))
