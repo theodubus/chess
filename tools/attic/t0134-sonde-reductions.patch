@@ -5053,7 +5053,7 @@ index 0000000..b647ce43
 +            print(time.strftime("%H:%M:%S"), "FILE VIDE", flush=True); sys.exit(0)
 +        a = active()
 +        if a < MAX:
-+            c, r, k, x = left[0]; tc, parties, sonde, reglages = (*x, "")[:4] if x else ("8+0.08", "1400", "non", "")
++            c, r, k, x = left[0]; tc, parties, sonde, reglages = (x + ["8+0.08", "1400", "non", ""][len(x):])[:4]
 +            if "--sec" in sys.argv: print("lancerait", c[:8], r[:8], tc, parties, sonde, "reste", k, "actifs", a, reglages); sys.exit(0)
 +            subprocess.run(["gh", "api", "-X", "POST", f"{R}/actions/workflows/match.yml/dispatches", "-f", "ref=main",
 +                "-f", f"inputs[candidat]={c}", "-f", f"inputs[reference]={r}", "-f", f"inputs[cadence]={tc}",
