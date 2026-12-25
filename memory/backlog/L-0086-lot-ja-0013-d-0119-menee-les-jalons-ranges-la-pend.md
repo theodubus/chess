@@ -12,3 +12,6 @@ retriée. Le moteur de `main` ne change pas. Les verdicts qui tombent pendant ce
 ### Passe 1 — 2026-12-25
 
 Commits : 54c82a4b..45588a8c
+- Bloquant : six mutants équivalents dans `piece_at`, le plafond de `position.rs` à zéro
+- Bloquant : un levier mesuré et trois attendus manqués absents du relevé de J-2026-12-25-BI
+- Ouvre : rien

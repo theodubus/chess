@@ -26,11 +26,13 @@ pub(crate) fn piece_at(board: &Board, square: Square) -> Option<Piece> {
         Some(Piece::King),
         None,
     ];
-    let [pawn, knight, bishop, rook, queen, king] = Piece::ALL.map(|piece| board.pieces(piece));
-    let bit = |plane: BitBoard, weight: usize| usize::from(plane.has(square)) * weight;
-    PIECES[bit(pawn | bishop | queen, 1)
-        + bit(knight | bishop | king, 2)
-        + bit(rook | queen | king, 4)]
+    // Additionnés et non réunis : aucune case ne porte deux pièces, la somme
+    // vaut donc la réunion, et chacun de ses opérateurs se teste.
+    let [pawn, knight, bishop, rook, queen, king] = Piece::ALL.map(|piece| board.pieces(piece).0);
+    let bit = |plane: u64, weight: usize| usize::from(BitBoard(plane).has(square)) * weight;
+    PIECES[bit(pawn + bishop + queen, 1)
+        + bit(knight + bishop + king, 2)
+        + bit(rook + queen + king, 4)]
 }
 
 /// Compte les occurrences antérieures de `hash` dans un historique de clés
