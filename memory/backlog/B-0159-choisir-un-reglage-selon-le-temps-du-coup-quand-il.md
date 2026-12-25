@@ -23,8 +23,16 @@ réglages de recherche, non, à la connaissance de l'agent, sans l'avoir relu da
 cadences, 10+0,1 puis 60+0,6 chez Stockfish. **Le second test passe donc avant la commutation** : nos changements entrent sur leur seul
 verdict à `8+0,08`.
 
-**Le tri d'un changement**, lu à `8+0,08` puis à `60+0,6` : une borne haute sous zéro à l'une des deux, il ne reste pas tel quel. Il se limite
-aux coups du côté où sa borne basse est au-dessus de zéro, sinon il sort. **Une limite** : `60+0,6` donne ~2 s par coup, `40/15` vingt-deux ; c'est la plus longue
+**Le tri d'un changement**, lu à `8+0,08` puis à `60+0,6` ; Théo, le 25 déc. : un réglage qui perd d'un côté et gagne de l'autre ne s'annule
+pas, il se garde là où il gagne (J-2026-12-25-X).
+
+| ce que disent les deux mesures | ce qui se fait |
+|---|---|
+| il gagne aux deux, ou gagne à l'une sans perte démontrée à l'autre | actif partout |
+| il gagne à l'une, borne basse au-dessus de zéro, et perd à l'autre, borne haute sous zéro | actif aux seuls coups du côté où il gagne |
+| il perd quelque part et ne gagne nulle part | il sort |
+
+**Une limite** : `60+0,6` donne ~2 s par coup, `40/15` vingt-deux ; c'est la plus longue
 cadence où un petit effet se mesure (F-0016@aa6c88c1), pas la cible elle-même.
 
 **Le prix** : un signe se démontre aux deux cadences, huit jobs de 4 h 20 par changement à `60+0,6` pour ± 5,5 Elo. Un effet de 2 ou 3 Elo ne
