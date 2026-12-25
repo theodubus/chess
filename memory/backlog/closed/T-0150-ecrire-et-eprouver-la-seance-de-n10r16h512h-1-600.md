@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0150 — Écrire et éprouver la séance de n10r16h512h, 1 600 superlots, qui se coupe et se reprend, puis donner la commande à Théo
 
-> statut : ouvert · origine : J-2026-12-24-AX · besoin : B-0028 · après : D-0113 · lu : backlog@3980583e
+> statut : abandonné · origine : J-2026-12-24-AX · besoin : B-0028 · après : D-0113 · ref : D-0113 · lu : backlog@3980583e
 
 La séance que D-0113 propose à Théo : `n10r16h512h`, la recette, les données et l'architecture de n10r16h512g, 1 600 superlots
 pour seul levier. Rien ne s'écrit avant sa réponse ; s'il préfère les deux réseaux de 17 h 23, la tâche se récrit.

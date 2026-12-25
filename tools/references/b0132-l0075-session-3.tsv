@@ -67,5 +67,34 @@ modèle	2026-12-24T22:26:21.632Z	non	2	361999	5310	1203	Bash:python3 .socle/socl
 modèle	2026-12-24T22:26:36.670Z	non	2	367309	8914	1382	Bash:echo "== PGO"; grep -rniE "\bPGO\b|cargo-pgo|profile-(use|generate)" m=ok | Bash:for b in B-0112 B-0126; do python3 .socle/socle show $b; echo; done; f=ok | Bash:python3 .socle/socle show J-2026-12-23-BC | cut -c1-500; ls tools/refe=ok	commande du socle	0
 modèle	2026-12-24T22:27:04.399Z	non	1	376223	18271	2916	Bash:python3 - <<'E' E=[(-8.01,.824,.717),(.85,.811,.822),(2.56,.986,.926),=ok	commande du socle	0
 modèle	2026-12-24T22:27:29.433Z	non	2	394494	5088	4328	Bash:python3 .socle/socle new journal "Revue de cap : la quatrième, de L-00=ok | mcp__claude-code-remote__list_events=ok	commande du socle	0
-modèle	2026-12-24T22:27:56.697Z	non	2	399582	6116	3003	Bash:python3 tools/mesure-lot.py extraire tools/references/b0132-l0075-sess=sans réponse	commande du socle	0
+modèle	2026-12-24T22:27:56.697Z	non	2	399582	6116	3003	Bash:python3 tools/mesure-lot.py extraire tools/references/b0132-l0075-sess=ok	commande du socle	0
+modèle	2026-12-24T22:28:24.521Z	non	2	405698	4247	740	Bash:python3 .socle/socle show C-0017 C-0018 C-0020; sed -i '/^> type : rev=ok	commande du socle	0
+modèle	2026-12-24T22:28:40.398Z	non	2	409945	2097	647	Bash:git add -A && git commit -qm "Revue de cap tenue, ses preuves vérifiée=ok	commande du socle	0
+modèle	2026-12-24T22:33:27.542Z	non	2	412042	4595	1953	Bash:python3 .socle/socle session-title running "n10r16h512g embarqué, #458=ok	commande du socle	0
+modèle	2026-12-24T22:33:43.780Z	non	2	416637	2371	548	mcp__claude-code-remote__set_session_title=ok | Bash:git add -A && git commit -qm "Passation récrite, la chaîne à zéro : Th=ok	commande du socle	0
+modèle	2026-12-24T22:34:23.349Z	non	2	419008	2656	196	Bash:tail -30 /tmp/claude-0/s/038054505708/scratchpad/push.log | cut -c1-40=ok	travail	0
+modèle	2026-12-24T22:34:28.141Z	non	2	421664	792	1193	Bash:git checkout -q origin/claude/vibrant-tesla-zh0p23 -- memory/journal/2=ok	commande du socle	0
+modèle	2026-12-24T22:35:12.112Z	non	2	422456	1849	914	mcp__claude-code-remote__create_session=ok | mcp__claude-code-remote__delete_trigger=ok | mcp__claude-code-remote__delete_trigger=ok | Bash:gh api "repos/theodubus/chess/commits/3263b2dedbfb1888b5fabbb87317d716=ok	outil de session	0
+modèle	2026-12-24T22:35:28.541Z	non	2	424305	3282	568	mcp__claude-code-remote__create_trigger=ok | Bash:python3 .socle/socle url D-0113; python3 .socle/socle url memory/journ=ok	commande du socle	0
+modèle	2026-12-24T22:35:43.572Z	non	1	427587	3246	759	WrapUp=ok	travail	0
+modèle	2026-12-24T22:36:01.240Z	non	2	430833	787	2408		réponse sans outil	0
+modèle	2026-12-24T22:36:15.644Z	non	2	431620	3278	135		réponse sans outil	0
+modèle	2026-12-24T22:36:28.056Z	non	4	434898	461	304	ReadNotifications=ok | Bash:gh api "repos/theodubus/chess/commits/3263b2dedbfb1888b5fabbb87317d716=ok	travail	0
+modèle	2026-12-24T22:36:34.981Z	non	2	435359	3420	317		réponse sans outil	0
+modèle	2026-12-24T22:43:49.935Z	non	4	439096	325	304	ReadNotifications=ok | Bash:gh api "repos/theodubus/chess/commits/3263b2dedbfb1888b5fabbb87317d716=ok	travail	0
+modèle	2026-12-24T22:43:55.106Z	non	2	439421	1727	138		réponse sans outil	0
+modèle	2026-12-24T22:45:45.231Z	non	4	441286	325	304	ReadNotifications=ok | Bash:gh api "repos/theodubus/chess/commits/3263b2dedbfb1888b5fabbb87317d716=ok	travail	0
+modèle	2026-12-24T22:45:50.425Z	non	1	441611	1849	545	Bash:gh api repos/theodubus/chess/pulls/458/comments --jq length; gh api re=ok	commande du socle	0
+modèle	2026-12-24T22:46:18.533Z	non	2	443460	1486	1024	Bash:S=1a2bb982d976ea202950837b18f43ae4e12690c4; n=0; while [ $n -lt 40 ]; =ok | Bash:git ls-remote --heads origin | sed 's/.*refs.heads.//' ; git status -s=ok | mcp__claude-code-remote__unsubscribe_pr_activity=ok | mcp__claude-code-remote__set_session_title=ok | WrapUp=ok	outil de session	0
+modèle	2026-12-24T22:46:28.457Z	non	2	444946	2840	361		réponse sans outil	0
+modèle	2026-12-24T22:46:39.475Z	non	4	447786	686	30	ReadNotifications=ok	travail	0
+modèle	2026-12-24T22:46:41.336Z	non	1	448472	1133	100		réponse sans outil	0
+modèle	2026-12-24T23:16:50.912Z	non	2	449704	434	4013	mcp__claude-code-remote__delete_trigger=ok | mcp__claude-code-remote__archive_session=ok | Bash:python3 .socle/socle show C-0029; git fetch -q --prune origin; git ls-=ok	commande du socle	0
+modèle	2026-12-24T23:17:28.717Z	non	2	450138	9156	3806	ToolSearch=ok | Bash:git checkout -q -B claude/vibrant-tesla-zh0p23 origin/main && git log =ok	commande du socle	0
+modèle	2026-12-24T23:17:41.890Z	non	4	459294	5265	653	TaskStop=ok | Bash:tail -2 /tmp/claude-0/s/038054505708/scratchpad/file/tools/sonde-ecran=ok	commande du socle	0
+modèle	2026-12-24T23:17:56.114Z	non	2	464559	2590	4848	Bash:cat > /tmp/claude-0/s/038054505708/scratchpad/bl2.py <<'E' import glob=ok	commande du socle	0
+modèle	2026-12-24T23:18:28.462Z	non	1	467149	5895	3776	Bash:python3 .socle/socle new journal "Théo : la branche supprimée, les tro=ok | Bash:python3 .socle/socle show J-2026-12-24-AK | grep -n -i "critère" | cut=ok	commande du socle	0
+modèle	2026-12-24T23:19:10.066Z	non	2	473044	4666	1656	Bash:cat > memory/active.md <<'E' <!-- socle: couche=actif zone=publique --=sans réponse	commande du socle	0
 refus	2026-12-24T22:11:53.371Z						PreToolUse:Bash:écriture d'un fichier protégé (.socle/socle, cité par `python3 <<`, un écrivain que le hook ne sait pas lire : il peut l'écrire ; un fichier protégé se lit par 	socle	
+refus	2026-12-24T22:34:20+00:00						git-pre-push:memoire.ajout-seul	socle	
+refus	2026-12-24T22:36:13+00:00						Stop:contexte	socle	
