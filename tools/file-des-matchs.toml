@@ -18,19 +18,20 @@ reference = "d20e754f0e194c329a0306ba09ccd9cccbbb9185"
 regards = 2
 
 [[match]]
-nom = "T-0162 vingt coups sans incrément"
-candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
-reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
+nom = "T-0162 vingt-cinq coups contre vingt"
+candidat = "3190c45e95bcafd49a55047451b5216984951e1f"
+reference = "3190c45e95bcafd49a55047451b5216984951e1f"
 jobs = 4
 cadence = "12+0"
-reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=20"
+reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=25"
 
 [[match]]
-nom = "T-0162 vingt-cinq coups sans incrément"
+nom = "T-0162 vingt-cinq coups à 60+0"
 candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
 reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
 jobs = 4
-cadence = "12+0"
+cadence = "60+0"
+parties = 330
 reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=25"
 
 [[match]]

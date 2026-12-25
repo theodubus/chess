@@ -1,0 +1,434 @@
+diff --git a/tools/sonde-pendule-controle/analyser.py b/tools/sonde-pendule-controle/analyser.py
+new file mode 100644
+index 00000000..a9fd86ca
+--- /dev/null
++++ b/tools/sonde-pendule-controle/analyser.py
+@@ -0,0 +1,204 @@
++#!/usr/bin/env python3
++"""Lecteur de la sonde de l'allocation (`alloc-probe`, T-0122), la pendule du jour.
++
++Chaque ligne JSON est un coup d'une vraie partie : la trace de la recherche
++PROLONGÉE (jusqu'à `mult` budgets, depuis une copie de la table et des
++historiques) et celle de la recherche NORMALE qui a joué. Une itération est
++`[profondeur, instant_ms, coup, cp, nœuds, effort_pour_mille, changements]`.
++
++1. la cohérence : la règle du jour, simulée sur la trace prolongée, rend-elle
++   le coup que la recherche normale a joué ?
++2. la comptabilité du temps : les arrêts, et le temps JETÉ dans les itérations
++   interrompues ;
++3. P(l'itération suivante change le coup), par classe de stabilité, avec
++   l'intervalle à 95 % d'un rééchantillonnage des PARTIES ;
++4. les douces proportionnelles à ces probabilités, calibrées au temps moyen de
++   la règle du jour ; ce qu'elles ajoutent en plis d'accord avec l'oracle — la
++   décision au bout de la trace —, apprises sur une moitié des parties,
++   évaluées sur l'autre ;
++5. les mêmes probabilités, à classe tenue, selon la stabilité du score et les
++   changements de meilleur coup de l'itération (T-0125).
++
++Usage : analyser.py fichier.jsonl [...]
++"""
++import json
++import math
++import random
++import sys
++from collections import defaultdict
++
++PLIS_PAR_DOUBLEMENT = 1.38  # F-0015
++MATE = 20_000
++CLASSES = ["vient de changer", "2-3", "4-6", "7+"]
++DU_JOUR = dict(zip(CLASSES, (1.825, 0.885, 0.513, 0.257)))
++SEPTEMBRE = dict(zip(CLASSES, (26.1, 12.7, 7.3, 3.7)))
++DURE = 3.0
++
++
++def charger(chemins):
++    coups = []
++    for chemin in chemins:
++        for ligne in open(chemin, encoding="utf-8"):
++            try:
++                coups.append(json.loads(ligne))
++            except json.JSONDecodeError:
++                pass  # ligne tronquée par un arrêt en cours de partie
++    return [c for c in coups if c["ext"]]
++
++
++def classe(ext, i):
++    k = 1
++    while i - k >= 0 and ext[i - k][2] == ext[i][2]:
++        k += 1
++    return CLASSES[0 if k == 1 else 1 if k <= 3 else 2 if k <= 6 else 3]
++
++
++def simuler(c, douces, dure_f=DURE, m=1.0):
++    """La règle du jour : pas d'itération après la douce de la classe, abandon
++    à la dure. Rend (indice achevé, temps, cause, temps jeté)."""
++    ext, b = c["ext"], c["budget"] * m
++    dure = max(1, min(dure_f * b, c["remaining"] - 50))
++    dernier, t = None, 0
++    for i, it in enumerate(ext):
++        if dernier is not None and t >= min(dure, b * douces[classe(ext, dernier)]):
++            return dernier, t, "douce", 0
++        if it[1] > dure:
++            return dernier, dure, "dure", dure - t
++        dernier, t = i, it[1]
++    if abs(ext[-1][3]) > MATE:
++        return dernier, t, "fin", 0
++    if t >= min(dure, b * douces[classe(ext, dernier)]):
++        return dernier, t, "douce", 0
++    return dernier, dure, "dure", dure - t
++
++
++def evaluer(coups, douces, dure_f=DURE, m=1.0):
++    accord = temps = 0
++    for c in coups:
++        i, t, _, _ = simuler(c, douces, dure_f, m)
++        accord += i is not None and c["ext"][i][2] == c["ext"][-1][2]
++        temps += t
++    return accord / len(coups), temps / sum(c["budget"] for c in coups)
++
++
++def probabilites(coups):
++    n = defaultdict(lambda: [0, 0])
++    for c in coups:
++        ext = c["ext"]
++        for i in range(len(ext) - 1):
++            v = n[classe(ext, i)]
++            v[0] += 1
++            v[1] += ext[i + 1][2] != ext[i][2]
++    return {k: (n[k][1] + 1) / (n[k][0] + 2) for k in CLASSES}, {k: n[k][0] for k in CLASSES}
++
++
++def calibrer(coups, proba, cible):
++    lo, hi = 0.01, 60.0
++    for _ in range(40):
++        k = (lo + hi) / 2
++        if evaluer(coups, {c: k * proba[c] for c in CLASSES})[1] > cible:
++            hi = k
++        else:
++            lo = k
++    return {c: lo * proba[c] for c in CLASSES}
++
++
++MULTS = [0.35, 0.5, 0.71, 1.0, 1.41, 2.0]
++
++
++def supplement(coups, douces):
++    """Plis d'accord de `douces` sur la règle du jour, à temps ramené égal par
++    la courbe de la règle du jour, budget multiplié."""
++    a, t = evaluer(coups, douces)
++    a0, t0 = evaluer(coups, DU_JOUR)
++    courbe = [evaluer(coups, DU_JOUR, m=m) for m in MULTS]
++
++    def temps_de(accord):
++        for (x0, y0), (x1, y1) in zip(courbe, courbe[1:]):
++            if x0 <= accord <= x1 and x1 > x0:
++                return y0 * (y1 / y0) ** ((accord - x0) / (x1 - x0))
++        return None
++
++    te, te0 = temps_de(a), temps_de(a0)
++    return PLIS_PAR_DOUBLEMENT * math.log2((te / t) / (te0 / t0)) if te and te0 else None
++
++
++def par_partie(coups):
++    d = defaultdict(list)
++    for c in coups:
++        d[c["game"]].append(c)
++    return d
++
++
++def tirages(coups, f, n):
++    d, rng = par_partie(coups), random.Random(7)
++    ids = sorted(d)
++    out = [f([c for g in (rng.choice(ids) for _ in ids) for c in d[g]]) for _ in range(n)]
++    return [x for x in out if x is not None]
++
++
++def ic(v):
++    v = sorted(v)
++    return v[int(0.025 * len(v))], v[min(len(v) - 1, int(0.975 * len(v)))]
++
++
++def main():
++    coups = charger(sys.argv[1:])
++    print(f"{len(coups)} coups, {len(par_partie(coups))} parties, horizon jusqu'à "
++          f"{max(c['ext'][-1][1] / c['budget'] for c in coups):.1f} budgets")
++    sims = [simuler(c, DU_JOUR) for c in coups]
++    ok = sum(i is not None and c["ext"][i][2] == c["played"] for c, (i, *_) in zip(coups, sims))
++    print(f"1. la règle simulée rend le coup joué : {100 * ok / len(coups):.1f} %")
++    depense = sum(s[1] for s in sims)
++    b = sum(c["budget"] for c in coups)
++    causes = defaultdict(int)
++    for s in sims:
++        causes[s[2]] += 1
++
++    def part_jetee(ens):
++        s = [simuler(c, DU_JOUR) for c in ens]
++        return 100 * sum(x[3] for x in s) / sum(x[1] for x in s)
++
++    bas, haut = ic(tirages(coups, part_jetee, 300))
++    print(f"2. temps / budget {depense / b:.3f} simulé, {sum(c['used'] for c in coups) / b:.3f} réel ; arrêts : "
++          + ", ".join(f"{k} {100 * v / len(coups):.1f} %" for k, v in sorted(causes.items()))
++          + f" ; temps JETÉ {part_jetee(coups):.1f} % [{bas:.1f} ; {haut:.1f}]")
++    proba, effectif = probabilites(coups)
++    tirs = tirages(coups, lambda e: probabilites(e)[0], 300)
++    print("3. P(l'itération suivante change le coup) :")
++    for k in CLASSES:
++        bas, haut = ic([100 * t[k] for t in tirs])
++        print(f"   {k:18} {100 * proba[k]:5.1f} % [{bas:.1f} ; {haut:.1f}], {effectif[k]} itérations ; {SEPTEMBRE[k]} % en septembre")
++    cible = evaluer(coups, DU_JOUR)[1]
++    neuves = calibrer(coups, proba, cible)
++    print("4. douces recalées, en pour mille : " + ", ".join(f"{round(1000 * neuves[k])}" for k in CLASSES)
++          + " ; du jour : " + ", ".join(f"{round(1000 * DU_JOUR[k])}" for k in CLASSES)
++          + f" ; dans l'échantillon {supplement(coups, neuves)}")
++    ids = sorted(par_partie(coups))
++    random.Random(20261223).shuffle(ids)
++    moitie = set(ids[: len(ids) // 2])
++    for nom, app, test in (("A → B", moitie, None), ("B → A", None, moitie)):
++        a = [c for c in coups if (c["game"] in moitie) == (app is not None)]
++        e = [c for c in coups if (c["game"] in moitie) == (test is not None)]
++        d = calibrer(a, probabilites(a)[0], evaluer(a, DU_JOUR)[1])
++        v = tirages(e, lambda x, d=d: supplement(x, d), 100)
++        s = supplement(e, d)
++        print(f"   {nom} : {'hors de la courbe' if s is None else f'{s:+.2f} pli d’accord'}, IC 95 % "
++              + (f"[{ic(v)[0]:+.2f} ; {ic(v)[1]:+.2f}]" if v else "—"))
++    n = defaultdict(lambda: [0, 0])
++    for c in coups:
++        ext = c["ext"]
++        for i in range(2, len(ext) - 1):
++            k, change = classe(ext, i), ext[i + 1][2] != ext[i][2]
++            ecart = abs(ext[i][3] - ext[i - 1][3])
++            for cle in ((k, "score à moins de 12" if ecart < 12 else "score à 12 et plus"),
++                        (k, f"{min(ext[i][6], 3)} changement(s)")):
++                n[cle][0] += 1
++                n[cle][1] += change
++    print("5. la même, à classe tenue, selon le score et les changements de l'itération :")
++    for k in CLASSES:
++        print(f"   {k:18} " + " ; ".join(f"{q} {100 * g / t:.1f} % ({t})" for (kk, q), (t, g) in sorted(n.items()) if kk == k))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/sonde-pendule-controle/ctrl.py b/tools/sonde-pendule-controle/ctrl.py
+new file mode 100644
+index 00000000..f73773be
+--- /dev/null
++++ b/tools/sonde-pendule-controle/ctrl.py
+@@ -0,0 +1,54 @@
++import sys, random
++sys.path.insert(0,'.')
++from pendule import *
++camps=ouvrir('../references/sonde-allocation-2026-12-23.jsonl.xz')
++def couper2(ext, cl, budget, dure, f):
++    dernier,t=None,0
++    for i,it in enumerate(ext):
++        if dernier is not None and t>=min(dure,budget*f*DOUCES[cl[dernier]]): return dernier,t,False
++        if it[1]>dure: return dernier,dure,False
++        dernier,t=i,it[1]
++    if abs(ext[-1][3])>A.MATE or t>=min(dure,budget*f*DOUCES[cl[dernier]]): return dernier,t,False
++    return dernier,dure,dure>ext[-1][1]*1.02
++def camp(coups, pol):
++    # pol: dict(total, inc, mtg(None|40), d, s, h, cap, f, res, k)
++    p=pol; restant=p['total']; r=[0]*7; ctl=[]
++    for n,c in enumerate(coups):
++        if p['mtg']:
++            m=p['mtg']-n%p['mtg']
++            if n and n%p['mtg']==0: ctl.append(restant); restant+=p['total']
++            div=m if m<=p.get('k',10**9) else p['k']+ (m-p['k'])*p.get('pente',1.0)
++            budget=max(1,min(restant/div,max(1,restant-50)))
++            dure=max(1,min(p['h']*budget,restant-50))
++            if m>=2: dure=min(dure,max(1,restant-restant*(m-1)*p.get('res',.5)/m))
++        else:
++            budget=max(1,min(restant/p['d']+p['s']*p['inc'],max(1,restant-50)))
++            dure=max(1,min(p['h']*budget,restant*p['cap'],restant-50))
++        i,t,h=couper2(c['ext'],c['cl'],budget,dure,p['f'])
++        a=i is not None and c['ext'][i][2]==c['ext'][-1][2]
++        dd=abs(c['ext'][-1][3])<=200
++        r[0]+=1;r[1]+=a;r[2]+=dd;r[3]+=a and dd;r[4]+=h;r[6]+=t
++        restant=restant-t+p['inc']
++    r[5]=restant
++    return r,ctl
++def comparer(noms, pols):
++    parties=sorted({g for g,_ in camps}); res=[];ct=[]
++    for p in pols:
++        par={};C=[]
++        for g in parties:
++            v=[]
++            for c in 'wb':
++                if (g,c) in camps:
++                    x,y=camp(camps[g,c],p); v.append(x); C+=y
++            par[g]=[sum(z) for z in zip(*v)]
++        res.append(par);ct.append(C)
++    rng=random.Random(1); T=[rng.choices(parties,k=len(parties)) for _ in range(1000)]
++    b=res[0]
++    for n,r,C,p in zip(noms,res,ct,pols):
++        def e(ens,a,k): return 100*sum(r[g][k]-b[g][k] for g in ens)/max(1,sum(b[g][a] for g in ens))
++        o=[]
++        for a,k in((0,1),(2,3)):
++            v=sorted(e(q,a,k) for q in T); o.append(f"{e(parties,a,k):+.2f} [{v[25]:+.2f};{v[975]:+.2f}]")
++        t=[sum(r[g][k] for g in parties) for k in range(7)]
++        s=sorted(C); reste='' if not s else f"reste au controle median {100*s[len(s)//2]/p['total']:.0f} %, min {100*s[0]/p['total']:.1f} %, n={len(s)}"
++        print(f"{n:34} acc {100*t[1]/t[0]:.2f}% | tous {o[0]} | disputes {o[1]} | temps x{t[6]/sum(b[g][6] for g in parties):.3f} | hors {100*t[4]/t[0]:.1f}% | {reste}")
+diff --git a/tools/sonde-pendule-controle/pendule.py b/tools/sonde-pendule-controle/pendule.py
+new file mode 100644
+index 00000000..a54d7cff
+--- /dev/null
++++ b/tools/sonde-pendule-controle/pendule.py
+@@ -0,0 +1,113 @@
++#!/usr/bin/env python3
++"""T-0140, B-0131 : la pendule rejouée coup par coup sous un autre budget, sur une trace de `alloc-probe`.
++
++    pendule.py <trace> [tirages]
++
++Les positions restent celles de la partie jouée ; seule la pendule change. À chaque coup d'un camp, le budget
++`restant / d + s · incrément` se recalcule sur ce que la politique a laissé, les échéances du jour (la douce
++multipliée par f, la dure à trois budgets) coupent la recherche prolongée, et le temps se retire de la pendule.
++On lit l'accord avec l'oracle, la décision à six budgets, contre la politique du jour (12, un demi, 1), par
++paires, IC 95 % en rééchantillonnant les parties ; sur tous les coups, puis sur ceux que l'oracle voit à moins
++de deux pions. Une politique qui lit plus de six budgets de la trace s'y arrête : la part de ces coups se dit.
++"""
++import json
++import lzma
++import os
++import random
++import sys
++from collections import defaultdict
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import analyser as A
++
++# Les seize écrites avant le premier rejeu (J-2026-12-24-AF), puis l'exploration qui a suivi, autour de la part d'incrément.
++POLITIQUES = [(12, 0.5, 1.0)] + [(d, 0.5, 1.0) for d in (6, 8, 10, 15, 20, 30)] \
++    + [(12, 0.5, f) for f in (0.8, 1.25, 1.5, 2.0, 3.0)] + [(12, s, 1.0) for s in (0.0, 0.75, 1.0)] \
++    + [(20, 0.5, 2.0), (30, 0.75, 2.0), (20, 0.75, 3.0)] \
++    + [(12, s, 1.0) for s in (1.25, 1.5, 2.0)] + [(d, s, 1.0) for d in (15, 20) for s in (1.0, 1.5)] \
++    + [(12, s, 0.8) for s in (1.0, 1.5)] + [(10, 1.0, 0.8), (10, 1.0, 1.0)]
++
++
++def ouvrir(chemin):
++    f = lzma.open(chemin, "rt") if chemin.endswith(".xz") else open(chemin, encoding="utf-8")
++    camps = defaultdict(list)
++    for ligne in f:
++        try:
++            c = json.loads(ligne)
++        except json.JSONDecodeError:
++            continue
++        if c["ext"]:
++            c["cl"] = [A.CLASSES.index(A.classe(c["ext"], i)) for i in range(len(c["ext"]))]
++            camps[c["game"], c["side"]].append(c)
++    for v in camps.values():
++        v.sort(key=lambda c: c["ply"])
++    return camps
++
++
++DOUCES = [A.DU_JOUR[k] for k in A.CLASSES]
++
++
++def couper(ext, cl, budget, restant, f):
++    dure = max(1, min(A.DURE * budget, restant - 50))
++    dernier, t = None, 0
++    for i, it in enumerate(ext):
++        if dernier is not None and t >= min(dure, budget * f * DOUCES[cl[dernier]]):
++            return dernier, t, False
++        if it[1] > dure:
++            return dernier, dure, False
++        dernier, t = i, it[1]
++    if abs(ext[-1][3]) > A.MATE or t >= min(dure, budget * f * DOUCES[cl[dernier]]):
++        return dernier, t, False
++    return dernier, dure, dure > ext[-1][1] * 1.02
++
++
++def jouer(coups, inc, d, s, f):
++    """Un camp d'une partie : (coups, accords, disputés, accords disputés, au-delà de la trace, reste, dépensé)."""
++    restant, r = coups[0]["remaining"], [0] * 7
++    for c in coups:
++        budget = max(1, min(restant / d + s * inc, max(1, restant - 50)))
++        i, t, hors = couper(c["ext"], c["cl"], budget, restant, f)
++        accord = i is not None and c["ext"][i][2] == c["ext"][-1][2]
++        dispute = abs(c["ext"][-1][3]) <= 200
++        r[0] += 1; r[1] += accord; r[2] += dispute; r[3] += accord and dispute; r[4] += hors; r[6] += t
++        restant = restant - t + inc
++    r[5] = restant
++    return r
++
++
++def main():
++    camps = ouvrir(sys.argv[1])
++    tirages = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
++    un = next(v for v in camps.values() if len(v) > 1)
++    inc = un[1]["remaining"] - un[0]["remaining"] + un[0]["used"]
++    parties = sorted({g for g, _ in camps})
++    n = sum(map(len, camps.values()))
++    print(f"{n} coups, {len(parties)} parties, incrément {inc} ms")
++    res = {}
++    for p in POLITIQUES:
++        par = {}
++        for g in parties:
++            v = [jouer(camps[g, c], inc, *p) for c in ("w", "b") if (g, c) in camps]
++            par[g] = [sum(x) for x in zip(*v)]
++        res[p] = par
++    base, rng = res[POLITIQUES[0]], random.Random(20261224)
++    tires = [rng.choices(parties, k=len(parties)) for _ in range(tirages)]
++
++    def ecart(p, ens, a, b):
++        nb = sum(base[g][a] for g in ens)
++        return 100 * sum(res[p][g][b] - base[g][b] for g in ens) / max(1, nb)
++
++    print("diviseur, part d'incrément, douces × | accord | contre le jour, tous [IC 95 %] | disputés [IC 95 %] | dépensé × | hors trace")
++    depense = sum(base[g][6] for g in parties)
++    for p in POLITIQUES:
++        t = [sum(res[p][g][k] for g in parties) for k in range(7)]
++        lignes = []
++        for a, b in ((0, 1), (2, 3)):
++            v = sorted(ecart(p, e, a, b) for e in tires)
++            lignes.append(f"{ecart(p, parties, a, b):+.2f} [{v[int(.025 * tirages)]:+.2f} ; {v[int(.975 * tirages)]:+.2f}]")
++        print(f"  {p[0]:3} {p[1]:.2f} {p[2]:.2f} | {100 * t[1] / t[0]:.2f} % | {lignes[0]} | {lignes[1]} | "
++              f"{t[6] / depense:.3f} | {100 * t[4] / t[0]:.1f} %")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/sonde-pendule-controle/run2.py b/tools/sonde-pendule-controle/run2.py
+new file mode 100644
+index 00000000..0dd1d118
+--- /dev/null
++++ b/tools/sonde-pendule-controle/run2.py
+@@ -0,0 +1,10 @@
++import ctrl
++from ctrl import *
++import sys
++for src,Ts in (('sonde-allocation-3-2-2026-12-24',(100000,160000)),('sonde-allocation-2026-12-23',(6000,8000,10000))):
++    ctrl.camps=ouvrir('../references/'+src+'.jsonl.xz')
++    for T in Ts:
++        print('\n',src,'40/',T/1000)
++        c=dict(total=T,inc=0,mtg=40,h=3,f=1.0)
++        P=[('jour',c),('h=4',dict(c,h=4)),('h=4 res .3',dict(c,h=4,res=.3)),('h=5 res .3',dict(c,h=5,res=.3)),('h=6 res .3',dict(c,h=6,res=.3)),('f=1.15 h=4',dict(c,f=1.15,h=4)),('f=.9 h=5 res .3',dict(c,f=.9,h=5,res=.3))]
++        comparer([a for a,_ in P],[b for _,b in P])
+diff --git a/tools/sonde-pendule-controle/run3.py b/tools/sonde-pendule-controle/run3.py
+new file mode 100644
+index 00000000..5ea1c306
+--- /dev/null
++++ b/tools/sonde-pendule-controle/run3.py
+@@ -0,0 +1,23 @@
++import ctrl
++from ctrl import *
++def camp2(coups,p):
++    restant=p['total'];r=[0]*7;ctl=[]
++    for n,c in enumerate(coups):
++        m=40-n%40
++        if n and m==40: ctl.append(restant); restant+=p['total']
++        b=max(1,min(restant/m+p['s']*p['inc'],max(1,restant-50)))
++        d=max(1,min(p['h']*b,restant-50))
++        if m>=2: d=min(d,max(1,restant-restant*(m-1)*.5/m))
++        i,t,h=couper2(c['ext'],c['cl'],b,d,1.0)
++        a=i is not None and c['ext'][i][2]==c['ext'][-1][2]; dd=abs(c['ext'][-1][3])<=200
++        r[0]+=1;r[1]+=a;r[2]+=dd;r[3]+=a and dd;r[4]+=h;r[6]+=t
++        restant+=p['inc']-t
++    r[5]=restant
++    return r,ctl
++ctrl.camp=camp2
++for src,T,inc in (('sonde-allocation-2026-12-23',5000,80),('sonde-allocation-2026-12-23',8000,40),('sonde-allocation-3-2-2026-12-24',100000,1000),('sonde-allocation-3-2-2026-12-24',60000,2000)):
++    ctrl.camps=ouvrir('../references/'+src+'.jsonl.xz')
++    print('\n',src,f'40/{T/1000}+{inc/1000}')
++    c=dict(total=T,inc=inc,s=.5,h=3)
++    P=[('jour',c),('inc entier',dict(c,s=1)),('h=4',dict(c,h=4)),('inc entier h=4',dict(c,s=1,h=4))]
++    comparer([a for a,_ in P],[b for _,b in P])

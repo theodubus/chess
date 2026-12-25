@@ -10,4 +10,5 @@ incrément, et vingt puis vingt-cinq coups se mesurent contre quinze à `12+0`, 
 ## Fait quand
 
 - [x] l'horizon sans incrément réglable à part, la pendule avec incrément inchangée à la milliseconde, un test à l'appui (J-2026-12-25-AA)
-- [ ] vingt et vingt-cinq coups mesurés à `12+0`, l'attendu et le critère écrits avant, les pertes au temps relevées
+- [x] vingt et vingt-cinq coups mesurés à `12+0`, l'attendu et le critère écrits avant, les pertes au temps relevées (J-2026-12-25-AT)
+- [ ] leur match direct et le contrôle à `60+0` relevés, et l'horizon retenu entré dans les défauts, D-0118 validée, ou la raison de garder quinze
