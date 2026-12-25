@@ -5,3 +5,9 @@
 
 T-0159 fait entrer, si les runners le confirment, les deux leviers que T-0156 a trouvés dans `engine/src/nnue.rs`. T-0157 en dépend :
 le coût des réseaux plus larges, donc ce qui se propose à Théo, se lit sur le code qui jouera.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : 83efd097..4cf2cdb4
