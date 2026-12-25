@@ -12,12 +12,6 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
-nom = "T-0144 répétition à venir"
-candidat = "1a8f3d72a7ed2dcf3418f9f971eeee545d50a410"
-reference = "65a0ffcc24d63527fc9a50e54754bda8fd883709"
-regards = 2
-
-[[match]]
 nom = "T-0174 pendule à contrôle annoncé"
 candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
 reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
