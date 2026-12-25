@@ -167,3 +167,38 @@ candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
 reglages = "SR_RFP_SCORE_WEIGHT=363"
+
+[[match]]
+nom = "T-0171 enfant qui réfute, sondé par clés"
+candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
+reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+regards = 2
+reglages = "SR_ETC_MIN_DEPTH=7"
+
+[[match]]
+nom = "T-0171 multi-cut"
+candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
+reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+regards = 2
+reglages = "SR_MULTI_CUT=1"
+
+[[match]]
+nom = "T-0171 papillon par cases attaquées"
+candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
+reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+regards = 2
+reglages = "SR_BUTTERFLY_THREATS=1"
+
+[[match]]
+nom = "T-0171 fuite dans l'ordre des tranquilles"
+candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
+reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+regards = 2
+reglages = "SR_ESCAPE_WEIGHT=20"
+
+[[match]]
+nom = "T-0171 échec dans l'ordre des tranquilles"
+candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
+reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+regards = 2
+reglages = "SR_CHECK_BONUS=16384"

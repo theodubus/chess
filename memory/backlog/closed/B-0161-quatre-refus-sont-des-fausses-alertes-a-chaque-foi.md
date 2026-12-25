@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0161 — Quatre refus sont des fausses alertes à chaque fois, sur vingt et un lots : le chemin non développé, le filtre de commit, la fusion et le fichier protégé cité
 
-> statut : ouvert · origine : T-0153 · pour : socle · lu : backlog@aca36e82
+> statut : fait · origine : T-0153 · pour : socle · lu : backlog@aca36e82 · ref : ce commit
 
 Vingt et un lots mesurés du 21 au 25 déc. 2026, 3 201 appels du modèle : le socle, ses commandes, ses skills et ses refus en prennent 37,6 %,
 53,2 % avec la mémoire et les outils de session. Ses 122 refus ont été classés un à un, vraie prise, fausse alerte ou mise en forme.
@@ -26,4 +26,4 @@ Vu avec le socle 0.5.0.
 
 ## Satisfait quand
 
-- [ ] l'humain a envoyé l'issue
+- [x] l'humain a envoyé l'issue
