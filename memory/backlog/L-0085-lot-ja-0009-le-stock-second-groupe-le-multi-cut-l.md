@@ -5,3 +5,9 @@
 
 T-0171 seule : `engine/src/search.rs`, `engine/src/see.rs`, `engine/src/memory.rs`, sa rustine et `tools/file-des-matchs.toml`. Le moteur de `main`
 ne change pas. Les verdicts qui tombent pendant ce temps (T-0143, T-0144, T-0162) gardent leurs lots.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : c7decaee..be8434ca
