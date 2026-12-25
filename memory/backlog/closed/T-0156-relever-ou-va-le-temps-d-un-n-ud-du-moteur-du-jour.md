@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0156 — Relever où va le temps d'un nœud du moteur du jour, et ce que chaque levier d'inférence pourrait rendre
 
-> statut : ouvert · origine : D-0114 · besoin : B-0157 · après : T-0155 · lu : backlog@a97fc6c3
+> statut : fait · origine : D-0114 · besoin : B-0157 · après : T-0155 · lu : backlog@a97fc6c3 · ref : J-2026-12-25-G
 
 Un profil du moteur du jour, au rejeu avec le réseau : la mise à jour des accumulateurs, la couche de sortie, la génération et le tri des
 coups, la table, le reste. Chaque part se confirme par un doublement à arbre identique, un coût marginal donc un minorant (`AGENTS.md`).
@@ -14,5 +14,5 @@ levier connu peut le rendre (la voie AVX-512 de B-0070 comprise).
 
 ## Fait quand
 
-- [ ] la part de chaque poste au journal, avec sa méthode et son incertitude
-- [ ] pour la largeur, les menaces et les couches : le temps à regagner, et le levier qui le rendrait ou son absence
+- [x] la part de chaque poste au journal, avec sa méthode et son incertitude
+- [x] pour la largeur, les menaces et les couches : le temps à regagner, et le levier qui le rendrait ou son absence

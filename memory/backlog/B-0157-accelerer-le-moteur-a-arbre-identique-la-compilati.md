@@ -14,5 +14,6 @@ encore gagner, sans une heure de carte. La seule part mesurée du réseau dans u
 
 ## Satisfait quand
 
-- [ ] la compilation guidée par un profil a son temps au rejeu, à arbre identique, et entre si elle en rend (ADR-0036)
-- [ ] la part de chaque poste dans le temps d'un nœud du moteur du jour est au journal, avec le levier qui vient ensuite
+- [x] la compilation guidée par un profil a son temps au rejeu, à arbre identique, et entre si elle en rend (ADR-0036)
+- [x] la part de chaque poste dans le temps d'un nœud du moteur du jour est au journal, avec le levier qui vient ensuite (J-2026-12-25-G)
+- [ ] ce levier, les poids alignés et la mise à jour fondue, a son temps sur les runners, et entre s'il en rend (T-0159)

@@ -25,28 +25,43 @@ index 00000000..483174d4
 +m.dit("quit"); m.p.wait(); print(k,"positions",n,"noeuds",round(time.time()-t,1),"s, code",m.p.returncode)
 diff --git a/tools/sonde-profil/postes.py b/tools/sonde-profil/postes.py
 new file mode 100644
-index 00000000..730bf6e4
+index 00000000..527bc1b2
 --- /dev/null
 +++ b/tools/sonde-profil/postes.py
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,67 @@
 +"""postes.py <binaire avec lignes> <perf.data> : la part de chaque poste dans le temps, chaque échantillon rangé par sa pile de fonctions en ligne."""
 +import collections, re, subprocess, sys
 +binaire, data = sys.argv[1:3]
 +PERF = "/usr/lib/linux-tools-6.8.0-163/perf"
 +REGLES = [  # la première règle dont le motif est dans une fonction de la pile gagne, de la plus précise à la plus large
-+    ("réseau : sortie", r"Network::evaluate|nnue::(avx2::)?dot"),
-+    ("réseau : reprise du roi", r"refresh_side|RefreshCache|Network::refresh"),
-+    ("réseau : mise à jour", r"apply_move|update_side|nnue::changes|nnue::bucketed|nnue::"),
-+    ("table", r"tt::|TranspositionTable|prefetch"),
++    ("réseau : sortie", r"Network::evaluate|avx2::dot|nnue::dot"),
++    ("réseau : reprise du roi", r"refresh_side"),
++    ("réseau : mise à jour", r"nnue::|^update_side$|^wrapping_(sub|add)$"),
 +    ("échange statique", r"see::"),
-+    ("plateau : jouer un coup", r"play_unchecked|cozy_chess::board::Board::play|set_checkers|null_move|xor_square"),
-+    ("génération des coups", r"generate_moves|movegen|add_all_legals|add_slider|add_pawn|add_knight|add_king|is_legal|cozy_chess"),
-+    ("répétitions", r"repetition|is_repeat|Position::"),
-+    ("ordre : notes et tri", r"MovePicker|stage_moves|score_move|quiet_score|capture_score|pick|sort|histor|continuation|Histories"),
++    ("table", r"tt::TranspositionTable|tt::Entry|tt::Slot|::probe$|::prefetch$|::store_eval$"),
++    ("plateau : jouer un coup", r"play_unchecked|Board::play|null_move|xor_square"),
++    ("génération des coups", r"king_safe_on|can_castle|generate_moves|add_\w+_legals|add_all_legals|is_legal|is_safe|target_squares"),
++    ("répétitions", r"repetition"),
++    ("ordre : tri", r"stage_moves.*|MovePicker.*|sort|::pick"),
++    ("historiques, correction comprise", r"histor|correction|gravity|continuation"),
 +    ("évaluation faite main", r"eval::"),
 +    ("recherche, le reste", r"shallowred"),
 +]
-+brut = subprocess.run([PERF, "script", "-i", data, "-F", "ip,dso", "--show-mmap-events"], capture_output=True, text=True).stdout
++def net(f):
++    """Le chemin d'une fonction sans ses paramètres génériques : « <A as B>::f<C> » donne « A::f »."""
++    if f.startswith("<"):
++        n = 0
++        for i, c in enumerate(f):
++            n += (c == "<") - (c == ">" and f[i-1] != "-")
++            if not n: break
++        f = f[1:i].split(" as ")[0] + f[i+1:]
++    out, n = "", 0
++    for i, c in enumerate(f):
++        if c == "<": n += 1
++        elif c == ">" and f[i-1] != "-": n -= 1
++        elif not n: out += c
++    return re.sub(r"::h[0-9a-f]{16}", "", out).replace("::::", "::").rstrip(":")
++brut = subprocess.run([PERF, "script", "-i", data, "--comms", binaire.rsplit("/", 1)[-1], "-F", "ip,dso", "--show-mmap-events"], capture_output=True, text=True).stdout
 +base = None; ips = collections.Counter(); hors = collections.Counter()
 +nom = binaire.rsplit("/", 1)[-1]
 +for l in brut.splitlines():
@@ -70,10 +85,10 @@ index 00000000..730bf6e4
 +    elif cour is not None: cour.append(l)
 +total = sum(ips.values()) + sum(hors.values()); parts = collections.Counter(); reste = collections.Counter(); detail = collections.defaultdict(collections.Counter)
 +for ip, pile in zip(liste, piles):
-+    fonctions = pile[0::2]
++    fonctions = [net(f) for f in pile[0::2]]
 +    for poste, motif in REGLES:
 +        f = next((f for f in fonctions if re.search(motif, f)), None)
-+        if f: parts[poste] += ips[ip]; detail[poste][re.sub(r"<.*?>|::h[0-9a-f]{16}", "", f) + " " + pile[1].rsplit("/", 1)[-1]] += ips[ip]; break
++        if f: parts[poste] += ips[ip]; detail[poste][f + " · " + fonctions[0]] += ips[ip]; break
 +    else: parts["autre"] += ips[ip]; reste[fonctions[0] if fonctions else "?"] += ips[ip]
 +for n, k in hors.items(): parts["hors du binaire : " + n] += k
 +print(total, "échantillons")

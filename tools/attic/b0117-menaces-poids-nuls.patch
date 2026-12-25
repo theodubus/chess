@@ -1,8 +1,8 @@
 diff --git a/engine/src/lib.rs b/engine/src/lib.rs
-index 77949ca..29c678a 100644
+index e6fdefd7..a067c7d3 100644
 --- a/engine/src/lib.rs
 +++ b/engine/src/lib.rs
-@@ -29,5 +29,6 @@ pub mod position;
+@@ -30,5 +30,6 @@ pub mod position;
  pub mod search;
  pub mod see;
  pub mod syzygy;
@@ -10,7 +10,7 @@ index 77949ca..29c678a 100644
  pub mod tt;
  pub mod uci;
 diff --git a/engine/src/main.rs b/engine/src/main.rs
-index 242d20c..7bd51cd 100644
+index 242d20c5..7bd51cd7 100644
 --- a/engine/src/main.rs
 +++ b/engine/src/main.rs
 @@ -24,6 +24,10 @@ fn main() -> ExitCode {
@@ -25,7 +25,7 @@ index 242d20c..7bd51cd 100644
              uci::Engine::new().run();
              ExitCode::SUCCESS
 diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
-index 2862137..afa93c5 100644
+index 081e3206..d6714623 100644
 --- a/engine/src/nnue.rs
 +++ b/engine/src/nnue.rs
 @@ -87,6 +87,7 @@ use std::sync::{Arc, OnceLock};
@@ -45,7 +45,7 @@ index 2862137..afa93c5 100644
  
  /// Le cache des recalculs — la « finny table » des moteurs à seaux de roi :
  /// pour chaque camp et chaque bloc de roi, seau et retournement compris, le
-@@ -635,7 +636,7 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
+@@ -635,13 +636,13 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
  mod avx2 {
      use std::arch::x86_64::{
          __m128i, __m256i, _mm_loadu_si128, _mm256_add_epi32, _mm256_add_epi64,
@@ -54,6 +54,13 @@ index 2862137..afa93c5 100644
          _mm256_extracti128_si256, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_max_epi16,
          _mm256_min_epi16, _mm256_mullo_epi16, _mm256_mullo_epi32, _mm256_set1_epi16,
          _mm256_set1_epi32, _mm256_setzero_si256, _mm256_storeu_si256,
+     };
+ 
+-    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16};
++    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16, TW};
+ 
+     /// Les termes d'un registre AVX2 : seize `i16`.
+     const LANES: usize = 16;
 @@ -715,6 +716,110 @@ mod avx2 {
          total
      }
@@ -85,7 +92,7 @@ index 2862137..afa93c5 100644
 +                        _mm256_loadu_si256(weights.as_ptr().add(index).cast::<__m256i>()),
 +                    )
 +                };
-+                let value = _mm256_add_epi16(a, b);
++                let value = if index < TW { _mm256_add_epi16(a, b) } else { a };
 +                let clipped = _mm256_min_epi16(_mm256_max_epi16(value, zero), qa);
 +                let products = _mm256_mullo_epi16(clipped, weight);
 +                lanes = _mm256_add_epi32(lanes, _mm256_madd_epi16(products, clipped));
@@ -102,7 +109,7 @@ index 2862137..afa93c5 100644
 +    pub(super) fn apply_rows(
 +        source: &[i16; HIDDEN],
 +        target: &mut [i16; HIDDEN],
-+        table: &[[i8; HIDDEN]],
++        table: &[[i8; TW]],
 +        removed: &[u32],
 +        added: &[u32],
 +    ) -> bool {
@@ -125,13 +132,13 @@ index 2862137..afa93c5 100644
 +    unsafe fn apply_rows_avx2(
 +        source: &[i16; HIDDEN],
 +        target: &mut [i16; HIDDEN],
-+        table: &[[i8; HIDDEN]],
++        table: &[[i8; TW]],
 +        removed: &[u32],
 +        added: &[u32],
 +    ) {
 +        const TILE: usize = 8;
-+        const { assert!(HIDDEN.is_multiple_of(TILE * LANES)) };
-+        for start in (0..HIDDEN).step_by(TILE * LANES) {
++        const { assert!(TW.is_multiple_of(TILE * LANES)) };
++        for start in (0..TW).step_by(TILE * LANES) {
 +            let mut tile = [_mm256_setzero_si256(); TILE];
 +            for (k, lane) in tile.iter_mut().enumerate() {
 +                // SAFETY : `start + 16 k + 16 ≤ HIDDEN`.
@@ -170,14 +177,16 @@ index 2862137..afa93c5 100644
      /// les accumulateurs.
      dense: Option<Dense>,
 +    /// Une ligne de `HIDDEN` poids `i8` par menace, quantifiés par `QA`.
-+    threat_weights: Box<[[i8; HIDDEN]]>,
++    threat_weights: Box<[[i8; TW]]>,
  }
  
  /// Les poids des couches denses, seau par seau, chaque matrice rangée pour
-@@ -1293,7 +1400,147 @@ const L1_CHUNK: usize = 32;
+@@ -1293,7 +1400,149 @@ const L1_CHUNK: usize = 32;
  const _: () =
      assert!(L1_CHUNK as i64 * MAX_L1_WEIGHT as i64 * (QA as i64 * QA as i64) <= i32::MAX as i64);
  
++/// PROTOTYPE : la largeur de l'accumulateur des menaces.
++const TW: usize = if cfg!(sr_tw256) { 256 } else if cfg!(sr_tw384) { 384 } else { HIDDEN };
 +/// PROTOTYPE : les étages gardés — 0 aucun, 1 la dérivation, 2 les indices et
 +/// le préchargement, 3 les lignes. À poids nuls, l'arbre est le même.
 +const STAGE: u8 = match option_env!("SR_ETAGE") {
@@ -188,10 +197,10 @@ index 2862137..afa93c5 100644
 +/// PROTOTYPE : des poids de menaces tous nuls, mais ÉCRITS page par page —
 +/// `vec![0; n]` rendrait des pages que le noyau partage toutes, et le rejeu ne
 +/// verrait aucun des défauts de cache d'une vraie table de 30 Mo.
-+fn null_threats() -> Box<[[i8; HIDDEN]]> {
-+    let mut rows = vec![[1i8; HIDDEN]; crate::threats::THREATS];
++fn null_threats() -> Box<[[i8; TW]]> {
++    let mut rows = vec![[1i8; TW]; crate::threats::THREATS];
 +    for row in std::hint::black_box(&mut rows) {
-+        *row = [0; HIDDEN];
++        *row = [0; TW];
 +    }
 +    std::hint::black_box(rows).into_boxed_slice()
 +}
@@ -212,7 +221,7 @@ index 2862137..afa93c5 100644
 +
 +/// Précharge les huit lignes de cache d'une ligne de poids.
 +#[allow(unsafe_code)]
-+fn prefetch_row(table: &[[i8; HIDDEN]], row: usize) {
++fn prefetch_row(table: &[[i8; TW]], row: usize) {
 +    if option_env!("SR_SANS_PRECHARGEMENT").is_some() {
 +        return;
 +    }
@@ -229,7 +238,7 @@ index 2862137..afa93c5 100644
 +fn apply_rows(
 +    source: &[i16; HIDDEN],
 +    target: &mut [i16; HIDDEN],
-+    table: &[[i8; HIDDEN]],
++    table: &[[i8; TW]],
 +    removed: &[u32],
 +    added: &[u32],
 +) {
@@ -322,7 +331,7 @@ index 2862137..afa93c5 100644
      /// Lit un réseau au format de bullet, et le REFUSE s'il pouvait déborder.
      ///
      /// # Errors
-@@ -1361,6 +1608,7 @@ impl Network {
+@@ -1363,6 +1612,7 @@ impl Network {
              output_weights: Box::from(output.as_chunks::<{ 2 * HIDDEN }>().0),
              output_bias: Box::from(output_bias),
              dense,
@@ -330,7 +339,7 @@ index 2862137..afa93c5 100644
          };
          network.check_bounds()?;
          Ok(network)
-@@ -1426,6 +1674,8 @@ impl Network {
+@@ -1428,6 +1678,8 @@ impl Network {
          [
              self.refresh_side(board, Color::White),
              self.refresh_side(board, Color::Black),
@@ -339,7 +348,7 @@ index 2862137..afa93c5 100644
          ]
      }
  
-@@ -1496,6 +1746,9 @@ impl Network {
+@@ -1498,6 +1750,9 @@ impl Network {
          mv: Move,
          cache: &mut RefreshCache,
      ) {
@@ -349,7 +358,7 @@ index 2862137..afa93c5 100644
          let mut buffer = [BLANK; 4];
          let count = changes(board, mv, &mut buffer);
          let changes = &buffer[..count];
-@@ -1605,8 +1858,9 @@ impl Network {
+@@ -1607,8 +1862,9 @@ impl Network {
          }
          let weights = &self.output_weights[bucket];
          let (ours, theirs) = weights.split_at(HIDDEN);
@@ -361,7 +370,7 @@ index 2862137..afa93c5 100644
          // Les étapes et les troncatures de l'inférence de bullet, en `i64` :
          // `× SCALE` sortirait d'un `i32` bien avant que le produit scalaire ne
          // le fasse.
-@@ -2179,7 +2433,7 @@ mod tests {
+@@ -2181,7 +2437,7 @@ mod tests {
          for offset in [-150, 0, 150] {
              for _ in 0..30 {
                  let mut draw = || Accumulator(std::array::from_fn(|_| offset + rng.spread(200)));
@@ -370,7 +379,7 @@ index 2862137..afa93c5 100644
              }
          }
          let (mut sparse, mut dense_ones, mut evaluations) = (0, 0, 0);
-@@ -2199,7 +2453,7 @@ mod tests {
+@@ -2201,7 +2457,7 @@ mod tests {
                  .step_by(4)
                  .map(|position| network.refresh(&position));
              for (sample, accumulators) in refreshed.chain(drawn.iter().copied()).enumerate() {
@@ -379,7 +388,7 @@ index 2862137..afa93c5 100644
                  for (us, them) in [(white, black), (black, white)] {
                      let activations = activations(us, them);
                      let zeros = activations.iter().filter(|&&a| a == 0).count();
-@@ -2529,7 +2783,7 @@ mod tests {
+@@ -2531,7 +2787,7 @@ mod tests {
          // Un réseau à couches de seize sorties y passe à chaque évaluation.
          let (arch, network) = dense_network(73, 16, 32, 300);
          let layers = network.dense.as_ref().unwrap();
@@ -388,7 +397,7 @@ index 2862137..afa93c5 100644
          avx2::SPARSE.with(|passes| passes.set(0));
          for bucket in 0..arch.output_buckets {
              layers.forward(&white, &black, bucket);
-@@ -3841,4 +4095,83 @@ mod tests {
+@@ -3843,4 +4099,83 @@ mod tests {
          let (median, max) = (gaps[gaps.len() / 2], gaps[gaps.len() - 1]);
          assert!(median <= 15 && max <= 50, "médian {median}, maximal {max}");
      }
@@ -474,7 +483,7 @@ index 2862137..afa93c5 100644
  }
 diff --git a/engine/src/threats.rs b/engine/src/threats.rs
 new file mode 100644
-index 0000000..128d493
+index 00000000..128d493c
 --- /dev/null
 +++ b/engine/src/threats.rs
 @@ -0,0 +1,423 @@

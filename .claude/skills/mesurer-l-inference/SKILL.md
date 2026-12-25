@@ -58,7 +58,11 @@ est décrit dans `tools/README.md`, « Vérifier, et mesurer un temps ».
   rendaient ± 2,8 % le même matin.
 - **Sur un runner**, `.github/workflows/rejeu.yml`, quand le gain dépend
   de la machine : il bâtit les deux commits et le témoin, et chaque run est
-  un processeur. La règle se lit run par run.
+  un processeur. La règle se lit run par run. **Un gain de quelques pour
+  cent au conteneur se confirme toujours là, avant d'entrer** : la
+  compilation guidée, × 0,972 au conteneur, rendait × 1,002 à × 1,028 sur
+  trois runners sur quatre (J-2026-12-25-H). Le témoin y sort de 1 de
+  quelques millièmes le plus souvent : le candidat se lit contre lui.
 - **Le corpus** : une vingtaine de parties du moteur qui joue contre
   lui-même à `8+0,08`, en notation UCI. Celui du 29 nov. 2026 est dans
   le dépôt, `tools/references/corpus-rejeu-n9w50s800-2026-11-29.pgn` :
