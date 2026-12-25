@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # JA-0011 — Le coût du processus et ce que chacun de ses mécanismes attrape se mesurent lot par lot, de front avec les jalons qui produisent l'Elo
 
-> statut : ouvert · rang : 1 · origine : J-2026-12-21-F · lu : backlog@0b144aeb · après : B-0132 · ref : D-0089, JA-0010
+> statut : fait · rang : 1 · origine : J-2026-12-21-F · lu : backlog@0b144aeb · après : B-0132 · ref : D-0089, JA-0010, J-2026-12-25-AX
 
 B-0132 sorti de JA-0010 et posé au rang 1 par Théo (D-0089, « Oui rang
 1 »), de front avec JA-0004 et JA-0009 : la mesure du processus court

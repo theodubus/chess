@@ -12,20 +12,6 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
-nom = "T-0143 quiescence bornée"
-candidat = "18d86bf966eb86730151d8fcd51d3f3f390499fb"
-reference = "d20e754f0e194c329a0306ba09ccd9cccbbb9185"
-regards = 2
-
-[[match]]
-nom = "T-0162 vingt-cinq coups contre vingt"
-candidat = "3190c45e95bcafd49a55047451b5216984951e1f"
-reference = "3190c45e95bcafd49a55047451b5216984951e1f"
-jobs = 4
-cadence = "12+0"
-reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=25"
-
-[[match]]
 nom = "T-0162 vingt-cinq coups à 60+0"
 candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
 reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
@@ -45,6 +31,14 @@ nom = "T-0144 répétition à venir"
 candidat = "1a8f3d72a7ed2dcf3418f9f971eeee545d50a410"
 reference = "65a0ffcc24d63527fc9a50e54754bda8fd883709"
 regards = 2
+
+[[match]]
+nom = "T-0174 pendule à contrôle annoncé"
+candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
+reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
+regards = 2
+cadence = "40/8+0.04"
+reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
 
 [[match]]
 nom = "T-0145 futilité des captures"

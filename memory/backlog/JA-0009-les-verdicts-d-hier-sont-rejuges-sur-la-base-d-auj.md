@@ -38,6 +38,9 @@ de JA-0004 attend — une séance de la carte, une génération, un match —
 est de ce jalon**, et le premier fut B-0121, puis l'écran de B-0108,
 pendant le match de n10r16h512e (L-0053).
 
+**Sa liste est gelée** depuis le 25 déc. (D-0119) : passée de 18 à 30 besoins en onze jours, elle ne finissait pas. Ses besoins ouverts restent à
+faire, aucun ne s'abandonne ; une idée neuve va dans JA-0013.
+
 ## Fait quand
 
 - [ ] chaque rustine écartée de l'attic est classée par ce qui a changé depuis son verdict, et les mieux placées ont leur nouveau verdict
