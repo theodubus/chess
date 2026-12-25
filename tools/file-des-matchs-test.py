@@ -13,6 +13,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("file_des_matchs", HERE / "file-des-matchs.py")
@@ -435,6 +436,23 @@ class TheApi(unittest.TestCase):
 
         hub.call = call
         return hub
+
+    def test_the_runners_gh_wants_an_option_to_give_a_log(self):
+        # Son refus, copié du premier tour à blanc (run 51764271587).
+        refusal = "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway"
+
+        def gh(newer):
+            def run(command, **_):
+                asked = "--allow-escape-sequences" in command
+                if newer == asked:
+                    return subprocess.CompletedProcess(command, 0, "\x1b[36mle journal", "")
+                return subprocess.CompletedProcess(command, 1, "", refusal if newer else "unknown flag")
+
+            return run
+
+        for newer in (True, False):
+            with mock.patch.object(fm.subprocess, "run", gh(newer)):
+                self.assertIn("le journal", fm.GitHub("theo/essai").call("actions/jobs/1/logs", raw=True))
 
     def test_what_a_launch_sends(self):
         hub, sent = fm.GitHub("theo/essai"), []

@@ -57,6 +57,7 @@ HALT = ISSUE + "arrêt général"
 # ouvrir l'issue (revue de L-0081).
 VISIBLE_WITHIN = 20 * 60
 LOOK_EVERY = 30
+ESCAPES = "--allow-escape-sequences"
 # Celui qui lance pour la file : le jeton du workflow.
 ROBOT = "github-actions[bot]"
 
@@ -236,7 +237,13 @@ class GitHub:
         command = ["gh", "api", f"{self.base}/{path}"]
         if body is not None:
             command += ["-X", "POST", "--input", "-"]
-        p = subprocess.run(command, input=json.dumps(body) if body is not None else None, capture_output=True, text=True)
+        given = json.dumps(body) if body is not None else None
+        p = subprocess.run(command, input=given, capture_output=True, text=True)
+        # Un journal de job porte des séquences de terminal. Le `gh` des runners
+        # refuse de les rendre sans cette option, que d'autres versions ne
+        # connaissent pas : elle ne se donne qu'à celle qui la demande.
+        if raw and p.returncode and ESCAPES in p.stderr:
+            p = subprocess.run([*command, ESCAPES], input=given, capture_output=True, text=True)
         if p.returncode:
             raise Refusal(f"API GitHub, {path.split('?')[0]} : {p.stderr.strip()[:200]}")
         if raw:
