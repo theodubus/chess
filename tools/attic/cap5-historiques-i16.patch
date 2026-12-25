@@ -1,0 +1,57 @@
+diff --git a/engine/src/memory.rs b/engine/src/memory.rs
+index 27d7eb11..e69839d6 100644
+--- a/engine/src/memory.rs
++++ b/engine/src/memory.rs
+@@ -68,7 +68,7 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
+ #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
+ pub(crate) struct Histories {
+     /// Table butterfly indexée par case de départ puis d'arrivée.
+-    pub(crate) butterfly: [i32; 64 * 64],
++    pub(crate) butterfly: [i16; 64 * 64],
+     /// Historique de continuation (A20) : la note d'un coup tranquille
+     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
+     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
+@@ -81,7 +81,7 @@ pub(crate) struct Histories {
+     /// 3,1 %. Un papillon conservé, lui, le grossit de 4,4 %. Une table de
+     /// 590 000 entrées n'apprend rien en un coup ; une de 4 096 apprend en un
+     /// coup, et ce qu'elle garde du précédent l'égare.
+-    pub(crate) continuation: [i32; PIECE_TO * PIECE_TO],
++    pub(crate) continuation: [i16; PIECE_TO * PIECE_TO],
+     /// L'HISTORIQUE DE CORRECTION (n° 23) — ce que les recherches ont appris
+     /// de l'erreur de l'évaluation statique, par traits de la position :
+     /// la structure de pions, les pièces mineures, les pièces de chaque camp
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index d4fb2f06..4365e53a 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -1530,7 +1530,7 @@ impl Search {
+             .butterfly
+             .get(mv.from as usize * 64 + mv.to as usize)
+             .copied()
+-            .unwrap_or(0)
++            .map_or(0, i32::from)
+     }
+ 
+     /// La note d'un coup tranquille dans l'étage des tranquilles : le
+@@ -1546,7 +1546,7 @@ impl Search {
+                         .continuation
+                         .get(previous * PIECE_TO + target)
+                         .copied()
+-                        .unwrap_or(0)
++                        .map_or(0, i32::from)
+                 })
+                 .sum::<i32>()
+     }
+@@ -3520,10 +3520,10 @@ fn is_trivial_cut(tried: usize, depth: i32) -> bool {
+ /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
+ /// produit passe par 64 bits : `|note| ≤ cap` et `|delta| ≤ cap`, donc
+ /// l'amortissement tient sur 32 bits, pas le produit.
+-fn gravity(value: &mut i32, delta: i32, cap: i32) {
++fn gravity(value: &mut i16, delta: i32, cap: i32) {
+     let delta = delta.clamp(-cap, cap);
+     let decay = i64::from(*value) * i64::from(delta.abs()) / i64::from(cap);
+-    *value += delta - decay as i32;
++    *value = (i32::from(*value) + delta - decay as i32) as i16;
+ }
+ 
+ /// Les tranquilles cherchés avant une coupure que le malus d'historique
