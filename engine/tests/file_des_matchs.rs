@@ -17,16 +17,19 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const LIT_UN_JOURNAL: &str = r#"
+const CHARGE: &str = r#"
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("file_des_matchs", sys.argv[1])
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-print(module.GitHub("theo/essai").call("actions/jobs/1/logs", raw=True))
+module.READ_AGAIN = 0
+hub = module.GitHub("theo/essai")
 "#;
+const LIT_UN_JOURNAL: &str = r#"print(hub.call("actions/jobs/1/logs", raw=True))"#;
 
-/// Ce que l'outil lit d'un journal, `gh` étant ce script.
-fn journal_lu(nom: &str, gh: &str) -> String {
+/// Ce que l'outil imprime de `demande`, `gh` étant ce script. Le script trouve
+/// dans `$ICI` un dossier à lui.
+fn reponse(nom: &str, gh: &str, demande: &str) -> String {
     let dossier: PathBuf =
         std::env::temp_dir().join(format!("file-des-matchs-{nom}-{}", std::process::id()));
     fs::create_dir_all(&dossier).unwrap();
@@ -41,9 +44,10 @@ fn journal_lu(nom: &str, gh: &str) -> String {
         std::env::var("PATH").unwrap_or_default()
     );
     let sortie = Command::new("python3")
-        .args(["-B", "-c", LIT_UN_JOURNAL])
+        .args(["-B", "-c", &format!("{CHARGE}{demande}")])
         .arg(outil)
         .env("PATH", chemin)
+        .env("ICI", &dossier)
         .output()
         .unwrap();
     fs::remove_dir_all(&dossier).unwrap();
@@ -57,7 +61,7 @@ fn journal_lu(nom: &str, gh: &str) -> String {
 #[test]
 fn la_file_lit_un_journal_avec_le_gh_des_runners() {
     // Le refus est copié du run 51764271587.
-    let lu = journal_lu(
+    let lu = reponse(
         "runner",
         r#"#!/bin/sh
 case "$*" in
@@ -65,13 +69,14 @@ case "$*" in
   *) echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2; exit 1 ;;
 esac
 "#,
+        LIT_UN_JOURNAL,
     );
     assert_eq!(lu.trim(), "le journal");
 }
 
 #[test]
 fn la_file_lit_un_journal_avec_un_gh_qui_ignore_l_option() {
-    let lu = journal_lu(
+    let lu = reponse(
         "conteneur",
         r#"#!/bin/sh
 case "$*" in
@@ -79,6 +84,26 @@ case "$*" in
   *) echo "le journal" ;;
 esac
 "#,
+        LIT_UN_JOURNAL,
     );
     assert_eq!(lu.trim(), "le journal");
+}
+
+#[test]
+fn la_file_relit_une_liste_qui_a_bouge_pendant_la_lecture() {
+    // Le run 51781380016 : 19 runs lus sur 20 annoncés, un run ayant changé
+    // d'état entre le compte et la liste. Le tour entier était perdu.
+    let lus = reponse(
+        "liste",
+        r#"#!/bin/sh
+if [ -e "$ICI/lue" ]; then
+  echo '{"total_count": 1, "workflow_runs": [{"id": 1}]}'
+else
+  touch "$ICI/lue"
+  echo '{"total_count": 2, "workflow_runs": [{"id": 1}]}'
+fi
+"#,
+        r#"print(len(hub.pages("actions/runs?status=in_progress", "workflow_runs")))"#,
+    );
+    assert_eq!(lus.trim(), "1");
 }

@@ -168,6 +168,10 @@ on:
           - "aucune"
           - "syzygy-345"
 
+# Le job qui compile et joue le code d'un candidat ne fait que lire.
+permissions:
+  contents: read
+
 jobs:
   match:
     name: Match
@@ -1019,3 +1023,25 @@ jobs:
           name: match-log
           path: /tmp/match.log
           retention-days: 30
+
+  # LA FILE DES MATCHS (B-0160) : ce match finit, une place se libère, et c'est
+  # lui qui le dit. Le jeton d'un job peut lancer un `workflow_dispatch`,
+  # l'exception que GitHub fait aux événements nés de ce jeton : `spsa.yml` lance
+  # ainsi ses manches. Un job à part, pour que ce droit ne soit jamais dans celui
+  # qui exécute le code d'un candidat ; `always()`, parce qu'un match en échec
+  # rend sa place aussi, et que la file doit l'arrêter.
+  relance:
+    name: Relancer la file
+    needs: match
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Demander un tour
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run file-des-matchs.yml -R "${{ github.repository }}" --ref main \
+            -f a_blanc=false -f demande_par="${{ github.run_id }}"

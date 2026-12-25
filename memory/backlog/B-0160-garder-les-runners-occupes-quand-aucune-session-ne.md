@@ -34,6 +34,8 @@ des issues. Ce qui peut mal tourner, et ce qui l'arrête :
 | un job coupé par son plafond repart sans fin | tout ce qui n'est pas un succès arrête le match |
 | des parties perdues au temps continuent de remplir un match | le journal de chaque job fini se lit ; une anomalie, ou un journal sans résultat, arrête le match |
 | un second regard de trop, ou lu trop tôt | calculé par `tools/mettre-en-commun.sh`, sur les douze premiers, tous finis ; vingt-quatre jobs au plus |
+| le code d'un candidat, qui joue dans `match.yml`, lance ou coupe des workflows | le jeton de ce job ne fait que lire ; le tour se demande d'un job à part, qui n'exécute aucun code du dépôt |
+| une liste de l'API bouge pendant qu'on la lit, et chaque push coûte un tour | elle se relit deux fois, à dix secondes, avant le refus |
 | un étranger, le dépôt étant public | la file ne se lit que dans `main` ; une issue ne la retient que de la main de Théo ou d'un robot installé ; chaque champ a sa forme, et passe à l'API en JSON, jamais par le shell |
 
 **Ce qu'elle laisse passer** : un match mal conçu, qu'elle joue comme écrit ; une manche SPSA qui n'a pas encore ouvert ses jobs, comptée pour un,

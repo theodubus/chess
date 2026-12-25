@@ -6,8 +6,8 @@
 
 Un tour lit `tools/file-des-matchs.toml`, compte les jobs en cours et lance les
 suivants par `match.yml`, seize au plus sur le compte (D-0004).
-`.github/workflows/file-des-matchs.yml` en fait un à chaque match fini, et quatre
-par heure en filet.
+`.github/workflows/file-des-matchs.yml` en fait un à chaque match fini, que
+`match.yml` demande lui-même, et quatre par heure en filet.
 
 **Rien ne se note d'un tour à l'autre : l'API de GitHub est le seul état.** Un job
 déjà parti se reconnaît à son titre, que `match.yml` compose de ses entrées. D'où
@@ -57,6 +57,12 @@ HALT = ISSUE + "arrêt général"
 # ouvrir l'issue (revue de L-0081).
 VISIBLE_WITHIN = 20 * 60
 LOOK_EVERY = 30
+# Un run qui change d'état pendant la lecture d'une liste la rend plus courte
+# que le total qu'elle annonce : elle se relit avant de refuser (run 51781380016).
+READS = 3
+READ_AGAIN = 10
+# Le temps laissé au match qui demande un tour pour finir lui-même.
+CALLER_ENDS = 2 * 60
 ESCAPES = "--allow-escape-sequences"
 # Celui qui lance pour la file : le jeton du workflow.
 ROBOT = "github-actions[bot]"
@@ -228,6 +234,7 @@ class GitHub:
     def __init__(self, repo, cache=None):
         self.base = f"repos/{repo}"
         self.repo = repo
+        self.sleep = time.sleep
         self.cache_path = pathlib.Path(cache) if cache else None
         self.cache = {}
         if self.cache_path and self.cache_path.exists() and (text := self.cache_path.read_text()):
@@ -252,16 +259,22 @@ class GitHub:
 
     def pages(self, path, key):
         """Toutes les pages d'une liste, comptées contre le total qu'elle annonce."""
-        found, page = {}, 1
-        while True:
-            answer = self.call(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
-            found.update({item["id"]: item for item in answer[key]})
-            if len(answer[key]) < 100:
-                break
-            page += 1
-        if len(found) < answer["total_count"]:
-            raise Refusal(f"{path} : {len(found)} éléments lus sur {answer['total_count']} annoncés")
-        return list(found.values())
+        for left in range(READS - 1, -1, -1):
+            found, page = {}, 1
+            while True:
+                answer = self.call(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
+                found.update({item["id"]: item for item in answer[key]})
+                if len(answer[key]) < 100:
+                    break
+                page += 1
+            if len(found) >= answer["total_count"]:
+                return list(found.values())
+            if left:
+                self.sleep(READ_AGAIN)
+        raise Refusal(f"{path} : {len(found)} éléments lus sur {answer['total_count']} annoncés")
+
+    def ended(self, run):
+        return self.call(f"actions/runs/{run}")["status"] == "completed"
 
     def busy(self):
         """Les jobs qui tiennent ou attendent un runner, hors CI."""
@@ -300,7 +313,11 @@ class GitHub:
         key = str(run.id)
         if key not in self.cache:
             jobs = self.pages(f"actions/runs/{run.id}/jobs", "jobs")
-            self.cache[key] = read_log(self.call(f"actions/jobs/{jobs[0]['id']}/logs", raw=True))
+            # Par son nom : le run porte aussi le job qui relance la file.
+            played = next((j for j in jobs if j["name"] == "Match"), None)
+            if played is None:
+                raise Refusal(f"le run {run.id} n'a pas de job « Match »")
+            self.cache[key] = read_log(self.call(f"actions/jobs/{played['id']}/logs", raw=True))
             if self.cache_path:
                 self.cache_path.write_text(json.dumps(self.cache))
         return self.cache[key]
@@ -452,8 +469,14 @@ def halt(hub, why, sleep, say):
             sleep(60)
 
 
-def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.monotonic):
+def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.monotonic, caller=None):
     """Un tour. Rend 0, ou 1 si la file s'est arrêtée d'elle-même."""
+    # Le match qui demande ce tour le fait de son dernier job : compté encore en
+    # cours, il garderait sa place, et son résultat attendrait le match d'après.
+    until = clock() + CALLER_ENDS
+    while caller and not hub.ended(caller) and clock() < until:
+        sleep(5)
+
     issues = hub.issues(queue.depuis)
     runs = hub.match_runs(queue.depuis, today)
     states = [examine(m, runs, hub.result) for m in queue.matches]
@@ -549,6 +572,7 @@ def main():
     one = commands.add_parser("tour", help="compter les jobs en cours, puis lancer les suivants")
     one.add_argument("--a-blanc", action="store_true", help="dire ce qui se ferait, sans rien lancer ni ouvrir")
     one.add_argument("--cache", help="un fichier JSON où garder les résultats déjà lus")
+    one.add_argument("--demande-par", type=int, metavar="RUN", help="le match qui finit et demande ce tour, attendu d'abord")
     args = parser.parse_args()
     try:
         queue = read_queue(QUEUE.read_text())
@@ -557,7 +581,7 @@ def main():
             return 0
         hub = GitHub(os.environ.get("GITHUB_REPOSITORY", "theodubus/chess"), args.cache)
         today = datetime.datetime.now(datetime.timezone.utc).date()
-        return turn(queue, hub, today, dry=args.a_blanc)
+        return turn(queue, hub, today, dry=args.a_blanc, caller=args.demande_par)
     except Refusal as e:
         print(f"REFUS : {e}. Rien n'est lancé de plus.", file=sys.stderr)
         return 1

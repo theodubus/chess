@@ -47,7 +47,8 @@ def api(chemin):
 def relever_run(run):
     jobs = json.loads(api(f"{DEPOT}/runs/{run['id']}/jobs?per_page=100"))["jobs"]
     lignes = []
-    for job in (j for j in jobs if j["conclusion"] == "success"):
+    # Sauf celui qui relance la file, sans parties : `match.yml`, job `relance`.
+    for job in (j for j in jobs if j["conclusion"] == "success" and j["name"] != "Relancer la file"):
         try:
             journal = api(f"{DEPOT}/jobs/{job['id']}/logs")
         except RuntimeError:
