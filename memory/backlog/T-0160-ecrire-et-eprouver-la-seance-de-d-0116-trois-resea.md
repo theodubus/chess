@@ -1,10 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0160 — Écrire et éprouver la séance de D-0116, trois réseaux à 400 superlots, puis en donner la commande à Théo
 
-> statut : bloqué · origine : J-2026-12-25-M · besoin : B-0022 · lu : backlog@f82b756e
+> statut : ouvert · origine : J-2026-12-25-M · besoin : B-0022 · lu : backlog@f82b756e
 
-**Elle attend la réponse de Théo à D-0116** : `valider`, trois réseaux ; `deux-reseaux`, sans les seize sorties ; `large-800`, le seul réseau
-large à 800 superlots contre g ; `refuser`, elle s'abandonne. Le plan, les durées, les attendus et ce que chaque réseau décide :
+**D-0116 est validée** (J-2026-12-25-V) : les trois réseaux, dans l'ordre de J-2026-12-25-M. Le plan, les durées, les attendus et ce que chaque réseau décide :
 J-2026-12-25-M. Le skill `preparer-une-seance`, `tools/seance-b148.sh` pour modèle, les données de n10r16h512g déjà sur le portable.
 
 ## Fait quand

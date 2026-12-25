@@ -5,8 +5,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le réseau suivant : D-0116 attend Théo**, trois réseaux à 400 superlots, ~31 h de carte (J-2026-12-25-M). T-0160 en écrit la séance
-une fois la réponse donnée.
+**La séance de D-0116, validée par Théo** : trois réseaux à 400 superlots, ~31 h de carte (J-2026-12-25-M). **T-0160 l'écrit, d'abord** :
+Théo attend la commande.
 
 **La pendule de T-0149 est entrée** (T-0158, J-2026-12-25-U), et l'aspiration raccourcie, T-0142, +2,29 ± 1,80 Elo (J-2026-12-25-R).
 
@@ -20,7 +20,7 @@ Un match à prolonger passe à 24, en tête. T-0136 les attend tous.
 
 ## Prochaines étapes
 
-1. La réponse de Théo à D-0116, puis T-0160.
+1. T-0160, la séance, sa commande donnée à Théo.
 2. Les verdicts à mesure : T-0161, T-0143, la file.
 3. T-0125 et T-0162, sur la pendule neuve.
 4. Le balayage de mutation du mardi 29 déc., lu contre J-2026-12-24-AO.
