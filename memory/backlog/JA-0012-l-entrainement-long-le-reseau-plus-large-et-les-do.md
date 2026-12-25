@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # JA-0012 — L'entraînement long, le réseau plus large et les données qu'ils demandent
 
-> statut : ouvert · origine : D-0119 · après : B-0022, B-0150, B-0071, B-0066, B-0028 · lu : backlog@90415625
+> statut : ouvert · rang : 1 · origine : D-0119 · après : B-0022, B-0150, B-0071, B-0066, B-0028 · lu : backlog@90415625
 
 Né de la première suggestion de la cinquième revue de cap, retenue par Théo (D-0119) : JA-0004 avait ses trois critères cochés et restait ouvert pour ses
 restes. Ce jalon les prend, avec l'entraînement long. Rien ne s'abandonne.
