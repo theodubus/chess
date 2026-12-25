@@ -68,11 +68,13 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
 #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
 pub(crate) struct Histories {
     /// Table butterfly indexée par case de départ puis d'arrivée.
-    pub(crate) butterfly: [i32; 64 * 64],
+    pub(crate) butterfly: [i16; 64 * 64],
     /// Historique de continuation (A20) : la note d'un coup tranquille
     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
-    /// précédent, puis par celles du coup noté. `PIECE_TO²` entrées, 2,25 Mio.
+    /// précédent, puis par celles du coup noté. `PIECE_TO²` entrées, 1,1 Mio :
+    /// sur seize bits, où les plafonds tiennent (B-0162), les notes d'une pièce
+    /// sous un contexte tiennent en deux lignes de cache au lieu de quatre.
     ///
     /// **Conservé d'un coup à l'autre, vidé par `ucinewgame`**, à l'inverse
     /// du papillon, et c'est mesuré : rejouées à la profondeur 10 sur les
@@ -81,7 +83,7 @@ pub(crate) struct Histories {
     /// 3,1 %. Un papillon conservé, lui, le grossit de 4,4 %. Une table de
     /// 590 000 entrées n'apprend rien en un coup ; une de 4 096 apprend en un
     /// coup, et ce qu'elle garde du précédent l'égare.
-    pub(crate) continuation: [i32; PIECE_TO * PIECE_TO],
+    pub(crate) continuation: [i16; PIECE_TO * PIECE_TO],
     /// L'HISTORIQUE DE CORRECTION (n° 23) — ce que les recherches ont appris
     /// de l'erreur de l'évaluation statique, par traits de la position :
     /// la structure de pions, les pièces mineures, les pièces de chaque camp

@@ -1,0 +1,578 @@
+diff --git a/engine/src/memory.rs b/engine/src/memory.rs
+index 27d7eb11..d41f5357 100644
+--- a/engine/src/memory.rs
++++ b/engine/src/memory.rs
+@@ -57,6 +57,11 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
+     vec
+ }
+ 
++#[cfg(hist16)]
++pub(crate) type Note = i16;
++#[cfg(not(hist16))]
++pub(crate) type Note = i32;
++
+ /// Ce que les recherches d'un fil ont appris, en un seul bloc : 4 Mo, deux
+ /// grandes pages sous Linux, au lieu de six vecteurs dont aucun n'en
+ /// couvrait une.
+@@ -68,7 +73,7 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
+ #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
+ pub(crate) struct Histories {
+     /// Table butterfly indexée par case de départ puis d'arrivée.
+-    pub(crate) butterfly: [i32; 64 * 64],
++    pub(crate) butterfly: [Note; 64 * 64],
+     /// Historique de continuation (A20) : la note d'un coup tranquille
+     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
+     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
+@@ -81,7 +86,7 @@ pub(crate) struct Histories {
+     /// 3,1 %. Un papillon conservé, lui, le grossit de 4,4 %. Une table de
+     /// 590 000 entrées n'apprend rien en un coup ; une de 4 096 apprend en un
+     /// coup, et ce qu'elle garde du précédent l'égare.
+-    pub(crate) continuation: [i32; PIECE_TO * PIECE_TO],
++    pub(crate) continuation: [Note; PIECE_TO * PIECE_TO],
+     /// L'HISTORIQUE DE CORRECTION (n° 23) — ce que les recherches ont appris
+     /// de l'erreur de l'évaluation statique, par traits de la position :
+     /// la structure de pions, les pièces mineures, les pièces de chaque camp
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index cfb76c36..c645155e 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -541,10 +541,10 @@ pub const BLANK: Change = Change {
+ ///   est sur la rangée de départ du pion qui prend.
+ pub fn changes(board: &Board, mv: Move, out: &mut [Change; 4]) -> usize {
+     debug_assert!(
+-        board.piece_on(mv.from).is_some(),
++        crate::position::piece_at(board, mv.from).is_some(),
+         "coup {mv} sans pièce sur sa case de départ"
+     );
+-    let Some(moving) = board.piece_on(mv.from) else {
++    let Some(moving) = crate::position::piece_at(board, mv.from) else {
+         return 0;
+     };
+     let us = board.side_to_move();
+@@ -577,7 +577,7 @@ pub fn changes(board: &Board, mv: Move, out: &mut [Change; 4]) -> usize {
+     }
+ 
+     push(false, moving, us, mv.from);
+-    if let Some(taken) = board.piece_on(mv.to) {
++    if let Some(taken) = crate::position::piece_at(board, mv.to) {
+         push(false, taken, them, mv.to);
+     } else if moving == Piece::Pawn && mv.from.file() != mv.to.file() {
+         push(
+diff --git a/engine/src/position.rs b/engine/src/position.rs
+index ee890c8b..30c518fa 100644
+--- a/engine/src/position.rs
++++ b/engine/src/position.rs
+@@ -7,6 +7,24 @@
+ use cozy_chess::util::parse_uci_move;
+ use cozy_chess::{Board, Move};
+ 
++#[cfg(not(lev_piece))]
++#[inline(always)]
++pub(crate) fn piece_at(board: &Board, square: cozy_chess::Square) -> Option<cozy_chess::Piece> {
++    board.piece_on(square)
++}
++
++#[cfg(lev_piece)]
++#[inline(always)]
++pub(crate) fn piece_at(board: &Board, square: cozy_chess::Square) -> Option<cozy_chess::Piece> {
++    use cozy_chess::Piece::{Bishop, King, Knight, Pawn, Queen, Rook};
++    const PIECES: [Option<cozy_chess::Piece>; 8] = [
++        None, Some(Pawn), Some(Knight), Some(Bishop), Some(Rook), Some(Queen), Some(King), None,
++    ];
++    let [p, n, b, r, q, k] = [Pawn, Knight, Bishop, Rook, Queen, King].map(|x| board.pieces(x).0);
++    let at = |plane: u64| (plane >> square as u32) & 1;
++    PIECES[(at(p | b | q) | at(n | b | k) << 1 | at(r | q | k) << 2) as usize]
++}
++
+ /// Compte les occurrences antérieures de `hash` dans un historique de clés
+ /// Zobrist dont le dernier élément est la position courante.
+ ///
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index d4fb2f06..a0011cc3 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -30,7 +30,10 @@ use std::time::{Duration, Instant};
+ use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
+ 
+ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
+-use crate::memory::Histories;
++use crate::memory::{Histories, Note};
++use crate::position::piece_at;
++#[allow(unused_imports)]
++use std::hint::black_box;
+ use crate::nnue::{Accumulators, Network, RefreshCache};
+ use crate::position::{Position, repetitions};
+ use crate::see;
+@@ -1434,6 +1437,8 @@ impl Search {
+         context: [Option<usize>; 2],
+     ) {
+         let bonus = history_bonus(depth);
++        #[cfg(dbl_upd)]
++        self.shadow(board, mv, bonus, context);
+         let target = piece_to(board, mv);
+         for previous in context.into_iter().flatten() {
+             if let Some(value) = self
+@@ -1504,6 +1509,8 @@ impl Search {
+     ) {
+         let malus = history_bonus(depth);
+         for &mv in tried {
++            #[cfg(dbl_upd)]
++            self.shadow(board, mv, -malus, context);
+             let target = piece_to(board, mv);
+             if let Some(value) = self
+                 .histories
+@@ -1530,7 +1537,7 @@ impl Search {
+             .butterfly
+             .get(mv.from as usize * 64 + mv.to as usize)
+             .copied()
+-            .unwrap_or(0)
++            .map_or(0, i32::from)
+     }
+ 
+     /// La note d'un coup tranquille dans l'étage des tranquilles : le
+@@ -1546,11 +1553,30 @@ impl Search {
+                         .continuation
+                         .get(previous * PIECE_TO + target)
+                         .copied()
+-                        .unwrap_or(0)
++                        .map_or(0, i32::from)
+                 })
+                 .sum::<i32>()
+     }
+ 
++    /// Sonde : ce que coûte une mise à jour, sans rien changer.
++    #[cfg(dbl_upd)]
++    #[inline(never)]
++    fn shadow(&self, board: &Board, mv: Move, bonus: i32, context: [Option<usize>; 2]) {
++        let target = piece_to(black_box(board), black_box(mv));
++        if let Some(&v) = self.histories.butterfly.get(mv.from as usize * 64 + mv.to as usize) {
++            let mut v = black_box(v);
++            gravity(&mut v, bonus, BUTTERFLY_CAP);
++            black_box(v);
++        }
++        for previous in context.into_iter().flatten() {
++            if let Some(&v) = self.histories.continuation.get(previous * PIECE_TO + target) {
++                let mut v = black_box(v);
++                gravity(&mut v, bonus, CONTINUATION_CAP);
++                black_box(v);
++            }
++        }
++    }
++
+     /// Écrit dans `buffer` les coups d'UN étage de la génération par étapes,
+     /// notés et triés, et rend leur nombre : les coups **tactiques** —
+     /// captures, prises en passant, promotions — ou les **tranquilles**. Les
+@@ -1588,6 +1614,22 @@ impl Search {
+         let promotion_rank = Rank::Seventh.relative_to(side);
+ 
+         let mut count = 0;
++        #[cfg(lev_rows)]
++        if !tactical {
++            count = self.quiet_stage(board, skip, buffer, context);
++            #[cfg(lev_vec)]
++            if count > 0 {
++                return count;
++            }
++            #[cfg(ref_vec)]
++            {
++                keys(buffer)[..count].sort_unstable_by_key(|&k| Reverse(k));
++                return count;
++            }
++            #[allow(unreachable_code)]
++            sort_stage(&mut buffer[..count]);
++            return count;
++        }
+         board.generate_moves(|mut piece_moves| {
+             let material = match piece_moves.piece {
+                 // Un pion sur la 7e rangée promeut quel que soit son coup :
+@@ -1611,7 +1653,21 @@ impl Search {
+                 // déborder en silence perdrait des coups.
+                 debug_assert!(count < buffer.len(), "tampon de coups débordé");
+                 if count < buffer.len() {
++                    #[cfg(dbl_tact)]
++                    if tactical {
++                        black_box(tactical_score(black_box(board), black_box(mv)));
++                    }
++                    #[cfg(dbl_quiet)]
++                    if !tactical {
++                        let target = piece_to_index(side, black_box(piece_moves.piece), mv.to);
++                        black_box(self.quiet_score(black_box(mv), target, context));
++                    }
+                     let score = if tactical {
++                        #[cfg(lev_tact)]
++                        {
++                            tactical_note(board, piece_moves.piece, mv)
++                        }
++                        #[cfg(not(lev_tact))]
+                         tactical_score(board, mv)
+                     } else {
+                         let target = piece_to_index(side, piece_moves.piece, mv.to);
+@@ -1623,7 +1679,95 @@ impl Search {
+             }
+             false
+         });
+-        buffer[..count].sort_unstable_by_key(|&(_, score)| Reverse(score));
++        #[cfg(dbl_sort)]
++        if 2 * count <= buffer.len() {
++            let (a, b) = buffer.split_at_mut(count);
++            b[..count].copy_from_slice(a);
++            let b = black_box(&mut b[..count]);
++            b.sort_unstable_by_key(|&(_, score)| Reverse(score));
++            black_box(b);
++        }
++        sort_stage(&mut buffer[..count]);
++        count
++    }
++
++    #[cfg(lev_pre)]
++    #[allow(unsafe_code)]
++    #[inline(always)]
++    fn prefetch_notes(&self, moved: usize, side: Color) {
++        let start = moved * PIECE_TO + side as usize * 6 * 64;
++        if let Some(row) = self.histories.continuation.get(start..start + 6 * 64) {
++            for line in row.chunks_exact(64 / size_of::<Note>()) {
++                // SAFETY : sonde ; un préchargement ne lit rien.
++                unsafe {
++                    std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(line.as_ptr().cast());
++                }
++            }
++        }
++    }
++
++    #[cfg(lev_rows)]
++    fn quiet_stage(
++        &self,
++        board: &Board,
++        skip: &[Option<Move>],
++        buffer: &mut [(Move, i32)],
++        context: [Option<usize>; 2],
++    ) -> usize {
++        static NONE: [Note; PIECE_TO] = [0; PIECE_TO];
++        let side = board.side_to_move();
++        let enemies = board.colors(!side);
++        let ep = en_passant_square(board).map_or(BitBoard::EMPTY, |s| s.bitboard());
++        let last = Rank::Eighth.relative_to(side).bitboard();
++        let rows = context.map(|c| {
++            c.and_then(|p| self.histories.continuation.get(p * PIECE_TO..(p + 1) * PIECE_TO))
++                .unwrap_or(&NONE)
++        });
++        let mut count = 0;
++        board.generate_moves(|piece_moves| {
++            let from = piece_moves.from;
++            let mut quiets = piece_moves.to - enemies;
++            if piece_moves.piece == Piece::Pawn {
++                quiets = quiets - ep - last;
++            }
++            for mv in skip.iter().flatten() {
++                if mv.from == from && mv.promotion.is_none() {
++                    quiets = quiets - mv.to.bitboard();
++                }
++            }
++            let base = piece_to_index(side, piece_moves.piece, Square::A1);
++            let first = |row: &'_ [Note], base: usize| -> [*const Note; 0] {
++                let _ = (row, base);
++                []
++            };
++            let _ = first;
++            let start = from as usize * 64;
++            if let (Some(own), Some(theirs), Some(ours)) = (
++                self.histories.butterfly.get(start..start + 64),
++                rows[0].get(base..base + 64),
++                rows[1].get(base..base + 64),
++            ) {
++                for to in quiets {
++                    if let Some(slot) = buffer.get_mut(count) {
++                        let i = to as usize & 63;
++                        let score =
++                            i32::from(own[i]) + i32::from(theirs[i]) + i32::from(ours[i]);
++                        #[cfg(not(any(lev_vec, ref_vec)))]
++                        {
++                            *slot = (Move { from, to, promotion: None }, score);
++                        }
++                        #[cfg(any(lev_vec, ref_vec))]
++                        {
++                            let _ = slot;
++                            keys(buffer)[count] = ((score + (1 << 17)) as u32) << 12
++                                | (4095 - (from as u32 * 64 + to as u32));
++                        }
++                        count += 1;
++                    }
++                }
++            }
++            false
++        });
+         count
+     }
+ 
+@@ -1662,7 +1806,7 @@ impl Search {
+             }
+             false
+         });
+-        buffer[..count].sort_unstable_by_key(|&(_, score)| Reverse(score));
++        sort_stage(&mut buffer[..count]);
+         count
+     }
+ 
+@@ -2121,6 +2265,10 @@ impl Search {
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
++            #[cfg(lev_pre)]
++            if new_depth > 1 {
++                self.prefetch_notes(piece_to(board, mv), !board.side_to_move());
++            }
+             self.push_move(board, mv, ply);
+ 
+             // Réduction des coups tardifs.
+@@ -2427,12 +2575,20 @@ impl Search {
+         if let Some(mv) = hit.and_then(|hit| hit.mv)
+             && let Some(index) = buffer[..count].iter().position(|&(m, _)| m == mv)
+         {
++            #[cfg(lev_lazy)]
++            if count <= SORTED_ABOVE {
++                buffer[index].1 = i32::MAX;
++            } else {
++                buffer[..=index].rotate_right(1);
++            }
++            #[cfg(not(lev_lazy))]
+             buffer[..=index].rotate_right(1);
+         }
+ 
+         let mut best = if in_check { -INFINITY } else { alpha };
+         let mut best_move = None;
+-        for &(mv, _) in &buffer[..count] {
++        for next in 0..count {
++            let (mv, _) = pick(&mut buffer[..count], next);
+             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
+                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
+                 // victime, celle de l'agresseur et la promotion, donc une
+@@ -2657,6 +2813,74 @@ impl Drop for StopOnDrop<'_> {
+     }
+ }
+ 
++/// Au-delà de ce compte, un étage se trie d'avance ; en deçà, chaque coup se
++/// cherche quand on le demande.
++#[cfg(all(lev_lazy, not(lazy_all)))]
++const SORTED_ABOVE: usize = 20;
++#[cfg(lazy_all)]
++const SORTED_ABOVE: usize = 256;
++
++#[cfg(not(any(lev_lazy, stable)))]
++#[inline(always)]
++fn sort_stage(moves: &mut [(Move, i32)]) {
++    moves.sort_unstable_by_key(|&(_, score)| Reverse(score));
++}
++#[cfg(all(stable, not(lev_lazy)))]
++fn sort_stage(moves: &mut [(Move, i32)]) {
++    moves.sort_by_key(|&(_, score)| Reverse(score));
++}
++#[cfg(lev_lazy)]
++#[inline(always)]
++fn sort_stage(moves: &mut [(Move, i32)]) {
++    if moves.len() > SORTED_ABOVE {
++        moves.sort_unstable_by_key(|&(_, score)| Reverse(score));
++    }
++}
++/// Le `next`-ième coup de l'étage.
++#[inline(always)]
++fn pick(moves: &mut [(Move, i32)], next: usize) -> (Move, i32) {
++    #[cfg(lev_lazy)]
++    if moves.len() <= SORTED_ABOVE {
++        let (mut best, mut top) = (0, i32::MIN);
++        for (i, &(_, score)) in moves.iter().enumerate() {
++            if score > top {
++                (best, top) = (i, score);
++            }
++        }
++        let taken = moves[best];
++        moves[best].1 = i32::MIN;
++        return taken;
++    }
++    moves[next]
++}
++
++#[allow(unsafe_code)]
++#[inline(always)]
++#[allow(dead_code)]
++fn keys(buffer: &mut [(Move, i32)]) -> &mut [u32] {
++    // SAFETY : sonde ; huit octets alignés sur quatre font deux `u32`.
++    unsafe { std::slice::from_raw_parts_mut(buffer.as_mut_ptr().cast(), buffer.len()) }
++}
++#[allow(dead_code)]
++#[inline(always)]
++fn unkey(key: u32) -> Move {
++    let mv = 4095 - (key & 4095);
++    Move {
++        from: Square::index((mv >> 6) as usize),
++        to: Square::index((mv & 63) as usize),
++        promotion: None,
++    }
++}
++#[allow(dead_code)]
++#[inline(always)]
++fn next_key(keys: &[u32], last: u32) -> u32 {
++    let mut top = 0;
++    for &key in keys {
++        top = top.max(if key < last { key } else { 0 });
++    }
++    top
++}
++
+ /// Les étages de la génération par étapes, dans l'ordre où ils rendent leurs
+ /// coups.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -2710,6 +2934,8 @@ struct MovePicker<'b> {
+     /// Les captures perdantes mises de côté : la k-ième, dans l'ordre
+     /// MVV-LVA, est à la k-ième place avant la fin du tampon.
+     losing: usize,
++    #[allow(dead_code)]
++    last: u32,
+     /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
+     context: [Option<usize>; 2],
+ }
+@@ -2731,6 +2957,7 @@ impl<'b> MovePicker<'b> {
+             next: 0,
+             len: 0,
+             losing: 0,
++            last: u32::MAX,
+             context,
+         }
+     }
+@@ -2747,8 +2974,28 @@ impl<'b> MovePicker<'b> {
+     /// — chacun exactement une fois.
+     fn next_move(&mut self, search: &Search, board: &Board) -> Option<Move> {
+         loop {
++            #[cfg(any(lev_vec, ref_vec))]
++            if self.stage == Stage::Done {
++                if self.next >= self.len {
++                    return None;
++                }
++                #[cfg(ref_vec)]
++                {
++                    self.last = keys(self.buffer)[self.next];
++                }
++                #[cfg(lev_vec)]
++                {
++                    self.last = next_key(&keys(self.buffer)[..self.len], self.last);
++                }
++                self.next += 1;
++                return Some(unkey(self.last));
++            }
+             if self.next < self.len {
+-                let (mv, score) = self.buffer[self.next];
++                let (mv, score) = if matches!(self.stage, Stage::Killers | Stage::Done) {
++                    pick(&mut self.buffer[..self.len], self.next)
++                } else {
++                    self.buffer[self.next]
++                };
+                 self.next += 1;
+                 // Les tactiques sortent, l'étage suivant déjà posé.
+                 if self.stage == Stage::Killers && see_prunable(board, mv, false) {
+@@ -2835,7 +3082,7 @@ fn piece_to_index(side: Color, piece: Piece, to: Square) -> usize {
+ fn piece_to(board: &Board, mv: Move) -> usize {
+     piece_to_index(
+         board.side_to_move(),
+-        board.piece_on(mv.from).unwrap_or(Piece::Pawn),
++        piece_at(board, mv.from).unwrap_or(Piece::Pawn),
+         mv.to,
+     )
+ }
+@@ -2857,7 +3104,7 @@ fn piece_to_lands(board: &Board, index: usize) -> bool {
+     match piece {
+         Piece::King => true,
+         Piece::Pawn => board.color_on(to) == Some(side),
+-        _ => board.color_on(to) == Some(side) && board.piece_on(to) == Some(piece),
++        _ => board.color_on(to) == Some(side) && piece_at(board, to) == Some(piece),
+     }
+ }
+ 
+@@ -2874,24 +3121,40 @@ pub fn captured_piece(board: &Board, mv: Move) -> Option<Piece> {
+     if board.colors(board.side_to_move()).has(mv.to) {
+         return None; // roque
+     }
+-    if let Some(piece) = board.piece_on(mv.to) {
++    if let Some(piece) = piece_at(board, mv.to) {
+         return Some(piece);
+     }
+-    let is_pawn = board.piece_on(mv.from) == Some(Piece::Pawn);
++    let is_pawn = piece_at(board, mv.from) == Some(Piece::Pawn);
+     if is_pawn && mv.from.file() != mv.to.file() {
+         return Some(Piece::Pawn); // prise en passant
+     }
+     None
+ }
+ 
++/// [`tactical_score`], la pièce qui joue déjà connue, d'un coup tactique.
++#[cfg(lev_tact)]
++fn tactical_note(board: &Board, attacker: Piece, mv: Move) -> i32 {
++    let victim = piece_at(board, mv.to);
++    let mut score = 0;
++    if let Some(victim) = victim {
++        score = SCORE_CAPTURE + 1_000 * ORDER_VALUE[victim as usize] - ORDER_VALUE[attacker as usize];
++    } else if mv.from.file() != mv.to.file() {
++        score = SCORE_CAPTURE + 1_000 * ORDER_VALUE[Piece::Pawn as usize]
++            - ORDER_VALUE[attacker as usize];
++    }
++    if let Some(promotion) = mv.promotion {
++        score += SCORE_PROMOTION + 1_000 * ORDER_VALUE[promotion as usize];
++    }
++    score
++}
++
+ /// La note d'ordonnancement d'un coup qui change le matériel — MVV-LVA pour
+ /// une capture, la pièce promue pour une promotion, les deux s'il fait les
+ /// deux —, et zéro pour tout autre coup.
+ fn tactical_score(board: &Board, mv: Move) -> i32 {
+     let mut score = 0;
+     if let Some(victim) = captured_piece(board, mv) {
+-        let attacker = board
+-            .piece_on(mv.from)
++        let attacker = piece_at(board, mv.from)
+             .map_or(0, |piece| ORDER_VALUE[piece as usize]);
+         score += SCORE_CAPTURE + 1_000 * ORDER_VALUE[victim as usize] - attacker;
+     }
+@@ -3032,7 +3295,7 @@ fn table_move_extension(singular: bool, expects_cut: bool) -> i32 {
+ /// Un test éprouve l'économie sur une marche déterministe de milliers de
+ /// positions : `false` n'y est jamais rendu sur une capture perdante.
+ fn may_lose_material(board: &Board, mv: Move, victim: Piece) -> bool {
+-    let Some(attacker) = board.piece_on(mv.from) else {
++    let Some(attacker) = piece_at(board, mv.from) else {
+         return false;
+     };
+     attacker != Piece::King && see::piece_value(victim) < see::piece_value(attacker)
+@@ -3520,10 +3783,11 @@ fn is_trivial_cut(tried: usize, depth: i32) -> bool {
+ /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
+ /// produit passe par 64 bits : `|note| ≤ cap` et `|delta| ≤ cap`, donc
+ /// l'amortissement tient sur 32 bits, pas le produit.
+-fn gravity(value: &mut i32, delta: i32, cap: i32) {
++#[allow(clippy::useless_conversion, clippy::unnecessary_cast)]
++fn gravity(value: &mut Note, delta: i32, cap: i32) {
+     let delta = delta.clamp(-cap, cap);
+     let decay = i64::from(*value) * i64::from(delta.abs()) / i64::from(cap);
+-    *value += delta - decay as i32;
++    *value = (i32::from(*value) + delta - decay as i32) as Note;
+ }
+ 
+ /// Les tranquilles cherchés avant une coupure que le malus d'historique
+diff --git a/engine/src/see.rs b/engine/src/see.rs
+index 1aa22daa..0f087369 100644
+--- a/engine/src/see.rs
++++ b/engine/src/see.rs
+@@ -197,7 +197,7 @@ pub fn see(board: &Board, mv: Move) -> i32 {
+     let Some(gain_initial) = capture_value(board, mv) else {
+         return 0;
+     };
+-    let Some(attacker) = board.piece_on(mv.from) else {
++    let Some(attacker) = crate::position::piece_at(board, mv.from) else {
+         return 0;
+     };
+     let target = mv.to;
+@@ -207,7 +207,7 @@ pub fn see(board: &Board, mv: Move) -> i32 {
+     // l'agresseur, et celle de la victime — qui n'est pas `target` en prise en
+     // passant, où le pion pris se trouve sur la colonne d'arrivée et la rangée
+     // de départ. C'est le premier des quatre cas qu'on écrit de travers.
+-    let victim_square = if board.piece_on(target).is_some() {
++    let victim_square = if crate::position::piece_at(board, target).is_some() {
+         target
+     } else {
+         Square::new(target.file(), mv.from.rank())
