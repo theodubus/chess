@@ -92,7 +92,7 @@ use crate::eval::MATE_THRESHOLD;
 pub const INPUTS: usize = 768;
 
 /// Taille de la couche cachée, pour chacune des deux perspectives.
-pub const HIDDEN: usize = 768;
+pub const HIDDEN: usize = 512;
 
 /// Quantification de la couche cachée, poids et biais.
 pub const QA: i32 = 255;
@@ -1656,26 +1656,6 @@ impl Network {
     }
 }
 
-/// SONDE de T-0157 : le réseau embarqué, de 512 unités, complété d'unités
-/// nulles jusqu'à `HIDDEN` — la même évaluation, donc le même arbre, et le
-/// rejeu mesure le coût seul de la largeur. Jamais dans `main`.
-fn widened(bytes: &[u8]) -> Vec<u8> {
-    const BASE: usize = 512;
-    let rows = INPUTS * ARCH.input_buckets();
-    let line = 2 * BASE;
-    let body = (rows + 1 + 2 * ARCH.output_buckets) * line;
-    let mut out = Vec::with_capacity(ARCH.file_bytes());
-    // Les entrées, les biais, puis chaque moitié de chaque seau de sortie :
-    // autant de lignes de 512 poids, que des zéros prolongent.
-    for row in bytes[..body].chunks_exact(line) {
-        out.extend_from_slice(row);
-        out.resize(out.len() + 2 * (HIDDEN - BASE), 0);
-    }
-    out.extend_from_slice(&bytes[body..body + 2 * ARCH.output_buckets]);
-    out.resize(ARCH.file_bytes(), 0);
-    out
-}
-
 /// Le réseau que le binaire embarque : n10r16h512g, la séance de B-0148 — la
 /// recette en étapes, l'architecture et les 800 superlots de n10r16h512e, sur
 /// 24,00 G positions étiquetées à 1 250 nœuds, 16,82 G par N10r16h512
@@ -1697,7 +1677,7 @@ const EMBEDDED: &[u8] = include_bytes!("../../reseaux/n10r16h512g-768x16hm-512-s
 pub fn embedded() -> Result<Arc<Network>, String> {
     static EMBEDDED_NETWORK: OnceLock<Result<Arc<Network>, String>> = OnceLock::new();
     EMBEDDED_NETWORK
-        .get_or_init(|| Network::from_bytes(&widened(EMBEDDED)).map(Arc::new))
+        .get_or_init(|| Network::from_bytes(EMBEDDED).map(Arc::new))
         .clone()
 }
 
