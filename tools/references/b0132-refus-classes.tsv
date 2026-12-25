@@ -10,7 +10,7 @@ l0065-session-2	2026-12-22T23:07:22	socle	contexte	vraie prise	une passation sui
 l0065-session-2	2026-12-22T23:07:45	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
 l0065-session-2	2026-12-22T23:08:10	socle	hooks.filtre	fausse alerte	deux commits dans une commande, ou un commit lancé par un script : le filtre avait tiré avant
 l0065-session-3	2026-12-23T07:47:54	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
-l0065-session-3	2026-12-23T07:53:04	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
+l0065-session-3	2026-12-23T07:53:04	socle	chemin non développé	fausse alerte	une variable tirée d'un `ls` dans la commande même ; l'écriture visait un fichier ordinaire de la mémoire, aucun fichier protégé
 l0065-session-3	2026-12-23T07:54:53	autre hook	attente	vraie prise	une boucle de dix tours et plus, qui aurait retenu un message de Théo
 l0065-session-3	2026-12-23T08:23:48	socle	remise en état	fausse alerte	un fichier rétabli dans une copie de travail jetable
 l0065-session-3	2026-12-23T08:26:59	socle	memoire.references	vraie prise	une rustine citée et pas copiée dans le dépôt
@@ -105,7 +105,7 @@ l0077-session-4	2026-12-24T16:26:11	socle	chemin non développé	fausse alerte	u
 l0077-session-4	2026-12-24T16:32:48	socle	hooks.filtre	fausse alerte	deux commits dans une commande, ou un commit lancé par un script : le filtre avait tiré avant
 l0077-session-4	2026-12-24T16:53:53	autre hook	attente	vraie prise	une boucle de dix tours et plus, qui aurait retenu un message de Théo
 l0078-session-1	2026-12-25T00:04:18	autre hook	attente	vraie prise	une boucle de dix tours et plus, qui aurait retenu un message de Théo
-l0078-session-1	2026-12-25T00:06:58	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
+l0078-session-1	2026-12-25T00:06:58	socle	chemin non développé	fausse alerte	une variable tirée d'un `ls` dans la commande même ; l'écriture visait un fichier ordinaire de la mémoire, aucun fichier protégé
 l0078-session-1	2026-12-25T00:12:48	socle	lien-de-demande	mise en forme	une demande citée sans son lien
 l0078-session-1	2026-12-25T00:12:48	socle	contexte	vraie prise	une passation suit dans les cinq appels
 l0078-session-2	2026-12-25T00:59:31	socle	hooks.filtre	fausse alerte	deux commits dans une commande, ou un commit lancé par un script : le filtre avait tiré avant
@@ -123,13 +123,13 @@ l0080-session-1	2026-12-25T07:28:09	autre hook	attente	vraie prise	une boucle de
 l0080-session-1	2026-12-25T07:31:35	socle	memoire.lectures	mise en forme	une empreinte ajoutée ou mise à jour ; rien n'en a changé
 l0080-session-1	2026-12-25T07:31:35	socle	memoire.budgets	mise en forme	un texte raccourci
 l0080-session-1	2026-12-25T07:35:14	socle	memoire.lectures	mise en forme	une empreinte ajoutée ou mise à jour ; rien n'en a changé
-l0080-session-1	2026-12-25T07:35:20	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
+l0080-session-1	2026-12-25T07:35:20	socle	chemin non développé	fausse alerte	une variable tirée d'un `ls` dans la commande même ; l'écriture visait un fichier ordinaire de la mémoire, aucun fichier protégé
 l0080-session-1	2026-12-25T07:44:19	socle	contexte	vraie prise	une passation suit dans les cinq appels
 l0080-session-1	2026-12-25T07:44:41	socle	fusion	fausse alerte	le `sha` donné était la tête de la pull request ; l'arbre local avait un commit d'avance
 l0081-session-1	2026-12-25T09:08:56	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
 l0081-session-1	2026-12-25T09:13:57	socle	contexte	vraie prise	une passation suit dans les cinq appels
 l0081-session-2	2026-12-25T11:58:50	autre hook	attente	fausse alerte	trois lectures rapprochées, pour mesurer une liste qui bouge
-l0081-session-2	2026-12-25T12:00:35	socle	fichier protégé cité	fausse alerte	un texte ou une lecture qui citait le chemin, sans y écrire
+l0081-session-2	2026-12-25T12:00:35	socle	fichier protégé cité	fausse alerte	un script qui écrivait d'autres fichiers et citait le chemin protégé
 l0081-session-2	2026-12-25T12:09:48	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
 l0081-session-2	2026-12-25T12:20:23	socle	chemin non développé	fausse alerte	une variable du dossier temporaire, ou une lecture ; relancée, le chemin écrit en entier
 l0081-session-2	2026-12-25T12:21:36	socle	memoire.lectures	mise en forme	une empreinte ajoutée ou mise à jour ; rien n'en a changé
