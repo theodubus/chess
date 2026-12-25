@@ -885,17 +885,38 @@ impl Search {
                     (2 + us) * CORRECTION_SIZE + keys.non_pawn[1],
                 ),
             ],
-            self.continuation_correction_index(ply).map_or(0, |index| {
-                read(&self.histories.continuation_correction, index)
-            }),
+            // Deux entrées d'une même table, au même poids : leur somme, bornée
+            // au double de `CORRECTION_LIMIT`, tient dans un `i16`.
+            [
+                self.continuation_correction_index(ply),
+                self.far_continuation_correction_index(ply),
+            ]
+            .into_iter()
+            .flatten()
+            .map(|index| read(&self.histories.continuation_correction, index))
+            .sum(),
         )
     }
 
     /// L'entrée de continuation du nœud au ply `ply` : l'avant-dernier coup,
     /// puis le dernier. Aucune après un coup nul, ni à la racine.
     fn continuation_correction_index(&self, ply: usize) -> Option<usize> {
+        self.correction_pair_index(ply, 1)
+    }
+
+    /// L'entrée de continuation à quatre plis (T-0148) : le coup joué trois
+    /// plis avant le dernier, puis le dernier. Stockfish 19, Berserk et
+    /// Reckless la portent ; à l'écran de la profondeur 16, l'arbre rend
+    /// × 0,968.
+    fn far_continuation_correction_index(&self, ply: usize) -> Option<usize> {
+        self.correction_pair_index(ply, 3)
+    }
+
+    /// L'entrée que partagent le coup qui a mené au ply `ply` et celui qui a
+    /// mené `back` plis plus haut ; aucune si l'un des deux manque.
+    fn correction_pair_index(&self, ply: usize, back: usize) -> Option<usize> {
         let last = self.moved.get(ply).copied().flatten()?;
-        let before = self.moved.get(ply.checked_sub(1)?).copied().flatten()?;
+        let before = self.moved.get(ply.checked_sub(back)?).copied().flatten()?;
         Some(before * PIECE_TO + last)
     }
 
@@ -905,6 +926,7 @@ impl Search {
         let us = board.side_to_move() as usize;
         let keys = correction_keys(board);
         let continuation = self.continuation_correction_index(ply);
+        let far_continuation = self.far_continuation_correction_index(ply);
         let learn = |table: &mut [i16], index: usize, weight: i32| {
             if let Some(entry) = table.get_mut(index) {
                 *entry = correction_gravity(*entry, bonus * weight / 128);
@@ -932,6 +954,9 @@ impl Search {
         );
         if let Some(index) = continuation {
             learn(&mut self.histories.continuation_correction, index, 143);
+        }
+        if let Some(index) = far_continuation {
+            learn(&mut self.histories.continuation_correction, index, 77);
         }
     }
 
@@ -5759,6 +5784,51 @@ mod tests {
         s.clear_table();
         assert_eq!(s.static_eval(&b, 0), brute);
         assert_eq!(s.static_eval(&b, 1), brute);
+    }
+
+    #[test]
+    fn la_correction_apprend_aussi_du_coup_joue_trois_plis_avant_le_dernier() {
+        let b = board("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3");
+        let last = piece_to_index(Color::Black, Piece::Knight, Square::C6);
+        let far = piece_to_index(Color::Black, Piece::Pawn, Square::E5);
+        // Le ply 4 : le dernier coup, et celui d'un ply donné, seuls notés.
+        let line = |before: usize, mv: usize| {
+            let mut s = search();
+            s.moved[4] = Some(last);
+            s.moved[before] = Some(mv);
+            s
+        };
+        let mut s = line(1, far);
+        assert_eq!(s.continuation_correction_index(4), None);
+        let index = s.far_continuation_correction_index(4).unwrap();
+        assert_eq!(index, far * PIECE_TO + last);
+        s.update_correction(&b, 4, 256);
+        // 77 cent-vingt-huitièmes de l'écart appris : à 143 ce que 70 est à 130
+        // chez Stockfish 19, le même rapport entre les deux entrées.
+        assert_eq!(s.histories.continuation_correction[index], 154);
+        assert_eq!(
+            s.histories
+                .continuation_correction
+                .iter()
+                .filter(|&&entry| entry != 0)
+                .count(),
+            1
+        );
+
+        // Elle se lit : l'évaluation bouge de ce que vaut son entrée.
+        let mut s = line(1, far);
+        let brute = s.static_eval(&b, 4);
+        s.histories.continuation_correction[index] = 1_024;
+        let moved = s.static_eval(&b, 4) - brute;
+        assert_eq!(moved, correction_sum(0, 0, [0, 0], 1_024));
+        assert!(moved > 0);
+        // Un autre coup trois plis plus haut n'y touche pas.
+        let mut s = line(1, far + 1);
+        s.histories.continuation_correction[index] = 1_024;
+        assert_eq!(s.static_eval(&b, 4), brute);
+
+        // Sous le quatrième ply, il n'y a pas de tel coup.
+        assert_eq!(search().far_continuation_correction_index(2), None);
     }
 
     #[test]
