@@ -5,3 +5,9 @@
 
 T-0160 : `tools/seance-b22.sh`, son banc `tools/seance-bac-a-sable.py`, et les tests des deux architectures neuves dans
 `engine/src/nnue.rs` et `tools/nnue-train/src/main.rs`. T-0165 : `tools/candidat-reseau.py`, pour que le troisième réseau puisse se mesurer. Rien ne change dans le moteur qui joue. La séance elle-même est à Théo, T-0163.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : d9177951..d4a2dd95

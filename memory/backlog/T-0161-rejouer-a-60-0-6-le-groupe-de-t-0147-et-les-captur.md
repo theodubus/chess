@@ -6,8 +6,8 @@
 Deux matchs, huit jobs de 330 parties chacun, aux commits d'origine : le plan, les commits, l'attendu et le critère dans J-2026-12-25-O.
 Ils se lancent par la file des matchs, leurs lignes à la cadence `60+0.6`.
 
-**Ce qu'une perte décide a changé le 25 déc., avant toute lecture** (J-2026-12-25-X) : les deux changements ont gagné à `8+0,08`. Une borne
-haute sous zéro à `60+0,6` ne prépare plus leur retrait, mais leur limite aux coups courts, au tri de B-0159. Les critères de lecture restent.
+**Ce qu'une perte décide a changé le 25 déc., avant toute lecture** (ADR-0055) : non plus un retrait, mais un dosage selon la profondeur, le
+changement gardé là où il gagne. Les critères de lecture de J-2026-12-25-O restent.
 
 ## Fait quand
 

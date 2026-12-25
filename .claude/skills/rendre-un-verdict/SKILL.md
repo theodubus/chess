@@ -84,6 +84,11 @@ tools/mettre-en-commun.sh --regard 2 <les vingt-quatre jobs>
 Le candidat a été mesuré sur un commit révoqué aussitôt, fusionné en
 `merge` pour que son SHA reste atteignable.
 
+- **Un gros changement passe d'abord à cadence longue** (ADR-0055) : à +5 ou
+  plus à `8+0,08`, ou si son arbre change de sens entre les profondeurs 12
+  et 16, huit jobs à `60+0,6` avant d'entrer ; il entre, sauf borne haute
+  sous zéro, et se dose alors selon la profondeur au lieu d'être jeté. Les
+  petits se contrôlent en groupe, à +10 cumulés, sur seize jobs.
 - **Plusieurs gagnants contre la même base** ne s'additionnent pas sur le
   papier : ils se remesurent ensemble, par une composition, avant
   d'entrer ; sa procédure est celle du skill `passer-a-l-ecran`.
