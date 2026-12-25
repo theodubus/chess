@@ -143,6 +143,12 @@ reglage! {
 /// jusqu'où la sonde a mesuré ses dégâts.
 const FP_MAX_DEPTH: i32 = 6;
 
+/// Le compteur des cinquante coups à partir duquel la table ne coupe plus
+/// (T-0148) : la valeur de Stockfish 19. Quatre demi-coups avant la nulle, un
+/// score appris loin d'elle promet un gain que la partie n'a plus le temps de
+/// montrer, et la clé de la table ne dit pas le compteur.
+const TT_CUT_HALFMOVE_LIMIT: u8 = 96;
+
 reglage! {
     /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
     /// en unités du RÉSEAU — mesurée à son échelle, pas transposée d'une autre
@@ -1812,9 +1818,11 @@ impl Search {
 
         // Coupure par la table, jamais à la racine : il y faut un coup à jouer,
         // pas seulement un score. Ni dans une recherche singulière : la table
-        // parle du nœud entier, la recherche du nœud privé de son coup.
+        // parle du nœud entier, la recherche du nœud privé de son coup. Ni au
+        // bord des cinquante coups — voir `TT_CUT_HALFMOVE_LIMIT`.
         if ply > 0
             && excluded.is_none()
+            && board.halfmove_clock() < TT_CUT_HALFMOVE_LIMIT
             && let Some(hit) = hit
             && i32::from(hit.depth) >= depth
         {
@@ -4220,6 +4228,26 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
+    }
+
+    #[test]
+    fn la_table_ne_coupe_plus_au_bord_des_cinquante_coups() {
+        // Une tour contre une dame : la même position, à un demi-coup près au
+        // compteur, donc la même clé.
+        let run = |clock: u32| {
+            let b = board(&format!("4k3/8/8/3q4/8/8/3R4/4K3 w - - {clock} 90"));
+            let mut s = search();
+            s.tt.store(b.hash(), None, 321, 6, Bound::Exact, 1);
+            s.path = vec![b.hash(); 2];
+            s.moved[1] = Some(0);
+            let mut scratch = ardoise();
+            let score = s.search_node(&b, 2, 1, -INFINITY, INFINITY, false, &mut scratch);
+            (score, s.nodes)
+        };
+        assert_eq!(run(95), (321, 1), "la table coupe encore");
+        let (score, nodes) = run(96);
+        assert!(nodes > 1, "le nœud cherche");
+        assert_ne!(score, 321, "et rend ce qu'il a trouvé");
     }
 
     #[test]
