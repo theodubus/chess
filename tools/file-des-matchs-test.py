@@ -58,7 +58,7 @@ class FakeHub:
 
     def __init__(self, other_jobs=0, blind=False, refuse_after=None, title=lambda t: t, issue_refusals=0):
         self.runs, self.results, self.known, self.opened, self.launched = [], {}, {}, [], []
-        self.issue_refusals, self.reads = issue_refusals, []
+        self.issue_refusals, self.reads, self.ending = issue_refusals, [], 0
         self.other_jobs, self.blind, self.refuse_after, self.title = other_jobs, blind, refuse_after, title
 
     def add(self, match, vectors=(), conclusion="success", anomalies=0, running=0):
@@ -82,6 +82,15 @@ class FakeHub:
 
     def busy(self):
         return self.other_jobs + sum(not r.done for r in self.runs)
+
+    def ended(self, run):
+        """Le match qui demande le tour, en cours tant que `ending` n'est pas épuisé."""
+        if self.ending:
+            self.ending -= 1
+            return False
+        self.runs = [dataclasses.replace(r, status="completed", conclusion="success") if r.id == run else r for r in self.runs]
+        self.results.setdefault(run, {"ptnml": "1,2,3,4,5", "anomalies": 0})
+        return True
 
     def issues(self, since):
         return dict(self.known)
@@ -466,9 +475,24 @@ class TheApi(unittest.TestCase):
         )
 
     def test_an_incomplete_list_is_refused(self):
-        hub = self.hub({"match.yml/runs": {"total_count": 3, "workflow_runs": []}})
+        hub, slept = self.hub({"match.yml/runs": {"total_count": 3, "workflow_runs": []}}), []
+        hub.sleep = slept.append
         with self.assertRaisesRegex(fm.Refusal, "0 éléments lus sur 3"):
             hub.match_runs(DAY, DAY)
+        self.assertEqual((len(self.asked), len(slept)), (fm.READS, fm.READS - 1))
+
+    def test_a_list_that_moved_while_read_is_read_again(self):
+        # Le deuxième tour sur GitHub, run 51781380016 : 19 lus sur 20 annoncés, puis 18 sur 18.
+        hub, answers, slept = fm.GitHub("theo/essai"), [(20, 19), (18, 18)], []
+        hub.sleep = slept.append
+
+        def call(path):
+            total, given = answers.pop(0)
+            return {"total_count": total, "workflow_runs": [{"id": i} for i in range(given)]}
+
+        hub.call = call
+        self.assertEqual(len(hub.pages("actions/runs?status=in_progress", "workflow_runs")), 18)
+        self.assertEqual(slept, [fm.READ_AGAIN])
 
     def test_every_page_from_the_oldest_run(self):
         # L'API rend le plus récent d'abord ; le premier regard veut les douze premiers lancés.
@@ -519,13 +543,58 @@ class TheApi(unittest.TestCase):
 
     def test_a_result_is_read_once(self):
         log = "2026-12-25T05:00:00.0000000Z ## Match — 8+0.08\nZ Ptnml(0-2): [1, 2, 3, 4, 5], WL\nAucune perte au temps"
-        answers = {"runs/7/jobs": {"total_count": 1, "jobs": [{"id": 70}]}, "jobs/70/logs": log}
+        # Le job qui relance la file vient d'abord : c'est le nom qui choisit.
+        jobs = [{"id": 71, "name": "Relancer la file"}, {"id": 70, "name": "Match"}]
+        answers = {"runs/7/jobs": {"total_count": 2, "jobs": jobs}, "jobs/70/logs": log}
         with tempfile.TemporaryDirectory() as d:
             for expected in (2, 0):
                 hub = self.hub(answers, cache=pathlib.Path(d) / "c.json")
                 got = hub.result(fm.Run(7, "t", "completed", "success"))
                 self.assertEqual(got, {"ptnml": "1,2,3,4,5", "anomalies": 0})
                 self.assertEqual(len(self.asked), expected)
+
+
+class TheCall(unittest.TestCase):
+    """Un match qui finit demande un tour : `match.yml`, job `relance`."""
+
+    def test_the_place_of_the_caller_is_given(self):
+        q = queue(two_looks())
+        for ending, launched in ((0, 1), (3, 1), (10_000, 0)):
+            hub = FakeHub(other_jobs=fm.MAX_JOBS - 1).add(q.matches[0], running=1)
+            hub.ending = ending
+            with self.subTest(ending=ending):
+                self.assertEqual(turn(q, hub, caller=1)[0], 0)
+                self.assertEqual(len(hub.launched), launched)
+
+    def test_by_hand_nothing_is_waited_for(self):
+        hub = FakeHub()
+        hub.ended = lambda run: self.fail("aucun match n'a demandé ce tour")
+        self.assertEqual(turn(queue(one_look()), hub)[0], 0)
+
+    def test_what_a_run_says_of_its_end(self):
+        for status, ended in (("in_progress", False), ("completed", True)):
+            hub = fm.GitHub("theo/essai")
+            hub.call = lambda path, status=status: {"actions/runs/7": {"status": status}}[path]
+            self.assertIs(hub.ended(7), ended)
+
+    def test_the_two_workflows_agree(self):
+        # Une entrée que l'autre ne connaît pas ferait refuser la demande, et la
+        # file s'arrêterait sans rien dire.
+        flows = fm.ROOT / ".github/workflows"
+        match, tour = ((flows / f).read_text() for f in ("match.yml", "file-des-matchs.yml"))
+        asks = match.split("\n  relance:\n", 1)[1]
+        for given in ("a_blanc", "demande_par"):
+            self.assertIn(f"-f {given}=", asks)
+            self.assertRegex(tour, rf"(?m)^      {given}:$")
+        self.assertIn("gh workflow run file-des-matchs.yml", asks)
+        self.assertIn("--demande-par", tour)
+        # Les noms par lesquels les outils choisissent un job.
+        self.assertIn("\n  match:\n    name: Match\n", match)
+        self.assertTrue(asks.startswith("    name: Relancer la file\n"))
+        # Le droit de lancer n'est que dans ce job-là, jamais dans celui qui joue.
+        self.assertEqual(match.count("actions: write"), 1)
+        self.assertIn("actions: write", asks)
+        self.assertIn("\npermissions:\n  contents: read\n", match)
 
 
 class TheLog(unittest.TestCase):

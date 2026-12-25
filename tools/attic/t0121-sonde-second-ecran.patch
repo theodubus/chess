@@ -917,7 +917,7 @@ index 00000000..278e8f81
 +    assert e["display_title"].startswith(f"Match {cand}") and f" contre {ref}" in e["display_title"],e["display_title"]
 +    p=f"{S}/{e['id']}.log"
 +    if not os.path.exists(p):
-+        j=json.loads(gh(f"{R}/runs/{e['id']}/jobs"))["jobs"]; open(p,"w").write(gh(f"{R}/jobs/{j[0]['id']}/logs"))
++        j=json.loads(gh(f"{R}/runs/{e['id']}/jobs"))["jobs"]; open(p,"w").write(gh(f"{R}/jobs/{next(x['id'] for x in j if x['name']=='Match')}/logs"))
 +    t=re.sub(r"(?m)^\S+Z ","",open(p).read()); t=t[t.rindex("## Match — "):]
 +    g=lambda rx:(re.findall(rx,t) or ["?"])[-1]
 +    ptn=g(r"Ptnml\(0-2\): \[([^\]]*)\]").replace(" ","")

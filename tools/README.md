@@ -1021,7 +1021,8 @@ dans `tools/verify.sh` complet.
 
 **Un match entre dans la file par une fusion dans `main`, et se lance seul**
 (B-0160, D-0117), session ouverte ou non. `.github/workflows/file-des-matchs.yml`
-fait un tour à chaque match fini, et quatre par heure en filet :
+fait un tour à chaque match fini, que le dernier job du match demande
+(`relance`, dans `match.yml`), et quatre par heure en filet :
 `tools/file-des-matchs.py` compte les jobs en cours sur le compte, tous
 workflows lourds confondus, et complète à seize (D-0004), dans l'ordre du
 fichier. Il ne fusionne rien, ne rend aucun verdict et n'imprime aucun score.
