@@ -538,13 +538,6 @@ pub struct Search {
     /// Un coup qui réfute une variante à un ply donné en réfute souvent
     /// d'autres au même ply : l'essayer tôt coûte un test et rapporte beaucoup.
     killers: Vec<[u16; 2]>,
-    /// L'HISTORIQUE DES PREMIERS PLIS (T-0148, Stockfish 19) : par ply, la note
-    /// de chaque tranquille par ses cases de départ et d'arrivée, comme le
-    /// papillon, dans les [`LOW_PLIES`] premiers plis seulement. Près de la
-    /// racine, un nœud est peu visité et pèse sur tout l'arbre : la note
-    /// générale, apprise des feuilles, y parle d'autres positions. Remis à
-    /// [`LOW_PLY_START`] à chaque recherche.
-    low_ply: Vec<[i32; 64 * 64]>,
     /// Ce que les recherches ont appris : le papillon, la continuation et
     /// l'historique de correction, en un seul bloc — voir [`Histories`].
     histories: Box<Histories>,
@@ -674,7 +667,6 @@ impl Search {
             published: 0,
             is_helper: false,
             killers: vec![[0; 2]; MAX_PLY],
-            low_ply: vec![[LOW_PLY_START; 64 * 64]; LOW_PLIES],
             histories: Histories::new(),
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
@@ -1186,10 +1178,6 @@ impl Search {
     ) -> Option<Move> {
         let mut best = None;
         let mut previous = DRAW;
-        // Ce qu'un ply a appris ne vaut que pour cette racine.
-        for notes in &mut self.low_ply {
-            notes.fill(LOW_PLY_START);
-        }
         // Itérations achevées de suite sur le même coup, celle-ci comprise.
         let mut stable = 0;
         // Les seuls accumulateurs recalculés de zéro : tout le reste de
@@ -1534,36 +1522,6 @@ impl Search {
                 }
             }
         }
-    }
-
-    /// Apprend dans l'historique des premiers plis la coupure de `mv` au ply
-    /// `ply`, après les tranquilles `tried` : [`Search::remember_quiet`] et
-    /// [`Search::punish_quiets`] réunis, pour cette seule table. Rien au-delà
-    /// de [`LOW_PLIES`].
-    fn learn_low_ply(&mut self, ply: usize, mv: Move, tried: &[Move], depth: i32) {
-        let Some(notes) = self.low_ply.get_mut(ply) else {
-            return;
-        };
-        let bonus = history_bonus(depth) * LOW_PLY_LEARN / 1_024;
-        let index = |mv: Move| mv.from as usize * 64 + mv.to as usize;
-        gravity(&mut notes[index(mv)], bonus, BUTTERFLY_CAP);
-        for &mv in tried {
-            gravity(&mut notes[index(mv)], -bonus, BUTTERFLY_CAP);
-        }
-    }
-
-    /// Ajoute aux tranquilles déjà notés de `moves`, au ply `ply`, leur note
-    /// des premiers plis, et les retrie. Sans effet au-delà de [`LOW_PLIES`],
-    /// où presque tous les nœuds sont : le second tri ne coûte rien.
-    fn add_low_ply(&self, ply: usize, moves: &mut [(Move, i32)]) {
-        let (Some(notes), Ok(divisor)) = (self.low_ply.get(ply), i32::try_from(1 + ply)) else {
-            return;
-        };
-        for (mv, note) in moves.iter_mut() {
-            let learned = notes[mv.from as usize * 64 + mv.to as usize];
-            *note += LOW_PLY_WEIGHT * learned / divisor;
-        }
-        moves.sort_unstable_by_key(|&(_, note)| Reverse(note));
     }
 
     /// La note d'historique d'un coup tranquille.
@@ -2002,7 +1960,7 @@ impl Search {
             ply.checked_sub(1)
                 .and_then(|p| self.moved.get(p).copied().flatten()),
         ];
-        let mut picker = MovePicker::new(buffer, tt_move, killers, context).at_ply(ply);
+        let mut picker = MovePicker::new(buffer, tt_move, killers, context);
 
         let original_alpha = alpha;
         let mut best = -INFINITY;
@@ -2272,7 +2230,6 @@ impl Search {
                         } else if quiet {
                             self.remember_quiet(board, mv, ply, depth, context);
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
-                            self.learn_low_ply(ply, mv, &tried[..tried_count], depth);
                         }
                         break;
                     }
@@ -2755,9 +2712,6 @@ struct MovePicker<'b> {
     losing: usize,
     /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
     context: [Option<usize>; 2],
-    /// Le ply du nœud, pour la note des premiers plis ; `MAX_PLY`, donc aucune,
-    /// tant que [`MovePicker::at_ply`] ne l'a pas dit.
-    ply: usize,
 }
 
 impl<'b> MovePicker<'b> {
@@ -2778,14 +2732,7 @@ impl<'b> MovePicker<'b> {
             len: 0,
             losing: 0,
             context,
-            ply: MAX_PLY,
         }
-    }
-
-    /// Le même sélecteur, pour un nœud au ply `ply`.
-    fn at_ply(mut self, ply: usize) -> Self {
-        self.ply = ply;
-        self
     }
 
     /// Vrai si une capture perdante attend encore son tour : quitter la boucle
@@ -2865,7 +2812,6 @@ impl<'b> MovePicker<'b> {
                     // tranquille ne le produirait pas une seconde fois.
                     let skip = [self.tt_move, self.killers[0], self.killers[1]];
                     self.len = search.stage_moves(board, false, &skip, self.buffer, self.context);
-                    search.add_low_ply(self.ply, &mut self.buffer[..self.len]);
                     self.stage = Stage::Done;
                 }
                 Stage::Done => return None,
@@ -3580,23 +3526,6 @@ fn gravity(value: &mut i32, delta: i32, cap: i32) {
     *value += delta - decay as i32;
 }
 
-/// Les plis, depuis la racine, que tient l'historique des premiers plis —
-/// voir `Search::low_ply`. Ces quatre valeurs sont celles de Stockfish 19, le
-/// poids ramené à l'échelle de nos notes ; aucune n'est bissectée ici.
-const LOW_PLIES: usize = 5;
-
-/// La note dont part chaque coup des premiers plis à chaque recherche.
-const LOW_PLY_START: i32 = 102;
-
-/// La part, en 1/1024, du bonus d'historique que les premiers plis retiennent.
-const LOW_PLY_LEARN: i32 = 712;
-
-reglage! {
-    /// Ce que pèse, à la racine, la note des premiers plis dans l'ordre des
-    /// tranquilles ; divisé par `1 + ply` plus bas (T-0148).
-    LOW_PLY_WEIGHT: i32 = 4
-}
-
 /// Les tranquilles cherchés avant une coupure que le malus d'historique
 /// retient, au plus (C49). Au-delà, rare, les suivants ne sont pas punis.
 const MALUS_QUIETS: usize = 64;
@@ -4291,88 +4220,6 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
-    }
-
-    #[test]
-    fn l_historique_des_premiers_plis_apprend_a_son_ply_et_ordonne_les_tranquilles() {
-        let b = board("4k3/8/8/8/8/8/8/R3K3 w - - 0 1");
-        let coupeur: Move = "a1a5".parse().unwrap();
-        let essaye: Move = "a1a6".parse().unwrap();
-        let autre: Move = "a1a7".parse().unwrap();
-        let index = |mv: Move| mv.from as usize * 64 + mv.to as usize;
-        let mut s = search();
-        s.learn_low_ply(2, coupeur, &[essaye], 6);
-        let bonus = history_bonus(6) * 712 / 1_024;
-        // La gravité retire à la note de départ ce qu'elle en oublie.
-        let oubli = 102 * bonus / BUTTERFLY_CAP;
-        let notes =
-            |s: &Search, ply: usize| [coupeur, essaye, autre].map(|mv| s.low_ply[ply][index(mv)]);
-        assert_eq!(
-            notes(&s, 2),
-            [102 + bonus - oubli, 102 - bonus - oubli, 102]
-        );
-        // Ni le ply voisin, ni l'historique général, ni un ply hors de portée.
-        assert_eq!(notes(&s, 1), [102; 3]);
-        assert_eq!(s.history_score(coupeur), 0);
-        s.learn_low_ply(LOW_PLIES, coupeur, &[essaye], 6);
-        assert_eq!(s.low_ply.len(), LOW_PLIES);
-
-        // La note s'ajoute à celle du coup, pesée par son ply, et le tri suit.
-        let mut moves = [(essaye, 7), (autre, 5), (coupeur, 0)];
-        s.add_low_ply(2, &mut moves);
-        let [appris, puni, neutre] = notes(&s, 2).map(|note| 4 * note / 3);
-        assert_eq!(
-            moves,
-            [(coupeur, appris), (autre, neutre + 5), (essaye, puni + 7)]
-        );
-        let mut moves = [(essaye, 7), (coupeur, 0)];
-        s.add_low_ply(LOW_PLIES, &mut moves);
-        assert_eq!(moves, [(essaye, 7), (coupeur, 0)]);
-
-        // Le sélecteur ne s'en sert qu'à un ply qu'on lui a dit.
-        let premier = |s: &Search, ply: Option<usize>| {
-            let mut buffer = [(NO_MOVE, 0); MAX_MOVES];
-            let picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
-            let mut picker = match ply {
-                Some(ply) => picker.at_ply(ply),
-                None => picker,
-            };
-            picker.next_move(s, &b)
-        };
-        assert_eq!(premier(&s, Some(2)), Some(coupeur));
-        s.histories.butterfly[index(autre)] = 1;
-        assert_eq!(premier(&s, None), Some(autre));
-        assert_eq!(premier(&s, Some(LOW_PLIES)), Some(autre));
-    }
-
-    #[test]
-    fn l_historique_des_premiers_plis_repart_de_zero_a_chaque_recherche() {
-        let position =
-            Position::from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
-                .unwrap();
-        let go = |s: &mut Search, depth: u32| {
-            let limits = Limits {
-                depth: Some(depth),
-                ..Limits::default()
-            };
-            s.go(&position, &limits, |_| {});
-        };
-        let mut s = search();
-        go(&mut s, 6);
-        let appris = |s: &Search| {
-            s.low_ply
-                .iter()
-                .map(|notes| notes.iter().filter(|&&note| note != LOW_PLY_START).count())
-                .collect::<Vec<_>>()
-        };
-        assert!(
-            appris(&s).iter().skip(1).any(|&count| count > 0),
-            "la recherche apprend"
-        );
-        // Une recherche d'un pli ne coupe nulle part par un tranquille : ce que
-        // la précédente avait appris a disparu.
-        go(&mut s, 1);
-        assert_eq!(appris(&s), [0; LOW_PLIES]);
     }
 
     #[test]
