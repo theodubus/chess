@@ -21,7 +21,8 @@ du n° 7 au n° 20, au journal. Ce skill appelle les skills `sonder-les-marges`,
 - **`tools/candidat-reseau.py`** en fait l'embarqué : le réseau de
   `reseaux/`, le bloc de doc d'`EMBEDDED`, la table `CONFRONTATION` du test
   `le_reseau_embarque_evalue_comme_son_entraineur` recopiée de la sortie.
-  `largeur=N` et `seaux=N` partent de l'architecture en place, et une
+  `largeur=N`, `seaux=N` et `seaux_sortie=N` partent de l'architecture en
+  place, et une
   option ou une valeur qu'il ne sait pas écrire le fait échouer avant
   toute écriture (B-0072) ; **les tests `nnue` en release**, qui chargent
   le réseau embarqué, vérifient le reste, et passent avant le commit,

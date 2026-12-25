@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0116-donner-ta-carte-31-h-en-trois-fois-a-trois-reseaux.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-25"
+canal = "conversation"
+citation = "Valider les trois réseaux"
+empreinte = "sha256:33331c9e10517b529e731adef16bde43b2e22b20fa8fde5a540e3cd1cd75d6d7"

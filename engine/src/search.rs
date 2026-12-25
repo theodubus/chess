@@ -3584,14 +3584,14 @@ pub fn random_legal_move(board: &Board) -> Option<Move> {
 /// des parties au temps**, ce qu'aucun SPRT ne distingue d'une faiblesse de
 /// jeu.
 ///
-/// # Pourquoi `MOVES_TO_GO_DEFAUT` vaut douze
+/// # Pourquoi `MOVES_TO_GO_DEFAUT` a quitté trente pour douze (C21)
 ///
 /// Il valait **trente**, et le moteur finissait ses parties avec **48 % de sa
 /// pendule inutilisée** — mesuré sur des parties entières, pas supposé. La
 /// formule suppose qu'il reste trente coups *toujours*, dans des parties qui
 /// en font quatre-vingt-dix-sept.
 ///
-/// Douze est le **point de saturation**, et ce n'est pas un réglage au juger :
+/// Douze était le **point de saturation**, l'incrément compté pour moitié :
 /// le plafond d'une allocation *plate* vaut `(pendule + coups × inc) / coups`,
 /// soit 280 ms pour quarante coups par camp à `8+0,08` — et le diviseur douze
 /// alloue 285 ms là où le trente n'en alloue que 216. En dessous de douze, le
@@ -3608,9 +3608,22 @@ pub fn random_legal_move(board: &Board) -> Option<Move> {
 /// les diviseurs jusqu'à dix — c'est structurel, `restant / d` est une
 /// décroissance géométrique qui n'atteint jamais zéro.
 ///
+/// # Pourquoi quinze, et l'incrément entier (T-0149)
+///
+/// L'incrément revient à chaque coup : n'en compter que la moitié en laissait
+/// l'autre dormir jusqu'à la fin de partie. Le compter en entier vide la
+/// pendule plus vite, et l'horizon s'allonge à quinze coups pour le payer. La
+/// dure monte à quatre budgets, jamais plus de la moitié de la pendule :
+/// [`deadlines_ms`]. Les quatre valeurs sortent d'une simulation sur des
+/// parties enregistrées, et se sont mesurées ENSEMBLE, jamais une à une :
+/// **+5,23 ± 2,50 Elo à `8+0,08`**, +1,74 ± 5,59 à `30+0,3`, et
+/// **+21,68 ± 4,82 à `12+0`**, où seuls l'horizon et la dure jouent ; aucune
+/// perte au temps sur ces 25 200 parties.
+///
 /// Quand l'interface FOURNIT `movestogo` — cadence de tournoi, « quarante
 /// coups en deux heures » — c'est le vrai nombre de coups avant le prochain
-/// contrôle, et on l'honore tel quel. Cette constante n'est que le défaut.
+/// contrôle, et on l'honore tel quel, avec la moitié de l'incrément
+/// ([`CONTROL_INCREMENT_PERCENT`]). Ces quatre valeurs ne sont que le défaut.
 ///
 /// Le budget reste plat ; c'est la façon de le DÉPENSER qui ne l'est plus —
 /// voir [`deadlines_ms`] : laisser finir l'itération entamée donne déjà plus
@@ -3715,10 +3728,17 @@ struct DeadlinesMs {
 /// exactement la moitié. La borne étend cette garantie jusqu'au contrôle :
 /// [`CONTROL_RESERVE_PERCENT`].
 ///
-/// Seulement quand `movestogo` est ANNONCÉ : sans lui, les douze coups de
+/// Seulement quand `movestogo` est ANNONCÉ : sans lui, les quinze coups de
 /// `MOVES_TO_GO_DEFAUT` sont un horizon, pas un contrôle, et rien n'arrive
 /// après eux qu'il faille protéger. La mort subite, où C24 et C25 ont été
 /// mesurés, n'en change pas d'une milliseconde.
+///
+/// # Pourquoi une autre dure sans contrôle annoncé (T-0149)
+///
+/// Quatre budgets au lieu de trois laissent finir plus d'itérations. Mais
+/// l'incrément y compte en entier : sur une pendule de deux ou trois
+/// incréments, quatre budgets la videraient d'un coup. Un coup n'en prend
+/// donc jamais plus de la moitié ([`OPEN_CLOCK_PERCENT`]).
 #[must_use]
 fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
     let budget = time_budget_ms(limits, side)?;
@@ -3801,31 +3821,32 @@ const HARD_PERCENT: u64 = 300;
 const CONTROL_INCREMENT_PERCENT: u64 = 50;
 
 reglage! {
-    /// La même part, sans contrôle annoncé. Simulé (T-0149, J-2026-12-24-AH),
-    /// l'incrément entier s'accorde mieux avec l'oracle, l'horizon porté à
-    /// quinze coups.
-    OPEN_INCREMENT_PERCENT: u64 = 50
+    /// La même part, sans contrôle annoncé : l'incrément entier, qui revient à
+    /// chaque coup. Mesurée avec les trois réglages qui suivent, jamais seule —
+    /// voir [`time_budget_ms`].
+    OPEN_INCREMENT_PERCENT: u64 = 100
 }
 
 reglage! {
-    /// L'échéance dure sans contrôle annoncé, en pour cent du budget.
-    OPEN_HARD_PERCENT: u64 = 300
+    /// L'échéance dure sans contrôle annoncé, en pour cent du budget — voir
+    /// [`deadlines_ms`].
+    OPEN_HARD_PERCENT: u64 = 400
 }
 
 reglage! {
     /// Sans contrôle annoncé, la part de la pendule qu'un seul coup peut
-    /// prendre au plus, en pour cent : cent ne borne rien, la marge restant
-    /// seule. Une dure plus longue la demande, sans quoi une pendule de deux
-    /// ou trois incréments se viderait d'un coup.
-    OPEN_CLOCK_PERCENT: u64 = 100
+    /// prendre au plus, en pour cent : cent ne bornerait rien, la marge restant
+    /// seule. Une dure à quatre budgets la demande, sans quoi une pendule de
+    /// deux ou trois incréments se viderait d'un coup.
+    OPEN_CLOCK_PERCENT: u64 = 50
 }
 
 reglage! {
     /// Coups supposés restants quand l'interface n'annonce pas `movestogo`.
     ///
     /// Mesuré, pas choisi : voir `time_budget_ms`. Valait trente, ce qui laissait
-    /// 48 % de la pendule inutilisée en fin de partie.
-    MOVES_TO_GO_DEFAUT: u32 = 12
+    /// 48 % de la pendule inutilisée en fin de partie, puis douze.
+    MOVES_TO_GO_DEFAUT: u32 = 15
 }
 
 /// La graine du tirage : le hash Zobrist, forcé impair.
@@ -7109,12 +7130,12 @@ mod tests {
             time_budget_ms(&pendule(60_000, 100, Some(30)), Color::White),
             Some(2_050)
         );
-        // Sans `movestogo`, la convention du moteur est DOUZE coups —
-        // mesurée, pas choisie : à trente, 48 % de la pendule restait
-        // inutilisée en fin de partie. 60000/12 + 100/2.
+        // Sans `movestogo`, la convention du moteur est QUINZE coups et
+        // l'incrément entier — mesurés, pas choisis : à trente, 48 % de la
+        // pendule restait inutilisée en fin de partie. 60000/15 + 100.
         assert_eq!(
             time_budget_ms(&pendule(60_000, 100, None), Color::White),
-            Some(5_050)
+            Some(4_100)
         );
         // Et la valeur fournie par l'interface prime sur le défaut : une
         // cadence de tournoi annonce le vrai nombre de coups restants.
@@ -7122,7 +7143,8 @@ mod tests {
             time_budget_ms(&pendule(60_000, 100, Some(30)), Color::White),
             time_budget_ms(&pendule(60_000, 100, None), Color::White)
         );
-        // L'incrément compte pour moitié, et rien d'autre ne bouge.
+        // Avant un contrôle annoncé, l'incrément compte pour moitié, et rien
+        // d'autre ne bouge.
         assert_eq!(
             time_budget_ms(&pendule(60_000, 0, Some(30)), Color::White),
             Some(2_000)
@@ -7230,18 +7252,18 @@ mod tests {
         // C24 : la dure loin du budget, pour qu'une itération entamée ne soit
         // presque jamais jetée. C25 : la douce dépend de la stabilité du coup,
         // de 1,825 budget quand il vient de changer à 0,257 quand il est
-        // stable depuis sept itérations ; la dure à trois budgets.
+        // stable depuis sept itérations. T-0149 : la dure à quatre budgets.
         let pendule = Limits {
             wtime: Some(60_000),
             winc: Some(600),
             ..Limits::default()
         };
-        assert_eq!(time_budget_ms(&pendule, Color::White), Some(5_300));
+        assert_eq!(time_budget_ms(&pendule, Color::White), Some(4_600));
         assert_eq!(
             deadlines_ms(&pendule, Color::White),
             Some(DeadlinesMs {
-                soft: [9_672, 4_690, 2_718, 1_362],
-                hard: 15_900
+                soft: [8_395, 4_071, 2_359, 1_182],
+                hard: 18_400
             })
         );
 
@@ -7253,14 +7275,14 @@ mod tests {
         assert_eq!(
             deadlines_ms(&noirs, Color::Black),
             Some(DeadlinesMs {
-                soft: [3_650, 1_770, 1_026, 514],
-                hard: 6_000
+                soft: [2_920, 1_416, 820, 411],
+                hard: 6_400
             })
         );
 
-        // La dure reste bornée par la pendule, avec la marge du budget : à
-        // 300 ms, elle ne dépasse pas 250 quel que soit l'incrément — et
-        // aucune douce ne la dépasse.
+        // La dure reste bornée par la pendule : à 300 ms, elle n'en prend pas
+        // plus de la moitié quel que soit l'incrément — et aucune douce ne la
+        // dépasse.
         let serre = Limits {
             wtime: Some(300),
             winc: Some(1_000),
@@ -7269,8 +7291,8 @@ mod tests {
         assert_eq!(
             deadlines_ms(&serre, Color::White),
             Some(DeadlinesMs {
-                soft: [250, 221, 128, 64],
-                hard: 250
+                soft: [150, 150, 128, 64],
+                hard: 150
             })
         );
 
@@ -7354,9 +7376,10 @@ mod tests {
             }
         }
 
-        // Sans `movestogo`, les douze coups du défaut sont un horizon, pas un
-        // contrôle : la borne ne s'applique pas. À 300 ms et une seconde
-        // d'incrément, elle rendrait 163 ; la dure reste à 250, la marge.
+        // Sans `movestogo`, les quinze coups du défaut sont un horizon, pas un
+        // contrôle : la réserve ne s'applique pas. À 300 ms et une seconde
+        // d'incrément, elle rendrait 160 ; la dure est à 150, la moitié de la
+        // pendule.
         let serre = Limits {
             wtime: Some(300),
             winc: Some(1_000),
@@ -7364,7 +7387,7 @@ mod tests {
         };
         assert_eq!(
             deadlines_ms(&serre, Color::White).map(|d| d.hard),
-            Some(250)
+            Some(150)
         );
     }
 

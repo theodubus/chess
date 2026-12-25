@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fait d'un réseau de `reseaux/` le réseau embarqué, pour un candidat.
 
-    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [couches=L1xL2|aucune] [confrontation=sortie|test]
+    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2|aucune] [confrontation=sortie|test]
 
 Écrit dans la session du 5 nov. 2026 (n° 22), rangé au dépôt le 11 nov. :
 il vivait dans le conteneur, qu'un changement de session efface. Ensuite :
@@ -18,7 +18,8 @@ binaire embarque », la phrase qui retrouve le bloc au passage suivant.
 L'architecture part de celle que porte `engine/src/nnue.rs`, quelle qu'elle
 soit (B-0072) : `largeur=N` remplace la valeur de `HIDDEN`, un entier
 positif ; `seaux=N` pose `KING_BUCKETS_N` dans `ARCH`, l'une des
-dispositions que `nnue.rs` définit ; `couches=L1xL2` pose dans `ARCH` les
+dispositions que `nnue.rs` définit ; `seaux_sortie=N` y pose le nombre de
+seaux de sortie, de 1 à 32 (T-0165) ; `couches=L1xL2` pose dans `ARCH` les
 couches denses d'un réseau multicouche, `l1` et `l2` sorties, de 1 à
 `MAX_L1` et `MAX_L2` que `nnue.rs` définit, et `couches=aucune` les retire
 (T-0075). Chacune change exactement une ligne, ou aucune si la valeur est
@@ -49,9 +50,9 @@ from pathlib import Path
 
 USAGE = (
     'usage : candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>"'
-    " [largeur=N] [seaux=N] [couches=L1xL2|aucune] [confrontation=sortie|test]"
+    " [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2|aucune] [confrontation=sortie|test]"
 )
-OPTIONS = ("largeur", "seaux", "couches", "confrontation")
+OPTIONS = ("largeur", "seaux", "seaux_sortie", "couches", "confrontation")
 DEBUT_TABLE = "        const CONFRONTATION: [(&str, i32, i32); 18] = [\n"
 FIN_TABLE = "        ];\n"
 ENTREE = re.compile(r'\(\s*"([^"]+)",\s*(-?\d+),\s*(-?\d+),?\s*\)')
@@ -61,6 +62,10 @@ HIDDEN = re.compile(r"(?m)^pub const HIDDEN: usize = (\d+);$")
 DEBUT_ARCH = "pub const ARCH: Arch = Arch {\n"
 SEAUX = re.compile(r"(?m)^    king_buckets: (None|Some\(KING_BUCKETS_(\d+)\)),$")
 DISPOSITIONS = re.compile(r"(?m)^pub const KING_BUCKETS_(\d+): \[u8; 32\] = \[$")
+SORTIES = re.compile(r"(?m)^    output_buckets: (\d+),$")
+# L'assertion à la compilation de `nnue.rs` : de 1 à 32 seaux de sortie, une
+# position ayant 32 pièces au plus.
+MAX_SORTIES = 32
 COUCHES = re.compile(r"(?m)^    layers: (?:None|Some\(Layers \{ l1: (\d+), l2: (\d+) \}\)),$")
 MAX_COUCHE = re.compile(r"(?m)^(?:pub )?const MAX_(L1|L2): usize = (\d+);$")
 
@@ -123,8 +128,8 @@ def table_du_test(s, base):
 
 
 def architecture(s):
-    """La largeur, les seaux de roi et les couches denses en place, lus dans
-    `nnue.rs`."""
+    """La largeur, les seaux de roi, les seaux de sortie et les couches denses
+    en place, lus dans `nnue.rs`."""
     largeurs = HIDDEN.findall(s)
     if len(largeurs) != 1:
         echec(f"{len(largeurs)} lignes `pub const HIDDEN: usize = N;` dans nnue.rs, il en faut une")
@@ -133,11 +138,14 @@ def architecture(s):
     if len(seaux) != 1:
         echec(f"{len(seaux)} lignes `king_buckets:` lisibles dans le bloc ARCH, il en faut une")
     ligne, nombre = seaux[0]
+    sorties = SORTIES.findall(s, a, b)
+    if len(sorties) != 1:
+        echec(f"{len(sorties)} lignes `output_buckets:` lisibles dans le bloc ARCH, il en faut une")
     couches = COUCHES.findall(s, a, b)
     if len(couches) != 1:
         echec(f"{len(couches)} lignes `layers:` lisibles dans le bloc ARCH, il en faut une")
     l1, l2 = couches[0]
-    return int(largeurs[0]), (nombre or ligne), ((int(l1), int(l2)) if l1 else None)
+    return int(largeurs[0]), (nombre or ligne), int(sorties[0]), ((int(l1), int(l2)) if l1 else None)
 
 
 def bornes_couches(s):
@@ -156,7 +164,7 @@ def main(arguments):
 
     nnue = Path(depot) / "engine/src/nnue.rs"
     s = nnue.read_text(encoding="utf-8")
-    largeur, seaux, couches = architecture(s)
+    largeur, seaux, sorties, couches = architecture(s)
     dispositions = DISPOSITIONS.findall(s)
 
     # Les valeurs demandées, refusées si le script ne sait pas les écrire.
@@ -175,6 +183,12 @@ def main(arguments):
         nouveaux_seaux = options["seaux"]
     else:
         nouveaux_seaux = seaux
+    nouvelles_sorties = sorties
+    if "seaux_sortie" in options:
+        valeur = options["seaux_sortie"]
+        if not re.fullmatch(r"[1-9][0-9]?", valeur) or int(valeur) > MAX_SORTIES:
+            echec(f"seaux_sortie « {valeur} » : un entier de 1 à {MAX_SORTIES}, sans signe ni zéro en tête")
+        nouvelles_sorties = int(valeur)
     if "couches" in options:
         valeur = options["couches"]
         if valeur == "aucune":
@@ -275,6 +289,9 @@ def main(arguments):
         a, b = bloc_arch(s)
         ligne = f"    king_buckets: Some(KING_BUCKETS_{nouveaux_seaux}),"
         s = s[:a] + SEAUX.sub(ligne, s[a:b]) + s[b:]
+    if nouvelles_sorties != sorties:
+        a, b = bloc_arch(s)
+        s = s[:a] + SORTIES.sub(f"    output_buckets: {nouvelles_sorties},", s[a:b]) + s[b:]
     if nouvelles_couches != couches:
         a, b = bloc_arch(s)
         s = s[:a] + COUCHES.sub(ligne_couches(nouvelles_couches), s[a:b]) + s[b:]
@@ -283,6 +300,7 @@ def main(arguments):
     print(f"{base} : 18 lignes ({source}), médian {critere[0]}, maximal {critere[1]}")
     print(
         f"largeur : {largeur} → {nouvelle_largeur} ; seaux de roi : {seaux} → {nouveaux_seaux}"
+        f" ; seaux de sortie : {sorties} → {nouvelles_sorties}"
         f" ; couches : {ecrire_couches(couches)} → {ecrire_couches(nouvelles_couches)}"
     )
 

@@ -144,3 +144,9 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-24-AR · date : 2026-12-24
 
 > Mais je lance pas toujours sur le meme compte, c'est pas mieux de juste vraiment tout arrêter sur une session avant de lancer la suivante ? À chaque fois je relance direct après
+
+## C-0030 — Ne pas prendre les phrases de Théo au pied de la lettre : chercher ce qui est le mieux pour le moteur, puis agir
+
+> statut : en vigueur · source : J-2026-12-25-X · date : 2026-12-25
+
+> Non mais arrête de tout prendre littéralement, réfléchis a ce qui est mieux pour le moteur et ensuite agi

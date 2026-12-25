@@ -1905,6 +1905,8 @@ mod tests {
         // Puis pour C3, le 27 oct. 2026, avant que bullet en écrive un :
         // 2 × (768 × 384 + 384 + 768 + 1) = 592 130 octets, 592 192 bourrés ;
         // 2 × (768 × 512 + 512 + 1 024 + 1) = 789 506 octets, 789 568 bourrés.
+        // Et pour B-0022, le 25 déc. 2026 :
+        // 2 × (768 × 768 + 768 + 1 536 + 1) = 1 184 258, 1 184 320 bourrés.
         // Une autre largeur demande son calcul à la main, pas une formule
         // recopiée du code qu'elle vérifie.
         let expected = match HIDDEN {
@@ -1912,6 +1914,7 @@ mod tests {
             256 => 394_816,
             384 => 592_192,
             512 => 789_568,
+            768 => 1_184_320,
             other => panic!("taille à calculer à la main pour {other} unités"),
         };
         assert_eq!(PLAIN.file_bytes(), expected);
@@ -1968,6 +1971,7 @@ mod tests {
             256 => 404_352,
             384 => 605_312,
             512 => 806_272,
+            768 => 1_208_192,
             1024 => 1_610_112,
             other => panic!("taille à calculer à la main pour {other} unités"),
         };
@@ -1991,6 +1995,7 @@ mod tests {
             256 => 1_657_920,
             384 => 2_477_376,
             512 => 3_296_832,
+            768 => 4_935_744,
             1024 => 6_574_656,
             other => panic!("taille à calculer à la main pour {other} unités"),
         };
@@ -3341,10 +3346,14 @@ mod tests {
         // calculé à la main pour seize seaux le 4 déc. 2026, avant que
         // bullet en écrive un : 2 × (768 × 16 × 512 + 512 + 8 × 1 025) =
         // 12 600 336 octets, 12 600 384 bourrés ; à 256 unités, 6 300 176,
-        // 6 300 224 bourrés. `tools/seance-c4.sh` attend le premier.
+        // 6 300 224 bourrés. `tools/seance-c4.sh` attend le premier. À 768
+        // unités, pour B-0022, le 25 déc. 2026 : 2 × (768 × 16 × 768 + 768 +
+        // 8 × 1 537) = 18 900 496, 18 900 544 bourrés, ce qu'attend
+        // `tools/seance-b22.sh`.
         let expected = match HIDDEN {
             256 => 6_300_224,
             512 => 12_600_384,
+            768 => 18_900_544,
             other => panic!("taille à calculer à la main pour {other} unités"),
         };
         assert_eq!(SIXTEEN.file_bytes(), expected);
@@ -3356,6 +3365,54 @@ mod tests {
         assert!(Network::from_bytes_with(&file_of_any(&values)[..expected - 64], SIXTEEN).is_err());
         let ten = random_values_with(BUCKETED, 37, 150, 127);
         assert!(Network::from_bytes_with(&file_of_any(&ten), SIXTEEN).is_err());
+    }
+
+    #[test]
+    fn un_reseau_a_seize_seaux_de_sortie_se_lit_seau_par_seau() {
+        // L'architecture du troisième réseau de `tools/seance-b22.sh`
+        // (B-0066), à la largeur du binaire. Sa taille, calculée à la main
+        // avant que bullet en écrive un : 2 × (768 × 16 × 512 + 512 +
+        // 16 × 1 025) = 12 616 736 octets, 12 616 768 bourrés ; à 768 unités,
+        // 2 × (768 × 16 × 768 + 768 + 16 × 1 537) = 18 925 088, 18 925 120.
+        const OUTPUTS: Arch = Arch {
+            output_buckets: 16,
+            ..SIXTEEN
+        };
+        let expected = match HIDDEN {
+            512 => 12_616_768,
+            768 => 18_925_120,
+            other => panic!("taille à calculer à la main pour {other} unités"),
+        };
+        assert_eq!(OUTPUTS.file_bytes(), expected);
+
+        // Seuls les biais de sortie diffèrent, 1 632 × (seau + 1), soit
+        // 40 centièmes par seau : l'évaluation dit le seau qu'elle a lu.
+        let biases_at = INPUTS * 16 * HIDDEN + HIDDEN + 16 * 2 * HIDDEN;
+        let mut values = vec![0; OUTPUTS.values()];
+        for (bucket, value) in values[biases_at..].iter_mut().enumerate() {
+            *value = 1_632 * (i16::try_from(bucket).unwrap() + 1);
+        }
+        let network = Network::from_bytes_with(&file_of_any(&values), OUTPUTS).unwrap();
+        for (fen, bucket) in [
+            // Deux, trois, quatre, six, vingt et trente-deux pièces : un seau
+            // toutes les deux pièces, `(pièces − 2) / 2`.
+            ("8/8/4k3/8/8/4K3/8/8 w - - 0 1", 0),
+            ("8/8/4k3/8/4P3/4K3/8/8 w - - 0 1", 0),
+            ("8/4p3/4k3/8/4P3/4K3/8/8 b - - 0 1", 1),
+            ("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", 2),
+            ("r1bqk2r/pp3ppp/2n5/8/8/8/PP3PPP/R2QK2R w KQkq - 0 1", 9),
+            (FENS[0], 15),
+        ] {
+            let position = board(fen);
+            assert_eq!(
+                network.evaluate(&network.refresh(&position), &position),
+                40 * (bucket + 1),
+                "{fen}"
+            );
+        }
+        // Le réseau à huit sorties, plus petit : refusé.
+        let eight = random_values_with(SIXTEEN, 41, 150, 127);
+        assert!(Network::from_bytes_with(&file_of_any(&eight), OUTPUTS).is_err());
     }
 
     #[test]
