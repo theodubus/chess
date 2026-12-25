@@ -1,0 +1,82 @@
+# La file des matchs. Ce qui est ici se lance SEUL depuis GitHub, dans l'ordre,
+# dès que ce fichier est dans `main` : l'attendu, le critère et la puissance
+# s'écrivent au journal AVANT (skill `lancer-un-match`). Son lecteur,
+# `tools/file-des-matchs.py`, refuse ce qu'il ne comprend pas ; les clés, la
+# pause et la reprise d'un match arrêté : `tools/README.md`, « La file des matchs ».
+
+# Le jour du premier job encore utile. Un job plus vieux ne se voit plus, et se
+# RELANCERAIT : avancer cette date demande de retirer d'abord les matchs lus.
+depuis = 2026-12-24
+
+# `true`, et plus rien ne part ; les jobs en cours finissent.
+pause = false
+
+[[match]]
+nom = "T-0143 quiescence bornée"
+candidat = "18d86bf966eb86730151d8fcd51d3f3f390499fb"
+reference = "d20e754f0e194c329a0306ba09ccd9cccbbb9185"
+regards = 2
+
+[[match]]
+nom = "T-0162 vingt coups sans incrément"
+candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
+reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
+jobs = 4
+cadence = "12+0"
+reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=20"
+
+[[match]]
+nom = "T-0162 vingt-cinq coups sans incrément"
+candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
+reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
+jobs = 4
+cadence = "12+0"
+reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=25"
+
+[[match]]
+nom = "T-0144 répétition à venir"
+candidat = "1a8f3d72a7ed2dcf3418f9f971eeee545d50a410"
+reference = "65a0ffcc24d63527fc9a50e54754bda8fd883709"
+regards = 2
+
+[[match]]
+nom = "T-0145 futilité des captures"
+candidat = "ccbd48fe5add3d0179f5984f8eacf3b4bd23fadd"
+reference = "dd4bcf86c0763f25564fff49ec4869317a59508d"
+regards = 2
+
+[[match]]
+nom = "T-0146 continuation selon la capture"
+candidat = "9229e2297f7114fe2593ac358e69b5e279d9b4ad"
+reference = "3dd2fd38664f261b37b764a8507c009a840e29ae"
+regards = 2
+
+[[match]]
+nom = "T-0134 echr"
+candidat = "d60fbbb86ff8fc06a777be52cad965f5590d5b5c"
+reference = "295a947e3914687220294e8593865cff141f2ca9"
+regards = 2
+
+[[match]]
+nom = "T-0134 capp"
+candidat = "828188a3c2d0fe16c43a2157f3bad34d867176df"
+reference = "bb14119e189468cf4edc3047e7542d1daaa32305"
+regards = 2
+
+[[match]]
+nom = "T-0134 plein"
+candidat = "261f485f37922f18722ca62cc82c9bb726a5051f"
+reference = "64f210570ecebb7a279d4eab2982a6538182e4ca"
+regards = 2
+
+[[match]]
+nom = "T-0135 profondeur abaissée de deux plis"
+candidat = "304c008dca9decf542645b00fae71901060f6ec7"
+reference = "4bf98db2a6d14fd6e9e5d2e35fdfbb8e6f08406b"
+regards = 2
+
+[[match]]
+nom = "T-0124 clé des cinquante coups"
+candidat = "04a1809f5e99c6f1bef47f5197a1c8ee8a49b027"
+reference = "9a11f008fb86076950c4eb9a0e25dedd9e868c5c"
+regards = 2

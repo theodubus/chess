@@ -145,6 +145,7 @@ Puis, dans l'ordre :
   verdict avec effectif, bornes et cadence, le livre par son fichier et le
   commit qui l'a tiré (il ne se régénère qu'à ce commit, et la graine du
   match ne fait que le permuter), et ce qu'il décide.
+- Son `[[match]]` se retire de `tools/file-des-matchs.toml`.
 - Un réglage mesuré met à jour sa ligne des réglages ouverts (F-0009,
   F-0010), ou en ouvre une : sa valeur, la mesure qui la borne, sa marge,
   son prochain test. Aucun réglage n'est résolu (ADR-0032).

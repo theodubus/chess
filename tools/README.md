@@ -1017,6 +1017,52 @@ Ce que chaque compte majore ou minore est en tête du script ;
 `tools/mesure-lot-test.py` l'éprouve sur une session fabriquée, dans la CI et
 dans `tools/verify.sh` complet.
 
+## La file des matchs — `tools/file-des-matchs.toml`
+
+**Un match entre dans la file par une fusion dans `main`, et se lance seul**
+(B-0160, D-0117), session ouverte ou non. `.github/workflows/file-des-matchs.yml`
+fait un tour à chaque match fini, et quatre par heure en filet :
+`tools/file-des-matchs.py` compte les jobs en cours sur le compte, tous
+workflows lourds confondus, et complète à seize (D-0004), dans l'ordre du
+fichier. Il ne fusionne rien, ne rend aucun verdict et n'imprime aucun score.
+
+Un `[[match]]` donne `nom`, `candidat` et `reference` par leur SHA entier, puis :
+
+- `regards = 2` : les deux temps d'ADR-0054. Douze jobs ; le tour calcule le
+  premier regard, et en ajoute douze, en tête de la file, s'il le demande ;
+- ou `jobs = N` : un seul regard, N jobs ;
+- au besoin `cadence` (`8+0.08` par défaut), `parties` par job (1 400),
+  `reglages` (les `SR_*` du seul candidat, ADR-0043), et `ignorer`, des
+  identifiants de runs à ne plus compter.
+
+`python3 tools/file-des-matchs.py verifier` relit la file sans réseau ;
+`tour --a-blanc` dit ce qui partirait, sans rien lancer.
+
+**Un job déjà parti se reconnaît à son titre**, celui que compose le `run-name`
+de `match.yml` : lancé sur `main` par une session ou par la file, il compte. Changer ce
+`run-name` fait tomber `tools/file-des-matchs-test.py`, et c'est voulu : une file
+qui ne reconnaît plus ses jobs les relance sans fin.
+
+**Trois arrêts :**
+
+- **un match s'arrête seul**, et une issue le dit, quand un job finit autrement
+  qu'en succès, rend une perte au temps, un coup illégal ou un moteur perdu, ou
+  ne rend pas de résultat. Les autres continuent. Il se reprend par `ignorer`,
+  la raison en commentaire, ou se retire du fichier ;
+- **la file s'arrête seule** si elle ne retrouve pas, au bout de vingt minutes,
+  les jobs qu'elle vient de lancer, ou si un job qu'elle a lancé tourne sous un
+  titre qu'elle ne sait pas lire. Elle ouvre l'issue « File des matchs : arrêt
+  général » ; tant qu'elle est ouverte, rien ne part. **Ouvrir soi-même une
+  issue à ce titre met la file en pause sans commit**, la fermer la relance ;
+- `pause = true`, dans le fichier.
+
+Un match dont le verdict est rendu se retire du fichier. **Avancer `depuis`
+demande d'avoir retiré d'abord tout match qui a des jobs plus anciens** : la
+file ne les verrait plus, et les relancerait.
+
+`tools/file-des-matchs-test.py` éprouve tout cela sur des GitHub fabriqués, dans
+la CI et dans `tools/verify.sh` complet.
+
 ## Paralléliser les matchs — ce qui marche et ce qui ne marche pas
 
 **On ne parallélise PAS un SPRT.** Un test séquentiel tire ses taux d'erreur

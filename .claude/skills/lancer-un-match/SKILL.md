@@ -91,10 +91,22 @@ Au journal, une entrée datée, avant le premier job :
   `reglages_candidat` (le `θ` d'une campagne SPSA, ADR-0043). `match.yml`
   déduit la concurrence et refuse ce qui fausserait le verdict.
 
-## 5. Après le lancement
+## 5. Lancer, par la file
 
-- L'entrée du journal reçoit les runs, leur graine, le livre et l'heure
-  de départ ;
-  la fin attendue, par F-0016.
-- Un contrôle programmé à la fin attendue, puis le relevé par le skill
+- **Un match se lance par la file** : son `[[match]]` dans
+  `tools/file-des-matchs.toml`, à son rang, une fois son attendu, son
+  critère et sa puissance au journal. Fusionné dans `main`, il part seul,
+  second regard d'ADR-0054 compris (`tools/README.md`, « La file des
+  matchs ») :
+
+```sh
+python3 tools/file-des-matchs.py verifier
+python3 tools/file-des-matchs.py tour --a-blanc
+```
+
+- **À la main** seulement ce que la file ne porte pas : une sonde, un
+  handicap de temps, des fils, un autre livre. Ces jobs comptent dans ses
+  seize places.
+- L'entrée du journal dit le rang dans la file et la fin attendue, par
+  F-0016 ; un contrôle s'y programme, puis le relevé par le skill
   `rendre-un-verdict` : rien ne se lit avant que tous les jobs aient fini.

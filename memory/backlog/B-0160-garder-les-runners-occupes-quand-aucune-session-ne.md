@@ -19,7 +19,26 @@ peut attendre.
 **Le prix du stock** : chaque candidat est mesuré sur une base qui vieillit, et les gagnants se recomposent ensuite sur le `main` du jour. Ce
 qui remplit les runners sans dépendre d'une idée neuve : les contrôles à `60+0,6` d'ADR-0055, plus de quatre heures par job.
 
-**À vérifier** : la durée de garde des journaux de match. Qu'un workflow en lance un autre avec le jeton du dépôt est acquis, `spsa.yml` le fait.
+**Les journaux de match** se gardent assez : celui du 2 octobre se lit encore le 25 décembre, 84 jours après.
+
+## Modèle de menace
+
+La file (`tools/file-des-matchs.py`) lance des jobs sans que personne regarde, avec un jeton qui peut lancer et couper tout workflow et ouvrir
+des issues. Ce qui peut mal tourner, et ce qui l'arrête :
+
+| la menace | ce qui l'arrête |
+|---|---|
+| elle relance sans fin des jobs qu'elle ne reconnaît pas (le titre des runs change, GitHub tarde) | le titre éprouvé contre `match.yml` ; un tour attend de voir ses jobs ; sinon l'issue « arrêt général », retentée cinq fois, qui retient la suite ; sans elle, un de ses jobs au titre étranger, tant qu'il tourne, retient les tours d'après, qui la rouvrent |
+| deux tours lancent les mêmes jobs | un seul tour à la fois (`concurrency`), et la même attente |
+| une liste tronquée de l'API fait compter trop peu | chaque liste est comptée contre le total qu'elle annonce ; en deçà, le tour refuse |
+| un job coupé par son plafond repart sans fin | tout ce qui n'est pas un succès arrête le match |
+| des parties perdues au temps continuent de remplir un match | le journal de chaque job fini se lit ; une anomalie, ou un journal sans résultat, arrête le match |
+| un second regard de trop, ou lu trop tôt | calculé par `tools/mettre-en-commun.sh`, sur les douze premiers, tous finis ; vingt-quatre jobs au plus |
+| un étranger, le dépôt étant public | la file ne se lit que dans `main` ; une issue ne la retient que de la main de Théo ou d'un robot installé ; chaque champ a sa forme, et passe à l'API en JSON, jamais par le shell |
+
+**Ce qu'elle laisse passer** : un match mal conçu, qu'elle joue comme écrit ; une manche SPSA qui n'a pas encore ouvert ses jobs, comptée pour un,
+donc jusqu'à huit jobs au-delà de seize ; un tour qui échoue, qui se voit dans l'onglet Actions sans ouvrir d'issue. Si l'API se tait longtemps, rien
+ne part : elle échoue vers des runners vides, jamais vers des jobs en trop.
 
 ## Satisfait quand
 
