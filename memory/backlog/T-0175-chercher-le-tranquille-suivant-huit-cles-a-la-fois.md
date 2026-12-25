@@ -10,10 +10,11 @@ Le tri est le plus gros poste de l'ordre des coups : × 1,048 du temps s'il se d
 grande clé sous la dernière rendue, cherchée huit à la fois par le compilateur, sans `unsafe`. L'étage ne se trie plus. La sonde :
 `tools/attic/t0173-sonde-ordre-des-coups.patch`, `lev_vec` contre `ref_vec`, × 0,979 (0,974 à 0,982) au même arbre qu'elle.
 
-**L'ordre** : après l'entrée de T-0173, dont elle part.
+**L'ordre** : après l'entrée de T-0173, dont elle part. **À son entrée** : le réglage `QUIET_KEYS` et `sort_quiets` retirés, les nombres du banc recopiés, et
+D-0121 validée, la forme faisant tomber un test dont la propriété est fausse sur `main`.
 
 ## Fait quand
 
-- [ ] la forme écrite sans `unsafe`, chaque coup rendu une fois et dans l'ordre des notes, un test à l'appui
-- [ ] son temps contre le tri des mêmes clés, à arbre identique, au journal
+- [x] la forme écrite sans `unsafe`, chaque coup rendu une fois et dans l'ordre des notes, un test à l'appui
+- [x] son temps contre le tri des mêmes clés, à arbre identique, au journal (J-2026-12-25-BP)
 - [ ] le match à `8+0,08` en deux temps (ADR-0054), l'attendu et le critère écrits avant, et son verdict

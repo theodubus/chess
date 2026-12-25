@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0168 — ProbCut adopté : deux tests qui tiennent trois de ses décisions, un commentaire juste, et sa ligne morte retirée, avant le balayage de mutation
 
-> statut : ouvert · origine : J-2026-12-25-AM · besoin : B-0029 · lu : backlog@009ae562
+> statut : fait · origine : J-2026-12-25-AM · besoin : B-0029 · lu : backlog@009ae562 · ref : J-2026-12-25-BP
 
 La revue de L-0082 a écrit 42 mutations de `prob_cut` à la main : trois survivent, et deux changent l'arbre au réseau. Le plafond de `search.rs`
 est à 48 survivants, et un même enchaînement a déjà cassé le cliquet (issue #436). **ProbCut est adopté** (J-2026-12-25-BN) et
@@ -18,5 +18,5 @@ L'arbre ne bouge pas : ni match, ni nouvelle référence du banc.
 
 ## Fait quand
 
-- [ ] un test échoue pour chacune des trois premières lignes changée, et passe sur le code
-- [ ] le commentaire dit la marge à laquelle ses dégâts sont mesurés, et la ligne sans effet est partie, au même nombre de nœuds
+- [x] un test échoue pour chacune des trois premières lignes changée, et passe sur le code
+- [x] le commentaire dit la marge à laquelle ses dégâts sont mesurés, et la ligne sans effet est partie, au même nombre de nœuds

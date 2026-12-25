@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index d4fb2f06..a2934622 100644
+index 531621d..ca2da6f 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -143,6 +143,26 @@ reglage! {
@@ -29,7 +29,7 @@ index d4fb2f06..a2934622 100644
  reglage! {
      /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
      /// en unités du RÉSEAU — mesurée à son échelle, pas transposée d'une autre
-@@ -1951,6 +1971,22 @@ impl Search {
+@@ -2002,6 +2022,22 @@ impl Search {
              depth
          };
  
@@ -52,7 +52,7 @@ index d4fb2f06..a2934622 100644
          let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
          // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
          // nôtre avant lui. La continuation note chaque tranquille sachant
-@@ -2515,6 +2551,119 @@ impl Search {
+@@ -2566,6 +2602,118 @@ impl Search {
          (static_eval - RFP_MARGIN * depth >= beta).then_some(static_eval)
      }
  
@@ -66,9 +66,11 @@ index d4fb2f06..a2934622 100644
 +    ///
 +    /// **Mesuré le 25 déc. 2026**, à l'écran de la profondeur 16 : il cherche
 +    /// dans 3,7 % des nœuds, coupe trois fois sur quatre, et rend l'arbre
-+    /// × 0,951. La recherche entière contredit 0,18 % de ses coupures. Son
-+    /// épargne croît avec la profondeur : la forme de septembre, fermée à la
-+    /// 12, n'y rendait rien. Repris de Stockfish 19 (`sf_19`, étape 12).
++    /// × 0,951. À la marge de 241, la recherche entière contredit 0,18 % de ses
++    /// coupures ; à celle d'ici, 180, rien ne l'a mesuré. Son épargne croît avec
++    /// la profondeur : la forme de septembre, fermée à la 12, n'y rendait rien.
++    /// **+4,84 ± 2,55 Elo à `8+0,08`** (J-2026-12-25-BN). Repris de Stockfish 19
++    /// (`sf_19`, étape 12).
 +    fn prob_cut(
 +        &mut self,
 +        board: &Board,
@@ -163,16 +165,13 @@ index d4fb2f06..a2934622 100644
 +                }
 +            }
 +        }
-+        // Les recherches d'ici ont pu écrire une variante, que ce nœud n'a pas
-+        // jouée.
-+        self.pv.clear(ply);
 +        None
 +    }
 +
      /// Vrai si les coups tranquilles restants doivent être abandonnés.
      ///
      /// # Ce que ça fait, et en quoi c'est différent de LMR
-@@ -3202,6 +3351,34 @@ fn build_lmr_table() -> Vec<i32> {
+@@ -3259,6 +3407,34 @@ fn build_lmr_table() -> Vec<i32> {
      table
  }
  
@@ -207,7 +206,7 @@ index d4fb2f06..a2934622 100644
  /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
  /// `depth` : `3 + depth / 3` — 4 à la profondeur 3, 7 à la profondeur 12 (C32).
  ///
-@@ -4222,6 +4399,163 @@ mod tests {
+@@ -4289,6 +4465,252 @@ mod tests {
          assert!(!frontier_futile(1, 160, 160));
      }
  
@@ -356,6 +355,95 @@ index d4fb2f06..a2934622 100644
 +        };
 +        assert_eq!(prob_cut(&mut s, &b, &node), None);
 +        assert!(s.nodes > 0);
++    }
++
++    #[test]
++    fn prob_cut_pese_l_echange_a_l_echelle_du_reseau() {
++        // L'échange compte en pièces, l'écart à combler en unités du réseau.
++        // La prise du pion vaut 100 : elle couvre un écart de 100 à la faite
++        // main, de 285 au réseau, et rien au-delà.
++        let b = board("4k3/8/8/3p4/8/8/3R4/4K3 w - - 0 1");
++        let tente = |reseau: bool, ecart: i32| {
++            let mut s = search();
++            if reseau {
++                s.set_network(Some(Arc::new(crate::nnue::testing::random_network(1))));
++            }
++            let marge = s.network_margin(PROBCUT_MARGIN);
++            let node = ProbCutNode {
++                static_eval: Some(0),
++                ..prob_cut_node(&s, &b, 6, ecart - marge)
++            };
++            let nodes = s.nodes;
++            let _ = prob_cut(&mut s, &b, &node);
++            s.nodes > nodes
++        };
++        assert!(tente(false, 100) && !tente(false, 101), "faite main");
++        assert!(tente(true, 285) && !tente(true, 288), "réseau : × 2,85");
++    }
++
++    #[test]
++    fn prob_cut_cherche_un_enfant_du_type_oppose() {
++        // L'enfant d'un nœud de coupure est un nœud où tout se cherche, et
++        // l'inverse : son type règle ses réductions. Le témoin est la même
++        // recherche, refaite à la main, au nœud près.
++        let b = board("r2qk2r/ppp2ppp/2n2n2/3pp3/1b1P4/2N1PN2/PPP1BPPP/R1BQK2R w KQkq - 0 7");
++        let (depth, beta, improving) = (14, 100, true);
++        for cut_node in [false, true] {
++            let mut s = search();
++            let node = ProbCutNode {
++                cut_node,
++                improving,
++                static_eval: Some(beta + 100),
++                ..prob_cut_node(&s, &b, depth, beta)
++            };
++            assert!(prob_cut(&mut s, &b, &node).is_some());
++            let prise = s.tt.probe(b.hash(), 1).unwrap().mv.unwrap();
++
++            let a_la_main = |type_de_l_enfant: bool| {
++                let mut s = search();
++                let raised = beta + s.network_margin(prob_cut_margin(improving));
++                let mut scratch = ardoise();
++                let mut child = b.clone();
++                child.play_unchecked(prise);
++                s.moved[2] = Some(piece_to(&b, prise));
++                s.push_move(&b, prise, 1);
++                s.path.push(child.hash());
++                let _ = s.quiescence(&child, -raised, -raised + 1, 2, &mut scratch);
++                let reduced = depth - prob_cut_reduction(improving);
++                let _ = s.search_node(
++                    &child,
++                    reduced,
++                    2,
++                    -raised,
++                    -raised + 1,
++                    type_de_l_enfant,
++                    &mut scratch,
++                );
++                s.nodes
++            };
++            assert_eq!(
++                s.nodes,
++                a_la_main(!cut_node),
++                "nœud de coupure : {cut_node}"
++            );
++            assert_ne!(s.nodes, a_la_main(cut_node), "témoin : le type compte");
++        }
++    }
++
++    #[test]
++    fn prob_cut_ne_rend_jamais_un_mat() {
++        // La tour prend et mate sur la dernière rangée. Vu à profondeur
++        // réduite, ce mat n'est pas rendu : le nœud se cherche en entier, et la
++        // table garde ce qui a été vu.
++        let b = board("3r2k1/5ppp/8/8/8/8/8/K2R4 w - - 0 1");
++        let mut s = search();
++        let node = ProbCutNode {
++            static_eval: Some(0),
++            ..prob_cut_node(&s, &b, 6, 0)
++        };
++        assert_eq!(prob_cut(&mut s, &b, &node), None);
++        let vu = s.tt.probe(b.hash(), 1).unwrap();
++        assert!(vu.score >= MATE_THRESHOLD, "témoin : le mat est vu");
 +    }
 +
 +    #[test]
