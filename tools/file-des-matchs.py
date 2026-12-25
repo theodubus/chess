@@ -15,8 +15,9 @@ le danger propre à cet outil : si ce titre changeait, plus aucun job ne serait
 reconnu, et chaque tour relancerait la file entière. Trois défenses :
 `tools/file-des-matchs-test.py` compose le titre depuis le `run-name` de
 `match.yml` et le confronte à celui d'ici ; un tour attend de VOIR ce qu'il a
-lancé ; et s'il ne le voit pas, il ouvre l'issue « arrêt général », qui retient
-tous les tours suivants tant qu'elle est ouverte.
+lancé, et ouvre sinon l'issue « arrêt général », qui retient les suivants tant
+qu'elle est ouverte ; et si elle n'a pas pu s'ouvrir, un job de la file au titre
+étranger, encore en cours, retient lui-même les tours d'après, qui la retentent.
 
 **Ce qu'il ne fait jamais** : fusionner, rendre un verdict, imprimer un score.
 Il calcule le premier regard d'ADR-0054 pour savoir s'il faut douze jobs de
@@ -50,8 +51,14 @@ PENDING = ("requested", "waiting", "pending", "queued", "in_progress")
 ISSUE = "File des matchs : "
 HALT = ISSUE + "arrêt général"
 
-# Le temps laissé aux runs lancés pour apparaître dans la liste de l'API.
-VISIBLE_WITHIN = 30 * 60
+# Le temps laissé aux runs lancés pour apparaître dans la liste de l'API, en
+# temps réel, et le pas entre deux lectures. Le jeton d'un workflow n'a que mille
+# requêtes par heure : l'attente n'en prend qu'une centaine, et laisse de quoi
+# ouvrir l'issue (revue de L-0081).
+VISIBLE_WITHIN = 20 * 60
+LOOK_EVERY = 30
+# Celui qui lance pour la file : le jeton du workflow.
+ROBOT = "github-actions[bot]"
 
 
 class Refusal(Exception):
@@ -103,6 +110,12 @@ class Queue:
     pause: bool
     matches: tuple
 
+
+# Un titre que la file a pu composer, même pour un match retiré depuis.
+OWN_TITLE = re.compile(
+    r"Match [0-9a-f]{40} contre [0-9a-f]{40} — [\d/+.]+, \d+ parties, graine auto, sonde non, ponder non, "
+    r"fils 1/1, x86-64-v3/x86-64-v3(, réglages du candidat SR_.+)?"
+)
 
 SHAPES = {
     "nom": r"[\w' .,()+-]{1,60}",
@@ -183,6 +196,7 @@ class Run:
     title: str
     status: str
     conclusion: str | None
+    author: str = ""
 
     @property
     def done(self):
@@ -271,7 +285,7 @@ class GitHub:
             window = f"{day}T00:00:00Z..{day}T23:59:59Z"
             found += self.pages(f"actions/workflows/match.yml/runs?branch=main&created={window}", "workflow_runs")
             day += datetime.timedelta(days=1)
-        runs = {r["id"]: Run(r["id"], r["display_title"], r["status"], r["conclusion"]) for r in found}
+        runs = {r["id"]: Run(r["id"], r["display_title"], r["status"], r["conclusion"], r["actor"]["login"]) for r in found}
         return [runs[i] for i in sorted(runs)]
 
     def result(self, run):
@@ -415,7 +429,23 @@ def tell(state, repo):
     )
 
 
-def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print):
+def halt(hub, why, sleep, say):
+    """Ouvre l'arrêt général. Un refus se retente : sans l'issue, le tour suivant relance."""
+    body = (
+        f"{why}\n\n**Rien ne se lance tant que cette issue est ouverte.** "
+        f"La fermer fait repartir la file, une fois la cause vue."
+    )
+    for left in range(4, -1, -1):
+        try:
+            return hub.open_issue(HALT, body)
+        except Refusal as e:
+            say(f"l'issue d'arrêt n'a pas pu s'ouvrir, {left} essai(s) encore : {e}")
+            if not left:
+                raise
+            sleep(60)
+
+
+def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.monotonic):
     """Un tour. Rend 0, ou 1 si la file s'est arrêtée d'elle-même."""
     issues = hub.issues(queue.depuis)
     runs = hub.match_runs(queue.depuis, today)
@@ -439,6 +469,19 @@ def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print):
     if issues.get(HALT):
         say(f"{busy} job(s) en cours. L'issue « {HALT} » est ouverte : rien ne se lance tant qu'elle l'est.")
         return 0
+    # Un job que la file a lancé et ne sait pas lire : le tour qui l'a lancé n'a
+    # pas pu ouvrir l'arrêt général, ou a été coupé avant.
+    if strange := [r for r in runs if r.author == ROBOT and not r.done and not OWN_TITLE.fullmatch(r.title)]:
+        say(f"{len(strange)} job(s) en cours au titre étranger, dont le run {strange[0].id} : rien ne se lance.")
+        if not dry:
+            halt(
+                hub,
+                f"Des jobs lancés par la file portent un titre qu'elle ne reconnaît pas, dont le run "
+                f"{strange[0].id}, « {strange[0].title[:200]} ». Le `run-name` de `match.yml` a dû changer.",
+                sleep,
+                say,
+            )
+        return 1
     if queue.pause:
         say(f"{busy} job(s) en cours. La file est en pause : rien ne se lance.")
         return 0
@@ -448,8 +491,8 @@ def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print):
             say(f"lancerait : {m.nom}")
         return 0
 
-    expected = {s.match.title: len(s.runs) for s in states}
-    launched, failure = 0, None
+    before = {r.id for r in runs}
+    launched, failure = [], None
     for m in launches:
         try:
             hub.launch(m)
@@ -458,39 +501,36 @@ def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print):
             failure = e
             say(f"pas lancé : {m.nom} — {e}")
             break
-        expected[m.title] += 1
-        launched += 1
+        launched.append(m)
         say(f"lancé : {m.nom}")
         sleep(2)
     if not launched:
         return 1 if failure else 0
 
     # Rendre la main avant de voir ces jobs les ferait relancer au tour suivant.
-    waited = 0
+    # Seuls les runs du jour se relisent : toute la fenêtre, une requête par jour,
+    # épuiserait en dix jours le quota qu'il faut pour ouvrir l'issue.
+    until = clock() + VISIBLE_WITHIN
     while True:
         try:
-            seen = hub.match_runs(queue.depuis, today + datetime.timedelta(days=1))
+            fresh = [r.title for r in hub.match_runs(today, today + datetime.timedelta(days=1)) if r.id not in before]
         except Refusal:
-            seen = []
-        lost = [
-            m.nom
-            for m in queue.matches
-            if sum(r.title == m.title and r.id not in m.ignorer for r in seen) < expected[m.title]
-        ]
+            fresh = []
+        lost = sorted({m.nom for m in launched if fresh.count(m.title) < launched.count(m)})
         if not lost:
-            say(f"{launched} job(s) lancé(s), tous vus.")
+            say(f"{len(launched)} job(s) lancé(s), tous vus.")
             return 1 if failure else 0
-        if waited >= VISIBLE_WITHIN:
+        if clock() >= until:
             break
-        sleep(20)
-        waited += 20
+        sleep(LOOK_EVERY)
     say(f"des jobs lancés ne se retrouvent pas : {', '.join(lost)}")
-    hub.open_issue(
-        HALT,
+    halt(
+        hub,
         f"La file a lancé des jobs qu'elle ne retrouve pas au bout de {VISIBLE_WITHIN // 60} minutes : "
         f"{', '.join(lost)}. Soit GitHub tarde, soit le titre des runs de `match.yml` a changé ; au tour "
-        f"suivant, elle les relancerait.\n\n**Rien ne se lance tant que cette issue est ouverte.** "
-        f"La fermer fait repartir la file, une fois la cause vue.",
+        f"suivant, elle les relancerait.",
+        sleep,
+        say,
     )
     return 1
 

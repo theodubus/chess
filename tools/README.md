@@ -1039,7 +1039,7 @@ Un `[[match]]` donne `nom`, `candidat` et `reference` par leur SHA entier, puis 
 `tour --a-blanc` dit ce qui partirait, sans rien lancer.
 
 **Un job déjà parti se reconnaît à son titre**, celui que compose le `run-name`
-de `match.yml` : lancé par une session ou par la file, il compte. Changer ce
+de `match.yml` : lancé sur `main` par une session ou par la file, il compte. Changer ce
 `run-name` fait tomber `tools/file-des-matchs-test.py`, et c'est voulu : une file
 qui ne reconnaît plus ses jobs les relance sans fin.
 
@@ -1049,8 +1049,9 @@ qui ne reconnaît plus ses jobs les relance sans fin.
   qu'en succès, rend une perte au temps, un coup illégal ou un moteur perdu, ou
   ne rend pas de résultat. Les autres continuent. Il se reprend par `ignorer`,
   la raison en commentaire, ou se retire du fichier ;
-- **la file s'arrête seule** si elle ne retrouve pas, au bout de trente minutes,
-  les jobs qu'elle vient de lancer. Elle ouvre l'issue « File des matchs : arrêt
+- **la file s'arrête seule** si elle ne retrouve pas, au bout de vingt minutes,
+  les jobs qu'elle vient de lancer, ou si un job qu'elle a lancé tourne sous un
+  titre qu'elle ne sait pas lire. Elle ouvre l'issue « File des matchs : arrêt
   général » ; tant qu'elle est ouverte, rien ne part. **Ouvrir soi-même une
   issue à ce titre met la file en pause sans commit**, la fermer la relance ;
 - `pause = true`, dans le fichier.

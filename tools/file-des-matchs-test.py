@@ -4,6 +4,7 @@ Tourne dans `tools/verify.sh` et dans la CI. L'outil lance des jobs sans que
 personne regarde : ses fautes possibles sont d'en lancer trop, deux fois les
 mêmes, ou de continuer un match douteux. Chaque cas en fabrique une.
 """
+import dataclasses
 import datetime
 import importlib.util
 import json
@@ -54,8 +55,9 @@ class FakeHub:
 
     repo = "theo/essai"
 
-    def __init__(self, other_jobs=0, blind=False, refuse_after=None, title=lambda t: t):
+    def __init__(self, other_jobs=0, blind=False, refuse_after=None, title=lambda t: t, issue_refusals=0):
         self.runs, self.results, self.known, self.opened, self.launched = [], {}, {}, [], []
+        self.issue_refusals, self.reads = issue_refusals, []
         self.other_jobs, self.blind, self.refuse_after, self.title = other_jobs, blind, refuse_after, title
 
     def add(self, match, vectors=(), conclusion="success", anomalies=0, running=0):
@@ -68,6 +70,7 @@ class FakeHub:
         return self
 
     def match_runs(self, since, today):
+        self.reads.append((today - since).days + 1)  # une requête par jour, au moins
         return list(self.runs)
 
     def result(self, run):
@@ -83,6 +86,9 @@ class FakeHub:
         return dict(self.known)
 
     def open_issue(self, title, body):
+        if self.issue_refusals:
+            self.issue_refusals -= 1
+            raise fm.Refusal("403, quota")
         self.opened.append(title)
         self.known[title] = True
 
@@ -91,12 +97,16 @@ class FakeHub:
             raise fm.Refusal("502")
         self.launched.append(match.nom)
         if not self.blind:
-            self.runs.append(fm.Run(len(self.runs) + 1, self.title(match.title), "queued", None))
+            self.runs.append(fm.Run(len(self.runs) + 1, self.title(match.title), "queued", None, fm.ROBOT))
 
 
 def turn(q, hub, **more):
-    said = []
-    code = fm.turn(q, hub, DAY, sleep=lambda s: None, say=said.append, **more)
+    said, now = [], [0.0]
+
+    def sleep(seconds):
+        now[0] += seconds
+
+    code = fm.turn(q, hub, DAY, sleep=sleep, say=said.append, clock=lambda: now[0], **more)
     return code, "\n".join(said)
 
 
@@ -169,6 +179,7 @@ class TheTitle(unittest.TestCase):
             one_look(cadence="12+0", candidat=D, reglages="SR_X=1 SR_Y=-2"),
         ).matches:
             self.assertEqual(m.title, self.rendered(m.inputs))
+            self.assertRegex(m.title, f"^{fm.OWN_TITLE.pattern}$")
 
     def test_a_real_one(self):
         # Copié de la liste des runs, le 25 déc. 2026 (run 51716889253).
@@ -337,14 +348,78 @@ class TheHalt(unittest.TestCase):
             turn(q, hub)
             self.assertEqual(len(hub.launched), 4, "rien ne se relance tant que l'issue est ouverte")
             hub.known[fm.HALT] = False
+            hub.runs.clear()
             turn(q, hub)
             self.assertEqual(len(hub.launched), 8, "la fermer fait repartir la file")
+
+    def test_only_the_launched_jobs_count_as_seen(self):
+        # Deux jobs d'avant, au même titre, ne passent pas pour les deux perdus.
+        q = queue(one_look())
+        hub = FakeHub(blind=True).add(q.matches[0], running=2)
+        turn(q, hub)
+        self.assertEqual((len(hub.launched), hub.opened), (2, [fm.HALT]))
+        # Un seul vu sur quatre n'est pas quatre vus.
+        titles = iter([True, False, False, False])
+        hub = FakeHub(title=lambda t: t if next(titles) else "Partie " + t)
+        turn(q, hub)
+        self.assertEqual(hub.opened, [fm.HALT])
+
+    def test_a_strange_job_that_ended_holds_nothing(self):
+        hub = FakeHub()
+        hub.runs.append(fm.Run(1, "Partie", "completed", "success", fm.ROBOT))
+        turn(queue(one_look()), hub)
+        self.assertEqual(len(hub.launched), 4)
+
+    def test_the_wait_leaves_calls_for_the_issue(self):
+        # Mille requêtes par heure : relire toute la fenêtre en prenait mille et
+        # une au onzième jour, et l'issue ne s'ouvrait plus (revue de L-0081).
+        hub = FakeHub(blind=True)
+        turn(queue(one_look(), since="2026-11-25"), hub)
+        self.assertEqual(hub.opened, [fm.HALT])
+        self.assertLess(sum(hub.reads), 200)
+
+    def test_a_refused_issue_is_tried_again(self):
+        hub = FakeHub(blind=True, issue_refusals=4)
+        turn(queue(one_look()), hub)
+        self.assertEqual(hub.opened, [fm.HALT])
+
+    def test_without_the_issue_its_own_strange_jobs_hold_the_queue(self):
+        q, hub = queue(one_look(jobs=24)), FakeHub(title=lambda t: "Partie " + t, issue_refusals=5)
+        with self.assertRaises(fm.Refusal):
+            turn(q, hub)
+        self.assertEqual((len(hub.launched), hub.opened), (16, []))
+        hub.runs = hub.runs[:1]  # quinze ont fini, des places se libèrent
+        code, _ = turn(q, hub)
+        self.assertEqual((code, len(hub.launched), hub.opened), (1, 16, [fm.HALT]))
+
+    def test_a_withdrawn_match_or_a_job_by_hand_holds_nothing(self):
+        gone = queue(one_look(nom="retiré", candidat=B, reglages="SR_X=3")).matches[0]
+        hub = FakeHub().add(gone, running=1)
+        hub.runs = [dataclasses.replace(hub.runs[0], author=fm.ROBOT)]
+        hub.runs.append(fm.Run(2, "Match à la main, une sonde", "in_progress", None, "theodubus"))
+        code, _ = turn(queue(one_look()), hub)
+        self.assertEqual((code, len(hub.launched), hub.opened), (0, 4, []))
 
     def test_a_refused_launch_still_waits_for_the_others(self):
         q, hub = queue(one_look()), FakeHub(refuse_after=2)
         code, said = turn(q, hub)
         self.assertEqual((code, hub.launched, hub.opened), (1, ["un temps"] * 2, []))
         self.assertIn("2 job(s) lancé(s), tous vus", said)
+        code, _ = turn(q, FakeHub(refuse_after=0))
+        self.assertEqual(code, 1, "un tour qui n'a rien pu lancer se voit")
+
+    def test_the_api_may_fail_while_waiting(self):
+        q, hub = queue(one_look()), FakeHub()
+        read, fails = hub.match_runs, iter([False, True, True, False])  # un tour, trois lectures d'attente
+
+        def flaky(since, today):
+            if next(fails):
+                raise fm.Refusal("502")
+            return read(since, today)
+
+        hub.match_runs = flaky
+        code, _ = turn(q, hub)
+        self.assertEqual((code, len(hub.launched), hub.opened), (0, 4, []))
 
 
 class TheApi(unittest.TestCase):
@@ -361,10 +436,43 @@ class TheApi(unittest.TestCase):
         hub.call = call
         return hub
 
+    def test_what_a_launch_sends(self):
+        hub, sent = fm.GitHub("theo/essai"), []
+        hub.call = lambda path, body=None: sent.append((path, body))
+        (m,) = queue(one_look(candidat=D, cadence="12+0", reglages="SR_X=1")).matches
+        hub.launch(m)
+        given = {"candidat": D, "reference": D, "cadence": "12+0", "parties": "1400", "graine": "auto"}
+        self.assertEqual(
+            sent,
+            [("actions/workflows/match.yml/dispatches", {"ref": "main", "inputs": {**given, "reglages_candidat": "SR_X=1"}})],
+        )
+
     def test_an_incomplete_list_is_refused(self):
         hub = self.hub({"match.yml/runs": {"total_count": 3, "workflow_runs": []}})
         with self.assertRaisesRegex(fm.Refusal, "0 éléments lus sur 3"):
             hub.match_runs(DAY, DAY)
+
+    def test_every_page_from_the_oldest_run(self):
+        # L'API rend le plus récent d'abord ; le premier regard veut les douze premiers lancés.
+        hub = fm.GitHub("theo/essai")
+        newest_first = [
+            {"id": i, "display_title": "t", "status": "queued", "conclusion": None, "actor": {"login": "x"}}
+            for i in range(150, 0, -1)
+        ]
+
+        def call(path):
+            page = int(path.rsplit("page=", 1)[1])
+            return {"total_count": 150, "workflow_runs": newest_first[100 * (page - 1) : 100 * page]}
+
+        hub.call = call
+        self.assertEqual([r.id for r in hub.match_runs(DAY, DAY)], list(range(1, 151)))
+
+    def test_an_old_halt_still_holds(self):
+        hub = fm.GitHub("theo/essai")
+        old = {"number": 1, "title": fm.HALT, "state": "open", "author_association": "OWNER", "user": {"type": "User"}}
+        # Sans mouvement depuis la date de la file, elle ne sort que sans borne de date.
+        hub.call = lambda path: [] if "since=" in path else [old]
+        self.assertEqual(hub.issues(DAY), {fm.HALT: True})
 
     def test_one_query_a_day(self):
         hub = self.hub({"match.yml/runs": {"total_count": 0, "workflow_runs": []}})

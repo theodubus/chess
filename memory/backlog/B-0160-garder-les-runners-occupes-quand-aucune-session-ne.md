@@ -28,7 +28,7 @@ des issues. Ce qui peut mal tourner, et ce qui l'arrête :
 
 | la menace | ce qui l'arrête |
 |---|---|
-| elle relance sans fin des jobs qu'elle ne reconnaît pas (le titre des runs change, GitHub tarde) | le titre éprouvé contre `match.yml` ; un tour attend de voir ses jobs ; sinon l'issue « arrêt général », qui retient la suite |
+| elle relance sans fin des jobs qu'elle ne reconnaît pas (le titre des runs change, GitHub tarde) | le titre éprouvé contre `match.yml` ; un tour attend de voir ses jobs ; sinon l'issue « arrêt général », retentée cinq fois, qui retient la suite ; sans elle, un de ses jobs au titre étranger, tant qu'il tourne, retient les tours d'après, qui la rouvrent |
 | deux tours lancent les mêmes jobs | un seul tour à la fois (`concurrency`), et la même attente |
 | une liste tronquée de l'API fait compter trop peu | chaque liste est comptée contre le total qu'elle annonce ; en deçà, le tour refuse |
 | un job coupé par son plafond repart sans fin | tout ce qui n'est pas un succès arrête le match |
@@ -37,7 +37,7 @@ des issues. Ce qui peut mal tourner, et ce qui l'arrête :
 | un étranger, le dépôt étant public | la file ne se lit que dans `main` ; une issue ne la retient que de la main de Théo ou d'un robot installé ; chaque champ a sa forme, et passe à l'API en JSON, jamais par le shell |
 
 **Ce qu'elle laisse passer** : un match mal conçu, qu'elle joue comme écrit ; une manche SPSA qui n'a pas encore ouvert ses jobs, comptée pour un,
-donc quelques jobs au-delà de seize ; un tour qui échoue, qui se voit dans l'onglet Actions sans ouvrir d'issue. Si l'API se tait longtemps, rien
+donc jusqu'à huit jobs au-delà de seize ; un tour qui échoue, qui se voit dans l'onglet Actions sans ouvrir d'issue. Si l'API se tait longtemps, rien
 ne part : elle échoue vers des runners vides, jamais vers des jobs en trop.
 
 ## Satisfait quand

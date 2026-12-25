@@ -5,3 +5,11 @@
 
 T-0166 seule : `tools/file-des-matchs.py`, ses tests, sa file `tools/file-des-matchs.toml` et `.github/workflows/file-des-matchs.yml`. Rien ne
 change dans le moteur. Le modèle de menace est dans B-0160. Le lot se clôt après vingt-quatre heures de matchs enchaînés sans session.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : c4ecfae2..4c2fa98a
+- Bloquant : l'attente des jobs lancés épuisait le quota de l'API au onzième jour, et l'arrêt général ne s'ouvrait plus ; corrigé
+- Ouvre : rien

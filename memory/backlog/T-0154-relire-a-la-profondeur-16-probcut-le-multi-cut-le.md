@@ -14,8 +14,12 @@ de T-0148**. **Attendu** : −4 à −7 % d'arbre pour ProbCut, soit +10 Elo au 
 L'arbre ne suffit pas à fermer une forme : sur treize formes mesurées, sa corrélation de rang avec l'Elo est de +0,26 à la 12 et +0,28 à la
 16 (J-2026-12-24-AZ). La règle de fermeture s'écrit donc avant, avec T-0136.
 
-**L'écran est lu** (J-2026-12-25-AD) : ProbCut passe la règle, `pc:180` × 0,951, et B-0029 comme B-0109 le disent. Reste son candidat, avec ses
-tests, commité puis révoqué, et son match.
+**L'écran est lu** (J-2026-12-25-AD) : ProbCut passe la règle, `pc:180` × 0,951, et B-0029 comme B-0109 le disent. Son candidat est à l'attic,
+`t0154-probcut.patch`, avec ses tests ; son match est écrit (J-2026-12-25-AH).
+
+**Reste, dans l'ordre** : le faire relire, plus de 150 lignes ; le commiter puis le révoquer d'un seul push, avec les nombres du banc (30 201 nœuds
+à la profondeur 6 dans `engine/tests/bench_reference.rs`, 60 917 à la 7 dans `AGENTS.md` et `README.md`) et les trois lignes de l'attic que sa
+ligne nomme ; puis son `[[match]]` dans `tools/file-des-matchs.toml`, derrière T-0162.
 
 ## Fait quand
 
