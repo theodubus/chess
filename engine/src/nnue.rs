@@ -87,6 +87,7 @@ use std::sync::{Arc, OnceLock};
 use cozy_chess::{BitBoard, Board, Color, File, Move, Piece, Square};
 
 use crate::eval::MATE_THRESHOLD;
+use crate::position::piece_at;
 
 /// Nombre d'entrées : 2 camps relatifs × 6 pièces × 64 cases.
 pub const INPUTS: usize = 768;
@@ -541,10 +542,10 @@ pub const BLANK: Change = Change {
 ///   est sur la rangée de départ du pion qui prend.
 pub fn changes(board: &Board, mv: Move, out: &mut [Change; 4]) -> usize {
     debug_assert!(
-        board.piece_on(mv.from).is_some(),
+        piece_at(board, mv.from).is_some(),
         "coup {mv} sans pièce sur sa case de départ"
     );
-    let Some(moving) = board.piece_on(mv.from) else {
+    let Some(moving) = piece_at(board, mv.from) else {
         return 0;
     };
     let us = board.side_to_move();
@@ -577,7 +578,7 @@ pub fn changes(board: &Board, mv: Move, out: &mut [Change; 4]) -> usize {
     }
 
     push(false, moving, us, mv.from);
-    if let Some(taken) = board.piece_on(mv.to) {
+    if let Some(taken) = piece_at(board, mv.to) {
         push(false, taken, them, mv.to);
     } else if moving == Piece::Pawn && mv.from.file() != mv.to.file() {
         push(

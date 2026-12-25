@@ -5,8 +5,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0086**, D-0119 menée : les jalons sont rangés (J-2026-12-25-BF) ; T-0174, la pendule à contrôle annoncé, est en match derrière T-0144 ;
-**T-0173, la vitesse des historiques, reste à faire**, sans match, au calme.
+**L-0086**, D-0119 : T-0173 entrée, × 0,957 du temps aux runners (J-2026-12-25-BJ) ; reste le match de T-0174, la pendule à contrôle annoncé.
 
 **La file des matchs**, B-0160 : elle se réveille seule depuis le 25 déc., 15 h 52 (J-2026-12-25-BE) ; T-0166 se clôt sur vingt-quatre heures relues ;
 T-0167, le stock au 3 janvier, demande encore des candidats (T-0172).
@@ -22,7 +21,7 @@ T-0167, le stock au 3 janvier, demande encore des candidats (T-0172).
 ## Prochaines étapes
 
 1. Les verdicts tombés : T-0144, ProbCut, le contrôle de T-0162, puis la file, T-0174 compris.
-2. T-0173, au calme.
+2. T-0175 : le tranquille suivant cherché huit clés à la fois, écrit sur `main`, puis dans la file.
 3. T-0164, dès le réseau de base poussé ; T-0125.
 4. T-0166 : les vingt-quatre heures, à relire le 26 déc. après 16 h.
 5. Le balayage de mutation du 29 déc., lu contre J-2026-12-24-AO.

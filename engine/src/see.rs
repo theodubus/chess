@@ -58,6 +58,7 @@ use cozy_chess::{
     get_knight_moves, get_pawn_attacks, get_rook_moves,
 };
 
+use crate::position::piece_at;
 use crate::search::captured_piece;
 
 /// Valeurs de pièce propres à l'échange statique, en centièmes de pion.
@@ -197,7 +198,7 @@ pub fn see(board: &Board, mv: Move) -> i32 {
     let Some(gain_initial) = capture_value(board, mv) else {
         return 0;
     };
-    let Some(attacker) = board.piece_on(mv.from) else {
+    let Some(attacker) = piece_at(board, mv.from) else {
         return 0;
     };
     let target = mv.to;
@@ -207,7 +208,7 @@ pub fn see(board: &Board, mv: Move) -> i32 {
     // l'agresseur, et celle de la victime — qui n'est pas `target` en prise en
     // passant, où le pion pris se trouve sur la colonne d'arrivée et la rangée
     // de départ. C'est le premier des quatre cas qu'on écrit de travers.
-    let victim_square = if board.piece_on(target).is_some() {
+    let victim_square = if piece_at(board, target).is_some() {
         target
     } else {
         Square::new(target.file(), mv.from.rank())

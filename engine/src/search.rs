@@ -32,7 +32,7 @@ use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::memory::Histories;
 use crate::nnue::{Accumulators, Network, RefreshCache};
-use crate::position::{Position, repetitions};
+use crate::position::{Position, piece_at, repetitions};
 use crate::see;
 use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
 
@@ -1441,14 +1441,14 @@ impl Search {
                 .continuation
                 .get_mut(previous * PIECE_TO + target)
             {
-                gravity(value, bonus, CONTINUATION_CAP);
+                learn(value, bonus, CONTINUATION_CAP);
             }
         }
 
         self.remember_killer(mv, ply);
         let index = mv.from as usize * 64 + mv.to as usize;
         if let Some(value) = self.histories.butterfly.get_mut(index) {
-            gravity(value, bonus, BUTTERFLY_CAP);
+            learn(value, bonus, BUTTERFLY_CAP);
         }
     }
 
@@ -1510,7 +1510,7 @@ impl Search {
                 .butterfly
                 .get_mut(mv.from as usize * 64 + mv.to as usize)
             {
-                gravity(value, -malus, BUTTERFLY_CAP);
+                learn(value, -malus, BUTTERFLY_CAP);
             }
             for previous in context.into_iter().flatten() {
                 if let Some(value) = self
@@ -1518,7 +1518,7 @@ impl Search {
                     .continuation
                     .get_mut(previous * PIECE_TO + target)
                 {
-                    gravity(value, -malus, CONTINUATION_CAP);
+                    learn(value, -malus, CONTINUATION_CAP);
                 }
             }
         }
@@ -1530,7 +1530,7 @@ impl Search {
             .butterfly
             .get(mv.from as usize * 64 + mv.to as usize)
             .copied()
-            .unwrap_or(0)
+            .map_or(0, i32::from)
     }
 
     /// La note d'un coup tranquille dans l'étage des tranquilles : le
@@ -1546,9 +1546,35 @@ impl Search {
                         .continuation
                         .get(previous * PIECE_TO + target)
                         .copied()
-                        .unwrap_or(0)
+                        .map_or(0, i32::from)
                 })
                 .sum::<i32>()
+    }
+
+    /// Les trois lignes dont la somme, à la case d'arrivée, vaut
+    /// [`Search::quiet_score`] : le papillon de `from`, et la continuation de
+    /// la pièce sous chacun des deux coups qui précèdent. Prises une fois par
+    /// pièce : l'étage des tranquilles note une trentaine de coups, et trois
+    /// recherches par coup y coûtaient plus que les notes (B-0162).
+    fn quiet_rows(
+        &self,
+        side: Color,
+        piece: Piece,
+        from: Square,
+        context: [Option<usize>; 2],
+    ) -> [&[i16; 64]; 3] {
+        const NOTHING: &[i16; 64] = &[0; 64];
+        fn row(table: &[i16], start: usize) -> Option<&[i16; 64]> {
+            table.get(start..).and_then(<[i16]>::first_chunk)
+        }
+        let first = piece_to_index(side, piece, Square::A1);
+        let [theirs, ours] = context.map(|previous| {
+            previous
+                .and_then(|previous| row(&self.histories.continuation, previous * PIECE_TO + first))
+                .unwrap_or(NOTHING)
+        });
+        let butterfly = row(&self.histories.butterfly, from as usize * 64).unwrap_or(NOTHING);
+        [butterfly, theirs, ours]
     }
 
     /// Écrit dans `buffer` les coups d'UN étage de la génération par étapes,
@@ -1598,28 +1624,53 @@ impl Search {
                 // tombe du côté tranquille.
                 _ => piece_moves.to & enemies,
             };
-            piece_moves.to = if tactical {
-                material
-            } else {
-                piece_moves.to ^ material
-            };
-            for mv in piece_moves {
-                if skip.contains(&Some(mv)) {
-                    continue;
-                }
+            let (piece, from) = (piece_moves.piece, piece_moves.from);
+            let mut push = |mv: Move, score: i32| {
                 // Même garde que dans `ordered_moves` : inatteignable, mais
                 // déborder en silence perdrait des coups.
                 debug_assert!(count < buffer.len(), "tampon de coups débordé");
-                if count < buffer.len() {
-                    let score = if tactical {
-                        tactical_score(board, mv)
-                    } else {
-                        let target = piece_to_index(side, piece_moves.piece, mv.to);
-                        self.quiet_score(mv, target, context)
-                    };
-                    buffer[count] = (mv, score);
+                if let Some(slot) = buffer.get_mut(count) {
+                    *slot = (mv, score);
                     count += 1;
                 }
+            };
+            if tactical {
+                piece_moves.to = material;
+                for mv in piece_moves {
+                    if !skip.contains(&Some(mv)) {
+                        // Une case vide, et un coup qui change le matériel :
+                        // un pion qui change de colonne prend en passant, les
+                        // autres promeuvent.
+                        let victim = piece_at(board, mv.to)
+                            .or((mv.to.file() != from.file()).then_some(Piece::Pawn));
+                        push(mv, tactical_note(piece, victim, mv.promotion));
+                    }
+                }
+                return false;
+            }
+
+            let mut quiets = piece_moves.to ^ material;
+            for mv in skip.iter().flatten() {
+                // La promotion compte : un killer venu d'une autre position
+                // peut en porter une, sans être le coup qui part d'ici.
+                if mv.from == from && mv.promotion.is_none() {
+                    quiets &= !mv.to.bitboard();
+                }
+            }
+            let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
+            for to in quiets {
+                let index = to as usize;
+                let score =
+                    i32::from(butterfly[index]) + i32::from(theirs[index]) + i32::from(ours[index]);
+                let promotion = None;
+                push(
+                    Move {
+                        from,
+                        to,
+                        promotion,
+                    },
+                    score,
+                );
             }
             false
         });
@@ -2835,7 +2886,7 @@ fn piece_to_index(side: Color, piece: Piece, to: Square) -> usize {
 fn piece_to(board: &Board, mv: Move) -> usize {
     piece_to_index(
         board.side_to_move(),
-        board.piece_on(mv.from).unwrap_or(Piece::Pawn),
+        piece_at(board, mv.from).unwrap_or(Piece::Pawn),
         mv.to,
     )
 }
@@ -2874,10 +2925,10 @@ pub fn captured_piece(board: &Board, mv: Move) -> Option<Piece> {
     if board.colors(board.side_to_move()).has(mv.to) {
         return None; // roque
     }
-    if let Some(piece) = board.piece_on(mv.to) {
+    if let Some(piece) = piece_at(board, mv.to) {
         return Some(piece);
     }
-    let is_pawn = board.piece_on(mv.from) == Some(Piece::Pawn);
+    let is_pawn = piece_at(board, mv.from) == Some(Piece::Pawn);
     if is_pawn && mv.from.file() != mv.to.file() {
         return Some(Piece::Pawn); // prise en passant
     }
@@ -2888,14 +2939,20 @@ pub fn captured_piece(board: &Board, mv: Move) -> Option<Piece> {
 /// une capture, la pièce promue pour une promotion, les deux s'il fait les
 /// deux —, et zéro pour tout autre coup.
 fn tactical_score(board: &Board, mv: Move) -> i32 {
+    let attacker = piece_at(board, mv.from).unwrap_or(Piece::Pawn);
+    tactical_note(attacker, captured_piece(board, mv), mv.promotion)
+}
+
+/// [`tactical_score`], les pièces connues : celle qui joue, celle qu'elle
+/// prend, celle qu'elle devient. Le générateur dit déjà la première, et
+/// l'étage tactique n'a plus qu'à chercher la deuxième (B-0162).
+fn tactical_note(attacker: Piece, victim: Option<Piece>, promotion: Option<Piece>) -> i32 {
     let mut score = 0;
-    if let Some(victim) = captured_piece(board, mv) {
-        let attacker = board
-            .piece_on(mv.from)
-            .map_or(0, |piece| ORDER_VALUE[piece as usize]);
-        score += SCORE_CAPTURE + 1_000 * ORDER_VALUE[victim as usize] - attacker;
+    if let Some(victim) = victim {
+        score +=
+            SCORE_CAPTURE + 1_000 * ORDER_VALUE[victim as usize] - ORDER_VALUE[attacker as usize];
     }
-    if let Some(promotion) = mv.promotion {
+    if let Some(promotion) = promotion {
         score += SCORE_PROMOTION + 1_000 * ORDER_VALUE[promotion as usize];
     }
     score
@@ -3032,7 +3089,7 @@ fn table_move_extension(singular: bool, expects_cut: bool) -> i32 {
 /// Un test éprouve l'économie sur une marche déterministe de milliers de
 /// positions : `false` n'y est jamais rendu sur une capture perdante.
 fn may_lose_material(board: &Board, mv: Move, victim: Piece) -> bool {
-    let Some(attacker) = board.piece_on(mv.from) else {
+    let Some(attacker) = piece_at(board, mv.from) else {
         return false;
     };
     attacker != Piece::King && see::piece_value(victim) < see::piece_value(attacker)
@@ -3338,10 +3395,10 @@ const SCORE_KILLER_2: i32 = 900_000;
 /// Échelles de Stockfish 16, lues dans son source (`sf_16`, `movepick.h`
 /// et `search.cpp`), son bonus borné à 1 à la profondeur 1, où le sien est
 /// négatif.
-const BUTTERFLY_CAP: i32 = 7_183;
+const BUTTERFLY_CAP: i16 = 7_183;
 /// Le plafond de la continuation, quatre fois celui du papillon : une
 /// entrée ne voit que les coupures de son contexte.
-const CONTINUATION_CAP: i32 = 29_952;
+const CONTINUATION_CAP: i16 = 29_952;
 
 reglage! {
     /// Le diviseur de la note dans la LMR modulée : une note au plafond du
@@ -3495,13 +3552,13 @@ const HISTORY_BONUS_MAX: i32 = 1_561 * HISTORY_BONUS_PERCENT / 100;
 // `clamp(1, max)` panique si `max < 1`, et un bonus plus grand que le
 // plafond du papillon cesserait d'être amorti par la gravité.
 const _: () = assert!(
-    1 <= HISTORY_BONUS_MAX && HISTORY_BONUS_MAX <= BUTTERFLY_CAP,
+    1 <= HISTORY_BONUS_MAX && HISTORY_BONUS_MAX <= BUTTERFLY_CAP as i32,
     "HISTORY_BONUS_PERCENT hors de sa plage"
 );
 
 /// Le bonus — et le malus — d'une coupure à la profondeur `depth`.
-fn history_bonus(depth: i32) -> i32 {
-    (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX)
+fn history_bonus(depth: i32) -> i16 {
+    (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX) as i16
 }
 
 /// La profondeur jusqu'à laquelle une coupure du PREMIER tranquille cherché
@@ -3524,6 +3581,14 @@ fn gravity(value: &mut i32, delta: i32, cap: i32) {
     let delta = delta.clamp(-cap, cap);
     let decay = i64::from(*value) * i64::from(delta.abs()) / i64::from(cap);
     *value += delta - decay as i32;
+}
+
+/// [`gravity`] sur une note rangée sur seize bits : bornée par `cap`, elle y
+/// tient toujours.
+fn learn(note: &mut i16, delta: i16, cap: i16) {
+    let mut value = i32::from(*note);
+    gravity(&mut value, i32::from(delta), i32::from(cap));
+    *note = value as i16;
 }
 
 /// Les tranquilles cherchés avant une coupure que le malus d'historique
@@ -5829,6 +5894,21 @@ mod tests {
         let mut y = 40_000;
         gravity(&mut y, 60_000, 60_000);
         assert_eq!(y, 60_000);
+    }
+
+    #[test]
+    fn une_note_sur_seize_bits_suit_la_gravite_jusqu_a_son_plafond() {
+        for cap in [BUTTERFLY_CAP, CONTINUATION_CAP] {
+            for note in [-cap, -cap / 3, 0, 1, cap / 2, cap] {
+                for delta in [-cap, -1_607, -1, 1, 1_607, cap] {
+                    let mut attendu = i32::from(note);
+                    gravity(&mut attendu, i32::from(delta), i32::from(cap));
+                    let mut rangee = note;
+                    learn(&mut rangee, delta, cap);
+                    assert_eq!(i32::from(rangee), attendu, "{note}, {delta}, {cap}");
+                }
+            }
+        }
     }
 
     #[test]
@@ -8592,7 +8672,7 @@ mod move_picker_tests {
         // de l'élagage par compte de coups.
         let mut s = search();
         for (index, value) in s.histories.butterfly.iter_mut().enumerate() {
-            *value = i32::try_from(index * 7_919 % 1_000).unwrap();
+            *value = i16::try_from(index * 7_919 % 1_000).unwrap();
         }
         let mut perdantes = 0u32;
         partout(|b| {
@@ -8640,6 +8720,56 @@ mod move_picker_tests {
             }
         });
         assert!(perdantes > 1_000, "trop peu de perdantes : {perdantes}");
+    }
+
+    #[test]
+    fn chaque_etage_note_ses_coups_comme_la_regle() {
+        // Les étages lisent leurs notes par lignes et pièces connues
+        // (`quiet_rows`, `tactical_note`), le reste de la recherche coup par
+        // coup : les deux chemins doivent dire la même note, sous deux
+        // contextes, un seul ou aucun.
+        let mut s = search();
+        for (index, value) in s.histories.butterfly.iter_mut().enumerate() {
+            *value = i16::try_from(index * 7_919 % 1_000).unwrap() - 500;
+        }
+        for (index, value) in s.histories.continuation.iter_mut().enumerate() {
+            *value = i16::try_from(index * 7_919 % 50_021).unwrap_or(-9_000);
+        }
+        let mut notes = [0u32; 2];
+        partout(|b| {
+            let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+            for context in [[Some(700), Some(43)], [None, Some(512)], NO_CONTEXT] {
+                let count = s.stage_moves(b, false, &[], &mut buffer, context);
+                for &(mv, note) in &buffer[..count] {
+                    let attendu = s.quiet_score(mv, piece_to(b, mv), context);
+                    assert_eq!(note, attendu, "{b} : {mv}, contexte {context:?}");
+                    notes[0] += 1;
+                }
+            }
+            let count = s.stage_moves(b, true, &[], &mut buffer, NO_CONTEXT);
+            for &(mv, note) in &buffer[..count] {
+                assert_eq!(note, tactical_score(b, mv), "{b} : {mv}");
+                notes[1] += 1;
+            }
+        });
+        assert!(
+            notes.iter().all(|&n| n > 1_000),
+            "trop peu de cas : {notes:?}"
+        );
+    }
+
+    #[test]
+    fn un_killer_qui_promeut_ailleurs_ne_retire_pas_le_coup_d_ici() {
+        // Le pion y promouvait, une tour y joue ici les mêmes cases : ce n'est
+        // pas le même coup, et l'étage des tranquilles doit le rendre.
+        let b = board("k7/4R3/8/8/8/8/8/4K3 w - - 0 1");
+        let ici = parse_uci_move(&b, "e7e8").unwrap();
+        let ailleurs = Move {
+            promotion: Some(Piece::Queen),
+            ..ici
+        };
+        let rendus = picked(&search(), &b, None, [pack_move(ailleurs), 0]);
+        assert_eq!(rendus.iter().filter(|&&mv| mv == ici).count(), 1);
     }
 
     #[test]

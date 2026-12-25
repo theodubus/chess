@@ -15,5 +15,6 @@ un calcul épargné.
 
 ## Satisfait quand
 
-- [ ] ce que coûte chaque part de l'ordre des coups, mesuré par doublement ou par retrait, au journal
-- [ ] ce qui rend du temps à arbre identique, démontré par `rejeu.yml` sur les runners, est dans `main` ; ou la raison qu'il n'y ait rien
+- [x] ce que coûte chaque part de l'ordre des coups, mesuré par doublement ou par retrait, au journal (J-2026-12-25-BI)
+- [x] ce qui rend du temps à arbre identique, démontré par `rejeu.yml` sur les runners, est dans `main` ; ou la raison qu'il n'y ait rien (J-2026-12-25-BJ)
+- [ ] le tri de l'étage des tranquilles, premier poste, remplacé ou gardé sur la mesure d'un match, l'arbre changeant (T-0175)

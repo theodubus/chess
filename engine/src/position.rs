@@ -5,7 +5,35 @@
 //! c'est ici qu'elle vit.
 
 use cozy_chess::util::parse_uci_move;
-use cozy_chess::{Board, Move};
+use cozy_chess::{BitBoard, Board, Move, Piece, Square};
+
+/// La pièce posée sur `square`, s'il y en a une : [`Board::piece_on`], sans
+/// branche.
+///
+/// `piece_on` essaie les six sortes l'une après l'autre, et le processeur
+/// devine mal laquelle répondra ; les chemins chauds la demandent plusieurs
+/// fois par capture. Le numéro de la pièce, de un à six, se lit ici d'un coup
+/// dans trois plans de bits, zéro disant une case vide (B-0162).
+#[inline]
+pub(crate) fn piece_at(board: &Board, square: Square) -> Option<Piece> {
+    const PIECES: [Option<Piece>; 8] = [
+        None,
+        Some(Piece::Pawn),
+        Some(Piece::Knight),
+        Some(Piece::Bishop),
+        Some(Piece::Rook),
+        Some(Piece::Queen),
+        Some(Piece::King),
+        None,
+    ];
+    // Additionnés et non réunis : aucune case ne porte deux pièces, la somme
+    // vaut donc la réunion, et chacun de ses opérateurs se teste.
+    let [pawn, knight, bishop, rook, queen, king] = Piece::ALL.map(|piece| board.pieces(piece).0);
+    let bit = |plane: u64, weight: usize| usize::from(BitBoard(plane).has(square)) * weight;
+    PIECES[bit(pawn + bishop + queen, 1)
+        + bit(knight + bishop + king, 2)
+        + bit(rook + queen + king, 4)]
+}
 
 /// Compte les occurrences antérieures de `hash` dans un historique de clés
 /// Zobrist dont le dernier élément est la position courante.
@@ -221,6 +249,21 @@ mod tests {
         );
 
         assert!(!Position::startpos().is_fifty_move_draw());
+    }
+
+    #[test]
+    fn piece_at_rend_ce_que_porte_chaque_case() {
+        // Les six pièces des deux camps et des cases vides, puis une position
+        // de milieu de partie : la réponse de `cozy-chess`, case par case.
+        for fen in [
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        ] {
+            let board: Board = fen.parse().unwrap();
+            for square in Square::ALL {
+                assert_eq!(piece_at(&board, square), board.piece_on(square), "{square}");
+            }
+        }
     }
 
     #[test]
