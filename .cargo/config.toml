@@ -1,3 +1,0 @@
-# Mesure de T-0155 seulement : chaque rustc de ce commit lit le profil.
-[build]
-rustc-wrapper = "tools/sonde-profil/rustc.sh"
