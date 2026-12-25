@@ -144,13 +144,6 @@ reglage! {
 const FP_MAX_DEPTH: i32 = 6;
 
 reglage! {
-    /// De combien une nulle par règle s'écarte de [`DRAW`], d'un côté puis de
-    /// l'autre selon le compte des nœuds — voir [`rule_draw_score`]. Zéro, la
-    /// nulle exacte ; un, la valeur de Stockfish 19, que T-0148 mesure.
-    RULE_DRAW_SPREAD: i32 = 0
-}
-
-reglage! {
     /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
     /// en unités du RÉSEAU — mesurée à son échelle, pas transposée d'une autre
     /// (n° 9, troisième écran, 5 oct. 2026). Sur 5 276 recherches de parties
@@ -1770,7 +1763,7 @@ impl Search {
         // que chacune de ses feuilles rende le même zéro.
         if ply > 0 && self.is_rule_draw(board) {
             self.nodes += 1;
-            return rule_draw_score(self.nodes, RULE_DRAW_SPREAD);
+            return DRAW;
         }
 
         // ÉLAGAGE PAR DISTANCE AU MAT (C27). Au ply `ply`, le mieux atteignable
@@ -3244,21 +3237,6 @@ pub fn null_move_worth_trying(static_eval: i32, beta: i32) -> bool {
     static_eval >= beta
 }
 
-/// Ce que vaut une nulle par règle au `nodes`-ième nœud : `spread` de moins ou
-/// de plus que [`DRAW`] (T-0148).
-///
-/// Quand toute une branche ne rend que des nulles exactes, rien ne les
-/// départage : une valeur qui bouge d'un nœud à l'autre pousse la recherche à
-/// en essayer d'autres. Le compte des nœuds est déterministe, la recherche le
-/// reste donc à un fil.
-fn rule_draw_score(nodes: u64, spread: i32) -> i32 {
-    if nodes & 2 == 0 {
-        DRAW - spread
-    } else {
-        DRAW + spread
-    }
-}
-
 /// La profondeur à laquelle chercher un nœud de profondeur restante `depth` :
 /// un pli de moins quand la table n'y a pas de coup, à partir de
 /// [`IIR_MIN_DEPTH`] — la réduction itérative interne (IIR, C34).
@@ -4242,26 +4220,6 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
-    }
-
-    #[test]
-    fn une_nulle_par_regle_oscille_autour_de_zero_selon_les_noeuds() {
-        // Deux nœuds sur quatre de chaque côté ; à zéro, la nulle exacte.
-        let suite = |spread: i32| [0, 1, 2, 3, 4, 7].map(|nodes| rule_draw_score(nodes, spread));
-        assert_eq!(suite(1), [-1, -1, 1, 1, -1, 1]);
-        assert_eq!(suite(0), [DRAW; 6]);
-
-        // Le nœud lui-même la rend, son propre nœud compté : une tour contre
-        // une tour au centième demi-coup.
-        let b = board("4k3/8/8/3r4/8/8/3R4/4K3 w - - 100 90");
-        for nodes in 0..4 {
-            let mut s = search();
-            s.nodes = nodes;
-            s.path = vec![b.hash(); 2];
-            s.moved[1] = Some(0);
-            let score = s.search_node(&b, 2, 1, -INFINITY, INFINITY, false, &mut ardoise());
-            assert_eq!(score, rule_draw_score(nodes + 1, RULE_DRAW_SPREAD));
-        }
     }
 
     #[test]
