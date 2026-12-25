@@ -3871,7 +3871,7 @@ reglage! {
     /// quinze coups, avec la dure à quatre budgets, `12+0` a gagné
     /// +21,68 ± 4,82 Elo (T-0158), et Stockfish 19 en compte cinquante.
     /// T-0162 mesure plus long.
-    MOVES_TO_GO_SANS_INCREMENT: u32 = 20
+    MOVES_TO_GO_SANS_INCREMENT: u32 = 15
 }
 
 /// La graine du tirage : le hash Zobrist, forcé impair.
