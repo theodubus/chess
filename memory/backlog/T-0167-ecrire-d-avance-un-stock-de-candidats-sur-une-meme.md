@@ -16,6 +16,8 @@ La place qui reste va aux contrôles à `60+0,6` d'ADR-0055.
 
 **Au 25 déc., 12 h 38** : la file porte 169 jobs, ProbCut et les cinq formes de T-0169 comprises, ~25 h à seize places.
 
+**Au 25 déc., 14 h 50** : sept formes de T-0152 de plus, 84 jobs au premier regard.
+
 ## Fait quand
 
 - [ ] au 3 janvier, la file porte trois jours de matchs à seize places, ~150 jobs par jour, ou le journal dit pourquoi moins

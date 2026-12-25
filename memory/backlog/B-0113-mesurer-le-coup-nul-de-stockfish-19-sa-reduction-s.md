@@ -34,6 +34,8 @@ seulement si les deux camps ont des pièces.
 (T-0129) ; `nulr` et `nulcoup` passent en queue. **T-0129 est abandonnée** : −1,92 ± 2,54
 (J-2026-12-24-J).
 
+**Le cinquième écran** (J-2026-12-25-AZ) : `nulr` part en match, × 0,976 ; `nulcoup` est **fermée**, × 1,057 sans test gagnant.
+
 ## Satisfait quand
 
 - [ ] les trois formes du coup nul : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant

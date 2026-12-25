@@ -19,6 +19,9 @@ test démontre un gain ailleurs partent en match ; les autres se ferment, la rai
 
 **S'y ajoutent**, de T-0154 (J-2026-12-25-AD) : le multi-cut (× 0,983), `pap` (× 1,013), puis `echec` et `fuite` en dernier.
 
+**Les quatre sans test sont tranchées** (J-2026-12-25-AZ) : `qsoft` part en match par T-0152 ; `nul2` et `fin` se ferment ; `etc` coûte plus de temps
+qu'elle n'épargne de nœuds, à rouvrir si son sondage lit la clé de l'enfant par différence, comme T-0144.
+
 ## Fait quand
 
 - [ ] les formes qui partent, choisies sur les cinq premiers verdicts et sur T-0136, au journal, avec la raison de celles qui se ferment

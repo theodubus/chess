@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0099 — Essayer des approches neuves, chacune écrite puis écrantée avant tout match
 
-> statut : ouvert · origine : J-2026-12-02-Q · priorité : basse · lu : backlog@8ef7e294 · réserve : retenue, priorité basse (D-0055) : une idée neuve paie rarement, et les techniques connues jamais essayées passent d'abord ; déclencheur : la clôture de JA-0009, les techniques connues épuisées · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-12-02-Q · priorité : basse · lu : backlog@8ef7e294 · réserve : retenue, priorité basse (D-0055) : une idée neuve paie rarement, et les techniques connues jamais essayées passent d'abord ; déclencheur : la clôture de JA-0009, les techniques connues épuisées · trié : L-0084 · ref : J-2026-12-21-AL
 
 Des approches que ni les moteurs ni la littérature ne décrivent, à notre
 connaissance, proposées et théorisées ici (Théo, D-0055). Une idée neuve
