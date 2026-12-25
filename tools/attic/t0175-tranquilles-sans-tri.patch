@@ -1,0 +1,884 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 531621d1..bf2d922b 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -27,7 +27,7 @@ use std::sync::Arc;
+ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+ use std::time::{Duration, Instant};
+ 
+-use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
++use cozy_chess::{BitBoard, Board, Color, Move, Piece, PieceMoves, Rank, Square};
+ 
+ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
+ use crate::memory::Histories;
+@@ -100,6 +100,7 @@ pub(crate) const PIECE_TO: usize = 12 * 64;
+ 
+ /// Les deux coups qui précèdent un nœud, pour l'historique de continuation :
+ /// aucun, à la racine ou après un coup nul.
++#[cfg(test)]
+ const NO_CONTEXT: [Option<usize>; 2] = [None, None];
+ 
+ /// Plafond de profondeur, quiescence comprise. Borne les tableaux indexés par
+@@ -273,10 +274,84 @@ reglage! {
+ /// établie par recherche exhaustive et non par estimation. 256 laisse donc une
+ /// marge confortable tout en gardant une puissance de deux.
+ ///
+-/// L'ardoise complète pèse `MAX_PLY × MAX_MOVES × 8` octets, soit 256 Ko,
++/// L'ardoise complète pèse `MAX_PLY × MAX_MOVES × 12` octets, soit 384 Ko,
+ /// alloués une fois pour toutes avec la recherche.
+ const MAX_MOVES: usize = 256;
+ 
++/// La tranche d'ardoise d'un ply : tout ce qu'un nœud écrit de ses coups.
++#[derive(Clone)]
++struct Slate {
++    /// Les coups notés, triés par étage — tous sauf les tranquilles de
++    /// `negamax`.
++    moves: [(Move, i32); MAX_MOVES],
++    /// Les tranquilles de `negamax`, une clé chacun : voir [`quiet_key`].
++    keys: [i32; MAX_MOVES],
++}
++
++impl Slate {
++    const BLANK: Self = Self {
++        moves: [(NO_MOVE, 0); MAX_MOVES],
++        keys: [NO_KEY; MAX_MOVES],
++    };
++
++    /// L'ardoise entière, une tranche par ply.
++    fn stack() -> Vec<Self> {
++        vec![Self::BLANK; MAX_PLY]
++    }
++}
++
++/// Aucun coup : sous toute clé de [`quiet_key`].
++const NO_KEY: i32 = 0;
++
++/// Ce qui rend positive la note d'un tranquille, somme de trois historiques en
++/// `i16` : les bornes se vérifient à la compilation.
++const QUIET_NOTE_BIAS: i32 = 1 << 17;
++const _: () = assert!(3 * (i16::MIN as i32) + QUIET_NOTE_BIAS > 0);
++const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 18);
++
++/// Un coup tranquille en une clé de 32 bits : sa note au-dessus, ses cases
++/// au-dessous.
++///
++/// Deux coups d'un même nœud n'ont jamais la même clé, puisqu'un tranquille ne
++/// promeut pas : ses deux cases le nomment. L'ordre des clés est donc total —
++/// à note égale, la case de départ la plus proche d'a1, puis l'arrivée — et
++/// « la clé suivante » a un sens sans rien retenir des coups déjà rendus.
++fn quiet_key(note: i32, from: Square, to: Square) -> i32 {
++    let squares = from as i32 * 64 + to as i32;
++    ((note + QUIET_NOTE_BIAS) << 12) + (4_095 - squares)
++}
++
++/// Le coup d'une clé de [`quiet_key`].
++fn key_move(key: i32) -> Move {
++    let squares = 4_095 - (key & 4_095);
++    Move {
++        from: Square::index((squares >> 6) as usize),
++        to: Square::index((squares & 63) as usize),
++        promotion: None,
++    }
++}
++
++/// La plus grande clé strictement sous `last`, ou [`NO_KEY`].
++///
++/// C'est ce qui remplace le tri de l'étage des tranquilles. La plupart des
++/// nœuds n'en demandent que quelques-uns avant de couper ou de cesser par
++/// l'élagage par compte ; et le compilateur compare huit clés à la fois, par
++/// paquets de taille fixe, sans `unsafe`. `keys` est donc fait de paquets
++/// entiers, ce que [`Search::quiet_keys`] garantit : le bout d'un paquet
++/// entamé ne serait pas lu.
++fn next_key(keys: &[i32], last: i32) -> i32 {
++    let mut top = [NO_KEY; KEY_LANES];
++    for lanes in keys.as_chunks::<KEY_LANES>().0 {
++        for (top, &key) in top.iter_mut().zip(lanes) {
++            *top = (*top).max(if key < last { key } else { NO_KEY });
++        }
++    }
++    top.into_iter().fold(NO_KEY, i32::max)
++}
++
++/// Les clés comparées à la fois : un registre AVX2.
++const KEY_LANES: usize = 8;
++
+ /// Coup sentinelle servant à remplir l'ardoise à sa seule initialisation.
+ ///
+ /// `a1a1` n'est jamais légal — c'est déjà ce que [`crate::tt::pack_move`]
+@@ -559,12 +634,12 @@ pub struct Search {
+     excluded: Vec<Option<Move>>,
+     /// Réductions précalculées, indexées par profondeur puis par rang du coup.
+     lmr: Vec<i32>,
+-    /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
++    /// Ardoise de coups, une tranche par ply.
+     ///
+     /// Allouée une fois avec la recherche. Chaque nœud reçoit sa tranche et
+     /// passe le reste à ses fils, ce qui donne à chacun un espace disjoint sans
+     /// allocation ni remplissage par nœud.
+-    scratch: Vec<(Move, i32)>,
++    scratch: Vec<Slate>,
+     /// Les valeurs que consulte l'évaluation. Le moteur emploie toujours les
+     /// valeurs par défaut ; seul le tuner en substitue d'autres.
+     params: eval::Params,
+@@ -672,7 +747,7 @@ impl Search {
+             moved: vec![None; MAX_PLY + 1],
+             evals: vec![None; MAX_PLY + 1],
+             excluded: vec![None; MAX_PLY + 1],
+-            scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
++            scratch: Slate::stack(),
+             params: eval::Params::DEFAULT,
+             network: None,
+             accumulators: Vec::new(),
+@@ -1115,8 +1190,8 @@ impl Search {
+         // rendu l'ardoise. Sans cette reprise, toutes les recherches suivantes
+         // s'arrêteraient au premier nœud en rendant le score statique — une
+         // dégradation silencieuse, bien pire qu'un arrêt franc.
+-        if scratch.len() < MAX_PLY * MAX_MOVES {
+-            scratch = vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES];
++        if scratch.len() < MAX_PLY {
++            scratch = Slate::stack();
+         }
+ 
+         // LAZY SMP (B6). Les auxiliaires cherchent la même position sur la
+@@ -1173,7 +1248,7 @@ impl Search {
+         &mut self,
+         board: &Board,
+         max_depth: u32,
+-        scratch: &mut [(Move, i32)],
++        scratch: &mut [Slate],
+         report: &mut impl FnMut(&Info),
+     ) -> Option<Move> {
+         let mut best = None;
+@@ -1296,7 +1371,7 @@ impl Search {
+         depth: i32,
+         iteration: u32,
+         previous: i32,
+-        scratch: &mut [(Move, i32)],
++        scratch: &mut [Slate],
+     ) -> i32 {
+         if iteration <= ASPIRATION_MIN_DEPTH || previous.abs() > MATE_THRESHOLD {
+             return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
+@@ -1577,79 +1652,26 @@ impl Search {
+         [butterfly, theirs, ours]
+     }
+ 
+-    /// Écrit dans `buffer` les coups d'UN étage de la génération par étapes,
+-    /// notés et triés, et rend leur nombre : les coups **tactiques** —
+-    /// captures, prises en passant, promotions — ou les **tranquilles**. Les
+-    /// coups de `skip`, déjà rendus par un étage précédent, sont omis ;
+-    /// `context` ne sert qu'aux tranquilles, voir [`Search::quiet_score`].
+-    ///
+-    /// Le partage est exact : un coup est tactique si et seulement s'il change
+-    /// le matériel, c'est-à-dire exactement le contraire de `quiet` dans
+-    /// `negamax` — un test le vérifie coup par coup. `cozy-chess` le rend bon
+-    /// marché : `PieceMoves.to` est un `BitBoard` public, donc séparer les
+-    /// destinations coûte un `AND` par pièce.
++    /// Écrit dans `keys` une clé par coup TRANQUILLE du nœud ([`quiet_key`]),
++    /// dans l'ordre du générateur, complète le dernier paquet de
++    /// [`KEY_LANES`] par des [`NO_KEY`], et rend la longueur écrite. Les coups
++    /// de `skip`, déjà rendus par un étage précédent, sont omis ; la note est
++    /// celle de [`Search::quiet_score`] sous `context`.
+     ///
+-    /// **La case de prise en passant n'est une cible que pour un pion.** Le
+-    /// filtre de la quiescence l'ajoutait aux cibles de TOUTES les pièces :
+-    /// un cavalier ou un fou qui s'y posait — une case vide, rien de pris —
+-    /// passait pour une capture, et la quiescence cherchait ce coup
+-    /// tranquille. `cozy-chess` pose la case après CHAQUE double pas de pion,
+-    /// qu'un pion adverse puisse prendre ou non. Corrigé avec la génération
+-    /// par étapes, le 24 sept. 2026, où l'écart aurait en plus rendu un
+-    /// killer deux fois.
+-    fn stage_moves(
++    /// Rien n'est trié : [`next_key`] cherche chaque coup quand on le demande.
++    fn quiet_keys(
+         &self,
+         board: &Board,
+-        tactical: bool,
+         skip: &[Option<Move>],
+-        buffer: &mut [(Move, i32)],
++        keys: &mut [i32],
+         context: [Option<usize>; 2],
+     ) -> usize {
+         let side = board.side_to_move();
+-        let enemies = board.colors(!side);
+-        let mut pawn_targets = enemies;
+-        if let Some(square) = en_passant_square(board) {
+-            pawn_targets |= square.bitboard();
+-        }
+-        let promotion_rank = Rank::Seventh.relative_to(side);
+-
++        let material = material_targets(board);
+         let mut count = 0;
+-        board.generate_moves(|mut piece_moves| {
+-            let material = match piece_moves.piece {
+-                // Un pion sur la 7e rangée promeut quel que soit son coup :
+-                // toutes ses destinations sont tactiques.
+-                Piece::Pawn if piece_moves.from.rank() == promotion_rank => piece_moves.to,
+-                Piece::Pawn => piece_moves.to & pawn_targets,
+-                // Le roque, codé roi-prend-tour, arrive sur NOTRE tour : il
+-                // tombe du côté tranquille.
+-                _ => piece_moves.to & enemies,
+-            };
++        board.generate_moves(|piece_moves| {
+             let (piece, from) = (piece_moves.piece, piece_moves.from);
+-            let mut push = |mv: Move, score: i32| {
+-                // Même garde que dans `ordered_moves` : inatteignable, mais
+-                // déborder en silence perdrait des coups.
+-                debug_assert!(count < buffer.len(), "tampon de coups débordé");
+-                if let Some(slot) = buffer.get_mut(count) {
+-                    *slot = (mv, score);
+-                    count += 1;
+-                }
+-            };
+-            if tactical {
+-                piece_moves.to = material;
+-                for mv in piece_moves {
+-                    if !skip.contains(&Some(mv)) {
+-                        // Une case vide, et un coup qui change le matériel :
+-                        // un pion qui change de colonne prend en passant, les
+-                        // autres promeuvent.
+-                        let victim = piece_at(board, mv.to)
+-                            .or((mv.to.file() != from.file()).then_some(Piece::Pawn));
+-                        push(mv, tactical_note(piece, victim, mv.promotion));
+-                    }
+-                }
+-                return false;
+-            }
+-
+-            let mut quiets = piece_moves.to ^ material;
++            let mut quiets = piece_moves.to ^ material(&piece_moves);
+             for mv in skip.iter().flatten() {
+                 // La promotion compte : un killer venu d'une autre position
+                 // peut en porter une, sans être le coup qui part d'ici.
+@@ -1660,22 +1682,21 @@ impl Search {
+             let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
+             for to in quiets {
+                 let index = to as usize;
+-                let score =
++                let note =
+                     i32::from(butterfly[index]) + i32::from(theirs[index]) + i32::from(ours[index]);
+-                let promotion = None;
+-                push(
+-                    Move {
+-                        from,
+-                        to,
+-                        promotion,
+-                    },
+-                    score,
+-                );
++                // Même garde que dans `ordered_moves` : inatteignable, mais
++                // déborder en silence perdrait des coups.
++                debug_assert!(count < keys.len(), "tampon de coups débordé");
++                if let Some(slot) = keys.get_mut(count) {
++                    *slot = quiet_key(note, from, to);
++                    count += 1;
++                }
+             }
+             false
+         });
+-        buffer[..count].sort_unstable_by_key(|&(_, score)| Reverse(score));
+-        count
++        let end = count.next_multiple_of(KEY_LANES).min(keys.len());
++        keys[count..end].fill(NO_KEY);
++        end
+     }
+ 
+     /// Écrit TOUS les coups légaux dans `buffer`, du plus prometteur au moins
+@@ -1683,7 +1704,7 @@ impl Search {
+     ///
+     /// Ne sert plus qu'à la quiescence en échec, où toute parade doit être
+     /// examinée. `negamax` passe par [`MovePicker`], la quiescence hors échec
+-    /// par le seul étage tactique de [`Search::stage_moves`].
++    /// par [`tactical_moves`] seul.
+     ///
+     /// # Pourquoi un tampon fourni par l'appelant
+     ///
+@@ -1729,7 +1750,7 @@ impl Search {
+         ply: usize,
+         alpha: i32,
+         beta: i32,
+-        scratch: &mut [(Move, i32)],
++        scratch: &mut [Slate],
+     ) -> i32 {
+         self.search_node(board, depth, ply, alpha, beta, false, scratch)
+     }
+@@ -1748,7 +1769,7 @@ impl Search {
+         mut alpha: i32,
+         beta: i32,
+         cut_node: bool,
+-        scratch: &mut [(Move, i32)],
++        scratch: &mut [Slate],
+     ) -> i32 {
+         let pv_node = i64::from(beta) - i64::from(alpha) > 1;
+         // Le `ply` d'un nœud est sa distance à la racine, et tout s'y indexe :
+@@ -1847,10 +1868,9 @@ impl Search {
+         // L'ardoise porte une tranche par ply jusqu'à `MAX_PLY`. L'épuiser
+         // signifierait avoir dépassé cette borne ; la garde rend la fonction
+         // totale au lieu de reposer sur un raisonnement de profondeur.
+-        if scratch.len() < MAX_MOVES {
++        let Some((slate, rest)) = scratch.split_first_mut() else {
+             return self.static_eval(board, ply);
+-        }
+-        let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
++        };
+ 
+         self.nodes += 1;
+         if self.should_abort() {
+@@ -2011,7 +2031,7 @@ impl Search {
+             ply.checked_sub(1)
+                 .and_then(|p| self.moved.get(p).copied().flatten()),
+         ];
+-        let mut picker = MovePicker::new(buffer, tt_move, killers, context);
++        let mut picker = MovePicker::new(slate, tt_move, killers, context);
+ 
+         let original_alpha = alpha;
+         let mut best = -INFINITY;
+@@ -2355,7 +2375,7 @@ impl Search {
+         mut alpha: i32,
+         beta: i32,
+         ply: usize,
+-        scratch: &mut [(Move, i32)],
++        scratch: &mut [Slate],
+     ) -> i32 {
+         // Le coup qui a mené ici, que lit la continuation de la correction,
+         // confronté à la position elle-même : la quiescence n'empile rien sur
+@@ -2376,10 +2396,12 @@ impl Search {
+         if self.should_abort() {
+             return 0;
+         }
+-        if ply + 1 >= MAX_PLY || scratch.len() < MAX_MOVES {
++        if ply + 1 >= MAX_PLY {
+             return self.static_eval(board, ply);
+         }
+-        let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
++        let Some((Slate { moves: buffer, .. }, rest)) = scratch.split_first_mut() else {
++            return self.static_eval(board, ply);
++        };
+ 
+         // La fenêtre bornée à la distance au mat, comme à l'entrée de
+         // `search_node` (C27) : la quiescence ÉCRIT dans la table, et elle
+@@ -2442,7 +2464,7 @@ impl Search {
+         let count = if in_check {
+             self.ordered_moves(board, ply, buffer)
+         } else {
+-            self.stage_moves(board, true, &[], buffer, NO_CONTEXT)
++            tactical_moves(board, None, buffer)
+         };
+         if count == 0 {
+             if in_check {
+@@ -2717,7 +2739,8 @@ enum Stage {
+     Killers,
+     Losing,
+     Quiet,
+-    Done,
++    /// Les tranquilles notés, chacun cherché quand on le demande.
++    Keys,
+ }
+ 
+ /// Rend les coups d'un nœud de `negamax` un à un, en ne générant chaque étage
+@@ -2739,25 +2762,25 @@ enum Stage {
+ /// l'être aussi. Il ne peut pas la quitter sur un killer — voir
+ /// [`MovePicker::pending_tactical`].
+ ///
+-/// L'ordre est celui de l'ancien tri d'un bloc, à deux écarts près — et ce
+-/// sont eux qui font de ce changement un changement d'ARBRE, pas une
+-/// optimisation pure :
+-/// - les ex æquo sont départagés au sein de chaque étage, et
+-///   `sort_unstable` ne les départage pas comme sur la liste entière ;
+-/// - les tranquilles sont notés quand leur étage arrive, donc avec un
+-///   historique mis à jour par la recherche des coups précédents, et non
+-///   tel qu'il était à l'entrée du nœud.
++/// Les tranquilles sont notés quand leur étage arrive, donc avec un
++/// historique mis à jour par la recherche des coups précédents, et non tel
++/// qu'il était à l'entrée du nœud. Leur étage ne se trie pas : le suivant est
++/// la plus grande clé sous la dernière rendue ([`next_key`]).
+ ///
+ /// Le sélecteur ne tient aucun emprunt sur `Search` : il le reçoit à chaque
+ /// appel, en lecture, ce qui laisse `negamax` libre de se rappeler entre
+ /// deux coups.
+ struct MovePicker<'b> {
+-    buffer: &'b mut [(Move, i32)],
++    slate: &'b mut Slate,
+     tt_move: Option<Move>,
+     killers: [Option<Move>; 2],
+     stage: Stage,
+     next: usize,
+     len: usize,
++    /// Les clés de l'étage tranquille, paquet entamé compris.
++    quiets: usize,
++    /// La dernière clé rendue : les suivantes sont dessous.
++    last: i32,
+     /// Les captures perdantes mises de côté : la k-ième, dans l'ordre
+     /// MVV-LVA, est à la k-ième place avant la fin du tampon.
+     losing: usize,
+@@ -2769,18 +2792,20 @@ impl<'b> MovePicker<'b> {
+     /// `tt_move` doit être légal : `negamax` le vérifie déjà, à cause des
+     /// collisions de clés.
+     fn new(
+-        buffer: &'b mut [(Move, i32)],
++        slate: &'b mut Slate,
+         tt_move: Option<Move>,
+         killers: [u16; 2],
+         context: [Option<usize>; 2],
+     ) -> Self {
+         Self {
+-            buffer,
++            slate,
+             tt_move,
+             killers: killers.map(unpack_move),
+             stage: Stage::TtMove,
+             next: 0,
+             len: 0,
++            quiets: 0,
++            last: i32::MAX,
+             losing: 0,
+             context,
+         }
+@@ -2799,20 +2824,21 @@ impl<'b> MovePicker<'b> {
+     fn next_move(&mut self, search: &Search, board: &Board) -> Option<Move> {
+         loop {
+             if self.next < self.len {
+-                let (mv, score) = self.buffer[self.next];
++                let (mv, score) = self.slate.moves[self.next];
+                 self.next += 1;
+                 // Les tactiques sortent, l'étage suivant déjà posé.
+                 if self.stage == Stage::Killers && see_prunable(board, mv, false) {
+                     // Jamais de chevauchement : 218 coups légaux au plus, dont
+                     // chacun n'est ici qu'une fois, et le tampon en tient 256.
+                     self.losing += 1;
+-                    let end = self.buffer.len() - self.losing;
+-                    self.buffer[end] = (mv, score);
++                    let end = self.slate.moves.len() - self.losing;
++                    self.slate.moves[end] = (mv, score);
+                     continue;
+                 }
+                 return Some(mv);
+             }
+             self.next = 0;
++            self.len = 0;
+             match self.stage {
+                 Stage::TtMove => {
+                     self.stage = Stage::Tactical;
+@@ -2821,8 +2847,7 @@ impl<'b> MovePicker<'b> {
+                     }
+                 }
+                 Stage::Tactical => {
+-                    self.len =
+-                        search.stage_moves(board, true, &[self.tt_move], self.buffer, NO_CONTEXT);
++                    self.len = tactical_moves(board, self.tt_move, &mut self.slate.moves);
+                     self.stage = Stage::Killers;
+                 }
+                 Stage::Killers => {
+@@ -2833,13 +2858,12 @@ impl<'b> MovePicker<'b> {
+                     // fie pas pour autant, et un test lui en passe. Les deux
+                     // emplacements sont distincts par construction, donc
+                     // aucun ne double l'autre.
+-                    self.len = 0;
+                     for killer in self.killers.into_iter().flatten() {
+                         if Some(killer) != self.tt_move
+                             && captured_piece(board, killer).is_none()
+                             && killer.promotion.is_none()
+                             && board.is_legal(killer)
+-                            && let Some(slot) = self.buffer.get_mut(self.len)
++                            && let Some(slot) = self.slate.moves.get_mut(self.len)
+                         {
+                             *slot = (killer, 0);
+                             self.len += 1;
+@@ -2850,9 +2874,9 @@ impl<'b> MovePicker<'b> {
+                 Stage::Losing => {
+                     self.len = self.losing;
+                     self.losing = 0;
+-                    let last = self.buffer.len() - 1;
++                    let last = self.slate.moves.len() - 1;
+                     for k in 0..self.len {
+-                        self.buffer[k] = self.buffer[last - k];
++                        self.slate.moves[k] = self.slate.moves[last - k];
+                     }
+                     self.stage = Stage::Quiet;
+                 }
+@@ -2862,10 +2886,14 @@ impl<'b> MovePicker<'b> {
+                     // comme coup de la table — dans les trois cas, l'étage
+                     // tranquille ne le produirait pas une seconde fois.
+                     let skip = [self.tt_move, self.killers[0], self.killers[1]];
+-                    self.len = search.stage_moves(board, false, &skip, self.buffer, self.context);
+-                    self.stage = Stage::Done;
++                    let keys = &mut self.slate.keys;
++                    self.quiets = search.quiet_keys(board, &skip, keys, self.context);
++                    self.stage = Stage::Keys;
++                }
++                Stage::Keys => {
++                    self.last = next_key(&self.slate.keys[..self.quiets], self.last);
++                    return (self.last != NO_KEY).then(|| key_move(self.last));
+                 }
+-                Stage::Done => return None,
+             }
+         }
+     }
+@@ -2943,6 +2971,74 @@ fn tactical_score(board: &Board, mv: Move) -> i32 {
+     tactical_note(attacker, captured_piece(board, mv), mv.promotion)
+ }
+ 
++/// Les destinations TACTIQUES des coups d'une pièce — captures, prises en
++/// passant, promotions — parmi celles que le générateur lui donne. Les autres
++/// sont tranquilles.
++///
++/// Le partage est exact : un coup est tactique si et seulement s'il change
++/// le matériel, c'est-à-dire exactement le contraire de `quiet` dans
++/// `negamax` — un test le vérifie coup par coup. `cozy-chess` le rend bon
++/// marché : `PieceMoves.to` est un `BitBoard` public, donc séparer les
++/// destinations coûte un `AND` par pièce.
++///
++/// **La case de prise en passant n'est une cible que pour un pion.** Le
++/// filtre de la quiescence l'ajoutait aux cibles de TOUTES les pièces :
++/// un cavalier ou un fou qui s'y posait — une case vide, rien de pris —
++/// passait pour une capture, et la quiescence cherchait ce coup
++/// tranquille. `cozy-chess` pose la case après CHAQUE double pas de pion,
++/// qu'un pion adverse puisse prendre ou non. Corrigé avec la génération
++/// par étapes, le 24 sept. 2026, où l'écart aurait en plus rendu un
++/// killer deux fois.
++fn material_targets(board: &Board) -> impl Fn(&PieceMoves) -> BitBoard {
++    let side = board.side_to_move();
++    let enemies = board.colors(!side);
++    let mut pawn_targets = enemies;
++    if let Some(square) = en_passant_square(board) {
++        pawn_targets |= square.bitboard();
++    }
++    let promotion_rank = Rank::Seventh.relative_to(side);
++    move |piece_moves| match piece_moves.piece {
++        // Un pion sur la 7e rangée promeut quel que soit son coup : toutes
++        // ses destinations sont tactiques.
++        Piece::Pawn if piece_moves.from.rank() == promotion_rank => piece_moves.to,
++        Piece::Pawn => piece_moves.to & pawn_targets,
++        // Le roque, codé roi-prend-tour, arrive sur NOTRE tour : il tombe du
++        // côté tranquille.
++        _ => piece_moves.to & enemies,
++    }
++}
++
++/// Écrit dans `buffer` les coups tactiques du nœud, notés par
++/// [`tactical_note`] et triés, et rend leur nombre. `skip`, le coup de la
++/// table, déjà rendu, est omis.
++fn tactical_moves(board: &Board, skip: Option<Move>, buffer: &mut [(Move, i32)]) -> usize {
++    let material = material_targets(board);
++    let mut count = 0;
++    board.generate_moves(|mut piece_moves| {
++        let (piece, from) = (piece_moves.piece, piece_moves.from);
++        piece_moves.to = material(&piece_moves);
++        for mv in piece_moves {
++            if Some(mv) == skip {
++                continue;
++            }
++            // Une case vide, et un coup qui change le matériel : un pion qui
++            // change de colonne prend en passant, les autres promeuvent.
++            let victim =
++                piece_at(board, mv.to).or((mv.to.file() != from.file()).then_some(Piece::Pawn));
++            // Même garde que dans `ordered_moves` : inatteignable, mais
++            // déborder en silence perdrait des coups.
++            debug_assert!(count < buffer.len(), "tampon de coups débordé");
++            if let Some(slot) = buffer.get_mut(count) {
++                *slot = (mv, tactical_note(piece, victim, mv.promotion));
++                count += 1;
++            }
++        }
++        false
++    });
++    buffer[..count].sort_unstable_by_key(|&(_, score)| Reverse(score));
++    count
++}
++
+ /// [`tactical_score`], les pièces connues : celle qui joue, celle qu'elle
+ /// prend, celle qu'elle devient. Le générateur dit déjà la première, et
+ /// l'étage tactique n'a plus qu'à chercher la deuxième (B-0162).
+@@ -4092,8 +4188,8 @@ mod tests {
+ 
+     /// Une ardoise jetable, pour les tests qui appellent la recherche
+     /// directement au lieu de passer par `go`.
+-    fn ardoise() -> Vec<(Move, i32)> {
+-        vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES]
++    fn ardoise() -> Vec<Slate> {
++        Slate::stack()
+     }
+ 
+     fn best(fen: &str, depth: u32) -> String {
+@@ -4142,7 +4238,7 @@ mod tests {
+         let b = board("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2");
+         let s = search();
+         let mut buffer = [(NO_MOVE, 0); MAX_MOVES];
+-        let tactiques = s.stage_moves(&b, true, &[], &mut buffer, NO_CONTEXT);
++        let tactiques = tactical_moves(&b, None, &mut buffer);
+         assert_eq!(tactiques, 1, "seule exd5 change le matériel");
+         assert!(s.ordered_moves(&b, 0, &mut buffer) > 1);
+     }
+@@ -4166,7 +4262,8 @@ mod tests {
+         );
+         // Le sélecteur de `negamax` écrit dans le même tampon, un étage à la
+         // fois : il doit rendre les 218 aussi.
+-        let mut picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
++        let mut slate = Slate::BLANK;
++        let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
+         let mut rendus = 0;
+         while picker.next_move(&s, &b).is_some() {
+             rendus += 1;
+@@ -4777,8 +4874,8 @@ mod tests {
+         // `move_picker_tests`.
+         let b = board("r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4");
+         let s = search();
+-        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+-        let mut picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
++        let mut slate = Slate::BLANK;
++        let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
+         let mut tranquille_vu = false;
+         let mut captures = 0;
+         while let Some(mv) = picker.next_move(&s, &b) {
+@@ -5250,7 +5347,7 @@ mod tests {
+             ..Limits::default()
+         };
+         assert!(s.go(&Position::startpos(), &limits, |_| {}).is_some());
+-        assert_eq!(s.scratch.len(), MAX_PLY * MAX_MOVES);
++        assert_eq!(s.scratch.len(), MAX_PLY);
+ 
+         // Et le résultat est celui d'une recherche normale, pas d'une recherche
+         // amputée : même nombre de nœuds qu'une recherche jamais abîmée.
+@@ -5498,8 +5595,8 @@ mod tests {
+         let tranquille = cozy_chess::util::parse_uci_move(&b, "a2a3").unwrap();
+         let prise = cozy_chess::util::parse_uci_move(&b, "e4d5").unwrap();
+         let s = search();
+-        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+-        let mut picker = MovePicker::new(&mut buffer, Some(tranquille), [0; 2], NO_CONTEXT);
++        let mut slate = Slate::BLANK;
++        let mut picker = MovePicker::new(&mut slate, Some(tranquille), [0; 2], NO_CONTEXT);
+         assert_eq!(picker.next_move(&s, &b), Some(tranquille));
+         assert_eq!(picker.next_move(&s, &b), Some(prise));
+     }
+@@ -5521,8 +5618,8 @@ mod tests {
+         // Dans `negamax`, par l'étage des killers, qui passe devant tous les
+         // tranquilles — y compris ceux dont l'historique est meilleur.
+         s.histories.butterfly[autre.from as usize * 64 + autre.to as usize] = BUTTERFLY_CAP;
+-        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+-        let mut picker = MovePicker::new(&mut buffer, None, s.killers[3], NO_CONTEXT);
++        let mut slate = Slate::BLANK;
++        let mut picker = MovePicker::new(&mut slate, None, s.killers[3], NO_CONTEXT);
+         assert_eq!(picker.next_move(&s, &b), Some(killer));
+         assert_eq!(picker.next_move(&s, &b), Some(autre));
+     }
+@@ -5925,8 +6022,8 @@ mod tests {
+         s.histories.butterfly[rival.from as usize * 64 + rival.to as usize] = 100;
+         s.histories.continuation[contexte * PIECE_TO + piece_to(&b, favori)] = 101;
+         for context in [[Some(contexte), None], [None, Some(contexte)]] {
+-            let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+-            let mut picker = MovePicker::new(&mut buffer, None, [0; 2], context);
++            let mut slate = Slate::BLANK;
++            let mut picker = MovePicker::new(&mut slate, None, [0; 2], context);
+             assert_eq!(
+                 picker.next_move(&s, &b),
+                 Some(favori),
+@@ -5939,8 +6036,8 @@ mod tests {
+             );
+         }
+         // Sans contexte, le papillon seul : le rival repasse devant.
+-        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+-        let mut picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
++        let mut slate = Slate::BLANK;
++        let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
+         assert_eq!(picker.next_move(&s, &b), Some(rival));
+     }
+ 
+@@ -7210,9 +7307,8 @@ mod tests {
+         // quiescence ne la verrait jamais. C'est exactement le cas qu'on rate.
+         let b = board("rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3");
+         let prise = cozy_chess::util::parse_uci_move(&b, "e5f6").unwrap();
+-        let s = search();
+         let mut buffer = [(NO_MOVE, 0); MAX_MOVES];
+-        let count = s.stage_moves(&b, true, &[], &mut buffer, NO_CONTEXT);
++        let count = tactical_moves(&b, None, &mut buffer);
+         assert!(
+             buffer[..count].iter().any(|(mv, _)| *mv == prise),
+             "la prise en passant doit figurer parmi les coups tactiques"
+@@ -7553,7 +7649,7 @@ mod tests {
+         s.soft_deadlines = Some([futur, passe, passe, passe]);
+         let profondeur = 12;
+         let mut coups = Vec::new();
+-        let mut a = vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES];
++        let mut a = Slate::stack();
+         s.iterate(position.board(), profondeur, &mut a, &mut |info: &Info| {
+             coups.push(info.pv[0]);
+         });
+@@ -8534,6 +8630,23 @@ mod move_picker_tests {
+         captured_piece(board, mv).is_some() || mv.promotion.is_some()
+     }
+ 
++    /// Les tranquilles qu'écrit leur étage, chacun avec sa note, dans l'ordre
++    /// du générateur. Le bout du dernier paquet ne porte aucun coup.
++    fn quiets(
++        search: &Search,
++        board: &Board,
++        keys: &mut [i32],
++        context: [Option<usize>; 2],
++    ) -> Vec<(Move, i32)> {
++        let len = search.quiet_keys(board, &[], keys, context);
++        assert_eq!(len % KEY_LANES, 0, "un paquet entamé ne serait pas lu");
++        keys[..len]
++            .iter()
++            .filter(|&&key| key != NO_KEY)
++            .map(|&key| (key_move(key), (key >> 12) - QUIET_NOTE_BIAS))
++            .collect()
++    }
++
+     /// Tous les coups que rend le sélecteur, dans l'ordre.
+     fn picked(
+         search: &Search,
+@@ -8541,8 +8654,8 @@ mod move_picker_tests {
+         tt_move: Option<Move>,
+         killers: [u16; 2],
+     ) -> Vec<Move> {
+-        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+-        let mut picker = MovePicker::new(&mut buffer, tt_move, killers, NO_CONTEXT);
++        let mut slate = Slate::BLANK;
++        let mut picker = MovePicker::new(&mut slate, tt_move, killers, NO_CONTEXT);
+         let mut moves = Vec::new();
+         while let Some(mv) = picker.next_move(search, board) {
+             moves.push(mv);
+@@ -8586,12 +8699,14 @@ mod move_picker_tests {
+         assert!(!changes_material(&b, cavalier));
+ 
+         let s = search();
+-        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
++        let mut slate = Slate::BLANK;
+         partout(|b| {
+-            let count = s.stage_moves(b, true, &[], &mut buffer, NO_CONTEXT);
+-            let tactiques: Vec<Move> = buffer[..count].iter().map(|&(mv, _)| mv).collect();
+-            let count = s.stage_moves(b, false, &[], &mut buffer, NO_CONTEXT);
+-            let tranquilles: Vec<Move> = buffer[..count].iter().map(|&(mv, _)| mv).collect();
++            let count = tactical_moves(b, None, &mut slate.moves);
++            let tactiques: Vec<Move> = slate.moves[..count].iter().map(|&(mv, _)| mv).collect();
++            let tranquilles: Vec<Move> = quiets(&s, b, &mut slate.keys, NO_CONTEXT)
++                .into_iter()
++                .map(|(mv, _)| mv)
++                .collect();
+             let legaux = legal_moves(b);
+             assert_eq!(tactiques.len() + tranquilles.len(), legaux.len(), "{b}");
+             for mv in legaux {
+@@ -8739,17 +8854,16 @@ mod move_picker_tests {
+         }
+         let mut notes = [0u32; 2];
+         partout(|b| {
+-            let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
++            let mut slate = Slate::BLANK;
+             for context in [[Some(700), Some(43)], [None, Some(512)], NO_CONTEXT] {
+-                let count = s.stage_moves(b, false, &[], &mut buffer, context);
+-                for &(mv, note) in &buffer[..count] {
++                for (mv, note) in quiets(&s, b, &mut slate.keys, context) {
+                     let attendu = s.quiet_score(mv, piece_to(b, mv), context);
+                     assert_eq!(note, attendu, "{b} : {mv}, contexte {context:?}");
+                     notes[0] += 1;
+                 }
+             }
+-            let count = s.stage_moves(b, true, &[], &mut buffer, NO_CONTEXT);
+-            for &(mv, note) in &buffer[..count] {
++            let count = tactical_moves(b, None, &mut slate.moves);
++            for &(mv, note) in &slate.moves[..count] {
+                 assert_eq!(note, tactical_score(b, mv), "{b} : {mv}");
+                 notes[1] += 1;
+             }
+@@ -8760,6 +8874,75 @@ mod move_picker_tests {
+         );
+     }
+ 
++    #[test]
++    fn une_cle_garde_la_note_et_les_deux_cases() {
++        // Aux deux bornes que trois historiques en `i16` peuvent atteindre, et
++        // pour chaque paire de cases : la clé rend son coup, dépasse
++        // `NO_KEY`, et la note l'emporte toujours sur les cases.
++        let bornes = [3 * i32::from(i16::MIN), -1, 0, 3 * i32::from(i16::MAX)];
++        for from in Square::ALL {
++            for to in Square::ALL {
++                let coup = Move {
++                    from,
++                    to,
++                    promotion: None,
++                };
++                for note in bornes {
++                    let key = quiet_key(note, from, to);
++                    assert_eq!(key_move(key), coup);
++                    assert!(key > NO_KEY, "{coup}, note {note}");
++                    assert!(quiet_key(note - 1, Square::A1, Square::A1) < key);
++                }
++            }
++        }
++        // À note égale, la case de départ puis celle d'arrivée départagent.
++        let [a, b, c] = [
++            (Square::B1, Square::A3),
++            (Square::B1, Square::C3),
++            (Square::G1, Square::A1),
++        ]
++        .map(|(from, to)| quiet_key(7, from, to));
++        assert!(a > b && b > c);
++    }
++
++    #[test]
++    fn les_tranquilles_sortent_dans_l_ordre_du_tri_de_leurs_cles() {
++        // Le témoin est le tri que `next_key` remplace. L'ardoise garde les
++        // clés du nœud d'avant, plus grandes que toutes les siennes : lues,
++        // elles rendraient des coups d'une autre position. Peu de notes
++        // distinctes, donc beaucoup d'ex æquo.
++        let mut s = search();
++        for (index, value) in s.histories.butterfly.iter_mut().enumerate() {
++            *value = i16::try_from(index * 7_919 % 5).unwrap() - 2;
++        }
++        let mut slate = Slate::BLANK;
++        let mut paquets = std::collections::HashSet::new();
++        partout(|b| {
++            let mut attendus = quiets(&s, b, &mut slate.keys, NO_CONTEXT);
++            attendus.sort_by_key(|&(mv, note)| Reverse(quiet_key(note, mv.from, mv.to)));
++            paquets.insert(attendus.len() % KEY_LANES);
++            slate
++                .keys
++                .fill(quiet_key(3 * i32::from(i16::MAX), Square::A1, Square::A1));
++            let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
++            let mut rendus = Vec::new();
++            while let Some(mv) = picker.next_move(&s, b) {
++                if !changes_material(b, mv) {
++                    rendus.push(mv);
++                }
++                assert!(rendus.len() <= MAX_MOVES, "le sélecteur ne termine pas");
++            }
++            assert_eq!(picker.next_move(&s, b), None, "{b} : épuisé, il le reste");
++            let attendus: Vec<Move> = attendus.into_iter().map(|(mv, _)| mv).collect();
++            assert_eq!(rendus, attendus, "{b}");
++        });
++        assert_eq!(
++            paquets.len(),
++            KEY_LANES,
++            "chaque bout de paquet doit servir"
++        );
++    }
++
+     #[test]
+     fn un_killer_qui_promeut_ailleurs_ne_retire_pas_le_coup_d_ici() {
+         // Le pion y promouvait, une tour y joue ici les mêmes cases : ce n'est
+@@ -8792,14 +8975,7 @@ mod move_picker_tests {
+         // adverse serait déclaré mat.
+         let b = board("4k3/8/8/8/8/8/3q4/R3K3 w - - 0 1");
+         let mut s = search();
+-        let score = s.negamax(
+-            &b,
+-            2,
+-            1,
+-            99,
+-            100,
+-            &mut vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
+-        );
++        let score = s.negamax(&b, 2, 1, 99, 100, &mut Slate::stack());
+         assert!(
+             (100..MATE_THRESHOLD).contains(&score),
+             "Rxd2 gagne une tour d'avance, la recherche a rendu {score}"
+@@ -8822,8 +8998,8 @@ mod nnue_tests {
+         Search::new(Arc::new(AtomicBool::new(false)))
+     }
+ 
+-    fn ardoise() -> Vec<(Move, i32)> {
+-        vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES]
++    fn ardoise() -> Vec<Slate> {
++        Slate::stack()
+     }
+ 
+     /// Une recherche qui évalue par un réseau aléatoire, et vérifie à chaque

@@ -1,0 +1,93 @@
+diff -urN a/engine/src/search.rs b/engine/src/search.rs
+--- a/engine/src/search.rs	2026-12-25 18:23:18.226379593 +0000
++++ b/engine/src/search.rs	2026-12-25 18:23:18.227653096 +0000
+@@ -286,12 +286,14 @@
+     moves: [(Move, i32); MAX_MOVES],
+     /// Les tranquilles de `negamax`, une clé chacun : voir [`quiet_key`].
+     keys: [i32; MAX_MOVES],
++    big: [u64; MAX_MOVES],
+ }
+ 
+ impl Slate {
+     const BLANK: Self = Self {
+         moves: [(NO_MOVE, 0); MAX_MOVES],
+         keys: [NO_KEY; MAX_MOVES],
++        big: [0; MAX_MOVES],
+     };
+ 
+     /// L'ardoise entière, une tranche par ply.
+@@ -2891,8 +2893,39 @@
+                     self.stage = Stage::Keys;
+                 }
+                 Stage::Keys => {
+-                    self.last = next_key(&self.slate.keys[..self.quiets], self.last);
+-                    return (self.last != NO_KEY).then(|| key_move(self.last));
++                    if self.last == i32::MAX {
++                        let side = board.side_to_move();
++                        let n = self.quiets;
++                        for (i, &k) in self.slate.keys[..n].iter().enumerate() {
++                            let big = if k == NO_KEY { 0 } else {
++                                let mv = key_move(k);
++                                let rel = |q: Square| if side == Color::White { q as i32 } else { q as i32 ^ 56 };
++                                let c = |q: Square| { let (f, r) = (q as i32 & 7, q as i32 >> 3); 14 - ((2*f-7).abs() + (2*r-7).abs()) };
++                                let piece = piece_at(board, mv.from).map_or(0, |p| p as i32);
++                                let tie: i32 = match tie_mode() {
++                                    0 => 0,
++                                    1 => 255 - i as i32,
++                                    2 => i as i32,
++                                    3 => rel(mv.from),
++                                    4 => 63 - rel(mv.from),
++                                    5 => 100 + c(mv.to) - c(mv.from),
++                                    6 => (5 - piece) * 64 + 20 + c(mv.to) - c(mv.from),
++                                    7 => (5 - piece) * 64 + rel(mv.to),
++                                    8 => 3 - [0, 1, 1, 2, 2, 3][piece as usize],
++                                    10 => c(mv.to),
++                                    11 => 100 + c(mv.to) - c(mv.from) + if piece == 5 { -20 } else { 0 },
++                                    _ => rel(mv.to),
++                                };
++                                ((k as u64 >> 12) << 32) | ((tie as u64) << 12) | (k as u64 & 4095)
++                            };
++                            self.slate.big[i] = big;
++                        }
++                        self.slate.big[..n].sort_unstable_by_key(|&k| Reverse(k));
++                        self.last = 0;
++                    }
++                    let key = self.slate.big[..self.quiets].get(self.last as usize).map_or(NO_KEY, |&b| if b == 0 { NO_KEY } else { (((b >> 32) << 12) | (b & 4095)) as i32 });
++                    self.last += 1;
++                    return (key != NO_KEY).then(|| key_move(key));
+                 }
+             }
+         }
+@@ -9212,3 +9245,8 @@
+         assert_eq!(s.static_eval(&morte, MAX_PLY + 5), DRAW);
+     }
+ }
++
++fn tie_mode() -> u32 {
++    static M: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
++    *M.get_or_init(|| std::env::var("TIE").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
++}
+diff -urN a/tools/sonde-ex-aequo/arbre.py b/tools/sonde-ex-aequo/arbre.py
+--- a/tools/sonde-ex-aequo/arbre.py	1970-01-01 00:00:00.000000000 +0000
++++ b/tools/sonde-ex-aequo/arbre.py	2026-12-25 18:23:18.229198829 +0000
+@@ -0,0 +1,20 @@
++import sys,os,subprocess,importlib.util
++from concurrent.futures import ThreadPoolExecutor
++sp=importlib.util.spec_from_file_location('r','tools/rejeu-entrelace.py'); R=importlib.util.module_from_spec(sp); sp.loader.exec_module(R)
++S='/tmp/bin/'
++corpus=R.lire_corpus(sys.argv[1]); prof=sys.argv[2]; formes=sys.argv[3:]
++def partie(a):
++    forme,(fen,coups)=a
++    b,_,t=forme.partition(':'); 
++    p=subprocess.Popen([S+b],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1,env={**os.environ,'TIE':t or '0'})
++    m=R.Moteur.__new__(R.Moteur); m.nom=forme; m.p=p; m.dit('uci','uciok'); m.dit('ucinewgame'); m.dit('isready','readyok')
++    base=f'position fen {fen}' if fen else 'position startpos'; n=0
++    for i in range(len(coups)):
++        m.dit(base+(' moves '+' '.join(coups[:i]) if i else '')); n+=m.dit(f'go depth {prof}','bestmove')
++    m.dit('quit'); return n
++with ThreadPoolExecutor(4) as ex: res=list(ex.map(partie,[(f,c) for f in formes for c in corpus]))
++k=len(corpus); T=[res[i*k:(i+1)*k] for i in range(len(formes))]
++import random; rnd=random.Random(3); B=[[rnd.randrange(k) for _ in range(k)] for _ in range(1000)]
++for f,t in zip(formes,T):
++    q=sorted(sum(t[i] for i in c)/sum(T[0][i] for i in c) for c in B)
++    print(f'{f:8} {sum(t):12} × {sum(t)/sum(T[0]):.4f} ({q[25]:.3f} à {q[974]:.3f})',flush=True)
