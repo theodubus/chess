@@ -19,5 +19,5 @@ journaux de match, que `relever.py` lit, se vérifie, et ce qu'un verdict demand
 
 - [x] le script éprouvé sur des cas fabriqués : la limite de seize, aucun doublon, le second regard, l'arrêt sur anomalie, la pause
 - [x] un modèle de menace écrit, le workflow lançant des jobs sans surveillance (B-0160)
-- [ ] un match lancé par la file la réveille en finissant (J-2026-12-25-AS)
+- [x] un match lancé par la file la réveille en finissant (J-2026-12-25-AS, prouvé en J-2026-12-25-BE)
 - [ ] vingt-quatre heures de matchs enchaînés sans session, relues au journal

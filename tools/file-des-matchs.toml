@@ -12,20 +12,6 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
-nom = "T-0143 quiescence bornée"
-candidat = "18d86bf966eb86730151d8fcd51d3f3f390499fb"
-reference = "d20e754f0e194c329a0306ba09ccd9cccbbb9185"
-regards = 2
-
-[[match]]
-nom = "T-0162 vingt-cinq coups contre vingt"
-candidat = "3190c45e95bcafd49a55047451b5216984951e1f"
-reference = "3190c45e95bcafd49a55047451b5216984951e1f"
-jobs = 4
-cadence = "12+0"
-reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=25"
-
-[[match]]
 nom = "T-0162 vingt-cinq coups à 60+0"
 candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
 reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"

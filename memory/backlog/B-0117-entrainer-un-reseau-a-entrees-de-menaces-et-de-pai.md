@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0117 — Entraîner un réseau à entrées de menaces et de paires de pions
 
-> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080, D-0099, J-2026-12-22-Q · réserve : mesuré avant tout entraînement, tenir les menaces à jour coûte × 1,773 du temps au même arbre, soit +67 à +89 Elo à rendre à nœuds égaux ; déclencheur : le verdict de T-0156, qui dit si un levier d'inférence ou un accumulateur plus étroit mène le prototype sous × 1,25 ; ou l'embarquement d'un réseau à l'évaluation plus chère · trié : L-0075
+> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080, D-0099, J-2026-12-22-Q · réserve : mesuré avant tout entraînement, tenir les menaces à jour coûte × 1,773 du temps au même arbre, soit +67 à +89 Elo à rendre à nœuds égaux ; T-0156 n'a trouvé aucun levier qui l'amène sous × 1,25, le mieux étant ~× 1,47 (J-2026-12-25-G) ; déclencheur : une dérivation des menaces nettement moins chère, ou l'embarquement d'un réseau à l'évaluation plus chère · trié : L-0085
 
 Relevé de T-0063 (J-2026-12-14-J). Le réseau qui joue lit 768 entrées
 par seau de roi (F-0007). Stockfish 19 (`sf_19`, commit `edb0d9db6731`) y ajoute deux jeux : **les menaces**

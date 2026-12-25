@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0056 — Rouvrir l'historique des captures sous une forme neuve
 
-> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : quatre formes sans gain, l'arbre retiré ne s'achète pas ; déclencheur : le verdict de T-0134, dont la réduction des captures a besoin de cette table · trié : L-0075 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-17-AF · priorité : basse · lu : backlog@c40befb4 · réserve : quatre formes sans gain, l'arbre retiré ne s'achète pas ; déclencheur : le verdict de T-0134, dont la réduction des captures a besoin de cette table · trié : L-0085 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : quatre formes sans gain, mais aucun réglage n'est résolu (ADR-0032) et la base a changé de réseau deux fois depuis le 4 nov. ; déclencheur : le classement de B-0097 (JA-0009), qui rejuge C69 et C70 sur la base d'aujourd'hui ; une forme neuve se décide sur lui.
 

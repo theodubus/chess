@@ -7,6 +7,9 @@ De douze à quinze coups d'horizon, avec la dure à quatre budgets et le plafond
 `12+0` (J-2026-12-25-P). Rien ne borne l'optimum : Stockfish 19 compte cinquante coups. L'horizon devient un réglage propre à la pendule sans
 incrément, et vingt puis vingt-cinq coups se mesurent contre quinze à `12+0`, quatre jobs de 1 400 parties chacun, ± 4,8.
 
+**Le match direct** : vingt-cinq contre vingt, −4,34 ± 4,41 à `12+0`, retenu par son critère à +0,06 près (J-2026-12-25-BE). Réunis, les trois matchs
+mettent vingt devant, de +2,7 ± 3,7. Une fois l'horizon entré, un match neuf les départage au meilleur point, écrit d'avance.
+
 ## Fait quand
 
 - [x] l'horizon sans incrément réglable à part, la pendule avec incrément inchangée à la milliseconde, un test à l'appui (J-2026-12-25-AA)
