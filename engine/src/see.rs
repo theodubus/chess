@@ -212,21 +212,48 @@ pub fn see(board: &Board, mv: Move) -> i32 {
     } else {
         Square::new(target.file(), mv.from.rank())
     };
-    let mut occupied =
+    let occupied =
         (board.occupied() ^ mv.from.bitboard() ^ victim_square.bitboard()) | target.bitboard();
 
-    // Ce que notre coup rapporte, promotion comprise : le pion quitte
-    // l'échiquier et la pièce promue le rejoint.
-    let mut gain = [0i32; MAX_SWAPS];
-    gain[0] = gain_initial;
-
     // Ce qui se tient sur la case et que l'adversaire peut prendre.
-    let mut on_target = mv
+    let on_target = mv
         .promotion
         .map_or_else(|| value_on(attacker, target, us), |p| VALUE[p as usize]);
+    exchange(board, target, occupied, gain_initial, on_target)
+}
 
+/// L'échange statique d'un coup qui ne prend rien (T-0171) : ce qu'il perd si
+/// l'adversaire prend la pièce posée, zéro s'il n'y gagne rien. Le roi, qu'on
+/// ne prend pas, n'y risque rien.
+#[must_use]
+pub fn see_quiet(board: &Board, mv: Move) -> i32 {
+    let Some(mover) = board.piece_on(mv.from) else {
+        return 0;
+    };
+    if mover == Piece::King {
+        return 0;
+    }
+    let target = mv.to;
+    let occupied = (board.occupied() ^ mv.from.bitboard()) | target.bitboard();
+    let on_target = value_on(mover, target, board.side_to_move());
+    exchange(board, target, occupied, 0, on_target)
+}
+
+/// La suite des prises sur `target`, notre coup joué : `occupied` en est
+/// l'occupation, `gain_initial` ce qu'il rapporte, promotion comprise — le pion
+/// quitte l'échiquier et la pièce promue le rejoint —, `on_target` ce que
+/// l'adversaire peut y prendre.
+fn exchange(
+    board: &Board,
+    target: Square,
+    mut occupied: BitBoard,
+    gain_initial: i32,
+    mut on_target: i32,
+) -> i32 {
+    let mut gain = [0i32; MAX_SWAPS];
+    gain[0] = gain_initial;
     let mut depth = 0;
-    let mut side = !us;
+    let mut side = !board.side_to_move();
 
     while let Some((from, piece)) = least_valuable_attacker(board, target, side, occupied) {
         depth += 1;
@@ -290,6 +317,49 @@ mod tests {
         // comptait que la tour, pas la dame qui naît sur la case.
         let b = board("8/7P/1kp5/8/8/4PK2/p5P1/1r1R4 w - - 2 56");
         assert_eq!(see(&b, coup(&b, "d1b1")), -880);
+    }
+
+    #[test]
+    fn un_tranquille_perd_ce_que_l_adversaire_gagne_a_le_prendre() {
+        // Une pièce posée sur la case, le trait passé : ce qu'elle y perd est ce
+        // que la meilleure prise adverse y gagne, jamais moins que zéro.
+        let mut perdants = 0;
+        for fen in [
+            "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+            "r2q1rk1/p1p2ppp/bp3n2/2bp2B1/4P3/N1QP1N1P/PP3PP1/R3K2R w KQ - 0 1",
+            "4k3/8/5n2/3p4/2N3R1/8/8/3QK3 w - - 0 1",
+        ] {
+            let b = board(fen);
+            b.generate_moves(|set| {
+                for mv in set {
+                    if capture_value(&b, mv).is_some() || set.piece == Piece::King {
+                        continue;
+                    }
+                    let mut enfant = b.clone();
+                    enfant.play_unchecked(mv);
+                    // En échec, l'adversaire n'est pas libre de prendre : l'échange,
+                    // lui, l'ignore.
+                    if !enfant.checkers().is_empty() || !enfant.pinned().is_empty() {
+                        continue;
+                    }
+                    let mut mieux = 0;
+                    enfant.generate_moves(|prises| {
+                        for prise in prises {
+                            if prise.to == mv.to {
+                                mieux = mieux.max(see(&enfant, prise));
+                            }
+                        }
+                        false
+                    });
+                    // Le roi ne prend jamais une pièce défendue : `see` n'est lu
+                    // que sur des prises légales.
+                    assert_eq!(see_quiet(&b, mv), -mieux, "{mv} dans {b}");
+                    perdants += usize::from(mieux > 0);
+                }
+                false
+            });
+        }
+        assert!(perdants > 10, "{perdants}");
     }
 
     #[test]
