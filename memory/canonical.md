@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-25-U, J-2026-12-25-R, J-2026-12-25-P, J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-25
+> statut : mesuré · preuve : J-2026-12-25-BN, J-2026-12-25-U, J-2026-12-25-R, J-2026-12-25-P, J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-25
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Chaque verdict est au journal, sous les
@@ -92,7 +92,7 @@ preuves.
 | historique de correction | 81 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(336·d − 547, 1, 1561)` × 103 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
-| pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | 15 coups, l'incrément entier, dure à 4 budgets, au plus la moitié | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82 | inconnue | T-0162 |
+| pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | 15 coups, 25 sans incrément, l'incrément entier, dure à 4 budgets, au plus la moitié | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, contre 20 −4,34 ± 4,41 | inconnue | T-0176 |
 | douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 contre C24 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | correctif entré au titre de la règle : +2,43 ± 6,01, à `40/8` (C26) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
@@ -100,7 +100,6 @@ preuves.
 | futilité des tranquilles, la profondeur qui lit sa marge | celle du nœud, jusqu'à 6 | celle que la LMR laissera, note comprise, + 90 au-dessus d'`alpha` : −1,47 ± 2,61 (T-0133) | ~0 | une base neuve |
 | extension négative | 3 plis, aux nœuds de coupure aussi | contre 1 pli +4,82 ± 2,60 (T-0131), au groupe | inconnue | 2 et 4 plis |
 | aspiration, échec par le haut | un pli de moins à chaque échec de suite | +2,29 ± 1,80 (T-0142) | inconnue | un plancher |
-| profondeur selon la réduction du parent | aucune | −0,43 ± 2,56 (T-0132) | ~0 | aucun |
 | réduction du coup nul | `3 + d / 3` | un pli de plus sans prise facile : −1,92 ± 2,54 (T-0129) | inconnue | l'écart à bêta, en queue |
 | temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |
 | bonus de profondeur d'un verdict de table | 6, comme Stockfish | aucune mesure | inconnue | après T-0043 |

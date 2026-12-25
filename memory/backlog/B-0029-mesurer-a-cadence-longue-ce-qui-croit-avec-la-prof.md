@@ -9,7 +9,8 @@ mesurés à 60+0,6, où le moteur cherche à seize plis et plus. Environ
 7,5 fois le prix d'une partie d'aujourd'hui : chaque candidat s'écrante
 d'abord en nœuds.
 
-**Relu à la profondeur 16** (T-0154, J-2026-12-25-AD), celle que le moteur joue déjà à `8+0,08` : ProbCut rend × 0,951 de l'arbre et a son match ; le
+**Relu à la profondeur 16** (T-0154, J-2026-12-25-AD), celle que le moteur joue déjà à `8+0,08` : ProbCut rend × 0,951 de l'arbre et gagne
++4,84 ± 2,55 Elo à `8+0,08` (J-2026-12-25-BN) ; il entre avec le groupe de T-0177 ; le
 multi-cut, × 0,983, attend en queue ; le razoring n'épargne rien et se ferme.
 
 ## Satisfait quand

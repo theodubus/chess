@@ -1,11 +1,11 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0168 — ProbCut adopté : deux tests qui tiennent trois de ses décisions, un commentaire juste, et sa ligne morte retirée, avant le balayage de mutation
 
-> statut : bloqué · attend : le verdict de ProbCut, dans la file des matchs · origine : J-2026-12-25-AM · besoin : B-0029 · lu : backlog@009ae562
+> statut : ouvert · origine : J-2026-12-25-AM · besoin : B-0029 · lu : backlog@009ae562
 
 La revue de L-0082 a écrit 42 mutations de `prob_cut` à la main : trois survivent, et deux changent l'arbre au réseau. Le plafond de `search.rs`
-est à 48 survivants, et un même enchaînement a déjà cassé le cliquet (issue #436). **À faire seulement si ProbCut est adopté**, avant la pull
-request qui le fait entrer ; refusé, elle se ferme avec lui.
+est à 48 survivants, et un même enchaînement a déjà cassé le cliquet (issue #436). **ProbCut est adopté** (J-2026-12-25-BN) et
+entre avec le groupe de T-0177 : ces lignes s'écrivent dans sa rustine, `tools/attic/t0154-probcut.patch`, avant la composition.
 
 - l'échelle du réseau dans le seuil d'échange, `(raised - eval) * 100 / self.scaled_margin(100)` : un test avec un réseau, sur le modèle de
   `les_marges_suivent_l_echelle_de_l_evaluation_qui_joue` ;
