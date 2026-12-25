@@ -144,3 +144,11 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-24-AR · date : 2026-12-24
 
 > Mais je lance pas toujours sur le meme compte, c'est pas mieux de juste vraiment tout arrêter sur une session avant de lancer la suivante ? À chaque fois je relance direct après
+
+## C-0030 — Bien jouer à toutes les cadences, sans devenir moins bon à celle où le moteur est optimisé aujourd'hui
+
+> statut : en vigueur · source : J-2026-12-25-X · date : 2026-12-25
+
+> Je ne veux pas affaiblir le moteur a cadence 40/15, mais en changeant dynamiquement la gestion du temps et optis a utiliser selon ce qu'elles donnent a telle ou telle cadence, on peut être fort à toutes les cadences ?
+>
+> Non mais je veux pas affaiblir ça veut juste dire que je veux que le moteur joue bien a toutes les cadences sans que ça le rende moins bon a la cadence a laquelle on l'optimiser maintenant

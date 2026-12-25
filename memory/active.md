@@ -5,8 +5,10 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**La séance de D-0116, validée par Théo** : trois réseaux à 400 superlots, ~31 h de carte (J-2026-12-25-M). **T-0160 l'écrit, d'abord** :
-Théo attend la commande.
+**La séance de D-0116**, `tools/seance-b22.sh` (J-2026-12-25-Y, L-0080) : **à Théo**, trois nuits, T-0163. Un réseau se relève dès qu'il est
+poussé sur `reseau/b22` : T-0164.
+
+**Bien jouer à toutes les cadences** (C-0030@aa3aeb2e) : B-0159, au verdict de T-0161.
 
 **La pendule de T-0149 est entrée** (T-0158, J-2026-12-25-U), et l'aspiration raccourcie, T-0142, +2,29 ± 1,80 Elo (J-2026-12-25-R).
 
@@ -20,8 +22,8 @@ Un match à prolonger passe à 24, en tête. T-0136 les attend tous.
 
 ## Prochaines étapes
 
-1. T-0160, la séance, sa commande donnée à Théo.
-2. Les verdicts à mesure : T-0161, T-0143, la file.
+1. Les verdicts à mesure : T-0161, lu au tri de B-0159, T-0143, la file.
+2. T-0164, dès le premier réseau poussé.
 3. T-0125 et T-0162, sur la pendule neuve.
 4. Le balayage de mutation du mardi 29 déc., lu contre J-2026-12-24-AO.
 5. T-0154, T-0153 ; trier B-0073 et B-0118, leur déclencheur tiré.

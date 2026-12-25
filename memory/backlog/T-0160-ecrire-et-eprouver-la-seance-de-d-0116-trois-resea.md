@@ -9,4 +9,4 @@ J-2026-12-25-M. Le skill `preparer-une-seance`, `tools/seance-b148.sh` pour mod�
 ## Fait quand
 
 - [ ] le script de la séance, éprouvé au bac à sable (l'essai, une panne puis la relance, `gh` déconnecté), chaque architecture confrontée à celle de l'entraîneur
-- [ ] la commande donnée à Théo, et l'ordre des trois réseaux que prédit la perte tenue à l'écart annoncé avant leurs matchs (B-0071)
+- [ ] la commande donnée à Théo, dans sa tâche T-0163 ; l'ordre que prédit la perte tenue à l'écart, qui attend les réseaux, passe à T-0164

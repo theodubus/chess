@@ -35,12 +35,18 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-SCRIPT = "seance-b148.sh"
-REFERENCE = RACINE / "reseaux/n10r16h512e-768x16hm-512-s8-800.sortie.txt"
-BRANCHE = "reseau/b148"
-F, G = "n10r16h512f", "n10r16h512g"
-ID = "768x16hm-512-s8-800"
-TAILLE = 12600384
+SCRIPT = "seance-b22.sh"
+# La sortie du réseau qui joue, celle dont les trois reprennent les données ;
+# et celle de e125te, le dernier réseau aux étapes de cette séance.
+MODELE, ID_MODELE, TAILLE_MODELE = "n10r16h512g", "768x16hm-512-s8-800", 12600384
+REFERENCE = RACINE / f"reseaux/{MODELE}-{ID_MODELE}.sortie.txt"
+ETAPES_DE = RACINE / "reseaux/e125te-768x16hm-512-s8-400.sortie.txt"
+BRANCHE = "reseau/b22"
+B, L, S = "n10r16h512g400", "n10r16h768g400", "n10r16h512s16g400"
+# Chaque réseau, son identifiant et sa taille, écrits ici à la main et non
+# calculés comme dans le faux entraîneur.
+RESEAUX = {B: ("768x16hm-512-s8-400", 12600384), L: ("768x16hm-768-s8-400", 18900544),
+           S: ("768x16hm-512-s16-400", 12616768)}
 FAUX = ["cargo", "gh", "nvidia-smi", "df", "systemd-inhibit", "systemctl", "busctl", "rustup", "sleep"]
 
 
@@ -109,10 +115,20 @@ def faux_cargo(bac, pannes, args):
             dossiers.append(Path(args[i]))
             i += 1
     moteur = (arbre / "engine/src/nnue.rs").read_text(encoding="utf-8")
-    seaux = int(re.search(r"^    king_buckets: Some\(KING_BUCKETS_(\d+)\),$", moteur, re.M).group(1))
+    arch = re.search(r"^pub const ARCH: Arch = Arch \{\n(.*?)^\};$", moteur, re.M | re.S).group(1)
+    seaux = int(re.search(r"^    king_buckets: Some\(KING_BUCKETS_(\d+)\),$", arch, re.M).group(1))
+    sorties = int(re.search(r"^    output_buckets: (\d+),$", arch, re.M).group(1))
     largeur = int(re.search(r"^pub const HIDDEN: usize = (\d+);$", moteur, re.M).group(1))
-    octets = 2 * (768 * seaux * largeur + largeur + 8 * (2 * largeur + 1))
+    octets = 2 * (768 * seaux * largeur + largeur + sorties * (2 * largeur + 1))
     octets = (octets + 63) // 64 * 64
+    ident = f"768x{seaux}hm-{largeur}-s{sorties}"
+    # Un dossier de compilation par arbre : le binaire d'un autre servirait le
+    # réseau d'un autre.
+    cible = Path(os.environ["CARGO_TARGET_DIR"])
+    cible.mkdir(parents=True, exist_ok=True)
+    marque = cible / "arbre.txt"
+    assert not marque.exists() or marque.read_text() == str(arbre), f"{cible} sert déjà {marque.read_text()}"
+    marque.write_text(str(arbre))
     total = sum(int(e[0]) for e in etapes)
     essai = sortie.startswith("essai-")
     if pannes.get("taille") == sortie:
@@ -145,7 +161,7 @@ def faux_cargo(bac, pannes, args):
     dire(vraie[debut], *recette)
     for ligne in vraie[debut + 1 + len(recette):premier]:
         if not ligne.startswith("  étape "):
-            dire(ligne.replace("800", str(total)))
+            dire(ligne.replace("800", str(total)).replace(ID_MODELE[:-4], ident).replace(MODELE, sortie))
         elif ligne.startswith("  étape 1 "):
             dire(*recette[1:])
     fin = next(l for l in vraie[premier:] if "| time " in l)
@@ -153,7 +169,7 @@ def faux_cargo(bac, pannes, args):
     for lot in range(1, total + 1):
         dire(fin.replace("superbatch \x1b[36m1\x1b", f"superbatch \x1b[36m{lot}\x1b"))
         if lot % 10 == 0:
-            point = base / f"shallowred-{ID[:-4]}-{lot}"
+            point = base / f"shallowred-{ident}-{lot}"
             point.mkdir(parents=True, exist_ok=True)
             (point / "raw.bin").write_text("")
         if not essai and pannes.get("panne") == [sortie, lot]:
@@ -161,15 +177,15 @@ def faux_cargo(bac, pannes, args):
             return 1
         if not essai and pannes.get("coupure") == [sortie, lot]:
             os.killpg(os.getpgid(0), signal.SIGKILL)
-    dossier = base / f"shallowred-{ID[:-4]}-{total}"
+    dossier = base / f"shallowred-{ident}-{total}"
     dossier.mkdir(parents=True, exist_ok=True)
     with open(dossier / "quantised.bin", "wb") as f:
         f.write(sortie.encode())
         f.truncate(octets)
     (dossier / "log.txt").write_text("superlot,perte\n")
     for ligne in vraie[rang["== 3."] - 2:]:
-        ligne = ligne.replace("n10r16h512e/", f"{sortie}/").replace(ID, f"{ID[:-4]}-{total}")
-        dire(ligne.replace(str(TAILLE), str(octets)))
+        ligne = ligne.replace(f"{MODELE}/", f"{sortie}/").replace(ID_MODELE, f"{ident}-{total}")
+        dire(ligne.replace(str(TAILLE_MODELE), str(octets)))
     return 0
 
 
@@ -273,10 +289,12 @@ class Bac:
         tailles = {l.split("\t")[1]: int(l.split()[3]) for l in r.stdout.splitlines()} if r.returncode == 0 else {}
         noms = sorted({f.split("/")[1].split("-")[0] for f in tailles})
         for nom in noms:
+            ident, taille = RESEAUX[nom]
             for suffixe in ("bin", "log.txt", "sortie.txt"):
-                assert f"reseaux/{nom}-{ID}.{suffixe}" in tailles, tailles
-            assert tailles[f"reseaux/{nom}-{ID}.bin"] == TAILLE
-        return noms
+                assert f"reseaux/{nom}-{ident}.{suffixe}" in tailles, tailles
+            assert tailles[f"reseaux/{nom}-{ident}.bin"] == taille, (nom, tailles)
+        assert len(tailles) == 3 * len(noms), tailles
+        return sorted(noms, key=list(RESEAUX).index)
 
     def exige(self, condition, quoi):
         if not condition:
@@ -294,6 +312,12 @@ class Bac:
         self.exige(self.code == code, f"code {code} attendu")
         self.exige(texte in self.texte, f"« {texte} » absent")
         self.sain()
+
+    def base(self):
+        return (self.racine / "seances/b22/base.txt").read_text().strip()
+
+    def appel(self, nom):
+        return next(a for a in self.appels if a[0] == "cargo" and a[a.index("--sortie") + 1] == nom)
 
     def cotes(self, nom):
         return sorted(p.name for p in (self.depot / "tools/nnue-train").glob(f"{nom}.*-*") if p.is_dir())
@@ -316,142 +340,164 @@ def rien_lance(b, code=1):
 
 
 def nominal(modele):
-    """L'essai depuis une machine vide, la séance, sa relance, puis la seconde nuit et sa relance."""
+    """L'essai des trois depuis une machine vide, puis une nuit par réseau, `main` avançant entre deux."""
     b = Bac(modele).lancer("essai")
     b.fin("ESSAI RÉUSSI")
-    b.exige(b.compte("gh", "run") == 191 and "ok      n10r16h512f : 764 fichiers .vf" in b.texte, "191 jobs, 764 fichiers")
-    b.exige(b.entraines() == [f"essai-{F}"] and not b.pousses(), "l'essai seul")
+    b.exige(b.compte("gh", "run") == 270 and f"ok      {S} : 1080 fichiers .vf" in b.texte, "270 jobs, 1080 fichiers")
+    b.exige(b.entraines() == [f"essai-{n}" for n in RESEAUX] and not b.pousses(), "les trois essais, rien d'autre")
     b.exige(b.compte("systemd-inhibit") == 1 and not b.compte("systemctl"), "la veille bloquée, jamais demandée")
-    b.exige("un premier superlot en 89 s : n10r16h512f en ~17 h 12 min" in b.texte, "la durée annoncée")
-    b.lancer("tout", "veille").fin("FIN : ok")
-    b.exige(not b.compte("gh", "run") and b.entraines() == [f"essai-{F}", F], "ni téléchargement, ni second réseau")
-    b.exige(b.pousses() == [F] and b.compte("systemctl", "suspend") == 1, "f poussé, puis la veille")
-    # Les arguments du vrai : ceux de la sortie réelle du réseau qui joue, aux
-    # données et au nom près ; les dossiers, dans l'ordre du registre.
-    vrai = next(a for a in b.appels if a[0] == "cargo" and F in a)
-    ligne = REFERENCE.read_text(encoding="utf-8").split("\n")[1]
-    etapes = re.findall(r"--etape '?([^' ]+)'?", ligne)
-    b.exige(len(etapes) == 4 and [vrai[i + 1] for i, x in enumerate(vrai) if x == "--etape"] == etapes, "les étapes réelles")
+    b.exige(f"un premier superlot en 88 s : {B} en ~8 h 30 min (~8 h 42 attendues" in b.texte, "la durée annoncée")
+    b.exige("la séance : ~25 h 31 min d'entraînement en tout" in b.texte, "la durée de la séance")
+    depart = sh("git", "rev-parse", "main", cwd=b.origine)
+    b.exige(b.base() == depart, "le commit de la séance gardé")
+    etapes = re.findall(r"--etape '?([^' ]+)'?", ETAPES_DE.read_text(encoding="utf-8").split("\n")[1])
     jobs = registres(RACINE)
-    ordre = {g: [str(b.racine / f"donnees/{g}/{r}") for r in sorted(jobs, key=int) if jobs[r][0] == g
-                 and jobs[r][3]["role"] == "appris" and jobs[r][3].get("noeuds", "1250") == "1250"] for g in ("b24", "b23")}
-    b.exige(vrai[vrai.index("--sortie") + 2:] == ordre["b24"], "les 191 dossiers, dans l'ordre")
-    b.lancer("tout", "veille").fin("rien à refaire")
+    dossiers = [str(b.racine / f"donnees/{g}/{r}") for g in ("b24", "b23") for r in sorted(jobs, key=int)
+                if jobs[r][0] == g and jobs[r][3]["role"] == "appris" and jobs[r][3].get("noeuds", "1250") == "1250"]
+    # Les dossiers dans l'ordre de n10r16h512g, relu dans sa sortie réelle.
+    reels = re.findall(r"donnees/(b2[34]/\d+)", REFERENCE.read_text(encoding="utf-8").split("\n")[1])
+    b.exige([d.split("donnees/")[1] for d in dossiers] == reels, "l'ordre de n10r16h512g")
+    for i, nom in enumerate(RESEAUX):
+        b.lancer("nuit", "veille").fin(f"FIN : ok — {nom} sur")
+        b.exige(not b.compte("gh", "run") and b.entraines() == [f"essai-{nom}", nom], "un seul réseau par nuit")
+        b.exige(b.pousses() == list(RESEAUX)[:i + 1] and b.compte("systemctl", "suspend") == 1, "poussé, puis la veille")
+        vrai = b.appel(nom)
+        b.exige(len(etapes) == 4 and [vrai[j + 1] for j, x in enumerate(vrai) if x == "--etape"] == etapes, "les étapes de e125te")
+        b.exige(vrai[vrai.index("--sortie") + 2:] == dossiers, "les 270 dossiers, dans l'ordre")
+        b.exige(("LA SÉANCE EST FINIE" in b.texte) == (i == 2), "la fin dite à la troisième nuit seulement")
+        arbre = b.racine / f"seances/b22/arbre-{nom}"
+        b.exige(sh("git", "rev-parse", "HEAD", cwd=arbre) == depart, "l'arbre au commit de la séance")
+        # `main` avance, et l'entraîneur avec : la nuit d'après n'en sait rien.
+        b.sur_main("tools/nnue-train/src/main.rs", "Entraîne le réseau", "Entraîne le réseau,")
+    b.exige(int(sh("git", "rev-list", "--count", BRANCHE, "--", "reseaux", cwd=b.origine)) >= 3, "un commit par réseau")
+    b.lancer("nuit", "veille").fin("rien à refaire")
     b.exige(not b.entraines() and not b.compte("gh", "run") and not b.compte("systemctl"), "la relance ne fait rien")
-    b.lancer("deux").fin("FIN : ok")
-    b.exige(b.compte("gh", "run") == 79 and b.entraines() == [f"essai-{G}", G], "g seul, et ses 79 jobs")
-    b.exige(b.pousses() == [F, G], "les deux réseaux poussés")
-    vrai = next(a for a in b.appels if a[0] == "cargo" and G in a)
-    b.exige(vrai[vrai.index("--sortie") + 2:] == ordre["b24"] + ordre["b23"], "les 270 dossiers, dans l'ordre")
-    b.exige(int(sh("git", "rev-list", "--count", f"main..{BRANCHE}", cwd=b.origine)) == 2, "un commit par réseau")
-    b.lancer("deux").fin("rien à refaire")
-    b.exige(not b.entraines(), "la relance ne fait rien")
+
+
+def seul(modele):
+    """Un réseau nommé, puis `tout` : il ne refait pas celui qui est poussé."""
+    b = Bac(modele, ("b23", "b24")).lancer("large")
+    b.fin(f"FIN : ok — {L} sur")
+    b.exige(b.entraines() == [f"essai-{L}", L] and b.pousses() == [L], "le large seul")
+    b.lancer("tout", "veille").fin("LA SÉANCE EST FINIE")
+    b.exige(b.entraines() == [f"essai-{B}", f"essai-{S}", B, S] and b.pousses() == [B, L, S], "les deux autres")
+    b.exige(b.compte("systemctl", "suspend") == 1, "la veille à la fin")
 
 
 def panne(modele):
-    """L'entraîneur tombe sur f : g est poussé quand même, et la relance ne refait que f."""
+    """L'entraîneur tombe sur le large, en `tout` : les sorties sont poussées quand même, et la nuit d'après refait le large."""
     b = Bac(modele, ("b23", "b24"))
-    b.pannes(panne=[F, 300])
-    b.lancer("deux").fin("FIN : ÉCHEC", 1)
-    b.exige(b.pousses() == [G] and len(b.cotes(F)) == 1, "g poussé, f mis de côté")
-    b.exige(len(list((b.depot / "tools/nnue-train" / b.cotes(F)[0]).iterdir())) == 30, "ses points gardés")
+    b.pannes(panne=[L, 300])
+    b.lancer("tout").fin("FIN : ÉCHEC", 1)
+    b.exige(b.pousses() == [B, S] and len(b.cotes(L)) == 1, "les deux autres poussés, le large mis de côté")
+    b.exige(len(list((b.depot / "tools/nnue-train" / b.cotes(L)[0]).iterdir())) == 30, "ses points gardés")
     b.pannes()
-    b.lancer("deux").fin("FIN : ok")
-    b.exige(b.entraines() == [f"essai-{F}", F] and b.pousses() == [F, G] and len(b.cotes(F)) == 1, "f seul refait")
+    b.lancer("nuit").fin("LA SÉANCE EST FINIE")
+    b.exige(b.entraines() == [f"essai-{L}", L] and b.pousses() == [B, L, S] and len(b.cotes(L)) == 1, "le large seul refait")
 
 
 def coupure(modele):
     """La machine s'éteint en plein entraînement ; la relance met de côté et refait."""
-    b = Bac(modele, ("b24",))
-    b.pannes(coupure=[F, 300])
-    b.lancer("tout", "veille")
+    b = Bac(modele, ("b23", "b24"))
+    b.pannes(coupure=[B, 300])
+    b.lancer("nuit", "veille")
     b.exige(b.code != 0 and not b.pousses() and not b.compte("systemctl"), "coupé, rien de poussé")
     b.pannes()
-    b.lancer("tout", "veille").fin("FIN : ok")
-    b.exige(b.pousses() == [F] and "interrompu" in b.cotes(F)[0] and b.compte("systemctl", "suspend") == 1, "refait")
+    b.lancer("nuit", "veille").fin("FIN : ok")
+    b.exige(b.pousses() == [B] and "interrompu" in b.cotes(B)[0] and b.compte("systemctl", "suspend") == 1, "refait")
 
 
 def telechargement(modele):
-    """Le quarantième téléchargement s'interrompt ; la relance reprend à lui."""
-    b = Bac(modele)
+    """Les données de B-0023 parties : le quarantième téléchargement s'interrompt ; la relance reprend à lui."""
+    b = Bac(modele, ("b24",))
     b.pannes(telechargement=40)
     b.lancer("essai").fin("a échoué — relancer reprend", 1)
     b.exige(b.compte("gh", "run") == 40 and not b.entraines(), "arrêté au quarantième")
     b.pannes()
     b.lancer("essai").fin("ESSAI RÉUSSI")
-    b.exige(b.compte("gh", "run") == 152, "repris au quarantième")
+    b.exige(b.compte("gh", "run") == 40, "les 79 de B-0023, repris au quarantième")
 
 
 def refus(modele):
-    """Une recette mal passée au vrai, puis une taille fausse à l'essai, sur f puis sur g."""
+    """Une recette mal passée au vrai, puis une taille fausse à l'essai de chaque réseau."""
     b = Bac(modele, ("b23", "b24"))
-    b.pannes(recette=F)
-    b.lancer("tout").fin("la recette imprimée n'a pas la ligne", 1)
-    b.exige(not b.pousses() and "refuse" in b.cotes(F)[0], "refusé, mis de côté")
-    for fautif in (F, G):
+    b.pannes(recette=B)
+    b.lancer("nuit").fin("la recette imprimée n'a pas la ligne", 1)
+    b.exige(not b.pousses() and "refuse" in b.cotes(B)[0], "refusé, mis de côté")
+    for fautif, (_, taille) in RESEAUX.items():
         b.pannes(taille=f"essai-{fautif}")
-        b.lancer("deux", "veille").fin("aucun réseau n'a été lancé", 1)
-        b.exige("octets, 12600384 attendus" in b.texte and not {F, G} & set(b.entraines()), "l'essai refusé arrête tout")
+        b.lancer("tout", "veille").fin("aucun réseau n'a été lancé", 1)
+        b.exige(f"octets, {taille} attendus" in b.texte and not set(RESEAUX) & set(b.entraines()), "l'essai refusé arrête tout")
         b.exige(not b.compte("systemctl"), "la veille jamais demandée")
+    b.lancer("essai").fin("ESSAI ÉCHOUÉ", 1)
+    b.exige(len(b.entraines()) == 3, "les trois essais se font quand même")
     b.pannes()
-    b.lancer("tout").fin("FIN : ok")
-    b.exige(b.pousses() == [F], "refait et poussé")
+    b.lancer("nuit").fin("FIN : ok")
+    b.exige(b.pousses() == [B], "refait et poussé")
 
 
 def push(modele):
-    """L'origine refuse la branche : commitée en local, poussée à la relance sans réentraîner."""
-    b = Bac(modele, ("b24",))
+    """L'origine refuse la branche : commitée en local ; la nuit d'après la pousse, puis entraîne le suivant."""
+    b = Bac(modele, ("b23", "b24"))
     crochet = b.origine / "hooks/pre-receive"
     crochet.write_text("#!/bin/sh\nexit 1\n")
     crochet.chmod(0o755)
-    b.lancer("tout").fin("ÉCHEC du push", 1)
+    b.lancer("nuit").fin("ÉCHEC du push", 1)
     b.exige([a[1] for a in b.appels if a[0] == "sleep"][-4:] == ["30", "60", "90", "120"], "quatre essais")
     b.exige(not b.pousses(), "rien sur l'origine")
     crochet.unlink()
-    b.lancer("tout").fin("FIN : ok")
-    b.exige(not b.entraines() and b.pousses() == [F], "poussé sans réentraîner")
+    b.lancer("nuit").fin(f"FIN : ok — {B} {L} sur")
+    b.exige(b.entraines() == [f"essai-{L}", L] and b.pousses() == [B, L], "poussé sans réentraîner, puis le large")
 
 
 def avant(modele):
     """Ce qui se refuse avant de rien lancer."""
-    b = Bac(modele, ("b24",))
-    for args in (["autre"], ["tout", "autre"]):
+    b = Bac(modele, ("b23", "b24"))
+    for args in ([], ["autre"], ["nuit", "autre"]):
         rien_lance(b.lancer(*args), 2)
     for faute, texte in (("gh_deconnecte", "ÉCHEC   gh, connecté"), ("disque_plein", "pas assez de place")):
         b.pannes(**{faute: True})
-        rien_lance(b.lancer("tout"))
+        rien_lance(b.lancer("nuit"))
         b.fin(texte, 1)
     b.pannes()
     suivi = b.depot / "README.md"
     texte = suivi.read_text(encoding="utf-8")
     suivi.write_text(texte + "modifié\n", encoding="utf-8")
-    rien_lance(b.lancer("tout"))
+    rien_lance(b.lancer("nuit"))
     b.exige("ÉCHEC   le dépôt, sans fichier suivi modifié" in b.texte, "le fichier modifié refusé")
     suivi.write_text(texte, encoding="utf-8")
     # Un toolkit 13.4 à côté du 13.2 cède la place ; seul, il est refusé.
     b.toolkit("13.4")
     b.lancer("essai", CUDA_PATH=str(b.d / "cuda-13.4")).fin("plus récent que le pilote", 0)
     shutil.move(b.d / "cuda-13.2", b.d / "ailleurs")
-    rien_lance(b.lancer("tout", CUDA_PATH=str(b.d / "cuda-13.4")))
+    rien_lance(b.lancer("nuit", CUDA_PATH=str(b.d / "cuda-13.4")))
     b.fin("ÉCHEC   le toolkit de CUDA (1304) pas plus récent que le pilote (1302)", 1)
     shutil.move(b.d / "ailleurs", b.d / "cuda-13.2")
-    # `main` avance : une autre architecture, un job de moins, un autre script.
+    # Un commit de séance qui n'est pas dans `main` se refuse ; effacé, la
+    # séance repart du `main` du jour, dont une autre architecture se refuse.
+    epingle = b.racine / "seances/b22/base.txt"
+    epingle.write_text("0" * 40 + "\n")
+    rien_lance(b.lancer("nuit"))
+    b.fin("ÉCHEC   le commit de la séance", 1)
+    epingle.unlink()
     b.sur_main("engine/src/nnue.rs", "\n    layers: None,\n};", "\n    layers: Some(Layers { l1: 16, l2: 32 }),\n};")
-    rien_lance(b.lancer("tout"))
-    b.fin("ÉCHEC   l'architecture de main", 1)
+    rien_lance(b.lancer("nuit"))
+    b.fin("ÉCHEC   son architecture", 1)
+    b.exige(not epingle.exists(), "un commit refusé n'est pas gardé")
     b.sur_main("engine/src/nnue.rs", "\n    layers: Some(Layers { l1: 16, l2: 32 }),\n};", "\n    layers: None,\n};")
+    # Un job de moins au registre, puis un autre script.
     b.sur_main("tools/b24-jobs.tsv", "49604802912\t16942010097\t1\tappris", "49604802912\t16942010097\t1\ttenu")
-    rien_lance(b.lancer("tout"))
-    b.fin("190 jobs et", 1)
+    rien_lance(b.lancer("nuit"))
+    b.fin("269 jobs et", 1)
     b.sur_main("tools/b24-jobs.tsv", "49604802912\t16942010097\t1\ttenu", "49604802912\t16942010097\t1\tappris")
-    b.sur_main(f"tools/{SCRIPT}", "ETAPES=(36:", "ETAPES=(35:")
-    rien_lance(b.lancer("tout"))
+    b.sur_main(f"tools/{SCRIPT}", "ETAPES=(18:", "ETAPES=(17:")
+    rien_lance(b.lancer("nuit"))
     b.fin("ARRÊT : main apporte une autre version", 1)
-    rien_lance(b.lancer("tout"))
+    rien_lance(b.lancer("nuit"))
     b.fin("ÉCHEC   la recette du script", 1)
 
 
-SCENARIOS = [nominal, panne, coupure, telechargement, refus, push, avant]
+SCENARIOS = [nominal, seul, panne, coupure, telechargement, refus, push, avant]
 
 
 def main():

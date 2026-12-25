@@ -1361,7 +1361,8 @@ mod tests {
     /// Une case retournée d'un seul côté ne ferait rien planter : elle
     /// entraînerait un réseau sur d'autres positions que celles que le moteur
     /// lui montrera (n° 17). Les dispositions que le moteur publie : celles
-    /// de la séance du n° 17, et les seize seaux de la séance C4 (B-0020).
+    /// de la séance du n° 17, et les seize seaux de la séance C4 (B-0020) ;
+    /// à huit seaux de sortie, puis aux seize de `tools/seance-b22.sh`.
     #[test]
     fn les_seaux_du_moteur_sont_ceux_de_bullet() {
         use bullet_lib::game::formats::viriformat::chess::board::Board as VfBoard;
@@ -1377,8 +1378,14 @@ mod tests {
             };
             let inputs = ChessBucketsMirrored::new(layout.map(usize::from));
 
+            let sixteen_outputs = Arch {
+                output_buckets: 16,
+                ..arch
+            };
+
             let (mut checked, mut black, mut mirrored) = (0, 0, 0);
             let mut buckets_seen = [false; 8];
+            let mut sixteen_seen = [false; 16];
             let mut king_buckets_seen = vec![false; arch.input_buckets()];
             let mut state = 0x5EA0_0017_u64 | 1;
             for _ in 0..40 {
@@ -1421,6 +1428,13 @@ mod tests {
                         "seau de sortie, sur {ours}"
                     );
                     buckets_seen[bucket] = true;
+                    let sixteenth = usize::from(MaterialCount::<16>.bucket(&position));
+                    assert_eq!(
+                        sixteen_outputs.output_bucket(ours.occupied().len() as usize),
+                        sixteenth,
+                        "seau de sortie, seize, sur {ours}"
+                    );
+                    sixteen_seen[sixteenth] = true;
                     checked += 1;
                     black += usize::from(us == CColor::Black);
                     mirrored += usize::from(arch.king_key(us, ours.king(us)).1 == 7);
@@ -1439,6 +1453,10 @@ mod tests {
             assert!(
                 buckets_seen.iter().filter(|&&seen| seen).count() >= 6,
                 "seaux de sortie vus : {buckets_seen:?}"
+            );
+            assert!(
+                sixteen_seen.iter().filter(|&&seen| seen).count() >= 12,
+                "seaux de sortie vus, sur seize : {sixteen_seen:?}"
             );
             // Chaque seau de roi confronté au moins une fois, au trait : une
             // disposition dont un seau n'est jamais visité n'est pas vérifiée.
