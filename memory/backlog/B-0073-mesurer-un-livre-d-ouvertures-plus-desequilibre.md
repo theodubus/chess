@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0073 — Mesurer un livre d'ouvertures plus déséquilibré
 
-> statut : ouvert · origine : J-2026-11-18-EG · priorité : basse · lu : backlog@8b6ae098 · réserve : retenue, priorité basse : la bande de 250 à 400 n'a rien rendu de net (× 1,11 [0,85 ; 1,44]), la bande de 400 à 600 jamais jouée ; un levier du débit de mesure ; déclencheur : la clôture de B-0112, la dernière des grosses marges de JA-0009 (D-0080) : avant les matchs de sa queue, de 0 à +5 Elo, où un livre plus rendant paierait le plus · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-18-EG · priorité : basse · lu : backlog@8b6ae098 · réserve : un levier du débit de mesure, quand ce qui manque aujourd'hui est le candidat, pas la place ; déclencheur : la file des matchs qui se vide, ses matchs sur des effets connus occupant alors des places libres · trié : L-0083 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : la bande de 250 à 400 n'a rien rendu de net (× 1,11 [0,85 ; 1,44]), la bande de 400 à 600 jamais jouée ; un levier du débit de mesure ; déclencheur : la clôture de B-0112, la dernière des grosses marges de JA-0009 (D-0080) : avant les matchs de sa queue, de 0 à +5 Elo, où un livre plus rendant paierait le plus.
 

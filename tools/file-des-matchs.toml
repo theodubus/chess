@@ -86,3 +86,34 @@ nom = "T-0124 clé des cinquante coups"
 candidat = "04a1809f5e99c6f1bef47f5197a1c8ee8a49b027"
 reference = "9a11f008fb86076950c4eb9a0e25dedd9e868c5c"
 regards = 2
+
+[[match]]
+nom = "T-0148 petite ProbCut"
+candidat = "6246c4f3037a4fa369adae75f5d96772c244742b"
+reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
+regards = 2
+
+[[match]]
+nom = "T-0148 correction à quatre plis"
+candidat = "3c928a96d5f0619f9c55f9efd4ba2db314fbff00"
+reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
+regards = 2
+
+[[match]]
+nom = "T-0148 historique des premiers plis"
+candidat = "cfdcfed209b462ff75c53ec80482dc1623f5cee4"
+reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
+regards = 2
+
+[[match]]
+nom = "T-0148 nulle oscillante"
+candidat = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
+reference = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
+regards = 2
+reglages = "SR_RULE_DRAW_SPREAD=1"
+
+[[match]]
+nom = "T-0148 table au bord des cinquante coups"
+candidat = "044c2cff55a067b910dee4de49fbb545151a0c61"
+reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
+regards = 2

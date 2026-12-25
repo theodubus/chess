@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0069 — Mesurer deux formes non essayées de techniques fermées
 
-> statut : ouvert · origine : J-2026-11-18-BH · priorité : basse · lu : backlog@57d38fe9 · réserve : retenue, priorité basse : chacune des deux techniques n'a été fermée que sous une forme, et l'écran les élimine pour des minutes de rejeu ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009 : les deux formes passent à l'écran avec B-0115 et B-0128 · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-18-BH · priorité : basse · lu : backlog@57d38fe9 · réserve : il ne reste que la futilité inverse élargie quand la position se dégrade, des minutes d'écran ; déclencheur : l'écran qui suit T-0152, pour le stock de T-0167 · trié : L-0083 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : chacune des deux techniques n'a été fermée que sous une forme, et l'écran les élimine pour des minutes de rejeu ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009 : les deux formes passent à l'écran avec B-0115 et B-0128.
 
