@@ -11,3 +11,5 @@ candidat se commite puis se révoque du même push, et sa ligne entre en fin de 
 ### Passe 1 — 2026-12-25
 
 Commits : a91a86b9..7ce39bed
+- Bloquant : le critère des cinq matchs omettait le contrôle à 60+0,6 quand l'arbre change de sens (ADR-0055) ; corrigé, J-2026-12-25-AQ
+- Ouvre : rien
