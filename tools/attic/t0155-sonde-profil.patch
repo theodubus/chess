@@ -108,3 +108,30 @@ index 00000000..c8e19fdb
 +  *" opt-level=3 "*) exec "$@" "-Cprofile-use=$(cd "$(dirname "$0")" && pwd)/v3.profdata" ;;
 +  *) exec "$@" ;;
 +esac
+diff --git a/tools/sonde-profil/lire_rejeux.py b/tools/sonde-profil/lire_rejeux.py
+new file mode 100644
+index 0000000..7ac704d
+--- /dev/null
++++ b/tools/sonde-profil/lire_rejeux.py
+@@ -0,0 +1,21 @@
++"""Attend quatre rejeux du candidat donné, puis rend pour chacun la médiane du rapport candidat / témoin."""
++import json, re, statistics, subprocess, sys, time
++R = "repos/theodubus/chess/actions"; sha = sys.argv[1]
++def gh(p):
++    for _ in range(5):
++        r = subprocess.run(["gh", "api", p], capture_output=True, text=True)
++        if not r.returncode: return r.stdout
++        time.sleep(20)
++    sys.exit(r.stderr)
++while True:
++    runs = [r for r in json.loads(gh(f"{R}/workflows/rejeu.yml/runs?per_page=30"))["workflow_runs"] if sha in r["display_title"].split(" contre ")[0]]
++    if len(runs) >= 4 and all(r["status"] == "completed" for r in runs): break
++    time.sleep(30)
++meds = []
++for r in sorted(runs, key=lambda r: r["id"]):
++    j = json.loads(gh(f"{R}/runs/{r['id']}/jobs"))["jobs"][0]["id"]
++    t = re.sub(r"(?m)^\S+Z ", "", gh(f"{R}/jobs/{j}/logs")); t = t[t.rindex("## Rejeu entrelac"):]
++    g = lambda n: [(float(a), float(b), float(c)) for a, b, c in re.findall(rf"^{n} +× ([\d.]+) du temps, IC à 95 % × ([\d.]+) à × ([\d.]+)", t, re.M)]
++    c, w = g("candidat"), g("temoin"); m = statistics.median(x[0] / y[0] for x, y in zip(c, w)); meds.append(m)
++    print(r["id"], r["conclusion"], re.search(r"machine : (.*)", t)[1], "| candidat", c, "| témoin", w, "| rapport médian", round(m, 4))
++print("moyenne des rapports", round(statistics.mean(meds), 4), "sur", len(meds), "runs ; max", round(max(meds), 4))
