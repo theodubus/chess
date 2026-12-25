@@ -1,0 +1,75 @@
+# La file des matchs, qui se lance seule (B-0160, D-0117).
+#
+# Chaque passage compte les jobs en cours et lance les suivants de
+# `tools/file-des-matchs.toml`, seize au plus sur le compte. Tout ce qui décide
+# est dans `tools/file-des-matchs.py`, éprouvé par
+# `tools/file-des-matchs-test.py` : ici, seulement quand, et avec quels droits.
+name: File des matchs
+
+on:
+  # Le filet. GitHub retarde ses réveils planifiés, parfois de plusieurs heures,
+  # et en saute : la relève ordinaire est l'événement d'en dessous.
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  # Un match finit, une place se libère. Cet événement lit le workflow et la
+  # file de `main`, jamais ceux de la branche du run qui l'a fait naître.
+  workflow_run:
+    workflows: [Match]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      a_blanc:
+        description: "Dire ce qui se lancerait, sans rien lancer ni ouvrir d'issue"
+        type: boolean
+        default: true
+
+# Un tour à la fois, jamais coupé : deux tours ensemble compteraient les mêmes
+# places libres et lanceraient deux fois les mêmes jobs.
+concurrency:
+  group: file-des-matchs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Lire les runs et leurs journaux, et lancer `match.yml`.
+  actions: write
+  # Signaler un match arrêté.
+  issues: write
+
+jobs:
+  tour:
+    name: Tour
+    # Une file relue est une file fusionnée : à la main, une branche ne fait
+    # qu'un tour à blanc.
+    if: github.ref == 'refs/heads/main' || inputs.a_blanc
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      # Les résultats déjà lus. Perdu, ce cache se refait en relisant les
+      # journaux : il épargne des appels, il ne décide de rien.
+      - uses: actions/cache/restore@v4
+        with:
+          path: resultats.json
+          key: file-des-matchs-${{ github.run_id }}
+          restore-keys: file-des-matchs-
+
+      - name: Compter, puis lancer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          touch resultats.json && avant=$(md5sum < resultats.json)
+          code=0
+          python3 tools/file-des-matchs.py tour --cache resultats.json \
+            ${{ inputs.a_blanc && '--a-blanc' || '' }} 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || code=$?
+          if [ "$avant" != "$(md5sum < resultats.json)" ]; then echo "NOUVEAUX=oui" >> "$GITHUB_ENV"; fi
+          exit "$code"
+
+      - uses: actions/cache/save@v4
+        if: always() && env.NOUVEAUX == 'oui'
+        with:
+          path: resultats.json
+          key: file-des-matchs-${{ github.run_id }}

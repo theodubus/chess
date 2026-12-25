@@ -41,6 +41,14 @@ jobs:
       - name: Mesure d'un lot (auto-test)
         run: python3 tools/mesure-lot-test.py
 
+      # La file des matchs lance des jobs sans que personne regarde. Ses arrêts
+      # s'éprouvent sur des GitHub fabriqués, et la file du commit doit se lire :
+      # illisible sur `main`, elle ne lancerait plus rien, sans le dire ici.
+      - name: File des matchs (auto-test, puis la file elle-même)
+        run: |
+          python3 tools/file-des-matchs-test.py
+          python3 tools/file-des-matchs.py verifier
+
       - name: Format
         run: cargo fmt --all -- --check
 

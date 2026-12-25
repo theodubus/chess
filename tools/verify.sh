@@ -102,6 +102,9 @@ if [[ $RAPIDE -eq 0 ]]; then
   # Une mesure fausse ne plante pas, elle donne un chiffre : la session
   # fabriquée de ce test a des comptes écrits à la main.
   etape "mesure d'un lot"         python3 tools/mesure-lot-test.py
+  # Elle lance des jobs sans personne pour regarder : ses refus et ses arrêts
+  # s'éprouvent ici, sur des GitHub fabriqués.
+  etape "file des matchs"         python3 tools/file-des-matchs-test.py
   # Pas en mode rapide : l'adaptateur du socle (`.socle/adapter.toml`) recopie
   # les étapes de `--rapide` pour sa vérification rapide et range celle-ci
   # parmi les lentes ; la déplacer romprait l'accord des deux listes. Jusqu'au
