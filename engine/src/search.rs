@@ -161,86 +161,6 @@ reglage! {
     FP_PER_DEPTH: i32 = 19
 }
 
-reglage! {
-    /// À 1, une borne de la table au-dessus de bêta ne coupe qu'un pli plus
-    /// profonde que le nœud, et non à égalité (T-0152 ; Stockfish 19).
-    TT_CUT_DEEPER: i32 = 0
-}
-
-reglage! {
-    /// Jusqu'à cette profondeur, la table ne coupe hors variante principale que
-    /// dans le sens que le type du nœud annonce (T-0152 ; 4 chez Stockfish 19).
-    /// Zéro : jamais exigé.
-    TT_CUT_NODE_TYPE_DEPTH: i32 = 0
-}
-
-reglage! {
-    /// À 1, pas de futilité inverse quand le coup de la table est tranquille
-    /// (T-0152 ; Stockfish 19).
-    RFP_TT_CAPTURE: i32 = 0
-}
-
-reglage! {
-    /// Ce que la marge de la futilité inverse gagne par pli quand la position ne
-    /// s'améliore pas (T-0152, B-0069) : l'inverse de C35.
-    RFP_WORSENING: i32 = 0
-}
-
-reglage! {
-    /// Le poids, sur 1 024, du score que rend la futilité inverse contre bêta —
-    /// voir [`toward_beta`] (T-0152 ; 363 chez Stockfish 19).
-    RFP_SCORE_WEIGHT: i32 = 1_024
-}
-
-reglage! {
-    /// Le même poids pour le stand pat qui coupe (T-0152 ; 441 chez
-    /// Stockfish 19).
-    QS_STAND_WEIGHT: i32 = 1_024
-}
-
-reglage! {
-    /// Le même poids pour la capture qui coupe en quiescence (T-0152 ; 462 chez
-    /// Stockfish 19).
-    QS_BEST_WEIGHT: i32 = 1_024
-}
-
-reglage! {
-    /// À 1, la quiescence rend son vrai meilleur score, la capture que l'élagage
-    /// delta saute comptée à son majorant, au lieu d'`alpha` (T-0152).
-    QS_FAIL_SOFT: i32 = 0
-}
-
-reglage! {
-    /// À 1, sans autre pièce que les pions et le roi, la boucle des coups
-    /// n'élague rien (T-0152 ; Obsidian).
-    PAWN_ENDING_NO_PRUNING: i32 = 0
-}
-
-reglage! {
-    /// Profondeur à partir de laquelle un enfant que la table dit perdant pour
-    /// l'adversaire coupe avant toute recherche — voir [`refuting_child_score`]
-    /// (T-0152 ; Plaat et al.). Hors de portée par défaut.
-    ETC_MIN_DEPTH: i32 = 1_000
-}
-
-reglage! {
-    /// L'écart au-dessus de bêta, en unités du réseau, qui vaut un pli de plus à
-    /// la réduction du coup nul — voir [`null_move_surplus`] (T-0152 ; 256 chez
-    /// Stockfish). Zéro : aucun.
-    NULL_MOVE_EVAL_STEP: i32 = 0
-}
-
-reglage! {
-    /// À 1, le coup nul ne s'essaie qu'aux nœuds de coupure (T-0152 ;
-    /// Stockfish 19).
-    NULL_MOVE_CUT_NODES: i32 = 0
-}
-
-reglage! {
-    /// À 1, jamais deux coups nuls de suite (T-0152).
-    NULL_MOVE_NOT_TWICE: i32 = 0
-}
-
 /// Profondeur minimale pour tenter un coup nul.
 ///
 /// En dessous, la recherche réduite serait si courte que l'élagage ne
@@ -269,11 +189,9 @@ reglage! {
     SEE_PRUNE_MARGIN: i32 = 90
 }
 
-reglage! {
-    /// Profondeur restante minimale des extensions singulières — voir
-    /// [`singular_beta`].
-    SINGULAR_MIN_DEPTH: i32 = 8
-}
+/// Profondeur restante minimale des extensions singulières — voir
+/// [`singular_beta`].
+const SINGULAR_MIN_DEPTH: i32 = 8;
 
 reglage! {
     /// La marge des extensions singulières, par pli de profondeur restante, en
@@ -1905,21 +1823,9 @@ impl Search {
                 Bound::Lower => hit.score >= beta,
                 Bound::Upper => hit.score <= alpha,
             };
-            if usable
-                && !(TT_CUT_DEEPER != 0 && hit.score > beta && i32::from(hit.depth) == depth)
-                && (pv_node || depth > TT_CUT_NODE_TYPE_DEPTH || cut_node == (hit.score >= beta))
-            {
+            if usable {
                 return hit.score;
             }
-        }
-        if depth >= ETC_MIN_DEPTH
-            && ply > 0
-            && excluded.is_none()
-            && !pv_node
-            && beta.abs() < MATE_THRESHOLD
-            && let Some(score) = self.child_table_cut(board, depth, beta, ply_i32 + 1)
-        {
-            return score;
         }
 
         // Même quand son score est inutilisable, le coup stocké reste le
@@ -1966,10 +1872,8 @@ impl Search {
         // dit plus juste (B-0112) : pour cette coupure seulement.
         let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
         if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut futility_eval)
-            && !(RFP_TT_CAPTURE != 0 && tt_move.is_some_and(|mv| is_quiet(board, mv)))
-            && (improving || score - (RFP_MARGIN + RFP_WORSENING) * depth >= beta)
         {
-            return toward_beta(score, beta, RFP_SCORE_WEIGHT);
+            return score;
         }
 
         // Élagage par coup nul.
@@ -1994,18 +1898,12 @@ impl Search {
             && board.checkers().is_empty()
             && beta.abs() < MATE_THRESHOLD
             && has_non_pawn_material(board)
-            && (NULL_MOVE_CUT_NODES == 0 || cut_node)
-            && (NULL_MOVE_NOT_TWICE == 0 || self.moved.get(ply).copied().flatten().is_some())
             && null_move_worth_trying(
                 *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
                 beta,
             )
             && let Some(passed) = board.null_move()
         {
-            let surplus = null_move_surplus(
-                static_eval.unwrap_or(beta) - beta,
-                self.network_margin(NULL_MOVE_EVAL_STEP),
-            );
             self.null_marks.push(self.path.len());
             self.path.push(passed.hash());
             if let Some(slot) = self.moved.get_mut(ply + 1) {
@@ -2014,7 +1912,7 @@ impl Search {
             self.push_null(ply);
             let score = -self.search_node(
                 &passed,
-                depth - 1 - null_move_reduction(depth) - surplus,
+                depth - 1 - null_move_reduction(depth),
                 ply + 1,
                 -beta,
                 -beta + 1,
@@ -2063,7 +1961,6 @@ impl Search {
                 .and_then(|p| self.moved.get(p).copied().flatten()),
         ];
         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
-        let prunable = PAWN_ENDING_NO_PRUNING == 0 || has_non_pawn_material(board);
 
         let original_alpha = alpha;
         let mut best = -INFINITY;
@@ -2154,7 +2051,6 @@ impl Search {
             // `see_prunable_main`. `continue` : le coup suivant peut valoir
             // mieux, l'ordre des captures n'est pas celui de l'échange.
             if !quiet
-                && prunable
                 && ply > 0
                 && !in_check
                 && depth <= SEE_PRUNE_MAX_DEPTH
@@ -2173,9 +2069,7 @@ impl Search {
             // perdantes, et le compte ne se déclenche pas si tôt : trois
             // tranquilles vus au moins, la table et un killer n'en font que
             // deux.
-            if prunable
-                && self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold)
-            {
+            if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold) {
                 #[cfg(test)]
                 assert!(
                     !picker.pending_tactical(),
@@ -2203,7 +2097,6 @@ impl Search {
             //   une défaite matée — on ne saute rien quand on se fait mater ;
             // - **quand `alpha` est un mat**, sauter ne raccourcirait plus rien.
             if quiet
-                && prunable
                 && !in_check
                 && ply > 0
                 && depth <= FP_MAX_DEPTH
@@ -2473,9 +2366,6 @@ impl Search {
 
         let in_check = !board.checkers().is_empty();
         let mut stand_pat = -INFINITY;
-        // Ce que la quiescence rend quand rien ne monte `alpha` : `alpha`, ou
-        // le stand pat lui-même (`QS_FAIL_SOFT`).
-        let mut floor = alpha;
         let mut raw = None;
 
         if !in_check {
@@ -2491,12 +2381,11 @@ impl Search {
             stand_pat = corrected(known, self.correction(board, ply));
             let stand = refined_stand_pat(hit, stand_pat);
             if stand >= beta {
-                return toward_beta(stand, beta, QS_STAND_WEIGHT);
+                return stand;
             }
             if stand > alpha {
                 alpha = stand;
             }
-            floor = if QS_FAIL_SOFT == 0 { alpha } else { stand };
         }
 
         let count = if in_check {
@@ -2527,8 +2416,8 @@ impl Search {
                 return DRAW;
             }
             self.tt
-                .store_eval(key, None, floor, QS_DEPTH, Bound::Upper, ply_i32, raw);
-            return floor;
+                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
+            return alpha;
         }
 
         // Le coup de la table en tête, s'il est parmi les coups que la
@@ -2541,15 +2430,10 @@ impl Search {
             buffer[..=index].rotate_right(1);
         }
 
-        let mut best = if in_check { -INFINITY } else { floor };
+        let mut best = if in_check { -INFINITY } else { alpha };
         let mut best_move = None;
         for &(mv, _) in &buffer[..count] {
             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
-                if QS_FAIL_SOFT != 0
-                    && let Some(victim) = captured_piece(board, mv)
-                {
-                    best = best.max(self.delta_ceiling(victim, stand_pat));
-                }
                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
                 // victime, celle de l'agresseur et la promotion, donc une
                 // capture élagable peut en précéder une qui ne l'est pas.
@@ -2588,9 +2472,6 @@ impl Search {
                 }
             }
         }
-        if best > beta && best.abs() < MATE_THRESHOLD {
-            best = toward_beta(best, beta, QS_BEST_WEIGHT);
-        }
         // Une borne, jamais une valeur exacte, comme Stockfish : inférieure si
         // la quiescence a coupé, supérieure sinon — elle part de `alpha` et
         // ses élagages sautent des captures, son score n'est donc jamais sûr
@@ -2603,27 +2484,6 @@ impl Search {
         self.tt
             .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
         best
-    }
-
-    /// Le score à rendre si un enfant de `board` réfute déjà ce nœud dans la
-    /// table, sinon `None` (T-0152) — voir [`refuting_child_score`].
-    fn child_table_cut(&self, board: &Board, depth: i32, beta: i32, child_ply: i32) -> Option<i32> {
-        let mut cut = None;
-        board.generate_moves(|moves| {
-            for mv in moves {
-                let mut child = board.clone();
-                child.play_unchecked(mv);
-                cut = self
-                    .tt
-                    .probe(child.hash(), child_ply)
-                    .and_then(|hit| refuting_child_score(hit, depth, beta));
-                if cut.is_some() {
-                    return true;
-                }
-            }
-            false
-        });
-        cut
     }
 
     /// Le score à rendre si la futilité inverse coupe ici, sinon `None`.
@@ -2764,14 +2624,8 @@ impl Search {
         let Some(victim) = captured_piece(board, mv) else {
             return false;
         };
-        self.delta_ceiling(victim, stand_pat) <= alpha
-    }
-
-    /// Le majorant de ce qu'une capture de `victim` peut rendre, que lit
-    /// l'élagage delta.
-    fn delta_ceiling(&self, victim: Piece, stand_pat: i32) -> i32 {
         let gain = self.params.mg_value[victim as usize].max(self.params.eg_value[victim as usize]);
-        stand_pat.saturating_add(self.scaled_margin(gain.saturating_add(DELTA_MARGIN)))
+        stand_pat.saturating_add(self.scaled_margin(gain.saturating_add(DELTA_MARGIN))) <= alpha
     }
 }
 
@@ -3381,41 +3235,6 @@ pub fn null_move_reduction(depth: i32) -> i32 {
 #[must_use]
 pub fn null_move_worth_trying(static_eval: i32, beta: i32) -> bool {
     static_eval >= beta
-}
-
-/// Les plis que la réduction du coup nul gagne quand l'évaluation dépasse bêta de
-/// `excess` : un par `step` entier, aucun si `step` est nul (T-0152).
-fn null_move_surplus(excess: i32, step: i32) -> i32 {
-    excess.checked_div(step).unwrap_or(0).max(0)
-}
-
-/// Un score qui coupe, ramené vers `beta` : `weight` sur 1 024 de lui, le reste
-/// de la borne (T-0152 ; Stockfish 19). À 1 024, le score lui-même.
-///
-/// Une coupure sans recherche ne dit pas de combien le nœud dépasse vraiment
-/// `beta` : rendre tout l'écart le ferait remonter comme s'il avait été vérifié.
-fn toward_beta(score: i32, beta: i32, weight: i32) -> i32 {
-    if weight == 1_024 {
-        return score;
-    }
-    (weight * score + (1_024 - weight) * beta) / 1_024
-}
-
-/// Le score que l'entrée d'un ENFANT donne à un nœud de profondeur `depth`, si
-/// elle suffit à le couper (T-0152 ; ETC, Plaat et al.) : l'adversaire y est
-/// tenu sous `-beta`, d'une recherche au moins aussi profonde que celle que le
-/// nœud lui donnerait. Un mat, qui dépend du chemin, ne compte pas.
-fn refuting_child_score(hit: Hit, depth: i32, beta: i32) -> Option<i32> {
-    (i32::from(hit.depth) >= depth - 1
-        && hit.bound != Bound::Lower
-        && hit.score.abs() < MATE_THRESHOLD
-        && -hit.score >= beta)
-        .then_some(-hit.score)
-}
-
-/// Ni capture ni promotion.
-fn is_quiet(board: &Board, mv: Move) -> bool {
-    captured_piece(board, mv).is_none() && mv.promotion.is_none()
 }
 
 /// La profondeur à laquelle chercher un nœud de profondeur restante `depth` :
@@ -4401,79 +4220,6 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
-    }
-
-    #[test]
-    fn un_score_ramene_vers_beta_reste_au_dessus_de_lui() {
-        // Tout le poids au score : le score lui-même, même loin de bêta.
-        assert_eq!(toward_beta(5_000, -INFINITY, 1_024), 5_000);
-        // La moitié, puis rien.
-        assert_eq!(toward_beta(300, 100, 512), 200);
-        assert_eq!(toward_beta(300, 100, 0), 100);
-        for weight in [363, 441, 462] {
-            for beta in [-MATE, -701, -1, 0, 1, 699, MATE - 40] {
-                for ecart in [0, 1, 2, 57, 900] {
-                    let rendu = toward_beta(beta + ecart, beta, weight);
-                    assert!(
-                        (beta..=beta + ecart).contains(&rendu),
-                        "{rendu} hors de [{beta}, {beta} + {ecart}] au poids {weight}"
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn le_coup_nul_gagne_un_pli_par_ecart_entier_a_beta() {
-        assert_eq!(null_move_surplus(0, 256), 0);
-        assert_eq!(null_move_surplus(255, 256), 0);
-        assert_eq!(null_move_surplus(256, 256), 1);
-        assert_eq!(null_move_surplus(1_024, 256), 4);
-        // Sous bêta, rien ; sans pas, rien non plus.
-        assert_eq!(null_move_surplus(-600, 256), 0);
-        assert_eq!(null_move_surplus(1_024, 0), 0);
-    }
-
-    #[test]
-    fn un_enfant_ne_coupe_que_perdant_pour_l_adversaire_et_assez_profond() {
-        let hit = Hit {
-            mv: None,
-            score: -120,
-            depth: 7,
-            bound: Bound::Upper,
-            eval: None,
-        };
-        assert_eq!(refuting_child_score(hit, 8, 120), Some(120));
-        assert_eq!(refuting_child_score(hit, 8, 121), None, "sous bêta");
-        assert_eq!(refuting_child_score(hit, 9, 120), None, "trop court");
-        let exact = Hit {
-            bound: Bound::Exact,
-            ..hit
-        };
-        assert_eq!(refuting_child_score(exact, 8, 120), Some(120));
-        // Un minorant pour l'adversaire ne borne rien de notre côté.
-        let lower = Hit {
-            bound: Bound::Lower,
-            ..hit
-        };
-        assert_eq!(refuting_child_score(lower, 8, 120), None);
-        let mate = Hit {
-            score: -MATE_THRESHOLD,
-            ..hit
-        };
-        assert_eq!(refuting_child_score(mate, 8, 120), None, "un mat");
-    }
-
-    #[test]
-    fn la_table_trouve_l_enfant_qui_refute_et_rend_son_score() {
-        let b = board("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1");
-        let mut child = b.clone();
-        child.play_unchecked("d2d5".parse().unwrap());
-        let s = search();
-        assert_eq!(s.child_table_cut(&b, 5, 300, 2), None, "table vide");
-        s.tt.store(child.hash(), None, -450, 4, Bound::Upper, 2);
-        assert_eq!(s.child_table_cut(&b, 5, 300, 2), Some(450));
-        assert_eq!(s.child_table_cut(&b, 6, 300, 2), None);
     }
 
     #[test]
