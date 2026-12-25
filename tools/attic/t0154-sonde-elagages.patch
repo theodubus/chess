@@ -1,0 +1,567 @@
+diff --git a/engine/src/memory.rs b/engine/src/memory.rs
+index 27d7eb11..7a226181 100644
+--- a/engine/src/memory.rs
++++ b/engine/src/memory.rs
+@@ -68,7 +68,7 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
+ #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
+ pub(crate) struct Histories {
+     /// Table butterfly indexée par case de départ puis d'arrivée.
+-    pub(crate) butterfly: [i32; 64 * 64],
++    pub(crate) butterfly: [i32; 8 * 64 * 64],
+     /// Historique de continuation (A20) : la note d'un coup tranquille
+     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
+     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index d4fb2f06..4c4695ae 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -91,6 +91,111 @@ macro_rules! reglage {
+     };
+ }
+ 
++// SONDE jetable (T-0154, B-0153, B-0029, B-0109) — ne jamais fusionner. Les six
++// formes fermées à la profondeur 12, relues à la 16, choisies par la variable
++// d'environnement `ECRAN4`, combinables par `+` ; sans elle, `main` au nœud près.
++// De Stockfish 19 (`sf_19`, `edb0d9db6731`), ses marges prises telles quelles à
++// l'échelle du réseau :
++// - `pc:M` : ProbCut (étape 12). Dès la profondeur 3, hors échec, une capture
++//   dont l'échange couvre l'écart se cherche sous `bêta + M`, moins 64 si la
++//   position s'améliore, par la quiescence puis à trois plis de moins (cinq si
++//   elle s'améliore) ; si elle tient, le nœud coupe ;
++// - `mc` : le multi-cut. La recherche sans le coup de la table dépasse bêta :
++//   le nœud coupe ;
++// - `rz:M` : le razoring (étape 8). Hors variante principale, une évaluation sous
++//   `alpha − M·d²` rend la quiescence ;
++// - `fuite` : un tranquille gagne vingt fois sa pièce s'il la retire d'une case
++//   qu'une pièce de moindre valeur attaque, et la perd s'il l'y pose ;
++// - `echec` : +16 384 s'il donne échec sans perdre à l'échange ;
++// - `pap` : le papillon par camp, départ attaqué et arrivée attaquée ;
++// - `omb` : `pc`, `mc` et `rz` en ombre, qui comptent sans couper.
++// Compteurs : 0 coupures bêta ; 1 dont au premier coup cherché ; 2 décisions de
++// LMR ; 3 la somme de leurs réductions ; 4 nœuds de `search_node` ; 5 nœuds où
++// ProbCut cherche ; 6 captures qu'il cherche ; 7 dont que la quiescence tient ;
++// 8 coupures de ProbCut ; 9 dont que la recherche entière contredit, en ombre ;
++// 10 vérifications singulières ; 11 multi-cuts ; 12 dont contredits, en ombre ;
++// 13 razorings ; 14 dont contredits, en ombre ; 15 nœuds sans coupure.
++pub static SONDES: [AtomicU64; 16] = [const { AtomicU64::new(0) }; 16];
++fn sonde(i: usize) {
++    SONDES[i].fetch_add(1, Ordering::Relaxed);
++}
++#[derive(Default)]
++struct Ecran {
++    pc: Option<i32>,
++    mc: bool,
++    rz: Option<i32>,
++    fuite: bool,
++    echec: bool,
++    pap: bool,
++    omb: bool,
++}
++static E: std::sync::LazyLock<Ecran> = std::sync::LazyLock::new(|| {
++    let mut v = Ecran::default();
++    let texte = std::env::var("ECRAN4").unwrap_or_default();
++    for mot in texte.split('+').filter(|m| !m.is_empty()) {
++        let (nom, valeur) = mot
++            .split_once(':')
++            .map_or((mot, None), |(n, x)| (n, x.parse::<i32>().ok()));
++        match nom {
++            "pc" => v.pc = valeur,
++            "mc" => v.mc = true,
++            "rz" => v.rz = valeur,
++            "fuite" => v.fuite = true,
++            "echec" => v.echec = true,
++            "pap" => v.pap = true,
++            "omb" => v.omb = true,
++            _ => panic!("ECRAN4 : variante inconnue « {mot} »"),
++        }
++        assert!(
++            valeur.is_some() == matches!(nom, "pc" | "rz"),
++            "{mot} : valeur manquante ou de trop"
++        );
++    }
++    v
++});
++/// SONDE : les cases qu'attaque une pièce adverse de moindre valeur, par pièce,
++/// puis toutes les cases attaquées.
++fn menaces(board: &Board) -> ([BitBoard; 6], BitBoard) {
++    let us = board.side_to_move();
++    let par = |piece: Piece| {
++        let mut set = BitBoard::EMPTY;
++        for from in board.colored_pieces(!us, piece) {
++            set |= match piece {
++                Piece::Pawn => cozy_chess::get_pawn_attacks(from, !us),
++                Piece::Knight => cozy_chess::get_knight_moves(from),
++                Piece::Bishop => cozy_chess::get_bishop_moves(from, board.occupied()),
++                Piece::Rook => cozy_chess::get_rook_moves(from, board.occupied()),
++                Piece::Queen => {
++                    cozy_chess::get_bishop_moves(from, board.occupied())
++                        | cozy_chess::get_rook_moves(from, board.occupied())
++                }
++                Piece::King => cozy_chess::get_king_moves(from),
++            };
++        }
++        set
++    };
++    let pion = par(Piece::Pawn);
++    let mineures = pion | par(Piece::Knight) | par(Piece::Bishop);
++    let tours = mineures | par(Piece::Rook);
++    (
++        [BitBoard::EMPTY, pion, pion, mineures, tours, BitBoard::EMPTY],
++        tours | par(Piece::Queen) | par(Piece::King),
++    )
++}
++/// SONDE : la case du papillon d'un coup joué depuis `board`.
++fn case_papillon(board: &Board, mv: Move) -> usize {
++    let mut table = 0;
++    if E.pap {
++        let attaque = menaces(board).1;
++        table = 4 * board.side_to_move() as usize
++            + 2 * usize::from(attaque.has(mv.from))
++            + usize::from(attaque.has(mv.to));
++    }
++    table * 4_096 + mv.from as usize * 64 + mv.to as usize
++}
++/// Les valeurs de pièce de Stockfish 19, à l'échelle de ses historiques.
++const VALEUR_SF: [i32; 6] = [0, 781, 825, 1_276, 2_538, 0];
++
+ /// Profondeur maximale de la recherche principale.
+ pub const MAX_DEPTH: u32 = 64;
+ 
+@@ -1446,7 +1551,7 @@ impl Search {
+         }
+ 
+         self.remember_killer(mv, ply);
+-        let index = mv.from as usize * 64 + mv.to as usize;
++        let index = case_papillon(board, mv);
+         if let Some(value) = self.histories.butterfly.get_mut(index) {
+             gravity(value, bonus, BUTTERFLY_CAP);
+         }
+@@ -1486,7 +1591,7 @@ impl Search {
+                 return SCORE_KILLER_2;
+             }
+         }
+-        self.history_score(mv)
++        self.history_score(board, mv)
+     }
+ 
+     /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
+@@ -1508,7 +1613,7 @@ impl Search {
+             if let Some(value) = self
+                 .histories
+                 .butterfly
+-                .get_mut(mv.from as usize * 64 + mv.to as usize)
++                .get_mut(case_papillon(board, mv))
+             {
+                 gravity(value, -malus, BUTTERFLY_CAP);
+             }
+@@ -1525,10 +1630,10 @@ impl Search {
+     }
+ 
+     /// La note d'historique d'un coup tranquille.
+-    fn history_score(&self, mv: Move) -> i32 {
++    fn history_score(&self, board: &Board, mv: Move) -> i32 {
+         self.histories
+             .butterfly
+-            .get(mv.from as usize * 64 + mv.to as usize)
++            .get(case_papillon(board, mv))
+             .copied()
+             .unwrap_or(0)
+     }
+@@ -1536,8 +1641,8 @@ impl Search {
+     /// La note d'un coup tranquille dans l'étage des tranquilles : le
+     /// papillon, plus la continuation sachant chacun des deux coups qui
+     /// précèdent. `target` est l'index [`piece_to`] du coup.
+-    fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
+-        self.history_score(mv)
++    fn quiet_score(&self, board: &Board, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
++        self.history_score(board, mv)
+             + context
+                 .into_iter()
+                 .flatten()
+@@ -1588,6 +1693,11 @@ impl Search {
+         let promotion_rank = Rank::Seventh.relative_to(side);
+ 
+         let mut count = 0;
++        let moindre = if E.fuite && !tactical {
++            menaces(board).0
++        } else {
++            [BitBoard::EMPTY; 6]
++        };
+         board.generate_moves(|mut piece_moves| {
+             let material = match piece_moves.piece {
+                 // Un pion sur la 7e rangée promeut quel que soit son coup :
+@@ -1615,7 +1725,22 @@ impl Search {
+                         tactical_score(board, mv)
+                     } else {
+                         let target = piece_to_index(side, piece_moves.piece, mv.to);
+-                        self.quiet_score(mv, target, context)
++                        let mut note = self.quiet_score(board, mv, target, context);
++                        if E.fuite {
++                            let cases = moindre[piece_moves.piece as usize];
++                            let sens =
++                                i32::from(cases.has(mv.from)) - i32::from(cases.has(mv.to));
++                            note += 20 * VALEUR_SF[piece_moves.piece as usize] * sens;
++                        }
++                        if E.echec {
++                            let mut child = board.clone();
++                            child.play_unchecked(mv);
++                            // −75 chez Stockfish, où le pion vaut 208.
++                            if !child.checkers().is_empty() && see::see_quiet(board, mv) >= -36 {
++                                note += 16_384;
++                            }
++                        }
++                        note
+                     };
+                     buffer[count] = (mv, score);
+                     count += 1;
+@@ -1802,6 +1927,7 @@ impl Search {
+         let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
+ 
+         self.nodes += 1;
++        sonde(4);
+         if self.should_abort() {
+             return 0;
+         }
+@@ -1871,6 +1997,21 @@ impl Search {
+         // La valeur de la table à la place de l'évaluation, quand sa borne la
+         // dit plus juste (B-0112) : pour cette coupure seulement.
+         let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
++        // SONDE : le razoring.
++        let mut ombre_rz = false;
++        if let Some(marge) = E.rz
++            && ply > 0
++            && !pv_node
++            && excluded.is_none()
++            && alpha.abs() < MATE_THRESHOLD
++            && futility_eval.is_some_and(|eval| eval < alpha - marge * depth * depth)
++        {
++            sonde(13);
++            if !E.omb {
++                return self.quiescence(board, alpha, beta, ply, rest);
++            }
++            ombre_rz = true;
++        }
+         if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut futility_eval)
+         {
+             return score;
+@@ -1951,6 +2092,90 @@ impl Search {
+             depth
+         };
+ 
++        // SONDE : ProbCut.
++        let mut ombre_pc = false;
++        if let Some(marge) = E.pc
++            && ply > 0
++            && depth >= 3
++            && board.checkers().is_empty()
++            && beta.abs() < MATE_THRESHOLD
++        {
++            let eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
++            let mieux = improving || eval >= beta;
++            let borne = beta + marge - 64 * i32::from(mieux);
++            if hit.is_none_or(|hit| hit.score >= borne) {
++                sonde(5);
++                // L'échange compte en pièces, l'évaluation à l'échelle du réseau.
++                let seuil = (borne - eval) * 100 / self.scaled_margin(100);
++                let reduite = depth - if mieux { 5 } else { 3 };
++                let count = self.stage_moves(board, true, &[tt_move], buffer, NO_CONTEXT);
++                let tete = tt_move
++                    .filter(|&mv| captured_piece(board, mv).is_some() || mv.promotion.is_some());
++                for i in 0..=count {
++                    let mv = if i == 0 {
++                        let Some(mv) = tete else { continue };
++                        mv
++                    } else {
++                        let mv = buffer[i - 1].0;
++                        if see::see(board, mv) < seuil {
++                            continue;
++                        }
++                        mv
++                    };
++                    if Some(mv) == excluded {
++                        continue;
++                    }
++                    sonde(6);
++                    let mut child = board.clone();
++                    child.play_unchecked(mv);
++                    if let Some(slot) = self.moved.get_mut(ply + 1) {
++                        *slot = Some(piece_to(board, mv));
++                    }
++                    self.push_move(board, mv, ply);
++                    self.path.push(child.hash());
++                    let mut score = -self.quiescence(&child, -borne, -borne + 1, ply + 1, rest);
++                    if score >= borne && reduite > 0 && !self.aborted {
++                        sonde(7);
++                        score = -self.search_node(
++                            &child,
++                            reduite,
++                            ply + 1,
++                            -borne,
++                            -borne + 1,
++                            !cut_node,
++                            rest,
++                        );
++                    }
++                    self.path.pop();
++                    if self.aborted {
++                        return 0;
++                    }
++                    if score >= borne {
++                        sonde(8);
++                        if E.omb {
++                            ombre_pc = true;
++                            break;
++                        }
++                        if excluded.is_none() {
++                            self.tt.store_eval(
++                                key,
++                                Some(mv),
++                                score,
++                                reduite.max(0) + 1,
++                                Bound::Lower,
++                                ply_i32,
++                                raw,
++                            );
++                        }
++                        if score.abs() < MATE_THRESHOLD {
++                            return score - (borne - beta);
++                        }
++                    }
++                }
++                self.pv.clear(ply);
++            }
++        }
++
+         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
+         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
+         // nôtre avant lui. La continuation note chaque tranquille sachant
+@@ -1967,6 +2192,7 @@ impl Search {
+         let mut best_move = None;
+         let in_check = !board.checkers().is_empty();
+ 
++        let mut ombre_mc = false;
+         let mut quiets_seen = 0usize;
+         let mut moves = 0usize;
+         // Le premier coup réellement cherché l'est sous la fenêtre pleine,
+@@ -2037,6 +2263,15 @@ impl Search {
+                 if self.aborted {
+                     return 0;
+                 }
++                sonde(10);
++                if E.mc && !is_singular(score, sbeta) && score >= beta && score.abs() < MATE_THRESHOLD
++                {
++                    sonde(11);
++                    if !E.omb {
++                        return score;
++                    }
++                    ombre_mc = true;
++                }
+                 extension = table_move_extension(
+                     is_singular(score, sbeta),
+                     self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
+@@ -2147,7 +2382,7 @@ impl Search {
+                 // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
+                 // moins, un mal noté davantage — la note bornée par la
+                 // gravité, qui a désormais une échelle.
+-                let note = self.quiet_score(mv, piece_to(board, mv), context);
++                let note = self.quiet_score(board, mv, piece_to(board, mv), context);
+                 modulated_reduction(
+                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+                     self.lmr_note(note + LMR_NOTE_OFFSET),
+@@ -2157,6 +2392,10 @@ impl Search {
+                 0
+             };
+ 
++            if quiet && depth >= LMR_MIN_DEPTH && index >= LMR_FIRST_REDUCED {
++                sonde(2);
++                SONDES[3].fetch_add(u64::try_from(reduction).unwrap_or(0), Ordering::Relaxed);
++            }
+             self.path.push(child.hash());
+             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
+             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
+@@ -2222,6 +2461,10 @@ impl Search {
+                     alpha = score;
+                     self.pv.push(ply, mv);
+                     if alpha >= beta {
++                        sonde(0);
++                        if moves == 1 {
++                            sonde(1);
++                        }
+                         // Un coup tranquille qui réfute une variante en réfute
+                         // souvent d'autres : on s'en souvient. Une coupure
+                         // triviale n'apprend que le killer.
+@@ -2262,6 +2505,19 @@ impl Search {
+             };
+         }
+ 
++        if best < beta {
++            sonde(15);
++            if ombre_pc {
++                sonde(9);
++            }
++            if ombre_mc {
++                sonde(12);
++            }
++        }
++        if ombre_rz && best > original_alpha {
++            sonde(14);
++        }
++
+         // Le type de borne dit ce que le score garantit : exact si tous les
+         // coups ont été examinés sans coupure, minorant après une coupure bêta,
+         // majorant si aucun coup n'a amélioré alpha.
+diff --git a/engine/src/see.rs b/engine/src/see.rs
+index 1aa22daa..06f6bc7f 100644
+--- a/engine/src/see.rs
++++ b/engine/src/see.rs
+@@ -212,21 +212,41 @@ pub fn see(board: &Board, mv: Move) -> i32 {
+     } else {
+         Square::new(target.file(), mv.from.rank())
+     };
+-    let mut occupied =
++    let occupied =
+         (board.occupied() ^ mv.from.bitboard() ^ victim_square.bitboard()) | target.bitboard();
+-
+-    // Ce que notre coup rapporte, promotion comprise : le pion quitte
+-    // l'échiquier et la pièce promue le rejoint.
+-    let mut gain = [0i32; MAX_SWAPS];
+-    gain[0] = gain_initial;
+-
+     // Ce qui se tient sur la case et que l'adversaire peut prendre.
+-    let mut on_target = mv
++    let on_target = mv
+         .promotion
+         .map_or_else(|| value_on(attacker, target, us), |p| VALUE[p as usize]);
++    exchange(board, target, occupied, gain_initial, on_target)
++}
++
++/// SONDE (T-0105) : l'échange statique d'un coup qui ne prend rien (C40).
++#[must_use]
++pub fn see_quiet(board: &Board, mv: Move) -> i32 {
++    let Some(mover) = board.piece_on(mv.from) else {
++        return 0;
++    };
++    if mover == Piece::King {
++        return 0;
++    }
++    let target = mv.to;
++    let occupied = (board.occupied() ^ mv.from.bitboard()) | target.bitboard();
++    let on_target = value_on(mover, target, board.side_to_move());
++    exchange(board, target, occupied, 0, on_target)
++}
+ 
++fn exchange(
++    board: &Board,
++    target: Square,
++    mut occupied: BitBoard,
++    gain_initial: i32,
++    mut on_target: i32,
++) -> i32 {
++    let mut gain = [0i32; MAX_SWAPS];
++    gain[0] = gain_initial;
+     let mut depth = 0;
+-    let mut side = !us;
++    let mut side = !board.side_to_move();
+ 
+     while let Some((from, piece)) = least_valuable_attacker(board, target, side, occupied) {
+         depth += 1;
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a8..6e77fc53 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,13 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
+diff --git a/tools/sonde-ecran4/ecran.sh b/tools/sonde-ecran4/ecran.sh
+new file mode 100755
+index 00000000..bb71b178
+--- /dev/null
++++ b/tools/sonde-ecran4/ecran.sh
+@@ -0,0 +1,18 @@
++#!/usr/bin/env bash
++# ecran.sh <binaire de la sonde> <dossier de sonde-ecran2> <sortie> : rejoue à la profondeur 16 chaque forme
++# du protocole (J-2026-12-25-AB) sur trente parties, une sur deux de corpus-t0134.pgn, puis les lit. Reprend
++# où il s'est arrêté : une forme déjà écrite ne se rejoue pas. Environ deux minutes et demie par forme.
++set -uo pipefail
++bin="$1"; q="$2"; out="$3"; ici="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
++python3 - "$q/corpus-t0134.pgn" "$out/corpus30.pgn" <<'PY'
++import re, sys
++b = re.split(r"\n(?=\[Event )", open(sys.argv[1]).read())
++open(sys.argv[2], "w").write("\n".join(b[0::2]))
++PY
++noms=()
++for v in temoin pc:241 pc:180 pc:320 mc rz:482 rz:300 fuite echec pap pc:241+omb mc+omb rz:300+omb; do
++  n=${v//:/-}; noms+=("$out/$n.jsonl"); forme=$v; [ "$v" = temoin ] && forme=
++  [ -s "$out/$n.jsonl" ] && continue
++  ECRAN4=$forme CORPUS="$out/corpus30.pgn" python3 "$q/rejeu4.py" 16 "$out/$n.jsonl" "$bin" || echo "ECHEC $n"
++done
++python3 "$ici/lire.py" "${noms[@]}"
+diff --git a/tools/sonde-ecran4/lire.py b/tools/sonde-ecran4/lire.py
+new file mode 100644
+index 00000000..dc34e6cf
+--- /dev/null
++++ b/tools/sonde-ecran4/lire.py
+@@ -0,0 +1,52 @@
++"""Lecteur de l'écran de T-0154 : des rejeux du même corpus, contre un témoin.
++
++    python3 lire.py temoin.jsonl variante.jsonl [variante.jsonl ...]
++
++Une ligne par rejeu : l'arbre rapporté au témoin, avec l'intervalle à 95 % d'un rééchantillonnage des
++PARTIES ; les compteurs, dont le sens est en tête de `engine/src/search.rs`. Le rejoueur est celui de
++`tools/attic/t0134-sonde-reductions.patch` ; la variante passe par l'environnement, `ECRAN4=…`.
++"""
++import json
++import random
++import sys
++
++
++def lire(chemin):
++    return [json.loads(l) for l in open(chemin, encoding="utf-8")]
++
++
++def pc(a, b):
++    return f"{100 * a / b:.2f} %" if b else "—"
++
++
++rejeux = [(c, lire(c)) for c in sys.argv[1:]]
++temoin = rejeux[0][1]
++parties = sorted({x["partie"] for x in temoin})
++tirage = random.Random(20261225)
++tirages = [[tirage.choice(parties) for _ in parties] for _ in range(2000)]
++
++
++def par_partie(r):
++    somme = dict.fromkeys(parties, 0)
++    for x in r:
++        somme[x["partie"]] += x["noeuds"]
++    return somme
++
++
++base = par_partie(temoin)
++bases = [sum(base[p] for p in t) for t in tirages]
++for chemin, r in rejeux:
++    assert len(r) == len(temoin), f"{chemin} : {len(r)} positions contre {len(temoin)}"
++    n = par_partie(r)
++    rapport = sum(n.values()) / sum(base.values())
++    ic = sorted(sum(n[p] for p in t) / b for t, b in zip(tirages, bases))
++    s = [sum(x["sonde"][i] for x in r) for i in range(16)]
++    nom = chemin.rsplit("/", 1)[-1].removesuffix(".jsonl")
++    print(f"{nom:12} × {rapport:.4f} ({ic[50]:.3f} à {ic[1949]:.3f}) ; 1er coup {pc(s[1], s[0])} ; "
++          f"réduction {s[3] / max(s[2], 1):.3f} ; coupures {s[0]} sur {s[4]} nœuds"
++          + (f" ; ProbCut cherche {pc(s[5], s[4])} des nœuds, {s[6]} captures, coupe {s[8]}, {pc(s[8], s[4])}" if s[5] else "")
++          + (f", contredites {s[9]}, {pc(s[9], s[8])}, soit {pc(s[9], s[0])} des coupures" if s[9] else "")
++          + (f" ; multi-cut {s[11]}, {pc(s[11], s[10])} des vérifications, {pc(s[11], s[4])} des nœuds" if s[11] else "")
++          + (f", contredits {s[12]}, {pc(s[12], s[11])}, soit {pc(s[12], s[0])} des coupures" if s[12] else "")
++          + (f" ; razoring {s[13]}, {pc(s[13], s[4])} des nœuds" if s[13] else "")
++          + (f", contredits {s[14]}, {pc(s[14], s[13])}, soit {pc(s[14], s[0])} des coupures" if s[14] else ""))

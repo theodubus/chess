@@ -17,6 +17,8 @@ Leur code est dans `tools/attic/t0139-sonde-quatrieme-ecran.patch`. **Les verdic
 décident du nombre** : si l'écart entre l'arbre et l'Elo s'y confirme (T-0136), seules celles dont un
 test démontre un gain ailleurs partent en match ; les autres se ferment, la raison au journal.
 
+**S'y ajoutent**, de T-0154 (J-2026-12-25-AD) : le multi-cut (× 0,983), `pap` (× 1,013), puis `echec` et `fuite` en dernier.
+
 ## Fait quand
 
 - [ ] les formes qui partent, choisies sur les cinq premiers verdicts et sur T-0136, au journal, avec la raison de celles qui se ferment

@@ -7,7 +7,7 @@ Le quota de Théo passe de double à simple le 3 janvier, puis peut-être de tro
 matchs tourne aujourd'hui dans le conteneur d'une session : sans quota, elle s'arrête et les runners se vident. La lecture d'un verdict, elle,
 peut attendre.
 
-**La forme proposée, à trancher avec Théo** :
+**La forme, validée par Théo** (D-0117) :
 1. **Un workflow planifié** lit la file, versionnée dans `main`, compte les jobs en cours, balayage de mutation compris, et lance les suivants
    dans la limite de seize (D-0004). La file du conteneur disparaît : une seule tourne.
 2. **Le second regard d'ADR-0054 se lance seul** : sa règle est écrite d'avance et calculée par `tools/mettre-en-commun.sh --regard`.
@@ -19,11 +19,11 @@ peut attendre.
 **Le prix du stock** : chaque candidat est mesuré sur une base qui vieillit, et les gagnants se recomposent ensuite sur le `main` du jour. Ce
 qui remplit les runners sans dépendre d'une idée neuve : les contrôles à `60+0,6` d'ADR-0055, plus de quatre heures par job.
 
-**À vérifier d'abord** : qu'un workflow puisse en lancer un autre avec le jeton du dépôt, et la durée de garde des journaux de match.
+**À vérifier** : la durée de garde des journaux de match. Qu'un workflow en lance un autre avec le jeton du dépôt est acquis, `spsa.yml` le fait.
 
 ## Satisfait quand
 
-- [ ] la forme est tranchée avec Théo, au journal
+- [x] la forme est tranchée avec Théo, au journal (D-0117)
 - [ ] des matchs partent et s'enchaînent vingt-quatre heures sans qu'aucune session tourne, seize places au plus, sans doublon
 - [ ] un match dont un job rend une anomalie s'arrête seul, éprouvé sur un cas fabriqué
 - [ ] au 3 janvier, la file porte au moins trois jours de matchs écrits d'avance, ou le journal dit pourquoi moins

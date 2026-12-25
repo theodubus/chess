@@ -14,7 +14,10 @@ de T-0148**. **Attendu** : −4 à −7 % d'arbre pour ProbCut, soit +10 Elo au 
 L'arbre ne suffit pas à fermer une forme : sur treize formes mesurées, sa corrélation de rang avec l'Elo est de +0,26 à la 12 et +0,28 à la
 16 (J-2026-12-24-AZ). La règle de fermeture s'écrit donc avant, avec T-0136.
 
+**L'écran est lu** (J-2026-12-25-AD) : ProbCut passe la règle, `pc:180` × 0,951, et B-0029 comme B-0109 le disent. Reste son candidat, avec ses
+tests, commité puis révoqué, et son match.
+
 ## Fait quand
 
-- [ ] l'arbre à la 16 des six formes au journal, contre l'attendu et la règle écrits avant
+- [x] l'arbre à la 16 des six formes au journal, contre l'attendu et la règle écrits avant (J-2026-12-25-AB, J-2026-12-25-AD)
 - [ ] ProbCut a son match écrit s'il passe la règle, et B-0029 et B-0109 disent ce que l'écran a changé
