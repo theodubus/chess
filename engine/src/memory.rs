@@ -15,7 +15,7 @@
 
 use std::mem::MaybeUninit;
 
-use crate::search::{BUTTERFLY_SIZE, CORRECTION_SIZE, PIECE_TO};
+use crate::search::{CORRECTION_SIZE, PIECE_TO};
 
 /// Une grande page : 2 Mo, en `x86_64` comme en `aarch64` à pages de 4 Ko.
 #[cfg(any(target_os = "linux", test))]
@@ -68,7 +68,7 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
 #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
 pub(crate) struct Histories {
     /// Table butterfly indexée par case de départ puis d'arrivée.
-    pub(crate) butterfly: [i32; BUTTERFLY_SIZE],
+    pub(crate) butterfly: [i32; 64 * 64],
     /// Historique de continuation (A20) : la note d'un coup tranquille
     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
     /// avant lui —, indexée par la pièce et la case d'arrivée du coup

@@ -27,7 +27,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cozy_chess::{BitBoard, Board, BoardBuilder, Color, Move, Piece, Rank, Square};
+use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::memory::Histories;
@@ -159,40 +159,6 @@ reglage! {
 reglage! {
     /// Pente de la marge de la futilité aux nœuds frontières — voir [`FP_BASE`].
     FP_PER_DEPTH: i32 = 19
-}
-
-reglage! {
-    /// Profondeur à partir de laquelle un enfant que la table dit perdant pour
-    /// l'adversaire coupe avant toute recherche — voir [`refuting_child_score`]
-    /// (T-0171 ; Plaat et al.). Hors de portée par défaut.
-    ETC_MIN_DEPTH: i32 = 1_000
-}
-
-reglage! {
-    /// À 1, une recherche singulière qui dépasse encore bêta coupe le nœud : un
-    /// autre coup que celui de la table y suffit (T-0171 ; le multi-cut de
-    /// Stockfish 19).
-    MULTI_CUT: i32 = 0
-}
-
-reglage! {
-    /// À 1, le papillon se tient par camp, et selon que les cases de départ et
-    /// d'arrivée sont attaquées — voir [`butterfly_index`] (T-0171 ; Berserk).
-    BUTTERFLY_THREATS: i32 = 0
-}
-
-reglage! {
-    /// Ce que gagne dans l'ordre, en fois la valeur de sa pièce, un tranquille
-    /// qui la retire d'une case qu'une pièce de moindre valeur attaque, et que
-    /// perd celui qui l'y pose — voir [`lesser_attacks`] (T-0171 ; 20 chez
-    /// Stockfish 19).
-    ESCAPE_WEIGHT: i32 = 0
-}
-
-reglage! {
-    /// Ce que gagne dans l'ordre un tranquille qui donne échec sans perdre à
-    /// l'échange — voir [`Checks`] (T-0171 ; 16 384 chez Stockfish 19).
-    CHECK_BONUS: i32 = 0
 }
 
 /// Profondeur minimale pour tenter un coup nul.
@@ -1480,7 +1446,7 @@ impl Search {
         }
 
         self.remember_killer(mv, ply);
-        let index = butterfly_index(board.side_to_move(), node_threats(board), mv);
+        let index = mv.from as usize * 64 + mv.to as usize;
         if let Some(value) = self.histories.butterfly.get_mut(index) {
             gravity(value, bonus, BUTTERFLY_CAP);
         }
@@ -1520,11 +1486,7 @@ impl Search {
                 return SCORE_KILLER_2;
             }
         }
-        self.history_score(butterfly_index(
-            board.side_to_move(),
-            node_threats(board),
-            mv,
-        ))
+        self.history_score(mv)
     }
 
     /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
@@ -1541,14 +1503,12 @@ impl Search {
         context: [Option<usize>; 2],
     ) {
         let malus = history_bonus(depth);
-        let side = board.side_to_move();
-        let threats = node_threats(board);
         for &mv in tried {
             let target = piece_to(board, mv);
             if let Some(value) = self
                 .histories
                 .butterfly
-                .get_mut(butterfly_index(side, threats, mv))
+                .get_mut(mv.from as usize * 64 + mv.to as usize)
             {
                 gravity(value, -malus, BUTTERFLY_CAP);
             }
@@ -1564,17 +1524,20 @@ impl Search {
         }
     }
 
-    /// La note d'historique d'un coup tranquille, à son [`butterfly_index`].
-    fn history_score(&self, index: usize) -> i32 {
-        self.histories.butterfly.get(index).copied().unwrap_or(0)
+    /// La note d'historique d'un coup tranquille.
+    fn history_score(&self, mv: Move) -> i32 {
+        self.histories
+            .butterfly
+            .get(mv.from as usize * 64 + mv.to as usize)
+            .copied()
+            .unwrap_or(0)
     }
 
     /// La note d'un coup tranquille dans l'étage des tranquilles : le
     /// papillon, plus la continuation sachant chacun des deux coups qui
-    /// précèdent. `butterfly` est l'index [`butterfly_index`] du coup, `target`
-    /// son index [`piece_to`].
-    fn quiet_score(&self, butterfly: usize, target: usize, context: [Option<usize>; 2]) -> i32 {
-        self.history_score(butterfly)
+    /// précèdent. `target` est l'index [`piece_to`] du coup.
+    fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
+        self.history_score(mv)
             + context
                 .into_iter()
                 .flatten()
@@ -1623,13 +1586,6 @@ impl Search {
             pawn_targets |= square.bitboard();
         }
         let promotion_rank = Rank::Seventh.relative_to(side);
-        let threats = if tactical {
-            BitBoard::EMPTY
-        } else {
-            node_threats(board)
-        };
-        let lesser = (ESCAPE_WEIGHT != 0 && !tactical).then(|| lesser_attacks(board));
-        let checks = (CHECK_BONUS != 0 && !tactical).then(|| Checks::of(board));
 
         let mut count = 0;
         board.generate_moves(|mut piece_moves| {
@@ -1658,22 +1614,8 @@ impl Search {
                     let score = if tactical {
                         tactical_score(board, mv)
                     } else {
-                        let piece = piece_moves.piece;
-                        let mut note = self.quiet_score(
-                            butterfly_index(side, threats, mv),
-                            piece_to_index(side, piece, mv.to),
-                            context,
-                        );
-                        if let Some(lesser) = &lesser {
-                            note += ESCAPE_WEIGHT * escape(lesser[piece as usize], piece, mv);
-                        }
-                        if let Some(checks) = &checks
-                            && checks.gives(board, piece, mv)
-                            && see::see_quiet(board, mv) >= CHECK_SEE
-                        {
-                            note += CHECK_BONUS;
-                        }
-                        note
+                        let target = piece_to_index(side, piece_moves.piece, mv.to);
+                        self.quiet_score(mv, target, context)
                     };
                     buffer[count] = (mv, score);
                     count += 1;
@@ -1886,16 +1828,6 @@ impl Search {
             }
         }
 
-        if depth >= ETC_MIN_DEPTH
-            && ply > 0
-            && excluded.is_none()
-            && !pv_node
-            && beta.abs() < MATE_THRESHOLD
-            && let Some(score) = self.child_table_cut(board, depth, beta, ply_i32 + 1)
-        {
-            return score;
-        }
-
         // Même quand son score est inutilisable, le coup stocké reste le
         // meilleur candidat connu. Le contrôle de légalité couvre le cas d'une
         // collision de clés Zobrist, astronomiquement rare mais pas impossible.
@@ -2048,9 +1980,6 @@ impl Search {
         let mut tried_count = 0usize;
         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
         let prune_threshold = lmp_threshold(depth, improving);
-        // Les cases attaquées du nœud, qu'aucun coup ne change : calculées au
-        // premier tranquille réduit.
-        let mut threats = None;
 
         while let Some(mv) = picker.next_move(self, board) {
             // Compté AVANT toute coupure : `moves` dit après la boucle s'il
@@ -2107,9 +2036,6 @@ impl Search {
                 self.pv.clear(ply);
                 if self.aborted {
                     return 0;
-                }
-                if MULTI_CUT != 0 && multi_cuts(score, sbeta, beta) {
-                    return score;
                 }
                 extension = table_move_extension(
                     is_singular(score, sbeta),
@@ -2221,12 +2147,7 @@ impl Search {
                 // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
                 // moins, un mal noté davantage — la note bornée par la
                 // gravité, qui a désormais une échelle.
-                let threats = *threats.get_or_insert_with(|| node_threats(board));
-                let note = self.quiet_score(
-                    butterfly_index(board.side_to_move(), threats, mv),
-                    piece_to(board, mv),
-                    context,
-                );
+                let note = self.quiet_score(mv, piece_to(board, mv), context);
                 modulated_reduction(
                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
                     self.lmr_note(note + LMR_NOTE_OFFSET),
@@ -2563,34 +2484,6 @@ impl Search {
         self.tt
             .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
         best
-    }
-
-    /// Le score à rendre si un enfant de `board` réfute déjà ce nœud dans la
-    /// table, sinon `None` (T-0171) — voir [`refuting_child_score`].
-    ///
-    /// Les clés se lisent par différence ([`ChildKeys`]), sans copier ni jouer
-    /// un plateau, et les seaux se préchargent tous avant le premier sondage :
-    /// jouer chaque coup coûtait plus de temps que la coupure n'épargne de
-    /// nœuds (J-2026-12-25-AZ).
-    fn child_table_cut(&self, board: &Board, depth: i32, beta: i32, child_ply: i32) -> Option<i32> {
-        let mut keys = [0; MAX_MOVES];
-        let mut count = 0;
-        let parts = ChildKeys::shared();
-        board.generate_moves(|moves| {
-            for mv in moves {
-                if let Some(slot) = keys.get_mut(count) {
-                    *slot = parts.child(board, moves.piece, mv);
-                    self.tt.prefetch(*slot);
-                    count += 1;
-                }
-            }
-            false
-        });
-        keys[..count].iter().find_map(|&key| {
-            self.tt
-                .probe(key, child_ply)
-                .and_then(|hit| refuting_child_score(hit, depth, beta))
-        })
     }
 
     /// Le score à rendre si la futilité inverse coupe ici, sinon `None`.
@@ -3193,257 +3086,6 @@ fn aspiration_depth(depth: i32, failed_high: i32) -> i32 {
 /// zéro.
 fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
     if score >= beta { before + 1 } else { 0 }
-}
-
-/// Le score que l'entrée d'un ENFANT donne à un nœud de profondeur `depth`, si
-/// elle suffit à le couper (T-0171 ; ETC, Plaat et al.) : l'adversaire y est
-/// tenu sous `-beta`, d'une recherche au moins aussi profonde que celle que le
-/// nœud lui donnerait. Un mat, qui dépend du chemin, ne compte pas.
-fn refuting_child_score(hit: Hit, depth: i32, beta: i32) -> Option<i32> {
-    (i32::from(hit.depth) >= depth - 1
-        && hit.bound != Bound::Lower
-        && hit.score.abs() < MATE_THRESHOLD
-        && -hit.score >= beta)
-        .then_some(-hit.score)
-}
-
-/// Les parts d'une clé de Zobrist qu'un coup change : le trait, et une pièce sur
-/// une case. Lues par différence entre deux plateaux, les clés de `cozy-chess`
-/// étant privées ; un test confronte chaque clé d'enfant au coup joué.
-struct ChildKeys {
-    /// La part du trait.
-    side: u64,
-    /// Par camp, pièce et case. Celles des rois sont relatives à la case e4, un
-    /// plateau sans roi ne se construisant pas : seule leur différence d'une
-    /// case à l'autre a un sens, et c'est la seule qui serve.
-    pieces: [[[u64; 64]; 6]; 2],
-}
-
-impl ChildKeys {
-    fn shared() -> &'static Self {
-        static KEYS: std::sync::LazyLock<ChildKeys> = std::sync::LazyLock::new(ChildKeys::read);
-        &KEYS
-    }
-
-    fn read() -> Self {
-        let hash = |side: Color, pieces: &[(Square, Piece, Color)]| {
-            let mut builder = BoardBuilder::empty();
-            builder.side_to_move = side;
-            for &(square, piece, color) in pieces {
-                let slot = builder.square_mut(square);
-                if slot.is_some() {
-                    return None;
-                }
-                *slot = Some((piece, color));
-            }
-            builder.build().ok().map(|board| board.hash())
-        };
-        let mut pieces = [[[0; 64]; 6]; 2];
-        for color in Color::ALL {
-            for square in Square::ALL {
-                // Le trait à l'adversaire, que la pièce posée peut mettre en
-                // échec ; une seconde place pour les rois quand la première est
-                // prise, ou trop proche.
-                for (ours, theirs) in [(Square::A1, Square::H8), (Square::H1, Square::A8)] {
-                    let kings = [(ours, Piece::King, color), (theirs, Piece::King, !color)];
-                    let Some(empty) = hash(!color, &kings) else {
-                        continue;
-                    };
-                    for piece in [
-                        Piece::Pawn,
-                        Piece::Knight,
-                        Piece::Bishop,
-                        Piece::Rook,
-                        Piece::Queen,
-                    ] {
-                        if let Some(with) =
-                            hash(!color, &[kings[0], kings[1], (square, piece, color)])
-                        {
-                            pieces[color as usize][piece as usize][square as usize] = with ^ empty;
-                        }
-                    }
-                    let king = |at| hash(!color, &[(at, Piece::King, color), kings[1]]);
-                    if let (Some(here), Some(origin)) = (king(square), king(Square::E4)) {
-                        pieces[color as usize][Piece::King as usize][square as usize] =
-                            here ^ origin;
-                    }
-                }
-            }
-        }
-        let board = Board::default();
-        let side = board
-            .null_move()
-            .map_or(0, |passed| board.hash() ^ passed.hash());
-        Self { side, pieces }
-    }
-
-    /// La clé de `board` une fois `mv` joué, `piece` étant la pièce qui bouge.
-    ///
-    /// Les coups qui changent autre chose que deux cases et le trait — un droit
-    /// de roque qui peut tomber, une promotion, la case de prise en passant
-    /// qu'un double pas pose et qu'une prise consomme — se jouent : ils sont
-    /// rares, et les écrire à part ferait une seconde copie des règles.
-    fn child(&self, board: &Board, piece: Piece, mv: Move) -> u64 {
-        let us = board.side_to_move();
-        let plain = match piece {
-            Piece::Pawn => {
-                mv.promotion.is_none()
-                    && (mv.from as usize).abs_diff(mv.to as usize) != 16
-                    && (mv.from.file() == mv.to.file() || board.occupied().has(mv.to))
-            }
-            Piece::Rook | Piece::King => no_castling(board, us),
-            _ => true,
-        };
-        let victim = board.piece_on(mv.to);
-        if !plain || (victim == Some(Piece::Rook) && !no_castling(board, !us)) {
-            let mut child = board.clone();
-            child.play_unchecked(mv);
-            return child.hash();
-        }
-        let ours = &self.pieces[us as usize][piece as usize];
-        let taken = victim.map_or(0, |victim| {
-            self.pieces[!us as usize][victim as usize][mv.to as usize]
-        });
-        board.hash_without_ep() ^ self.side ^ ours[mv.from as usize] ^ ours[mv.to as usize] ^ taken
-    }
-}
-
-/// Vrai si le camp `color` n'a plus aucun droit de roque.
-fn no_castling(board: &Board, color: Color) -> bool {
-    let rights = board.castle_rights(color);
-    rights.short.is_none() && rights.long.is_none()
-}
-
-/// Vrai si une recherche singulière, donc sans le coup de la table, coupe le
-/// nœud entier (T-0171) : ce coup n'est pas seul, et les autres atteignent déjà
-/// bêta à mi-profondeur. Un mat, trouvé sans le meilleur coup, ne compte pas.
-fn multi_cuts(score: i32, sbeta: i32, beta: i32) -> bool {
-    !is_singular(score, sbeta) && score >= beta && score.abs() < MATE_THRESHOLD
-}
-
-/// La case du papillon d'un coup du camp `side`, `threats` étant les cases que
-/// l'adversaire attaque. Sans [`BUTTERFLY_THREATS`], départ et arrivée seuls.
-fn butterfly_index(side: Color, threats: BitBoard, mv: Move) -> usize {
-    let squares = mv.from as usize * 64 + mv.to as usize;
-    if BUTTERFLY_THREATS == 0 {
-        return squares;
-    }
-    let table =
-        4 * side as usize + 2 * usize::from(threats.has(mv.from)) + usize::from(threats.has(mv.to));
-    table * 64 * 64 + squares
-}
-
-/// Le nombre de cases du papillon, que lit [`butterfly_index`].
-pub(crate) const BUTTERFLY_SIZE: usize = if BUTTERFLY_THREATS == 0 { 1 } else { 8 } * 64 * 64;
-
-/// Les cases que l'adversaire attaque, vues du papillon ; vides sans
-/// [`BUTTERFLY_THREATS`], qui seul les lit.
-fn node_threats(board: &Board) -> BitBoard {
-    if BUTTERFLY_THREATS == 0 {
-        return BitBoard::EMPTY;
-    }
-    Piece::ALL.into_iter().fold(BitBoard::EMPTY, |set, piece| {
-        set | attacked_by(board, piece)
-    })
-}
-
-/// Les cases qu'attaquent les pièces adverses de cette nature.
-fn attacked_by(board: &Board, piece: Piece) -> BitBoard {
-    let them = !board.side_to_move();
-    let occupied = board.occupied();
-    let mut set = BitBoard::EMPTY;
-    for from in board.colored_pieces(them, piece) {
-        set |= match piece {
-            Piece::Pawn => cozy_chess::get_pawn_attacks(from, them),
-            Piece::Knight => cozy_chess::get_knight_moves(from),
-            Piece::Bishop => cozy_chess::get_bishop_moves(from, occupied),
-            Piece::Rook => cozy_chess::get_rook_moves(from, occupied),
-            Piece::Queen => {
-                cozy_chess::get_bishop_moves(from, occupied)
-                    | cozy_chess::get_rook_moves(from, occupied)
-            }
-            Piece::King => cozy_chess::get_king_moves(from),
-        };
-    }
-    set
-}
-
-/// Par pièce, les cases qu'une pièce adverse de moindre valeur attaque : le
-/// pion pour les mineures, elles et lui pour la tour, la tour en plus pour la
-/// dame. Rien pour le pion ni pour le roi.
-fn lesser_attacks(board: &Board) -> [BitBoard; Piece::NUM] {
-    let pawn = attacked_by(board, Piece::Pawn);
-    let minor = pawn | attacked_by(board, Piece::Knight) | attacked_by(board, Piece::Bishop);
-    let rook = minor | attacked_by(board, Piece::Rook);
-    [BitBoard::EMPTY, pawn, pawn, minor, rook, BitBoard::EMPTY]
-}
-
-/// La valeur de la pièce, positive si `mv` la retire d'une case de `attacked`,
-/// négative s'il l'y pose, nulle s'il ne change rien à l'affaire.
-fn escape(attacked: BitBoard, piece: Piece, mv: Move) -> i32 {
-    /// Les valeurs de Stockfish 19, à l'échelle de ses historiques.
-    const VALUE: [i32; Piece::NUM] = [0, 781, 825, 1_276, 2_538, 0];
-    VALUE[piece as usize] * (i32::from(attacked.has(mv.from)) - i32::from(attacked.has(mv.to)))
-}
-
-/// Ce qu'un tranquille qui donne échec peut perdre à l'échange sans perdre
-/// [`CHECK_BONUS`] : −75 chez Stockfish 19, où le pion vaut 208.
-const CHECK_SEE: i32 = -36;
-
-/// De quoi dire si un tranquille donne échec sans le jouer : calculé une fois
-/// par nœud, quand jouer chaque tranquille copierait un plateau.
-struct Checks {
-    /// Par pièce, les cases d'où elle attaque le roi adverse.
-    direct: [BitBoard; Piece::NUM],
-    /// Celles de nos pièces qui, seules, cachent ce roi à l'une des nôtres.
-    screens: BitBoard,
-    king: Square,
-}
-
-impl Checks {
-    fn of(board: &Board) -> Self {
-        let us = board.side_to_move();
-        let king = board.king(!us);
-        let occupied = board.occupied();
-        let bishop = cozy_chess::get_bishop_moves(king, occupied);
-        let rook = cozy_chess::get_rook_moves(king, occupied);
-        let queens = board.pieces(Piece::Queen);
-        let sliders = board.colors(us)
-            & ((cozy_chess::get_bishop_rays(king) & (board.pieces(Piece::Bishop) | queens))
-                | (cozy_chess::get_rook_rays(king) & (board.pieces(Piece::Rook) | queens)));
-        let mut screens = BitBoard::EMPTY;
-        for from in sliders {
-            let between = cozy_chess::get_between_rays(from, king) & occupied;
-            if between.len() == 1 {
-                screens |= between & board.colors(us);
-            }
-        }
-        Self {
-            direct: [
-                cozy_chess::get_pawn_attacks(king, !us),
-                cozy_chess::get_knight_moves(king),
-                bishop,
-                rook,
-                bishop | rook,
-                BitBoard::EMPTY,
-            ],
-            screens,
-            king,
-        }
-    }
-
-    /// Vrai si le tranquille `mv` de `piece` donne échec, de face ou à la
-    /// découverte. Le roque, dont c'est la tour qui peut donner échec, se joue.
-    fn gives(&self, board: &Board, piece: Piece, mv: Move) -> bool {
-        if piece == Piece::King && board.colors(board.side_to_move()).has(mv.to) {
-            let mut child = board.clone();
-            child.play_unchecked(mv);
-            return !child.checkers().is_empty();
-        }
-        self.direct[piece as usize].has(mv.to)
-            || (self.screens.has(mv.from)
-                && !cozy_chess::get_line_rays(self.king, mv.from).has(mv.to))
-    }
 }
 
 /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
@@ -4578,183 +4220,6 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
-    }
-
-    /// Tous les coups légaux de `b`, avec la pièce qui bouge.
-    fn coups_et_pieces(b: &Board) -> Vec<(Piece, Move)> {
-        let mut coups = Vec::new();
-        b.generate_moves(|set| {
-            coups.extend(set.into_iter().map(|mv| (set.piece, mv)));
-            false
-        });
-        coups
-    }
-
-    /// Des positions où roquer, prendre en passant, promouvoir, prendre une
-    /// tour qui roquait et découvrir un échec sont à un coup.
-    const COINS: [&str; 6] = [
-        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-        "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
-        "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
-        "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1",
-        "5k2/8/8/8/8/8/8/4K2R w K - 0 1",
-        "4k3/8/4N3/8/4R3/8/2B5/K7 w - - 0 1",
-    ];
-
-    #[test]
-    fn la_cle_d_un_enfant_se_lit_sans_le_jouer() {
-        let cles = ChildKeys::shared();
-        let mut vues = 0;
-        let mut verifier = |b: &Board| {
-            for (piece, mv) in coups_et_pieces(b) {
-                let mut enfant = b.clone();
-                enfant.play_unchecked(mv);
-                assert_eq!(cles.child(b, piece, mv), enfant.hash(), "{mv} dans {b}");
-                vues += 1;
-            }
-        };
-        marche(40, 160, &mut verifier);
-        for fen in COINS {
-            verifier(&board(fen));
-        }
-        assert!(vues > 100_000, "trop peu de coups : {vues}");
-    }
-
-    #[test]
-    fn un_echec_se_lit_sans_jouer_le_coup() {
-        let (mut oui, mut non) = (0, 0);
-        let mut verifier = |b: &Board| {
-            let checks = Checks::of(b);
-            for (piece, mv) in coups_et_pieces(b) {
-                if captured_piece(b, mv).is_some() || mv.promotion.is_some() {
-                    continue;
-                }
-                let mut enfant = b.clone();
-                enfant.play_unchecked(mv);
-                let echec = !enfant.checkers().is_empty();
-                assert_eq!(checks.gives(b, piece, mv), echec, "{mv} dans {b}");
-                if echec {
-                    oui += 1;
-                } else {
-                    non += 1;
-                }
-            }
-        };
-        marche(40, 160, &mut verifier);
-        for fen in COINS {
-            verifier(&board(fen));
-        }
-        assert!(oui > 1_000 && non > 100_000, "{oui} échecs, {non} autres");
-    }
-
-    #[test]
-    fn les_cases_attaquees_sont_celles_ou_l_adversaire_prendrait() {
-        // L'oracle : le trait rendu à l'adversaire, une pièce à nous posée sur
-        // la case se fait prendre par qui l'attaque. Un clou ne compte pas.
-        let mut attaquees = 0;
-        marche(10, 120, |b| {
-            for piece in Piece::ALL {
-                let set = attacked_by(b, piece);
-                for case in Square::ALL {
-                    let attendu =
-                        b.colored_pieces(!b.side_to_move(), piece)
-                            .into_iter()
-                            .any(|de| {
-                                let entre = (cozy_chess::get_between_rays(de, case) & b.occupied())
-                                    .is_empty();
-                                let (dx, dy) = (
-                                    (case.file() as i32) - (de.file() as i32),
-                                    (case.rank() as i32) - (de.rank() as i32),
-                                );
-                                let droit = (dx == 0) != (dy == 0);
-                                let diagonal = dx != 0 && dx.abs() == dy.abs();
-                                let avant = if b.side_to_move() == Color::White {
-                                    -1
-                                } else {
-                                    1
-                                };
-                                match piece {
-                                    Piece::Pawn => dx.abs() == 1 && dy == avant,
-                                    Piece::Knight => dx.abs() * dy.abs() == 2,
-                                    Piece::Bishop => diagonal && entre,
-                                    Piece::Rook => droit && entre,
-                                    Piece::Queen => (droit || diagonal) && entre,
-                                    Piece::King => dx.abs().max(dy.abs()) == 1,
-                                }
-                            });
-                    assert_eq!(set.has(case), attendu, "{piece} sur {case} dans {b}");
-                    attaquees += usize::from(attendu);
-                }
-            }
-        });
-        assert!(attaquees > 10_000, "{attaquees}");
-    }
-
-    #[test]
-    fn une_piece_ne_fuit_que_ce_qui_vaut_moins_qu_elle() {
-        // Le pion noir d5 attaque c4 et e4, le cavalier noir f6 aussi e4 et g4.
-        let b = board("4k3/8/5n2/3p4/2N3R1/8/8/3QK3 w - - 0 1");
-        let moindre = lesser_attacks(&b);
-        let note =
-            |piece: Piece, uci: &str| escape(moindre[piece as usize], piece, uci.parse().unwrap());
-        assert_eq!(note(Piece::Knight, "c4e3"), 781, "fuit le pion");
-        assert_eq!(note(Piece::Knight, "c4d2"), 781);
-        assert_eq!(note(Piece::Rook, "g4g3"), 1_276, "fuit le cavalier");
-        assert_eq!(note(Piece::Rook, "g4e4"), 0, "attaquée avant et après");
-        assert_eq!(note(Piece::Queen, "d1g1"), 0, "ni avant ni après");
-        assert_eq!(note(Piece::Queen, "d1e2"), 0);
-        assert_eq!(note(Piece::Queen, "d1d5"), -2_538, "le cavalier tient d5");
-        assert_eq!(note(Piece::Pawn, "e2e4"), 0, "le pion ne fuit rien");
-    }
-
-    #[test]
-    fn le_multi_cut_demande_une_recherche_qui_depasse_les_deux_bornes() {
-        assert!(multi_cuts(150, 100, 150));
-        assert!(!multi_cuts(149, 100, 150), "sous bêta");
-        assert!(!multi_cuts(99, 100, 50), "le coup est singulier");
-        assert!(!multi_cuts(MATE_THRESHOLD, 100, 150), "un mat");
-    }
-
-    #[test]
-    fn un_enfant_ne_coupe_que_perdant_pour_l_adversaire_et_assez_profond() {
-        let hit = Hit {
-            mv: None,
-            score: -120,
-            depth: 7,
-            bound: Bound::Upper,
-            eval: None,
-        };
-        assert_eq!(refuting_child_score(hit, 8, 120), Some(120));
-        assert_eq!(refuting_child_score(hit, 8, 121), None, "sous bêta");
-        assert_eq!(refuting_child_score(hit, 9, 120), None, "trop court");
-        let exact = Hit {
-            bound: Bound::Exact,
-            ..hit
-        };
-        assert_eq!(refuting_child_score(exact, 8, 120), Some(120));
-        // Un minorant pour l'adversaire ne borne rien de notre côté.
-        let lower = Hit {
-            bound: Bound::Lower,
-            ..hit
-        };
-        assert_eq!(refuting_child_score(lower, 8, 120), None);
-        let mate = Hit {
-            score: -MATE_THRESHOLD,
-            ..hit
-        };
-        assert_eq!(refuting_child_score(mate, 8, 120), None, "un mat");
-    }
-
-    #[test]
-    fn la_table_trouve_l_enfant_qui_refute_et_rend_son_score() {
-        let b = board("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1");
-        let mut child = b.clone();
-        child.play_unchecked("d2d5".parse().unwrap());
-        let s = search();
-        assert_eq!(s.child_table_cut(&b, 5, 300, 2), None, "table vide");
-        s.tt.store(child.hash(), None, -450, 4, Bound::Upper, 2);
-        assert_eq!(s.child_table_cut(&b, 5, 300, 2), Some(450));
-        assert_eq!(s.child_table_cut(&b, 6, 300, 2), None);
     }
 
     #[test]
@@ -9168,8 +8633,7 @@ mod move_picker_tests {
                         !changes_material(b, mv),
                         "{b} : {mv} tactique après les tranquilles"
                     );
-                    let index = butterfly_index(b.side_to_move(), node_threats(b), mv);
-                    let note = s.history_score(index);
+                    let note = s.history_score(mv);
                     assert!(note <= precedente, "{b} : tranquilles hors d'ordre");
                     precedente = note;
                 }
