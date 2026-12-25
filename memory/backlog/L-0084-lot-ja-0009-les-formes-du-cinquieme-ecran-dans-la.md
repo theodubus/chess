@@ -6,3 +6,9 @@
 T-0170 écrit `engine/src/search.rs`, sa rustine et `tools/file-des-matchs.toml` ; T-0153 n'écrit que la mémoire et un tableau de
 `tools/references/`. Rien ne les lie que l'attente : T-0153 se fait pendant que l'écran et les vérifications tournent. Le moteur de `main` ne change
 pas.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : 25b9d1f2..dff78d7e
