@@ -1,0 +1,154 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 0713fb4..c204d2f 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -36,6 +36,16 @@ use crate::position::{Position, piece_at, repetitions};
+ use crate::see;
+ use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
+ 
++// SONDE jetable (T-0172) — ne jamais fusionner. Les compteurs de l'écran, au
++// format du rejoueur de `t0134-sonde-reductions.patch` : 0 coupures bêta ; 1
++// dont au premier coup cherché ; 2 décisions de LMR ; 3 la somme de leurs
++// réductions, en plis ; 4 nœuds de `search_node` ; 5 coups adverses crédités
++// ou plis de bonus en plus.
++pub static SONDES: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++fn sonde(i: usize, n: u64) {
++    SONDES[i].fetch_add(n, Ordering::Relaxed);
++}
++
+ /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
+ /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
+ /// illisible arrête la compilation au lieu de jouer avec un défaut.
+@@ -1517,6 +1527,7 @@ impl Search {
+         let Some(target) = led(self, ply) else {
+             return;
+         };
++        sonde(5, 1);
+         let bonus = history_bonus(depth);
+         for back in [1, 2] {
+             if let Some(previous) = ply.checked_sub(back).and_then(|p| led(self, p))
+@@ -1970,6 +1981,7 @@ impl Search {
+         let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
+ 
+         self.nodes += 1;
++        sonde(4, 1);
+         if self.should_abort() {
+             return 0;
+         }
+@@ -2338,6 +2350,16 @@ impl Search {
+                 0
+             };
+ 
++            if quiet
++                && !in_check
++                && child.checkers().is_empty()
++                && depth >= LMR_MIN_DEPTH
++                && index >= LMR_FIRST_REDUCED
++            {
++                sonde(2, 1);
++                sonde(3, reduction as u64);
++            }
++            let premier = first;
+             self.path.push(child.hash());
+             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
+             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
+@@ -2403,6 +2425,11 @@ impl Search {
+                     alpha = score;
+                     self.pv.push(ply, mv);
+                     if alpha >= beta {
++                        sonde(0, 1);
++                        sonde(1, u64::from(premier));
++                        if quiet && !is_trivial_cut(tried_count, depth) {
++                            sonde(5, u64::from(beyond_beta(best, beta, BEYOND_BETA_MARGIN) > 0));
++                        }
+                         // Un coup tranquille qui réfute une variante en réfute
+                         // souvent d'autres : on s'en souvient. Une coupure
+                         // triviale n'apprend que le killer.
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a..6e77fc5 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,13 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));
+diff --git a/tools/sonde-t0172/lire.py b/tools/sonde-t0172/lire.py
+new file mode 100644
+index 0000000..2ea799f
+--- /dev/null
++++ b/tools/sonde-t0172/lire.py
+@@ -0,0 +1,16 @@
++"""lire.py temoin.jsonl forme.jsonl [...] : arbre, IC 95 % par parties, reduction, premiere coupure, agit."""
++import json, random, sys
++lire = lambda c: [json.loads(l) for l in open(c)]
++def pp(r):
++    s = {}
++    for x in r: s[x["partie"]] = s.get(x["partie"], 0) + x["noeuds"]
++    return s
++R = [(c, lire(c)) for c in sys.argv[1:]]
++base = pp(R[0][1]); P = sorted(base); t = random.Random(20261225)
++T = [[t.choice(P) for _ in P] for _ in range(2000)]; B = [sum(base[p] for p in x) for x in T]
++r0 = None
++for c, r in R:
++    n = pp(r); ic = sorted(sum(n[p] for p in x) / b for x, b in zip(T, B))
++    s = [sum(x["sonde"][i] for x in r) for i in range(6)]; red = s[3] / s[2]; r0 = red if r0 is None else r0
++    ch = sum(a["noeuds"] != b["noeuds"] for a, b in zip(r, R[0][1])) / len(r)
++    print(f"{c.rsplit('/',1)[-1][:-6]:14} x {sum(n.values())/sum(base.values()):.4f} ({ic[50]:.3f} a {ic[1949]:.3f}) red {red:.4f} ({red-r0:+.4f}) 1re {100*s[1]/s[0]:.2f} % agit {1000*s[5]/s[4]:.2f} pm, positions changees {100*ch:.0f} %")
+diff --git a/tools/sonde-t0172/rejeu.py b/tools/sonde-t0172/rejeu.py
+new file mode 100644
+index 0000000..83fa81e
+--- /dev/null
++++ b/tools/sonde-t0172/rejeu.py
+@@ -0,0 +1,21 @@
++"""rejeu.py <dossier de sonde-ecran2> <dossier des binaires> <profondeur> <sortie> <nom>... : chaque binaire rejoue trente parties de corpus-t0134.pgn, une par tâche."""
++import json, os, re, subprocess, sys, tempfile
++from concurrent.futures import ThreadPoolExecutor
++q, bins, prof, out, *noms = sys.argv[1:]
++os.makedirs(out, exist_ok=True)
++blocs = re.split(r"\n(?=\[Event )", open(f"{q}/corpus-t0134.pgn").read())[0::2]
++d = tempfile.mkdtemp(dir=out)
++for i, b in enumerate(blocs):
++    open(f"{d}/{i}.pgn", "w").write(b)
++def jouer(nom, i):
++    s = f"{d}/{nom}.{i}.jsonl"
++    subprocess.run([sys.executable, f"{q}/rejouer.py", f"{d}/{i}.pgn", prof, s, f"{bins}/{nom}"], check=True)
++    return [dict(json.loads(l), partie=i) for l in open(s)]
++with ThreadPoolExecutor(4) as pool:
++    lots = [(n, [pool.submit(jouer, n, i) for i in range(len(blocs))]) for n in noms if not os.path.exists(f"{out}/{n}.jsonl")]
++    for n, taches in lots:
++        lignes = [x for t in taches for x in t.result()]
++        open(f"{out}/{n}.part", "w").write("".join(json.dumps(x) + "\n" for x in lignes))
++        os.rename(f"{out}/{n}.part", f"{out}/{n}.jsonl")
++        r = [sum(x["sonde"][k] for x in lignes) for k in range(6)]
++        print(n, len(lignes), "positions", sum(x["noeuds"] for x in lignes), "noeuds, reduction", round(r[3] / max(r[2], 1), 4), flush=True)
+diff --git a/tools/sonde-t0172/temps.py b/tools/sonde-t0172/temps.py
+new file mode 100644
+index 0000000..f0351fc
+--- /dev/null
++++ b/tools/sonde-t0172/temps.py
+@@ -0,0 +1,15 @@
++"""temps.py <profondeur> <tours> <dossier de sonde-ecran2> <binaire temoin> <binaire>... : temps par noeud contre le temoin, deux parties, tours alternes, un seul binaire a la fois."""
++import json, re, statistics, subprocess, sys, tempfile, random
++prof, tours, q, *bins = sys.argv[1:]
++blocs = re.split(r"\n(?=\[Event )", open(f"{q}/corpus-t0134.pgn").read())[0::2]
++d = tempfile.mkdtemp(); open(f"{d}/c.pgn", "w").write("\n".join(blocs[3:5]))
++r = {b: [] for b in bins}
++for t in range(int(tours)):
++    for b in (bins if t % 2 == 0 else bins[::-1]):
++        subprocess.run([sys.executable, f"{q}/rejouer.py", f"{d}/c.pgn", prof, f"{d}/s", b], check=True)
++        L = [json.loads(l) for l in open(f"{d}/s")]
++        r[b].append(sum(x["temps"] or 0 for x in L) * 1e6 / sum(x["noeuds"] for x in L))
++for b in bins:
++    k = [x / y for x, y in zip(r[b], r[bins[0]])]; m = statistics.mean(k)
++    e = 2.36 * statistics.stdev(k) / len(k) ** .5 if b != bins[0] else 0
++    print(f"{b.rsplit('/',1)[-1]:12} {statistics.mean(r[b]):.0f} ns/noeud x {m:.3f} +- {e:.3f}", flush=True)
