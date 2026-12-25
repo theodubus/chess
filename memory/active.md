@@ -6,9 +6,10 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 ## En cours
 
 **Des runners occupés sans session**, B-0160, validé (D-0117) : T-0166, la file chez GitHub, à surveiller 24 h, soit jusqu'au 26 déc. 10 h 38 ;
-T-0167, le stock au 3 janvier : ProbCut est en file, deux candidats écrits attendent leur relecture (J-2026-12-25-AM).
+T-0167, le stock au 3 janvier : ProbCut est en file, **L-0083** y met cinq candidats de plus (J-2026-12-25-AK, J-2026-12-25-AO).
 
-**La séance de D-0116**, T-0163, **à Théo** : l'essai est lancé. Un réseau se relève dès qu'il est poussé sur `reseau/b22` : T-0164.
+**La séance de D-0116**, T-0163, **à Théo** : la base s'entraîne, attendue le 25 déc. vers 21 h sur `reseau/b22`, à
+relever aussitôt (T-0164). Deux réseaux restent à lancer.
 
 **ProbCut** : en file, `9841696` contre `d3fd16e` ; adopté, T-0168 d'abord, et `60+0,6` à +5 ou plus.
 
@@ -21,7 +22,7 @@ T-0167, le stock au 3 janvier : ProbCut est en file, deux candidats écrits atte
 ## Prochaines étapes
 
 1. Les verdicts : T-0143, T-0162, puis la file.
-2. T-0167 : relire, commiter puis révoquer la petite ProbCut et la correction à quatre plis, puis `basly`, `r96`, `nul1` (T-0148).
+2. T-0167, après L-0083 : les formes de T-0152, puis B-0097 et B-0099.
 3. T-0164, dès le premier réseau poussé ; T-0125.
 4. Le balayage de mutation du mardi 29 déc., lu contre J-2026-12-24-AO.
 5. T-0153 ; trier B-0073 et B-0118.
