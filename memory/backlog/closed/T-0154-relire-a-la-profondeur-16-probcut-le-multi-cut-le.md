@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0154 — Relire à la profondeur 16 ProbCut, le multi-cut, le razoring et les trois formes de B-0109, avant les neuf de T-0148
 
-> statut : ouvert · origine : D-0114 · besoin : B-0153 · lu : backlog@a97fc6c3
+> statut : fait · origine : D-0114 · besoin : B-0153 · lu : backlog@a97fc6c3 · ref : J-2026-12-25-AM
 
 Troisième suggestion de la quatrième revue de cap, retenue par Théo. ProbCut s'est fermé « à rouvrir à une cadence où le moteur cherche à
 16 plis et plus » (J-2026-11-18-BL) ; il en atteint 17 à `8+0,08` (F-0016). Son épargne doublait tous les deux plis, −0,24, −1,39 puis
@@ -24,4 +24,4 @@ ligne nomme ; puis son `[[match]]` dans `tools/file-des-matchs.toml`, derrière 
 ## Fait quand
 
 - [x] l'arbre à la 16 des six formes au journal, contre l'attendu et la règle écrits avant (J-2026-12-25-AB, J-2026-12-25-AD)
-- [ ] ProbCut a son match écrit s'il passe la règle, et B-0029 et B-0109 disent ce que l'écran a changé
+- [x] ProbCut a son match écrit s'il passe la règle, et B-0029 et B-0109 disent ce que l'écran a changé
