@@ -23,7 +23,7 @@
 #   bash tools/seance-b22.sh base|large|sorties [veille]   # celui-là
 #
 # LES DONNÉES sont celles de n10r16h512g, déjà sur la machine depuis
-# `tools/seance-b22.sh` ; un job qui n'y serait plus se retélécharge. La mise
+# `tools/seance-b148.sh` ; un job qui n'y serait plus se retélécharge. La mise
 # en veille est bloquée tant que le script tourne, à l'essai aussi.
 #
 # L'ESSAI COURT passe les quatre étapes, d'un superlot chacune : il relit
