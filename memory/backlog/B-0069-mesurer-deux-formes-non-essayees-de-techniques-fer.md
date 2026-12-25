@@ -26,7 +26,9 @@ inverse élargie.
 Chacune passe d'abord à l'écran (le skill `passer-a-l-ecran`), et se
 mesure seule.
 
+**La futilité inverse élargie est à l'écran** (J-2026-12-25-AZ) : × 1,009 à quarante par pli ; son match est en fin de file (T-0152).
+
 ## Satisfait quand
 
-- [ ] l'agent a décidé de les tester ou de les abandonner, marge contre coût (D-0021)
+- [x] l'agent a décidé de les tester ou de les abandonner, marge contre coût (D-0021)
 - [ ] si testées : chacune écrantée, puis son verdict à `8+0,08`

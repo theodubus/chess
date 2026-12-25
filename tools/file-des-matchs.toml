@@ -118,3 +118,52 @@ nom = "T-0148 table au bord des cinquante coups"
 candidat = "044c2cff55a067b910dee4de49fbb545151a0c61"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
+
+[[match]]
+nom = "T-0152 coup nul réduit selon l'écart"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_NULL_MOVE_EVAL_STEP=256"
+
+[[match]]
+nom = "T-0152 coupure par la table selon le nœud"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_TT_CUT_NODE_TYPE_DEPTH=4"
+
+[[match]]
+nom = "T-0152 quiescence au vrai score"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_QS_FAIL_SOFT=1"
+
+[[match]]
+nom = "T-0152 futilité inverse élargie"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_RFP_WORSENING=40"
+
+[[match]]
+nom = "T-0152 futilité inverse, coup de table tranquille"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_RFP_TT_CAPTURE=1"
+
+[[match]]
+nom = "T-0152 quiescence amortie"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_QS_STAND_WEIGHT=441 SR_QS_BEST_WEIGHT=462"
+
+[[match]]
+nom = "T-0152 futilité inverse amortie"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+reglages = "SR_RFP_SCORE_WEIGHT=363"
