@@ -15,6 +15,6 @@ forme en rend 2 100. C'est le seul de la suite du moteur à tomber. La demande s
 
 ## Fait quand
 
-- [ ] les deux réglages, leurs défauts à la milliseconde de la pendule en place, leur test, commités puis révoqués, la rustine à l'attic
+- [x] les deux réglages, leurs défauts à la milliseconde de la pendule en place, leur test, commités puis révoqués (`fcd5da67`), la rustine à l'attic
 - [ ] le verdict à `40/8+0,04`, l'attendu et le critère écrits avant, zéro perte au temps, au journal
 - [ ] adoptée : la demande validée, les défauts changés, et un contrôle à une cadence plus longue

@@ -33,6 +33,14 @@ reference = "65a0ffcc24d63527fc9a50e54754bda8fd883709"
 regards = 2
 
 [[match]]
+nom = "T-0174 pendule à contrôle annoncé"
+candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
+reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
+regards = 2
+cadence = "40/8+0.04"
+reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
+
+[[match]]
 nom = "T-0145 futilité des captures"
 candidat = "ccbd48fe5add3d0179f5984f8eacf3b4bd23fadd"
 reference = "dd4bcf86c0763f25564fff49ec4869317a59508d"
