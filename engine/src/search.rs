@@ -143,6 +143,26 @@ reglage! {
 /// jusqu'où la sonde a mesuré ses dégâts.
 const FP_MAX_DEPTH: i32 = 6;
 
+/// Profondeur restante sous laquelle ProbCut ne tente rien : la quiescence et
+/// la futilité inverse y décident déjà.
+const PROBCUT_MIN_DEPTH: i32 = 3;
+
+reglage! {
+    /// L'écart au-dessus de bêta que ProbCut exige d'une capture, en unités du
+    /// réseau (T-0154).
+    ///
+    /// À l'écran de la profondeur 16, 180 rend l'arbre × 0,951, 241 — la
+    /// valeur de Stockfish 19 — × 0,954, et 320 × 0,984 : rien ne sépare les
+    /// deux premières, la plus petite prend le match.
+    PROBCUT_MARGIN: i32 = 180
+}
+
+reglage! {
+    /// Ce que [`PROBCUT_MARGIN`] perd quand la position s'améliore. La valeur
+    /// de Stockfish 19, jamais bissectée ici.
+    PROBCUT_IMPROVING: i32 = 64
+}
+
 reglage! {
     /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
     /// en unités du RÉSEAU — mesurée à son échelle, pas transposée d'une autre
@@ -1951,6 +1971,22 @@ impl Search {
             depth
         };
 
+        let node = ProbCutNode {
+            depth,
+            ply,
+            beta,
+            cut_node,
+            improving,
+            static_eval,
+            raw,
+            hit,
+            tt_move,
+            excluded,
+        };
+        if let Some(score) = self.prob_cut(board, &node, buffer, rest) {
+            return score;
+        }
+
         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
         // nôtre avant lui. La continuation note chaque tranquille sachant
@@ -2513,6 +2549,119 @@ impl Search {
 
         let static_eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
         (static_eval - RFP_MARGIN * depth >= beta).then_some(static_eval)
+    }
+
+    /// Le score à rendre si ProbCut coupe ici, sinon `None` (T-0154, B-0029).
+    ///
+    /// Le pari : une capture qui, cherchée moins profondément, dépasse bêta
+    /// d'une bonne marge le dépasserait aussi à pleine profondeur. Chaque
+    /// capture dont l'échange couvre l'écart passe d'abord par la quiescence,
+    /// bon marché, puis par une recherche réduite de trois plis — cinq si la
+    /// position s'améliore. Si les deux tiennent, le nœud coupe.
+    ///
+    /// **Mesuré le 25 déc. 2026**, à l'écran de la profondeur 16 : il cherche
+    /// dans 3,7 % des nœuds, coupe trois fois sur quatre, et rend l'arbre
+    /// × 0,951. La recherche entière contredit 0,18 % de ses coupures. Son
+    /// épargne croît avec la profondeur : la forme de septembre, fermée à la
+    /// 12, n'y rendait rien. Repris de Stockfish 19 (`sf_19`, étape 12).
+    fn prob_cut(
+        &mut self,
+        board: &Board,
+        node: &ProbCutNode,
+        buffer: &mut [(Move, i32)],
+        rest: &mut [(Move, i32)],
+    ) -> Option<i32> {
+        let &ProbCutNode {
+            depth, ply, beta, ..
+        } = node;
+        // En échec, il n'y a pas d'évaluation ; contre une borne de mat, la
+        // marge ne mesure plus rien ; à la racine, il faut rendre un coup.
+        let eval = node.static_eval?;
+        if ply == 0 || depth < PROBCUT_MIN_DEPTH || beta.abs() >= MATE_THRESHOLD {
+            return None;
+        }
+
+        let improving = node.improving || eval >= beta;
+        let raised = beta + self.network_margin(prob_cut_margin(improving));
+        // La table a déjà vu ce nœud sous la borne relevée : rien à tenter.
+        if node.hit.is_some_and(|hit| hit.score < raised) {
+            return None;
+        }
+
+        // L'échange compte en pièces, l'évaluation à l'échelle du réseau.
+        let gain = (raised - eval) * 100 / self.scaled_margin(100);
+        let reduced = depth - prob_cut_reduction(improving);
+        // Le coup de la table d'abord, sans regarder son échange : la table
+        // l'a jugé, et sa note vaut mieux.
+        let first = node
+            .tt_move
+            .filter(|&mv| captured_piece(board, mv).is_some() || mv.promotion.is_some());
+        let count = self.stage_moves(board, true, &[node.tt_move], buffer, NO_CONTEXT);
+
+        for i in 0..=count {
+            let mv = if let Some(i) = i.checked_sub(1) {
+                buffer
+                    .get(i)
+                    .map(|&(mv, _)| mv)
+                    .filter(|&mv| see::see(board, mv) >= gain)
+            } else {
+                first
+            };
+            let Some(mv) = mv.filter(|_| mv != node.excluded) else {
+                continue;
+            };
+
+            let mut child = board.clone();
+            child.play_unchecked(mv);
+            if let Some(slot) = self.moved.get_mut(ply + 1) {
+                *slot = Some(piece_to(board, mv));
+            }
+            self.push_move(board, mv, ply);
+            self.path.push(child.hash());
+            let mut score = -self.quiescence(&child, -raised, -raised + 1, ply + 1, rest);
+            if score >= raised && reduced > 0 && !self.aborted {
+                score = -self.search_node(
+                    &child,
+                    reduced,
+                    ply + 1,
+                    -raised,
+                    -raised + 1,
+                    !node.cut_node,
+                    rest,
+                );
+            }
+            self.path.pop();
+            // Interrompue, l'itération entière sera jetée.
+            if self.aborted {
+                return Some(0);
+            }
+
+            if score >= raised {
+                // Une recherche singulière parle du nœud privé d'un coup : son
+                // résultat ne vaut pas pour la position.
+                if node.excluded.is_none() {
+                    self.tt.store_eval(
+                        board.hash(),
+                        Some(mv),
+                        score,
+                        reduced.max(0) + 1,
+                        Bound::Lower,
+                        i32::try_from(ply).unwrap_or(0),
+                        node.raw,
+                    );
+                }
+                // Un mat trouvé à profondeur réduite n'est pas rendu, comme
+                // celui d'un coup nul. Sinon, la marge se retire du score :
+                // elle était la prudence du pari, pas un gain vu.
+                if score.abs() < MATE_THRESHOLD {
+                    return Some(score - (raised - beta));
+                }
+            }
+        }
+        // Les recherches d'ici ont pu écrire une variante, que ce nœud n'a pas
+        // jouée.
+        self.pv.clear(ply);
+        None
     }
 
     /// Vrai si les coups tranquilles restants doivent être abandonnés.
@@ -3200,6 +3349,34 @@ fn build_lmr_table() -> Vec<i32> {
         }
     }
     table
+}
+
+/// Ce que [`Search::prob_cut`] lit du nœud qui l'appelle.
+struct ProbCutNode {
+    depth: i32,
+    ply: usize,
+    beta: i32,
+    cut_node: bool,
+    improving: bool,
+    /// L'évaluation corrigée ; `None` en échec.
+    static_eval: Option<i32>,
+    /// L'évaluation brute, que la table garde.
+    raw: Option<i32>,
+    hit: Option<Hit>,
+    tt_move: Option<Move>,
+    excluded: Option<Move>,
+}
+
+/// De combien une capture doit dépasser bêta pour que ProbCut coupe, en unités
+/// du réseau : moins quand la position s'améliore, où bêta sera plus
+/// probablement dépassé.
+fn prob_cut_margin(improving: bool) -> i32 {
+    PROBCUT_MARGIN - if improving { PROBCUT_IMPROVING } else { 0 }
+}
+
+/// De combien de plis ProbCut raccourcit sa recherche.
+fn prob_cut_reduction(improving: bool) -> i32 {
+    if improving { 5 } else { 3 }
 }
 
 /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
@@ -4220,6 +4397,163 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
+    }
+
+    /// Un nœud au ply 1, hors échec, comme `search_node` le tend à ProbCut.
+    fn prob_cut_node(s: &Search, b: &Board, depth: i32, beta: i32) -> ProbCutNode {
+        ProbCutNode {
+            depth,
+            ply: 1,
+            beta,
+            cut_node: true,
+            improving: false,
+            static_eval: b.checkers().is_empty().then(|| s.evaluate(b)),
+            raw: None,
+            hit: None,
+            tt_move: None,
+            excluded: None,
+        }
+    }
+
+    fn prob_cut(s: &mut Search, b: &Board, node: &ProbCutNode) -> Option<i32> {
+        let mut scratch = ardoise();
+        let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
+        s.prob_cut(b, node, buffer, rest)
+    }
+
+    /// Une tour prend une dame sans défense : ce que ProbCut cherche.
+    const DAME_EN_PRISE: &str = "4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1";
+
+    #[test]
+    fn prob_cut_coupe_sur_une_capture_et_range_sa_borne() {
+        let b = board(DAME_EN_PRISE);
+        let mut s = search();
+        let node = prob_cut_node(&s, &b, 6, 0);
+        let score = prob_cut(&mut s, &b, &node).unwrap();
+        assert!(
+            score >= node.beta,
+            "une coupure rend au moins bêta : {score}"
+        );
+
+        let hit = s.tt.probe(b.hash(), 1).unwrap();
+        assert_eq!(hit.mv, Some("d2d5".parse().unwrap()));
+        assert_eq!(hit.bound, Bound::Lower);
+        // Trois plis de moins, plus celui de la capture.
+        assert_eq!(i32::from(hit.depth), 6 - 3 + 1);
+        // La table garde ce que la recherche a vu, le nœud rend la marge en moins.
+        assert_eq!(hit.score - score, s.network_margin(PROBCUT_MARGIN));
+
+        // Témoin : aucune capture n'atteint ce bêta-là.
+        let node = prob_cut_node(&s, &b, 6, 3_000);
+        let mut s = search();
+        assert_eq!(prob_cut(&mut s, &b, &node), None);
+        assert!(s.tt.probe(b.hash(), 1).is_none());
+    }
+
+    #[test]
+    fn prob_cut_reduit_davantage_quand_la_position_s_ameliore() {
+        assert_eq!(
+            prob_cut_margin(false) - prob_cut_margin(true),
+            PROBCUT_IMPROVING
+        );
+        // Bêta au-dessus de l'évaluation, que la tour contre dame ne dépasse pas.
+        let b = board(DAME_EN_PRISE);
+        for (improving, depth) in [(false, 5), (true, 3)] {
+            let mut s = search();
+            let node = ProbCutNode {
+                improving,
+                ..prob_cut_node(&s, &b, 7, 0)
+            };
+            assert!(prob_cut(&mut s, &b, &node).is_some());
+            assert_eq!(i32::from(s.tt.probe(b.hash(), 1).unwrap().depth), depth);
+        }
+    }
+
+    #[test]
+    fn prob_cut_ne_tente_rien_la_ou_son_pari_ne_vaut_pas() {
+        let b = board(DAME_EN_PRISE);
+        let refuse = |change: &dyn Fn(ProbCutNode) -> ProbCutNode| {
+            let mut s = search();
+            let node = change(prob_cut_node(&s, &b, 6, 0));
+            let nodes = s.nodes;
+            prob_cut(&mut s, &b, &node).is_none() && s.nodes == nodes
+        };
+        assert!(!refuse(&|node| node), "témoin : ce nœud-ci est tenté");
+        assert!(refuse(&|node| ProbCutNode { ply: 0, ..node }), "la racine");
+        assert!(
+            refuse(&|node| ProbCutNode { depth: 2, ..node }),
+            "l'horizon"
+        );
+        assert!(!refuse(&|node| ProbCutNode { depth: 3, ..node }));
+        let en_echec = |node| ProbCutNode {
+            static_eval: None,
+            ..node
+        };
+        assert!(refuse(&en_echec), "en échec");
+        for beta in [MATE_THRESHOLD, -MATE_THRESHOLD] {
+            assert!(refuse(&|node| ProbCutNode { beta, ..node }), "borne de mat");
+        }
+
+        // La table l'a déjà vu sous la borne relevée, à un point près.
+        let raised = search().network_margin(PROBCUT_MARGIN);
+        for (score, tried) in [(raised - 1, false), (raised, true)] {
+            let hit = Some(Hit {
+                mv: None,
+                score,
+                depth: 1,
+                bound: Bound::Upper,
+                eval: None,
+            });
+            assert_eq!(!refuse(&|node| ProbCutNode { hit, ..node }), tried);
+        }
+    }
+
+    #[test]
+    fn prob_cut_ne_joue_ni_le_coup_exclu_ni_un_echange_trop_court() {
+        let b = board(DAME_EN_PRISE);
+        let dame: Move = "d2d5".parse().unwrap();
+        let mut s = search();
+        let node = ProbCutNode {
+            excluded: Some(dame),
+            ..prob_cut_node(&s, &b, 6, 0)
+        };
+        assert_eq!(prob_cut(&mut s, &b, &node), None);
+
+        // Une recherche singulière coupe par une AUTRE capture, sans rien ranger.
+        let b = board("4k3/8/8/3q4/4P3/8/3R4/4K3 w - - 0 1");
+        let mut s = search();
+        let node = ProbCutNode {
+            excluded: Some(dame),
+            ..prob_cut_node(&s, &b, 6, 0)
+        };
+        assert!(prob_cut(&mut s, &b, &node).is_some());
+        assert!(s.tt.probe(b.hash(), 1).is_none());
+
+        // Un pion défendu, pris par la tour : l'échange perd, rien ne se cherche.
+        let b = board("4k3/8/4p3/3p4/8/8/3R4/4K3 w - - 0 1");
+        let perdante: Move = "d2d5".parse().unwrap();
+        let mut s = search();
+        let eval = s.evaluate(&b);
+        let node = prob_cut_node(&s, &b, 6, eval);
+        assert_eq!(prob_cut(&mut s, &b, &node), None);
+        assert_eq!(s.nodes, 0);
+        // Coup de la table, la même prise se cherche sans regarder l'échange.
+        let node = ProbCutNode {
+            tt_move: Some(perdante),
+            ..node
+        };
+        assert_eq!(prob_cut(&mut s, &b, &node), None);
+        assert!(s.nodes > 0);
+    }
+
+    #[test]
+    fn prob_cut_interrompu_rend_la_main() {
+        let b = board(DAME_EN_PRISE);
+        let mut s = search();
+        let node = prob_cut_node(&s, &b, 6, 0);
+        s.aborted = true;
+        assert_eq!(prob_cut(&mut s, &b, &node), Some(0));
+        assert!(s.tt.probe(b.hash(), 1).is_none());
     }
 
     #[test]
