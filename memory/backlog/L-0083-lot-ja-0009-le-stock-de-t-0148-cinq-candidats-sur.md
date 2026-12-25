@@ -5,3 +5,9 @@
 
 T-0169 seule : cinq rustines de `engine/src/search.rs`, chacune avec ses tests, relues ensemble. Le moteur de `main` ne change pas : chaque
 candidat se commite puis se révoque du même push, et sa ligne entre en fin de `tools/file-des-matchs.toml`.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : a91a86b9..7ce39bed
