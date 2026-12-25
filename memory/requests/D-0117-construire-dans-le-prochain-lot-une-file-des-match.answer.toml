@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0117-construire-dans-le-prochain-lot-une-file-des-match.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-25"
+canal = "conversation"
+citation = "1. File seule côté github : c'est possible ? J'ai mon mini pc sinon mais si on peut faire ça tout côté github pourquoi pas\n\n2. Oui là c'est le moment d'utiliser à fond c'est le moment de les écrire\n\n3. Oui ok\n\nC'est un gros biais le jeu contre un moteur qu'on a vieilli ? Ça risque de faire rentrer des faux positifs ou rejeter faux négatifs ? Si oui, un moyen d'eliminer/réduire ce risque ?\n\nOk pour file automatique"
+empreinte = "sha256:41dcd34e0ad1d47d68aa31889829006ff1f2bb4b3d6790fde4ac2c33d30f69ce"

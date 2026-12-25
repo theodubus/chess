@@ -3624,6 +3624,8 @@ pub fn random_legal_move(board: &Board) -> Option<Move> {
 /// coups en deux heures » — c'est le vrai nombre de coups avant le prochain
 /// contrôle, et on l'honore tel quel, avec la moitié de l'incrément
 /// ([`CONTROL_INCREMENT_PERCENT`]). Ces quatre valeurs ne sont que le défaut.
+/// Sans incrément, l'horizon est le sien ([`MOVES_TO_GO_SANS_INCREMENT`]),
+/// quinze aussi tant que rien d'autre n'est mesuré.
 ///
 /// Le budget reste plat ; c'est la façon de le DÉPENSER qui ne l'est plus —
 /// voir [`deadlines_ms`] : laisser finir l'itération entamée donne déjà plus
@@ -3644,13 +3646,26 @@ fn time_budget_ms(limits: &Limits, side: Color) -> Option<u64> {
     };
     let remaining = remaining?;
     let increment = increment.unwrap_or(0);
-    let moves_to_go = u64::from(limits.movestogo.unwrap_or(MOVES_TO_GO_DEFAUT)).max(1);
-    let percent = if limits.movestogo.is_some() {
-        CONTROL_INCREMENT_PERCENT
-    } else {
-        OPEN_INCREMENT_PERCENT
+    let (moves_to_go, percent) = match limits.movestogo {
+        Some(announced) => (announced, CONTROL_INCREMENT_PERCENT),
+        None => (
+            open_horizon(increment, MOVES_TO_GO_DEFAUT, MOVES_TO_GO_SANS_INCREMENT),
+            OPEN_INCREMENT_PERCENT,
+        ),
     };
+    let moves_to_go = u64::from(moves_to_go).max(1);
     Some(flat_budget_ms(remaining, moves_to_go, increment, percent))
+}
+
+/// L'horizon d'une pendule sans contrôle annoncé : `sudden_death` coups quand
+/// rien ne revient à la pendule, `with_increment` sinon. Fonction pure, pour
+/// la même raison que [`flat_budget_ms`].
+fn open_horizon(increment: u64, with_increment: u32, sudden_death: u32) -> u32 {
+    if increment == 0 {
+        sudden_death
+    } else {
+        with_increment
+    }
 }
 
 /// La part plate d'un coup : `remaining / moves`, plus `percent` pour cent de
@@ -3847,6 +3862,16 @@ reglage! {
     /// Mesuré, pas choisi : voir `time_budget_ms`. Valait trente, ce qui laissait
     /// 48 % de la pendule inutilisée en fin de partie, puis douze.
     MOVES_TO_GO_DEFAUT: u32 = 15
+}
+
+reglage! {
+    /// Le même horizon, quand aucun incrément ne revient à la pendule.
+    ///
+    /// Un réglage à part, parce que rien n'y borne l'optimum : de douze à
+    /// quinze coups, avec la dure à quatre budgets, `12+0` a gagné
+    /// +21,68 ± 4,82 Elo (T-0158), et Stockfish 19 en compte cinquante.
+    /// T-0162 mesure plus long.
+    MOVES_TO_GO_SANS_INCREMENT: u32 = 15
 }
 
 /// La graine du tirage : le hash Zobrist, forcé impair.
@@ -7224,6 +7249,30 @@ mod tests {
             ),
             None,
             "une recherche à profondeur imposée n'a pas d'échéance"
+        );
+    }
+
+    #[test]
+    fn sans_increment_la_pendule_suit_son_propre_horizon() {
+        assert_eq!(open_horizon(0, 15, 25), 25);
+        // Une milliseconde d'incrément suffit à garder l'horizon ordinaire.
+        assert_eq!(open_horizon(1, 15, 25), 15);
+        assert_eq!(open_horizon(80, 15, 25), 15);
+
+        // Un incrément absent et un incrément nul sont la même pendule. Le
+        // nombre s'écrit par son réglage : le test vaut encore pour un binaire
+        // bâti avec un autre horizon, et tomberait si les deux s'échangeaient.
+        let pendule = |winc| Limits {
+            wtime: Some(60_000),
+            winc,
+            ..Limits::default()
+        };
+        let attendu = Some(60_000 / u64::from(MOVES_TO_GO_SANS_INCREMENT));
+        assert_eq!(time_budget_ms(&pendule(None), Color::White), attendu);
+        assert_eq!(time_budget_ms(&pendule(Some(0)), Color::White), attendu);
+        assert_eq!(
+            time_budget_ms(&pendule(Some(100)), Color::White),
+            Some(60_000 / u64::from(MOVES_TO_GO_DEFAUT) + 100 * OPEN_INCREMENT_PERCENT / 100)
         );
     }
 
