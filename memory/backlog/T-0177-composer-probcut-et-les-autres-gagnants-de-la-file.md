@@ -10,6 +10,9 @@ jamais d'arbre à `8+0,08`.
 **Quand** : les verdicts des tâches qui précèdent rendus, ou plus tôt si la file se vide. Les gagnants d'après, T-0148, T-0152 et T-0171, font le
 groupe suivant s'ils ne sont pas lus.
 
+**Si T-0175 est entrée d'ici là**, la rustine de ProbCut ne compile plus telle quelle : `stage_moves` a laissé la place à `tactical_moves(board, node.tt_move, …)`, et
+`NO_CONTEXT` ne sert plus qu'aux tests (revue de L-0087).
+
 **À son entrée**, le cumul depuis le dernier contrôle à cadence longue passe +10 : +5,23 de la pendule, puis ce groupe. Le premier contrôle de groupe
 d'ADR-0055 se lance donc avec elle (B-0159).
 

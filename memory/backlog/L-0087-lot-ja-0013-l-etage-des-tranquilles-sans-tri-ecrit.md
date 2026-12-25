@@ -11,3 +11,6 @@ S'y joint l'entrée de l'horizon sans incrément, dont les verdicts sont tombés
 ### Passe 1 — 2026-12-25
 
 Commits : c1a29d7a..462a68a2 + arbre de travail 976bf84051cd
+- Bloquant : le candidat fait tomber un test dont l'affirmation est fausse sur `main` ; D-0121, son match l'attend
+- Bloquant : la taille attendue de l'ardoise changée sans demande ; D-0121 aussi
+- Ouvre : rien
