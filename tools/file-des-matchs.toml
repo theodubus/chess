@@ -12,21 +12,6 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
-nom = "T-0162 vingt-cinq coups à 60+0"
-candidat = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
-reference = "1c2bb72d0b46edc259db87118b8bbe2f7fab751d"
-jobs = 4
-cadence = "60+0"
-parties = 330
-reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=25"
-
-[[match]]
-nom = "T-0154 ProbCut"
-candidat = "9841696351828c39b3203f646eedba1edbe3be54"
-reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
-regards = 2
-
-[[match]]
 nom = "T-0144 répétition à venir"
 candidat = "1a8f3d72a7ed2dcf3418f9f971eeee545d50a410"
 reference = "65a0ffcc24d63527fc9a50e54754bda8fd883709"
@@ -45,6 +30,14 @@ nom = "T-0145 futilité des captures"
 candidat = "ccbd48fe5add3d0179f5984f8eacf3b4bd23fadd"
 reference = "dd4bcf86c0763f25564fff49ec4869317a59508d"
 regards = 2
+
+[[match]]
+nom = "T-0176 vingt coups contre vingt-cinq"
+candidat = "575edc234aaba0fb871937bb665cc74712865933"
+reference = "575edc234aaba0fb871937bb665cc74712865933"
+jobs = 4
+cadence = "12+0"
+reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=20"
 
 [[match]]
 nom = "T-0146 continuation selon la capture"
