@@ -3763,16 +3763,15 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
             hard: budget,
         });
     }
-    let (remaining, increment) = match side {
-        Color::White => (limits.wtime, limits.winc),
-        Color::Black => (limits.btime, limits.binc),
-    };
-    let remaining = remaining.unwrap_or(budget);
-    let (percent, clock_percent) = match (limits.movestogo, increment.unwrap_or(0)) {
-        (None, _) => (OPEN_HARD_PERCENT, OPEN_CLOCK_PERCENT),
-        (Some(_), 0) => (HARD_PERCENT, 100),
-        // La réserve des coups suivants, plus bas, tient lieu du plafond.
-        (Some(_), _) => (CONTROL_HARD_PERCENT, 100),
+    let remaining = match side {
+        Color::White => limits.wtime,
+        Color::Black => limits.btime,
+    }
+    .unwrap_or(budget);
+    let (percent, clock_percent) = if limits.movestogo.is_some() {
+        (HARD_PERCENT, 100)
+    } else {
+        (OPEN_HARD_PERCENT, OPEN_CLOCK_PERCENT)
     };
     let mut hard = hard_deadline_ms(budget, remaining, percent, clock_percent);
     if let Some(moves_to_go) = limits.movestogo.map(u64::from).filter(|&n| n >= 2) {
@@ -3832,18 +3831,9 @@ const SOFT_PERMILLE: [u64; STABILITY_CLASSES] = [1825, 885, 513, 257];
 /// [`deadlines_ms`].
 const HARD_PERCENT: u64 = 300;
 
-reglage! {
-    /// Ce que le budget compte de l'incrément avant un contrôle annoncé, en
-    /// pour cent. Se mesure avec [`CONTROL_HARD_PERCENT`], jamais seule.
-    CONTROL_INCREMENT_PERCENT: u64 = 50
-}
-
-reglage! {
-    /// L'échéance dure avant un contrôle annoncé, quand un incrément revient à
-    /// chaque coup, en pour cent du budget. Sans incrément, c'est
-    /// [`HARD_PERCENT`] : quarante coups en N secondes ne change pas avec elle.
-    CONTROL_HARD_PERCENT: u64 = 300
-}
+/// Ce que le budget compte de l'incrément avant un contrôle annoncé, en pour
+/// cent.
+const CONTROL_INCREMENT_PERCENT: u64 = 50;
 
 reglage! {
     /// La même part, sans contrôle annoncé : l'incrément entier, qui revient à
@@ -7304,36 +7294,6 @@ mod tests {
         // À cent pour cent de la pendule, la marge seule la borne.
         assert_eq!(hard_deadline_ms(250, 300, 400, 100), 250);
         assert_eq!(hard_deadline_ms(1, 30, 400, 50), 1);
-    }
-
-    #[test]
-    fn avant_un_controle_lincrement_a_sa_propre_dure() {
-        // Les nombres s'écrivent par leurs réglages : le test vaut pour un
-        // binaire bâti avec d'autres, et tombe si l'incrément est ignoré ou si
-        // la règle déborde sur quarante coups sans incrément.
-        let pendule = |increment, movestogo| Limits {
-            btime: Some(60_000),
-            binc: increment,
-            // Le camp au trait seul compte : une pendule blanche sans incrément
-            // ne doit rien changer à celle des noirs.
-            wtime: Some(60_000),
-            movestogo,
-            ..Limits::default()
-        };
-        let dure = |l: &Limits| deadlines_ms(l, Color::Black).map(|d| d.hard);
-
-        let budget = 2_000 + 1_000 * CONTROL_INCREMENT_PERCENT / 100;
-        let avec = pendule(Some(1_000), Some(30));
-        assert_eq!(time_budget_ms(&avec, Color::Black), Some(budget));
-        assert_eq!(dure(&avec), Some(budget * CONTROL_HARD_PERCENT / 100));
-
-        // Témoins : sans incrément, trois budgets, absent comme nul.
-        assert_eq!(dure(&pendule(None, Some(30))), Some(6_000));
-        assert_eq!(dure(&pendule(Some(0), Some(30))), Some(6_000));
-
-        // À deux coups du contrôle, la réserve prime quelle que soit la dure :
-        // la moitié de la part plate du dernier coup, un quart de la pendule.
-        assert_eq!(dure(&pendule(Some(1_000), Some(2))), Some(45_000));
     }
 
     #[test]
