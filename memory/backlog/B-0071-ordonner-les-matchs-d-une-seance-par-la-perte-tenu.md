@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0071 — Ordonner les matchs d'une séance par la perte tenue à l'écart
 
-> statut : ouvert · origine : J-2026-11-18-CN · priorité : basse · lu : backlog@6e7fa681 · réserve : retenue : le test ne coûte qu'une ligne écrite avant chaque match de séance, et un point de plus par séance ; déclencheur : la prochaine séance de plusieurs réseaux (JA-0004, B-0148) : l'ordre prédit par la perte s'écrit avant leurs matchs · trié : L-0056 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-18-CN · priorité : basse · lu : backlog@6e7fa681 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue : le test ne coûte qu'une ligne écrite avant chaque match de séance, et un point de plus par séance ; déclencheur : la prochaine séance de plusieurs réseaux (JA-0004, B-0148) : l'ordre prédit par la perte s'écrit avant leurs matchs.
 
