@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0173 — Ranger les historiques en i16 et relire ce que l'ordre des coups coûte, puis mesurer au rejeu
 
-> statut : ouvert · origine : D-0119 · besoin : B-0162 · lu : backlog@90415625
+> statut : fait · origine : D-0119 · besoin : B-0162 · lu : backlog@90415625 · ref : ce commit
 
 1. **Au calme, d'abord** : `tools/attic/cap5-historiques-i16.patch` rejoué au conteneur, sans autre calcul en cours, au protocole du skill
    `mesurer-l-inference`, un témoin à côté.
@@ -12,6 +12,6 @@
 
 ## Fait quand
 
-- [ ] l'arbre identique sur les six positions, au banc et au réseau, pour chaque forme mesurée
-- [ ] chaque levier a son rapport de temps et son intervalle au journal, l'attendu écrit avant
-- [ ] ce qui reste au-dessous de × 1 passe `rejeu.yml` et entre, ou se ferme
+- [x] l'arbre identique sur les six positions, au banc et au réseau, pour chaque forme mesurée
+- [x] chaque levier a son rapport de temps et son intervalle au journal, l'attendu écrit avant (J-2026-12-25-BI)
+- [x] ce qui reste au-dessous de × 1 passe `rejeu.yml` et entre, ou se ferme (J-2026-12-25-BJ)

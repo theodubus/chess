@@ -6,3 +6,9 @@
 Les trois suggestions de la cinquième revue de cap, que Théo a retenues, dans leur ordre d'attendu : la pendule à contrôle annoncé (T-0174), la vitesse
 des historiques (T-0173), et les jalons rangés, sans tâche : JA-0004 et JA-0011 clos, JA-0012 et JA-0013 ouverts, la liste de JA-0009 gelée, la réserve
 retriée. Le moteur de `main` ne change pas. Les verdicts qui tombent pendant ce temps gardent leurs lots.
+
+## Revues
+
+### Passe 1 — 2026-12-25
+
+Commits : 54c82a4b..45588a8c
