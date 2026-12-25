@@ -432,6 +432,41 @@ index 00000000..8c95e1bd
 +  ECRAN5=$forme CORPUS="$out/corpus30.pgn" python3 "$q/rejeu4.py" "$prof" "$out/$n.jsonl" "$bin" || echo "ECHEC $n"
 +done
 +python3 "$ici/lire.py" "${noms[@]}"
+diff --git a/tools/sonde-ecran5/ecran_file.py b/tools/sonde-ecran5/ecran_file.py
+new file mode 100644
+index 00000000..73202e43
+--- /dev/null
++++ b/tools/sonde-ecran5/ecran_file.py
+@@ -0,0 +1,29 @@
++"""ecran_file.py <binaire> <dossier de sonde-ecran2> <sortie> <profondeur> [formes…]
++
++Le protocole d'ecran.sh (J-2026-12-25-AU), une partie par tâche au lieu de quatre parts par forme : les quatre cœurs ne
++s'attendent plus à la fin de chaque forme. Chaque partie repart d'un moteur neuf, donc aucun nœud ne change. Reprend où il s'est arrêté."""
++import json, os, re, subprocess, sys, tempfile
++from concurrent.futures import ThreadPoolExecutor
++binaire, q, out, prof, *formes = sys.argv[1:]
++formes = formes or "temoin etc:4 qsoft nulr nul2 nulcoup sing:6 rfpdeg:20 rfpdeg:40 rfpcap ttp ttn fin iir6 qsmi lmpech fpsoft rfpmi".split()
++os.makedirs(out, exist_ok=True)
++blocs = re.split(r"\n(?=\[Event )", open(f"{q}/corpus-t0134.pgn").read())[0::2]
++d = tempfile.mkdtemp(dir=out)
++for i, b in enumerate(blocs):
++    open(f"{d}/{i}.pgn", "w").write(b)
++
++def jouer(forme, i):
++    env = dict(os.environ, ECRAN5="" if forme == "temoin" else forme)
++    s = f"{d}/{forme.replace(':', '-')}.{i}.jsonl"
++    subprocess.run([sys.executable, f"{q}/rejouer.py", f"{d}/{i}.pgn", prof, s, binaire], env=env, check=True)
++    return [dict(json.loads(l), partie=i) for l in open(s)]
++
++with ThreadPoolExecutor(4) as pool:
++    lots = [(f, [pool.submit(jouer, f, i) for i in range(len(blocs))]) for f in formes
++            if not os.path.exists(f"{out}/{f.replace(':', '-')}.jsonl")]
++    for f, taches in lots:
++        lignes = [x for t in taches for x in t.result()]
++        nom = f"{out}/{f.replace(':', '-')}.jsonl"
++        open(nom + ".part", "w").write("".join(json.dumps(x) + "\n" for x in lignes))
++        os.rename(nom + ".part", nom)
++        print(f, len(lignes), "positions", sum(x["noeuds"] for x in lignes), "nœuds", flush=True)
 diff --git a/tools/sonde-ecran5/lire.py b/tools/sonde-ecran5/lire.py
 new file mode 100644
 index 00000000..d7a4b050
