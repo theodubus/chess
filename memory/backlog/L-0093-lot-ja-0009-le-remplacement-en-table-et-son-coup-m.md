@@ -7,3 +7,10 @@ Deux travaux de conteneur pendant que la campagne SPSA et les matchs commencés 
 - **T-0137** : `regle+coup`, choisie à l'écran le 23 déc. (J-2026-12-23-BK), commitée puis révoquée sur la base du stock, et mise en fin de file, son attendu et son critère écrits avant. Son
   verdict se rend plus tard ; le lot attend ce match, comme L-0090.
 - **T-0185** : le test de déterminisme juge les nœuds, pas seulement le coup.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : 3f330e8c..d63ae9aa + arbre de travail 46b124c17484
+- Ouvre : rien

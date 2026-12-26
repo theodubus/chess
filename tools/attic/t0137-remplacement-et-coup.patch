@@ -1,8 +1,8 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index f40adb2c..37025d2b 100644
+index b4f1a19b..663344d2 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -2248,7 +2248,7 @@ impl Search {
+@@ -2383,7 +2383,7 @@ impl Search {
          // y manque son meilleur coup.
          if excluded.is_none() {
              self.tt
@@ -11,7 +11,7 @@ index f40adb2c..37025d2b 100644
          }
          // L'erreur de l'évaluation, apprise quand la recherche en dit le
          // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
-@@ -2387,8 +2387,16 @@ impl Search {
+@@ -2524,8 +2524,16 @@ impl Search {
                  // rare et filtré, se redécouvre pour presque rien.
                  return DRAW;
              }
@@ -30,7 +30,7 @@ index f40adb2c..37025d2b 100644
              return alpha;
          }
  
-@@ -2454,7 +2462,7 @@ impl Search {
+@@ -2591,7 +2599,7 @@ impl Search {
              Bound::Upper
          };
          self.tt
@@ -39,6 +39,14 @@ index f40adb2c..37025d2b 100644
          best
      }
  
+@@ -2723,6 +2731,7 @@ impl Search {
+                         Bound::Lower,
+                         i32::try_from(ply).unwrap_or(0),
+                         node.raw,
++                        false,
+                     );
+                 }
+                 // Un mat trouvé à profondeur réduite n'est pas rendu, comme
 diff --git a/engine/src/tt.rs b/engine/src/tt.rs
 index 3743cf8b..0c4e44bb 100644
 --- a/engine/src/tt.rs

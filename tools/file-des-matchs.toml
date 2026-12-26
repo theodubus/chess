@@ -264,6 +264,13 @@ abandon = true
 reglages = "SR_NULL_MOVE_TABLE_EVAL=1"
 
 [[match]]
+nom = "T-0137 remplacement en table et son coup"
+candidat = "2f2be6672e92353e6f729343d2872f63d3be3bf0"
+reference = "53288a30ec8de2115939b46fc8d46693755eaa32"
+regards = 2
+abandon = true
+
+[[match]]
 nom = "T-0125 part des nœuds du meilleur coup"
 candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"

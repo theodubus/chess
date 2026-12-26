@@ -20,6 +20,8 @@ La place qui reste va aux contrôles à `60+0,6` d'ADR-0055.
 
 **Au 26 déc., 1 h 20** : la file, T-0175 et T-0172 comprises, tient jusqu'au 28 déc. ; il en faut d'autres d'ici là (J-2026-12-26-C).
 
+**Au 26 déc., 18 h 45** : la file tient jusque vers le 30 déc. à midi ; les suivants viendront de T-0181 (J-2026-12-26-AX).
+
 ## Fait quand
 
 - [ ] au 3 janvier, la file porte trois jours de matchs à seize places, ~150 jobs par jour, ou le journal dit pourquoi moins
