@@ -14,6 +14,9 @@ la composition suivante, une variante d'architecture nourrie du mélange,
 d'autres fichiers de Leela que T60 et T74. Un réseau qui en apprend porte
 la mention d'attribution du `README.md`.
 
+**Un fait neuf** (J-2026-12-26-BA) : Alexandria, seul des six moteurs lus à s'entraîner sur Leela, tire de BT4 −7,35 ± 4,92 à nœuds égaux, +3,28 ± 2,22 à `8+0,08`, +11,33 ± 4,49 à `40+0,4` ; de plus de
+BT4, +17,70 ± 5,81 puis +25,01 ± 6,65. Ce sont d'autres fichiers que T60 et T74, sur un réseau à menaces ; le gain croît avec la cadence, qui est notre cible.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

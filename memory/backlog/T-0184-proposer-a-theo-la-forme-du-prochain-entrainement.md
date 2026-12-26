@@ -7,6 +7,9 @@ Théo ne donne sa carte qu'à une forme choisie, et il préfère qu'on le lui pr
 menaces à l'accumulateur rétréci (T-0183), les deux ensemble, comme les moteurs qui en ont tiré le plus, et le large de D-0116 (T-0164). La proposition dit pour chacun son temps mesuré, son gain
 attendu avec sa confiance, les heures de carte, ce que le programme d'entraînement ne sait pas encore faire, et n'en recommande qu'un.
 
+**Ce qu'en disent six moteurs de plus** (J-2026-12-26-BA) : tous ont des couches et des menaces ; cinq ont divisé leur accumulateur par deux ou trois pour payer les menaces, puis l'ont rélargi ; les couches
+d'Alexandria perdaient à `8+0,08` et gagnaient à `40+0,4`. Et des données de Leela, B-0053.
+
 ## Fait quand
 
 - [ ] le tableau des quatre formes au journal, chaque chiffre avec sa mesure

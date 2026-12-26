@@ -11,6 +11,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **L-0093** : T-0137 dans la file, son verdict à venir ; T-0185 close.
 
+**L-0094** : six moteurs lus (J-2026-12-26-BA) ; T-0186 écrit leurs vingt formes en réglages éteints et les relit à la profondeur 16, protocole en J-2026-12-26-BB ; puis T-0187, deux préchargements.
+
 **La file**, B-0160 : quatre places pendant la campagne ; elle se vide vers le 30 déc. à midi.
 
 **À Théo** : le large tourne ; le troisième réseau court ensuite (T-0163).
@@ -19,7 +21,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. **T-0181**, dès maintenant : lire les moteurs jamais lus, puis en écrire des candidats avant le 30 déc.
+1. **T-0186**, en conteneur, son code à écrire, notes dans la tâche : les formes que la règle garde dans la file avant le 30 déc. à midi ; puis sa seconde série, les historiques ; puis T-0187. T-0188 attend T-0125.
 2. La campagne : relever ses vingt manches (~9 h 30 le 27 déc.), puis le `θ` en match ; à sa fin, retirer `places` de la file.
 3. `plein` (T-0134) et T-0135 à douze jobs, T-0124 à six ; `capp` et les gagnants font le groupe suivant.
 4. T-0182 : ses deux matchs, puis T-0184, la forme du prochain entraînement. Le contrôle de groupe à `60+0,6` ensuite (B-0159).
