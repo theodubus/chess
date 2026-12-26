@@ -5,3 +5,9 @@
 
 Les deux touchent `engine/src/search.rs`, et la campagne part de ce que le groupe laisse : ProbCut et les tranquilles sans tri d'abord, puis leurs marges et trente-quatre autres
 grandeurs réglées ensemble. S'y joint `places`, la part de la file laissée à une campagne.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : 646b8df1..96cf4e49

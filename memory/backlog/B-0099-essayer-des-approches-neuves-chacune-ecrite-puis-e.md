@@ -14,6 +14,8 @@ celle qui y passe va au match.
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : elle attend la clôture de JA-0009,
 les techniques connues jamais essayées passant d'abord.
 
+**Son rang, le 26 déc.** (J-2026-12-26-Y) : après la lecture de B-0164, en petite série de cinq au plus, quand la file des matchs est vide.
+
 ## Satisfait quand
 
 - [ ] chaque approche essayée est écrite avant, son mécanisme, son attendu et ce qui existait déjà
