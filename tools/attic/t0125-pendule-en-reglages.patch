@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index c5107e35..8d875772 100644
+index c5107e35..be158b47 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -464,6 +464,14 @@ pub struct Search {
@@ -112,7 +112,7 @@ index c5107e35..8d875772 100644
  
              if self.aborted {
                  return 0;
-@@ -3883,6 +3918,156 @@ fn stability_class(stable: u32) -> usize {
+@@ -3883,6 +3918,159 @@ fn stability_class(stable: u32) -> usize {
      }
  }
  
@@ -214,7 +214,10 @@ index c5107e35..8d875772 100644
 +/// La part des nœuds de l'itération passée sous `best`, en pour mille.
 +fn effort_permille(effort: &[(Move, u64)], best: Move) -> i64 {
 +    let total: u64 = effort.iter().map(|&(_, n)| n).sum();
-+    let on_best = effort.iter().find(|&&(m, _)| m == best).map_or(0, |&(_, n)| n);
++    let on_best = effort
++        .iter()
++        .find(|&&(m, _)| m == best)
++        .map_or(0, |&(_, n)| n);
 +    (on_best * 1_000)
 +        .checked_div(total)
 +        .and_then(|part| i64::try_from(part).ok())
@@ -269,10 +272,10 @@ index c5107e35..8d875772 100644
  /// Les échéances douces, en pour mille du budget, par classe de stabilité :
  /// le coup vient de changer, stable depuis 2 à 3 itérations, 4 à 6, 7 et plus.
  ///
-@@ -4010,6 +4195,123 @@ mod tests {
+@@ -4009,6 +4197,186 @@ mod tests {
+         Search::new(Arc::new(AtomicBool::new(false)))
      }
  
-     /// Le lecteur des réglages (n° 19) : décimal signé, et rien d'autre.
 +    /// Les trois facteurs de Reckless `8d7d1dd`, à leurs constantes.
 +    const RECKLESS: SoftShape = SoftShape {
 +        scale: 10_000,
@@ -301,22 +304,43 @@ index c5107e35..8d875772 100644
 +
 +    #[test]
 +    fn chaque_facteur_de_la_douce_suit_sa_droite_et_ses_bornes() {
-+        let score = SoftShape { score: RECKLESS.score, ..NEUTRE };
++        let score = SoftShape {
++            score: RECKLESS.score,
++            ..NEUTRE
++        };
 +        let lire = |steady| soft_factor(&score, steady, 700, -25);
-+        assert_eq!([lire(0), lire(1), lire(9), lire(10), lire(40)], [12_664, 12_248, 8_920, 8_642, 8_642]);
++        assert_eq!(
++            [lire(0), lire(1), lire(9), lire(10), lire(40)],
++            [12_664, 12_248, 8_920, 8_642, 8_642]
++        );
 +
-+        let effort = SoftShape { effort: RECKLESS.effort, ..NEUTRE };
++        let effort = SoftShape {
++            effort: RECKLESS.effort,
++            ..NEUTRE
++        };
 +        let lire = |part| soft_factor(&effort, 3, part, -25);
-+        assert_eq!([lire(0), lire(500), lire(900), lire(1_000)], [31_838, 18_561, 7_940, 5_460]);
++        assert_eq!(
++            [lire(0), lire(500), lire(900), lire(1_000)],
++            [31_838, 18_561, 7_940, 5_460]
++        );
 +
-+        let drop = SoftShape { drop: RECKLESS.drop, ..NEUTRE };
++        let drop = SoftShape {
++            drop: RECKLESS.drop,
++            ..NEUTRE
++        };
 +        let lire = |centiemes| soft_factor(&drop, 3, 700, centiemes);
-+        assert_eq!([lire(-500), lire(0), lire(10), lire(500)], [7_214, 7_426, 12_226, 14_031]);
++        assert_eq!(
++            [lire(-500), lire(0), lire(10), lire(500)],
++            [7_214, 7_426, 12_226, 14_031]
++        );
 +    }
 +
 +    #[test]
 +    fn les_facteurs_de_la_douce_se_multiplient_avec_l_echelle() {
-+        let forme = SoftShape { scale: 5_000, ..RECKLESS };
++        let forme = SoftShape {
++            scale: 5_000,
++            ..RECKLESS
++        };
 +        // 0,5 × 1,2664 × 1,8561 × 0,7426, arrondi vers le bas à chaque pas.
 +        assert_eq!(soft_factor(&forme, 0, 500, 0), 8_727);
 +    }
@@ -333,9 +357,17 @@ index c5107e35..8d875772 100644
 +        assert_eq!(suite, [1, 2, 3, 4, 5]);
 +        // À onze d'écart de la moyenne le score tient, à douze non.
 +        s.push(63);
-+        assert_eq!((s.average, s.steps), (Some(51), 0), "douze d'écart ont bougé");
++        assert_eq!(
++            (s.average, s.steps),
++            (Some(51), 0),
++            "douze d'écart ont bougé"
++        );
 +        s.push(73);
-+        assert_eq!((s.average, s.steps), (Some(62), 1), "onze d'écart n'ont pas bougé");
++        assert_eq!(
++            (s.average, s.steps),
++            (Some(62), 1),
++            "onze d'écart n'ont pas bougé"
++        );
 +        s.push(38);
 +        assert_eq!((s.average, s.steps), (Some(50), 0), "vers le bas aussi");
 +    }
@@ -348,8 +380,15 @@ index c5107e35..8d875772 100644
 +        add_effort(&mut effort, a, 300);
 +        add_effort(&mut effort, b, 100);
 +        add_effort(&mut effort, a, 600);
-+        assert_eq!(effort.len(), 2, "un coup recherché deux fois garde une ligne");
-+        assert_eq!((effort_permille(&effort, a), effort_permille(&effort, b)), (900, 100));
++        assert_eq!(
++            effort.len(),
++            2,
++            "un coup recherché deux fois garde une ligne"
++        );
++        assert_eq!(
++            (effort_permille(&effort, a), effort_permille(&effort, b)),
++            (900, 100)
++        );
 +    }
 +
 +    #[test]
@@ -358,14 +397,28 @@ index c5107e35..8d875772 100644
 +        let position = Position::startpos();
 +        let mut avant = 0;
 +        let mut dernier = 0;
-+        s.go(&position, &Limits { depth: Some(6), ..Limits::default() }, |info| {
-+            dernier = info.nodes - avant;
-+            avant = info.nodes;
-+        });
++        s.go(
++            &position,
++            &Limits {
++                depth: Some(6),
++                ..Limits::default()
++            },
++            |info| {
++                dernier = info.nodes - avant;
++                avant = info.nodes;
++            },
++        );
 +        let total: u64 = s.root_effort.iter().map(|&(_, n)| n).sum();
-+        assert_eq!(s.root_effort.len(), 20, "les vingt coups de la position initiale");
++        assert_eq!(
++            s.root_effort.len(),
++            20,
++            "les vingt coups de la position initiale"
++        );
 +        // La racine elle-même compte un nœud par fenêtre d'aspiration.
-+        assert!(total < dernier && total + 10 > dernier, "{total} nœuds sous les coups, {dernier} en tout");
++        assert!(
++            total < dernier && total + 10 > dernier,
++            "{total} nœuds sous les coups, {dernier} en tout"
++        );
 +    }
 +
 +    #[test]
@@ -373,26 +426,39 @@ index c5107e35..8d875772 100644
 +        let s = search();
 +        let at = s.started + Duration::from_millis(400);
 +        assert_eq!(s.scaled_soft(at, FACTOR_ONE), at);
-+        assert_eq!(s.scaled_soft(at, 15_000), s.started + Duration::from_millis(600));
-+        assert_eq!(s.scaled_soft(at, 2_500), s.started + Duration::from_millis(100));
++        assert_eq!(
++            s.scaled_soft(at, 15_000),
++            s.started + Duration::from_millis(600)
++        );
++        assert_eq!(
++            s.scaled_soft(at, 2_500),
++            s.started + Duration::from_millis(100)
++        );
 +    }
 +
 +    #[test]
 +    fn le_score_d_avant_se_garde_d_un_coup_a_l_autre_et_s_oublie_a_la_partie_suivante() {
 +        let mut s = search();
 +        let mut rendu = None;
-+        s.go(&Position::startpos(), &Limits { depth: Some(3), ..Limits::default() }, |info| {
-+            rendu = Some(info.score);
-+        });
++        s.go(
++            &Position::startpos(),
++            &Limits {
++                depth: Some(3),
++                ..Limits::default()
++            },
++            |info| {
++                rendu = Some(info.score);
++            },
++        );
 +        assert_eq!(s.last_score.map(Score::from_internal), rendu);
 +        assert!(rendu.is_some());
 +        s.clear_table();
 +        assert_eq!(s.last_score, None);
 +    }
 +
+     /// Le lecteur des réglages (n° 19) : décimal signé, et rien d'autre.
      #[test]
      fn un_reglage_se_lit_en_decimal_signe() {
-         assert_eq!(reglage_lu("0"), 0);
 diff --git a/tools/sonde-alloc/facteurs_pendule.py b/tools/sonde-alloc/facteurs_pendule.py
 new file mode 100644
 index 00000000..f5a6089c
