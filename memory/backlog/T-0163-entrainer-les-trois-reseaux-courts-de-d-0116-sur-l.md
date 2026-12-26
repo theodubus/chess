@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0163 — Entraîner les trois réseaux courts de D-0116 sur la carte de Théo, une nuit chacun
 
-> statut : ouvert · origine : J-2026-12-25-Y · besoin : B-0022 · pour : humain · après : T-0160 · lu : backlog@2aabb1f1
+> statut : ouvert · origine : J-2026-12-25-Y · besoin : B-0022 · pour : humain · après : T-0160 · branche : reseau/b22 · lu : backlog@2aabb1f1
 
 `pour : humain`. Trois réseaux, un par nuit, avec **la même commande chaque soir**. Théo lance quand il veut ; rien ne presse, et une nuit
 sautée ne gêne pas.

@@ -27,11 +27,7 @@ l'humain, une demande qu'il a validée, lève une consigne.
 >
 > oui, depuis le départ il n'y avait aucune raison d'utiliser des lettres
 
-## C-0011 — Les crédits de la semaine ne bornent pas une session programmée : Théo change de compte quand le quota manque
-
-> statut : en vigueur · source : J-2026-12-02-AF · date : 2026-12-02
-
-> T'occupe pas de mes credits hebdomadaires, pour l'instant j'ai plusieurs comptes, donc je pourrais enchaîner dessus d'ici lundi quand ce compte ci aura atteint son quota hebdomadaire, ce coup ci, je basculerai sur un compte avec reprise manuelle quand le quota ne permettra pas de session supplémentaire 
+ 
 
 ## C-0012 — La langue de travail est le français : messages en cours de travail et récaps compris
 

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0165 — Reprendre le réseau à couches avec l'inférence de Reckless : huit bits, quatre produits à la fois, les neurones rangés pour grouper les zéros
 
-> statut : ouvert · origine : J-2026-12-26-AG · lu : backlog@069df116
+> statut : ouvert · origine : J-2026-12-26-AG · branche : proto/c5-l16x32 · lu : backlog@069df116
 
 B-0021 est abandonné sur une condition : un levier qui porte un réseau à couches au-dessus de ~0,8 fois la vitesse de celui qui joue. Reckless a fait le même passage avec un gain à temps égal,
 +8,45 ± 4,00 en court et +13,52 ± 4,94 en long, sur une inférence que nous n'avons pas (J-2026-12-26-AG) : activations `u8`, poids `i8`, quatre produits à la fois, neurones permutés.
