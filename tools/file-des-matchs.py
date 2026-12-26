@@ -116,6 +116,7 @@ class Queue:
     depuis: datetime.date
     pause: bool
     matches: tuple
+    places: int = MAX_JOBS
 
 
 # Un titre que la file a pu composer, même pour un match retiré depuis.
@@ -175,7 +176,7 @@ def read_queue(text):
         raw = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise Refusal(f"la file n'est pas du TOML : {e}") from e
-    if unknown := sorted(set(raw) - {"depuis", "pause", "match"}):
+    if unknown := sorted(set(raw) - {"depuis", "pause", "places", "match"}):
         raise Refusal(f"clé inconnue en tête de file : {', '.join(unknown)}")
     since = raw.get("depuis")
     # Un `datetime` est aussi une `date` : `type`, encore.
@@ -184,6 +185,9 @@ def read_queue(text):
     pause = raw.get("pause", False)
     if type(pause) is not bool:
         raise Refusal("« pause » attend true ou false")
+    places = raw.get("places", MAX_JOBS)
+    if type(places) is not int or not 0 <= places <= MAX_JOBS:
+        raise Refusal(f"« places » attend un entier de 0 à {MAX_JOBS}")
     matches = tuple(read_match(m, i) for i, m in enumerate(raw.get("match", []), 1))
     # Deux matchs au même titre se partageraient les mêmes jobs sans le savoir.
     seen = {}
@@ -191,7 +195,7 @@ def read_queue(text):
         if m.title in seen:
             raise Refusal(f"« {m.nom} » et « {seen[m.title]} » sont le même match : leurs jobs ne se distingueraient pas")
         seen[m.title] = m.nom
-    return Queue(since, pause, matches)
+    return Queue(since, pause, matches, places)
 
 
 # --- Ce que GitHub dit -----------------------------------------------------
@@ -419,11 +423,15 @@ def examine(match, runs, result):
     return state
 
 
-def plan(states, busy):
-    """Les matchs à lancer, un par job, dans l'ordre : les prolongés d'abord (ADR-0054)."""
+def plan(states, busy, places=MAX_JOBS):
+    """Les matchs à lancer, un par job, dans l'ordre : les prolongés d'abord (ADR-0054).
+
+    `places` borne les jobs de la file elle-même : entre deux manches, une
+    campagne SPSA n'a aucun job en cours, et la file prendrait les siens."""
     ordered = sorted(states, key=lambda s: not s.extended)
     wanted = [s.match for s in ordered for _ in range(s.missing)]
-    return wanted[: max(0, MAX_JOBS - busy)]
+    own = sum(not r.done for s in states for r in s.runs)
+    return wanted[: max(0, min(MAX_JOBS - busy, places - own))]
 
 
 # --- Le tour ---------------------------------------------------------------
@@ -495,7 +503,7 @@ def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.m
             if not dry:
                 hub.open_issue(s.issue, tell(s, hub.repo))
 
-    launches = plan(states, busy)
+    launches = plan(states, busy, queue.places)
     if issues.get(HALT):
         say(f"{busy} job(s) en cours. L'issue « {HALT} » est ouverte : rien ne se lance tant qu'elle l'est.")
         return 0

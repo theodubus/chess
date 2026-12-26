@@ -1,0 +1,7 @@
+<!-- socle: couche=backlog zone=publique -->
+# L-0091 — Lot JA-0009 : le groupe des gagnants composé et mis en match, et la campagne SPSA élargie qui le suit
+
+> statut : en cours · origine : J-2026-12-26-T · après : T-0177, T-0179 · lu : backlog@369b265f · utilisation-début : 10 % @ 2026-12-26T13:10:00Z, 83 % @ 2026-12-28T02:00:00Z
+
+Les deux touchent `engine/src/search.rs`, et la campagne part de ce que le groupe laisse : ProbCut et les tranquilles sans tri d'abord, puis leurs marges et trente-quatre autres
+grandeurs réglées ensemble. S'y joint `places`, la part de la file laissée à une campagne.

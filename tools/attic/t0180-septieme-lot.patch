@@ -1,0 +1,312 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 880a5529..3f788dcc 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -182,6 +182,48 @@ reglage! {
+     FP_PER_DEPTH: i32 = 19
+ }
+ 
++reglage! {
++    /// En échec, la quiescence ne cherche au plus que tant de parades
++    /// tranquilles une fois un coup qui ne perd pas par mat ; zéro : toutes
++    /// (T-0180). Les suivantes ne sont presque jamais la bonne, et chacune ouvre
++    /// son sous-arbre.
++    QS_EVASIONS: i32 = 0
++}
++
++reglage! {
++    /// Un tranquille dont la note passe sous `-HISTORY_PRUNE` par pli de
++    /// profondeur restante se saute ; zéro : jamais (T-0180).
++    HISTORY_PRUNE: i32 = 0
++}
++
++/// Profondeur restante maximale de l'élagage par l'historique.
++const HISTORY_PRUNE_MAX_DEPTH: i32 = 4;
++
++reglage! {
++    /// À un, la garde du coup nul lit l'évaluation que la table corrige, celle
++    /// de la futilité inverse ([`futility_eval`]) (T-0180).
++    NULL_MOVE_TABLE_EVAL: i32 = 0
++}
++
++reglage! {
++    /// Un coup dont la recherche réduite dépasse le meilleur score de cette
++    /// marge, plus deux unités par pli, se revérifie un pli plus profond ;
++    /// zéro : jamais (T-0180).
++    LMR_DEEPER: i32 = 0
++}
++
++reglage! {
++    /// À un, un tranquille réduit que la recherche pleine confirme au-dessus
++    /// d'`alpha` gagne aussitôt son bonus de continuation (T-0180).
++    LMR_LEARNS: i32 = 0
++}
++
++reglage! {
++    /// Ce que la note d'un tranquille ajoute à sa marge de futilité, en unités
++    /// du réseau pour 8 192 de note ; zéro : rien (T-0180).
++    FP_HISTORY: i32 = 0
++}
++
+ /// Profondeur minimale pour tenter un coup nul.
+ ///
+ /// En dessous, la recherche réduite serait si courte que l'élagage ne
+@@ -1547,6 +1589,20 @@ impl Search {
+         }
+     }
+ 
++    /// Le bonus de continuation d'un tranquille, seul : ni killer ni papillon.
++    fn learn_reply(&mut self, board: &Board, mv: Move, depth: i32, context: [Option<usize>; 2]) {
++        let target = piece_to(board, mv);
++        for previous in context.into_iter().flatten() {
++            if let Some(value) = self
++                .histories
++                .continuation
++                .get_mut(previous * PIECE_TO + target)
++            {
++                learn(value, history_bonus(depth), CONTINUATION_CAP);
++            }
++        }
++    }
++
+     /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
+     fn remember_killer(&mut self, mv: Move, ply: usize) {
+         let packed = pack_move(mv);
+@@ -1990,7 +2046,10 @@ impl Search {
+             && beta.abs() < MATE_THRESHOLD
+             && has_non_pawn_material(board)
+             && null_move_worth_trying(
+-                *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
++                match futility_eval {
++                    Some(eval) if NULL_MOVE_TABLE_EVAL != 0 => eval,
++                    _ => *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
++                },
+                 beta,
+             )
+             && let Some(passed) = board.null_move()
+@@ -2188,6 +2247,21 @@ impl Search {
+                 quiets_seen += 1;
+             }
+ 
++            if HISTORY_PRUNE != 0
++                && quiet
++                && !in_check
++                && ply > 0
++                && best > -MATE_THRESHOLD
++                && Some(mv) != tt_move
++                && history_prunable(
++                    self.quiet_score(mv, piece_to(board, mv), context),
++                    depth,
++                    HISTORY_PRUNE,
++                )
++            {
++                continue;
++            }
++
+             let mut child = board.clone();
+             child.play_unchecked(mv);
+ 
+@@ -2213,7 +2287,15 @@ impl Search {
+                 && self.frontier_futility_on()
+                 && frontier_futile(
+                     *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
+-                    self.network_margin(futility_margin(depth)),
++                    self.network_margin(
++                        futility_margin(depth)
++                            + if FP_HISTORY == 0 {
++                                0
++                            } else {
++                                let note = self.quiet_score(mv, piece_to(board, mv), context);
++                                history_margin(note, FP_HISTORY)
++                            },
++                    ),
+                     alpha,
+                 )
+             {
+@@ -2307,7 +2389,11 @@ impl Search {
+                 rest,
+             );
+             if reduction > 0 && !self.aborted && score > alpha {
+-                score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
++                let verified = new_depth + deeper_by(score, best, new_depth, LMR_DEEPER);
++                score = -self.search_node(&child, verified, ply + 1, low, high, full_cut, rest);
++                if LMR_LEARNS != 0 && !self.aborted && score > alpha {
++                    self.learn_reply(board, mv, depth, context);
++                }
+             }
+             if !first && !self.aborted && score > alpha && score < beta {
+                 score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
+@@ -2541,7 +2627,19 @@ impl Search {
+ 
+         let mut best = if in_check { -INFINITY } else { alpha };
+         let mut best_move = None;
++        let mut quiet_evasions = 0;
+         for &(mv, _) in &buffer[..count] {
++            if QS_EVASIONS != 0
++                && in_check
++                && best > -MATE_THRESHOLD
++                && captured_piece(board, mv).is_none()
++                && mv.promotion.is_none()
++            {
++                quiet_evasions += 1;
++                if quiet_evasions > QS_EVASIONS {
++                    continue;
++                }
++            }
+             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
+                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
+                 // victime, celle de l'agresseur et la promotion, donc une
+@@ -3271,6 +3369,24 @@ fn singular_beta(hit: crate::tt::Hit, depth: i32, margin: i32) -> Option<i32> {
+         .then(|| hit.score - margin)
+ }
+ 
++/// Vrai si un tranquille de note `note` se saute à la profondeur `depth`, au
++/// seuil de `per_ply` par pli.
++fn history_prunable(note: i32, depth: i32, per_ply: i32) -> bool {
++    depth <= HISTORY_PRUNE_MAX_DEPTH && note < -per_ply * depth
++}
++
++/// Ce que la note d'un tranquille ajoute à sa marge de futilité, bornée à la
++/// moitié d'un pion du réseau dans un sens et dans l'autre.
++fn history_margin(note: i32, weight: i32) -> i32 {
++    (note * weight / 8_192).clamp(-128, 128)
++}
++
++/// Le pli de plus d'une revérification, quand la recherche réduite dépasse
++/// `best` de `margin` et de deux unités par pli.
++fn deeper_by(score: i32, best: i32, depth: i32, margin: i32) -> i32 {
++    i32::from(margin > 0 && score > best.saturating_add(margin + 2 * depth))
++}
++
+ /// Le coup de la table est-il seul à tenir ? Oui si la recherche qui
+ /// l'exclut, sous la fenêtre nulle `(sbeta − 1, sbeta)`, échoue par le bas.
+ ///
+@@ -6391,6 +6507,49 @@ mod tests {
+         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+     }
+ 
++    #[test]
++    fn l_elagage_par_l_historique_suit_la_profondeur() {
++        assert!(history_prunable(-3_001, 1, 3_000));
++        assert!(!history_prunable(-3_000, 1, 3_000));
++        assert!(!history_prunable(-6_000, 2, 3_000));
++        assert!(history_prunable(-12_001, 4, 3_000));
++        assert!(
++            !history_prunable(-60_000, 5, 3_000),
++            "au-delà de quatre plis"
++        );
++    }
++
++    #[test]
++    fn la_note_d_un_tranquille_deplace_sa_marge_dans_des_bornes() {
++        assert_eq!(history_margin(8_192, 40), 40);
++        assert_eq!(history_margin(-8_192, 40), -40);
++        assert_eq!(history_margin(60_000, 40), 128);
++        assert_eq!(history_margin(-60_000, 40), -128);
++        assert_eq!(history_margin(60_000, 0), 0);
++    }
++
++    #[test]
++    fn une_reduction_largement_dementie_se_verifie_plus_loin() {
++        // Marge de 40, plus deux par pli : 56 à la profondeur 8.
++        assert_eq!(deeper_by(156, 100, 8, 40), 0);
++        assert_eq!(deeper_by(157, 100, 8, 40), 1);
++        assert_eq!(deeper_by(9_000, 100, 8, 0), 0, "éteinte");
++        // Rien encore de cherché : tout score dépasse, sans déborder.
++        assert_eq!(deeper_by(0, -INFINITY, 8, 40), 1);
++    }
++
++    #[test]
++    fn une_reponse_apprise_n_ecrit_que_la_continuation() {
++        let b = board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
++        let e4: Move = "e2e4".parse().unwrap();
++        let mut s = search();
++        s.learn_reply(&b, e4, 6, [Some(40), None]);
++        assert_eq!(s.history_score(e4), 0, "le papillon n'apprend rien");
++        let note = s.quiet_score(e4, piece_to(&b, e4), [Some(40), None]);
++        assert_eq!(note, i32::from(history_bonus(6)));
++        assert_eq!(s.killers[3], [0; 2]);
++    }
++
+     #[test]
+     fn la_gravite_amortit_d_autant_que_la_note_est_grande() {
+         // note += b − note·|b|/plafond, au bit près, dans les deux sens.
+diff --git a/tools/sonde-t0180/bascule.py b/tools/sonde-t0180/bascule.py
+new file mode 100644
+index 00000000..501d5492
+--- /dev/null
++++ b/tools/sonde-t0180/bascule.py
+@@ -0,0 +1,12 @@
++"""bascule.py <raison> : fait dire à la colonne « s'applique sur `main` ? » de l'attic ce que `git apply --check` rend sur l'arbre du moment."""
++import re,subprocess,sys
++p='tools/attic/README.md'; L=open(p).read().split('\n'); raison=sys.argv[1]; n=0
++for k,l in enumerate(L):
++    m=re.match(r'\| `([\w.\-]+\.patch)` \|',l)
++    if not m or '`git apply --check` : **' not in l: continue
++    ok=subprocess.run(['git','apply','--check','tools/attic/'+m[1]],capture_output=True).returncode==0
++    a=re.search(r'`git apply --check` : \*\*(oui|non)\*\*',l)[1]
++    if (a=='oui')==ok: continue
++    i=l.index('`git apply --check` : **'); n+=1
++    L[k]=l[:i]+('`git apply --check` : **oui**, sur `main` |' if ok else f'`git apply --check` : **non** — {raison} |'); print(m[1],a,'→','oui' if ok else 'non')
++open(p,'w').write('\n'.join(L)); print(n)
+diff --git a/tools/sonde-t0180/batir.sh b/tools/sonde-t0180/batir.sh
+new file mode 100755
+index 00000000..77214a4a
+--- /dev/null
++++ b/tools/sonde-t0180/batir.sh
+@@ -0,0 +1,16 @@
++#!/usr/bin/env bash
++# batir.sh <sortie> : un binaire AVX2 par forme du septième lot, dans <sortie>/<forme>. Un dossier de compilation par copie : partagé entre deux copies, cargo rend le binaire de l'autre.
++o=$1; mkdir -p "$o"; export RUSTFLAGS="-C target-cpu=x86-64-v3"
++while read -r n v; do env ${v:-X=1} CARGO_TARGET_DIR="$o/cible" cargo build --release -q --bin shallowred && cp "$o/cible/release/shallowred" "$o/$n"; done <<'F'
++eteint
++ev1 SR_QS_EVASIONS=1
++ev2 SR_QS_EVASIONS=2
++ev3 SR_QS_EVASIONS=3
++hp3 SR_HISTORY_PRUNE=3000
++hp5 SR_HISTORY_PRUNE=5000
++nte SR_NULL_MOVE_TABLE_EVAL=1
++deep60 SR_LMR_DEEPER=60
++deep120 SR_LMR_DEEPER=120
++learn SR_LMR_LEARNS=1
++fph40 SR_FP_HISTORY=40
++F
+diff --git a/tools/sonde-t0180/tab.py b/tools/sonde-t0180/tab.py
+new file mode 100644
+index 00000000..9bd998b9
+--- /dev/null
++++ b/tools/sonde-t0180/tab.py
+@@ -0,0 +1,19 @@
++"""tab.py <sortie de relever.py> : le tableau Markdown des jobs d'un verdict. Refuse un job anormal ou coupé."""
++import re,sys
++def court(r):
++    r=r.replace('(R)','').replace('INTEL','Intel').replace('XEON','Xeon').replace('PLATINUM','Platinum')
++    r=re.sub(r' (64|80|96)-Core Processor','',r); return ' '.join(r.split())
++print("| run | runner | n/s, profondeur en 250 ms | avertissements | Ptnml | Elo |\n|---|---|---|---|---|---|")
++for l in open(sys.argv[1]):
++    m=re.match(r"(\d+) (.*?) \| (\d+) n/s \| prof (\d+) \| parties (\d+) \| anomalies (\d+) \| avert\. (.*) \| ([\d,]+) \| Elo (\S+) \+/- (\S+)",l)
++    if not m: continue
++    i,r,n,p,g,a,av,v,e,d=m.groups()
++    assert g=='1400' and a=='0',l
++    if av!='aucun':
++        o=[]
++        for x in av.split(' ; '):
++            x=x.strip(); k=re.match(r'(\d+) Warning; PV continues after fifty-move rule \| (\w+)',x); assert k,x
++            o.append(f"{k[1]} {k[2]}")
++        av=', '.join(o)
++    n=f"{int(n):,}".replace(',',' ')
++    e=float(e); print(f"| {i} | {court(r)} | {n}, {p} | {av} | {v} | {('+' if e>=0 else '−')+format(abs(e),'.2f').replace('.',',')} ± {d.replace('.',',')} |")
+diff --git a/tools/sonde-t0180/verif.sh b/tools/sonde-t0180/verif.sh
+new file mode 100755
+index 00000000..9e0125f6
+--- /dev/null
++++ b/tools/sonde-t0180/verif.sh
+@@ -0,0 +1,8 @@
++#!/usr/bin/env bash
++# verif.sh <copie> <dossier des journaux> : les étapes de tools/verify.sh en trois groupes simultanés.
++cd "$1" || exit 9; L=$2; mkdir -p "$L"; rm -f "$L"/*.rc
++pas(){ n=$1; shift; "$@" > "$L/$n.log" 2>&1; echo $? > "$L/$n.rc"; }
++pas rapide tools/verify.sh --rapide &
++( pas release cargo test --workspace --release; pas acceptation cargo test --workspace --release -- --ignored; pas bench cargo run --release --bin shallowred -- bench 7 ) &
++( pas verrous-test tools/verrous-test.sh; pas verrous tools/verrous.sh; pas lot python3 tools/mesure-lot-test.py; pas file python3 tools/file-des-matchs-test.py; pas hooks tools/verify-hooks.sh ) &
++wait; grep -H . "$L"/*.rc; [ "$(ls "$L"/*.rc | wc -l)" = 9 ] && ! grep -qv '^0$' <(cat "$L"/*.rc)

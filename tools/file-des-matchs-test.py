@@ -36,8 +36,10 @@ CONTRADICTORY = twelve(107, 117)[:10] + ["5,60,462,164,9", "9,164,462,60,5"]
 REPEATED = twelve(107, 117)[:11] + twelve(107, 117)[:1]
 
 
-def queue(*matches, pause=False, since="2026-12-24"):
+def queue(*matches, pause=False, since="2026-12-24", places=None):
     text = f"depuis = {since}\npause = {str(pause).lower()}\n"
+    if places is not None:
+        text += f"places = {json.dumps(places)}\n"
     for m in matches:
         text += "\n[[match]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in m.items())
     return fm.read_queue(text)
@@ -243,6 +245,29 @@ class TheTurn(unittest.TestCase):
         _, said = turn(queue(one_look(), pause=True), hub)
         self.assertEqual(hub.launched, [])
         self.assertIn("en pause", said)
+
+    def test_places_are_left_to_a_campaign(self):
+        # Entre deux manches, la campagne n'a aucun job en cours : ses dix
+        # places restent vides quand même.
+        q = queue(one_look(), two_looks(), places=6)
+        hub = FakeHub()
+        turn(q, hub)
+        self.assertEqual(hub.launched, ["un temps"] * 4 + ["deux temps"] * 2)
+        # Ses jobs à elle comptent : pas un de plus au tour suivant.
+        turn(q, hub)
+        self.assertEqual(len(hub.launched), 6)
+        # La campagne revenue, la borne du compte tient toujours.
+        hub = FakeHub(other_jobs=12)
+        turn(q, hub)
+        self.assertEqual(len(hub.launched), 4)
+
+    def test_places_refuses_what_it_cannot_mean(self):
+        for places in (-1, 17, 6.0, True, "6"):
+            with self.assertRaises(fm.Refusal, msg=repr(places)):
+                queue(one_look(), places=places)
+        hub = FakeHub()
+        turn(queue(one_look(), places=0), hub)
+        self.assertEqual(hub.launched, [])
 
     def test_a_dry_turn_does_nothing(self):
         q = queue(one_look(), two_looks())

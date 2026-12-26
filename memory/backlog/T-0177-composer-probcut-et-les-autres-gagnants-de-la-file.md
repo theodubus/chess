@@ -13,11 +13,14 @@ groupe suivant s'ils ne sont pas lus.
 **Si T-0175 est entrée d'ici là**, la rustine de ProbCut ne compile plus telle quelle : `stage_moves` a laissé la place à `tactical_moves(board, node.tt_move, …)`, et
 `NO_CONTEXT` ne sert plus qu'aux tests (revue de L-0087).
 
+**Composé à deux le 26 déc.** (J-2026-12-26-T), sans attendre les autres : ProbCut et T-0175, dont l'ardoise change un test que D-0121@99f48991 valide. `capp`, `plein`, T-0135
+et T-0124, s'ils gagnent, font le groupe suivant.
+
 **À son entrée**, le cumul depuis le dernier contrôle à cadence longue passe +10 : +5,23 de la pendule, puis ce groupe. Le premier contrôle de groupe
 d'ADR-0055 se lance donc avec elle (B-0159).
 
 ## Fait quand
 
-- [ ] l'arbre du groupe contre le produit de ses membres, puis privé de chacun, au journal
+- [x] l'arbre du groupe contre le produit de ses membres, puis privé de chacun, au journal (J-2026-12-26-T)
 - [ ] son attendu et son critère écrits avant son match, et son verdict à `8+0,08`
 - [ ] adopté : le groupe dans `main`, et le contrôle à `60+0,6` lancé
