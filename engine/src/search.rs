@@ -27,7 +27,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cozy_chess::{BitBoard, Board, Color, Move, Piece, PieceMoves, Rank, Square};
+use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::memory::Histories;
@@ -100,7 +100,6 @@ pub(crate) const PIECE_TO: usize = 12 * 64;
 
 /// Les deux coups qui précèdent un nœud, pour l'historique de continuation :
 /// aucun, à la racine ou après un coup nul.
-#[cfg(test)]
 const NO_CONTEXT: [Option<usize>; 2] = [None, None];
 
 /// Plafond de profondeur, quiescence comprise. Borne les tableaux indexés par
@@ -143,26 +142,6 @@ reglage! {
 /// Profondeur maximale de la futilité aux nœuds frontières (C39) — celle
 /// jusqu'où la sonde a mesuré ses dégâts.
 const FP_MAX_DEPTH: i32 = 6;
-
-/// Profondeur restante sous laquelle ProbCut ne tente rien : la quiescence et
-/// la futilité inverse y décident déjà.
-const PROBCUT_MIN_DEPTH: i32 = 3;
-
-reglage! {
-    /// L'écart au-dessus de bêta que ProbCut exige d'une capture, en unités du
-    /// réseau (T-0154).
-    ///
-    /// À l'écran de la profondeur 16, 180 rend l'arbre × 0,951, 241 — la
-    /// valeur de Stockfish 19 — × 0,954, et 320 × 0,984 : rien ne sépare les
-    /// deux premières, la plus petite prend le match.
-    PROBCUT_MARGIN: i32 = 180
-}
-
-reglage! {
-    /// Ce que [`PROBCUT_MARGIN`] perd quand la position s'améliore. La valeur
-    /// de Stockfish 19, jamais bissectée ici.
-    PROBCUT_IMPROVING: i32 = 64
-}
 
 reglage! {
     /// Marge de la futilité aux nœuds frontières : `FP_BASE + FP_PER_DEPTH × d`,
@@ -294,83 +273,9 @@ reglage! {
 /// établie par recherche exhaustive et non par estimation. 256 laisse donc une
 /// marge confortable tout en gardant une puissance de deux.
 ///
-/// L'ardoise complète pèse `MAX_PLY × MAX_MOVES × 12` octets, soit 384 Ko,
+/// L'ardoise complète pèse `MAX_PLY × MAX_MOVES × 8` octets, soit 256 Ko,
 /// alloués une fois pour toutes avec la recherche.
 const MAX_MOVES: usize = 256;
-
-/// La tranche d'ardoise d'un ply : tout ce qu'un nœud écrit de ses coups.
-#[derive(Clone)]
-struct Slate {
-    /// Les coups notés, triés par étage — tous sauf les tranquilles de
-    /// `negamax`.
-    moves: [(Move, i32); MAX_MOVES],
-    /// Les tranquilles de `negamax`, une clé chacun : voir [`quiet_key`].
-    keys: [i32; MAX_MOVES],
-}
-
-impl Slate {
-    const BLANK: Self = Self {
-        moves: [(NO_MOVE, 0); MAX_MOVES],
-        keys: [NO_KEY; MAX_MOVES],
-    };
-
-    /// L'ardoise entière, une tranche par ply.
-    fn stack() -> Vec<Self> {
-        vec![Self::BLANK; MAX_PLY]
-    }
-}
-
-/// Aucun coup : sous toute clé de [`quiet_key`].
-const NO_KEY: i32 = 0;
-
-/// Ce qui rend positive la note d'un tranquille, somme de trois historiques en
-/// `i16` : les bornes se vérifient à la compilation.
-const QUIET_NOTE_BIAS: i32 = 1 << 17;
-const _: () = assert!(3 * (i16::MIN as i32) + QUIET_NOTE_BIAS > 0);
-const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 18);
-
-/// Un coup tranquille en une clé de 32 bits : sa note au-dessus, ses cases
-/// au-dessous.
-///
-/// Deux coups d'un même nœud n'ont jamais la même clé, puisqu'un tranquille ne
-/// promeut pas : ses deux cases le nomment. L'ordre des clés est donc total —
-/// à note égale, la case de départ la plus proche d'a1, puis l'arrivée — et
-/// « la clé suivante » a un sens sans rien retenir des coups déjà rendus.
-fn quiet_key(note: i32, from: Square, to: Square) -> i32 {
-    let squares = from as i32 * 64 + to as i32;
-    ((note + QUIET_NOTE_BIAS) << 12) + (4_095 - squares)
-}
-
-/// Le coup d'une clé de [`quiet_key`].
-fn key_move(key: i32) -> Move {
-    let squares = 4_095 - (key & 4_095);
-    Move {
-        from: Square::index((squares >> 6) as usize),
-        to: Square::index((squares & 63) as usize),
-        promotion: None,
-    }
-}
-
-/// La plus grande clé strictement sous `last`, ou [`NO_KEY`].
-///
-/// C'est ce qui remplace le tri de l'étage des tranquilles. La plupart des
-/// nœuds n'en demandent que quelques-uns avant de couper ou de cesser par
-/// l'élagage par compte ; et le compilateur compare huit clés à la fois, par
-/// paquets de taille fixe, sans `unsafe`. `keys` est donc fait de paquets
-/// entiers, ce que [`Search::quiet_keys`] garantit : le bout d'un paquet
-/// entamé ne serait pas lu.
-fn next_key(keys: &[i32], last: i32) -> i32 {
-    let mut top = [NO_KEY; KEY_LANES];
-    for lanes in keys.as_chunks::<KEY_LANES>().0 {
-        for (top, &key) in top.iter_mut().zip(lanes) {
-            *top = (*top).max(if key < last { key } else { NO_KEY });
-        }
-    }
-    top.into_iter().fold(NO_KEY, i32::max)
-}
-
-/// Les clés comparées à la fois : un registre AVX2.
-const KEY_LANES: usize = 8;
 
 /// Coup sentinelle servant à remplir l'ardoise à sa seule initialisation.
 ///
@@ -654,12 +559,12 @@ pub struct Search {
     excluded: Vec<Option<Move>>,
     /// Réductions précalculées, indexées par profondeur puis par rang du coup.
     lmr: Vec<i32>,
-    /// Ardoise de coups, une tranche par ply.
+    /// Ardoise de coups, découpée en tranches de `MAX_MOVES` — une par ply.
     ///
     /// Allouée une fois avec la recherche. Chaque nœud reçoit sa tranche et
     /// passe le reste à ses fils, ce qui donne à chacun un espace disjoint sans
     /// allocation ni remplissage par nœud.
-    scratch: Vec<Slate>,
+    scratch: Vec<(Move, i32)>,
     /// Les valeurs que consulte l'évaluation. Le moteur emploie toujours les
     /// valeurs par défaut ; seul le tuner en substitue d'autres.
     params: eval::Params,
@@ -767,7 +672,7 @@ impl Search {
             moved: vec![None; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
             excluded: vec![None; MAX_PLY + 1],
-            scratch: Slate::stack(),
+            scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
             params: eval::Params::DEFAULT,
             network: None,
             accumulators: Vec::new(),
@@ -1210,8 +1115,8 @@ impl Search {
         // rendu l'ardoise. Sans cette reprise, toutes les recherches suivantes
         // s'arrêteraient au premier nœud en rendant le score statique — une
         // dégradation silencieuse, bien pire qu'un arrêt franc.
-        if scratch.len() < MAX_PLY {
-            scratch = Slate::stack();
+        if scratch.len() < MAX_PLY * MAX_MOVES {
+            scratch = vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES];
         }
 
         // LAZY SMP (B6). Les auxiliaires cherchent la même position sur la
@@ -1268,7 +1173,7 @@ impl Search {
         &mut self,
         board: &Board,
         max_depth: u32,
-        scratch: &mut [Slate],
+        scratch: &mut [(Move, i32)],
         report: &mut impl FnMut(&Info),
     ) -> Option<Move> {
         let mut best = None;
@@ -1391,7 +1296,7 @@ impl Search {
         depth: i32,
         iteration: u32,
         previous: i32,
-        scratch: &mut [Slate],
+        scratch: &mut [(Move, i32)],
     ) -> i32 {
         if iteration <= ASPIRATION_MIN_DEPTH || previous.abs() > MATE_THRESHOLD {
             return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
@@ -1672,26 +1577,79 @@ impl Search {
         [butterfly, theirs, ours]
     }
 
-    /// Écrit dans `keys` une clé par coup TRANQUILLE du nœud ([`quiet_key`]),
-    /// dans l'ordre du générateur, complète le dernier paquet de
-    /// [`KEY_LANES`] par des [`NO_KEY`], et rend la longueur écrite. Les coups
-    /// de `skip`, déjà rendus par un étage précédent, sont omis ; la note est
-    /// celle de [`Search::quiet_score`] sous `context`.
+    /// Écrit dans `buffer` les coups d'UN étage de la génération par étapes,
+    /// notés et triés, et rend leur nombre : les coups **tactiques** —
+    /// captures, prises en passant, promotions — ou les **tranquilles**. Les
+    /// coups de `skip`, déjà rendus par un étage précédent, sont omis ;
+    /// `context` ne sert qu'aux tranquilles, voir [`Search::quiet_score`].
     ///
-    /// Rien n'est trié : [`next_key`] cherche chaque coup quand on le demande.
-    fn quiet_keys(
+    /// Le partage est exact : un coup est tactique si et seulement s'il change
+    /// le matériel, c'est-à-dire exactement le contraire de `quiet` dans
+    /// `negamax` — un test le vérifie coup par coup. `cozy-chess` le rend bon
+    /// marché : `PieceMoves.to` est un `BitBoard` public, donc séparer les
+    /// destinations coûte un `AND` par pièce.
+    ///
+    /// **La case de prise en passant n'est une cible que pour un pion.** Le
+    /// filtre de la quiescence l'ajoutait aux cibles de TOUTES les pièces :
+    /// un cavalier ou un fou qui s'y posait — une case vide, rien de pris —
+    /// passait pour une capture, et la quiescence cherchait ce coup
+    /// tranquille. `cozy-chess` pose la case après CHAQUE double pas de pion,
+    /// qu'un pion adverse puisse prendre ou non. Corrigé avec la génération
+    /// par étapes, le 24 sept. 2026, où l'écart aurait en plus rendu un
+    /// killer deux fois.
+    fn stage_moves(
         &self,
         board: &Board,
+        tactical: bool,
         skip: &[Option<Move>],
-        keys: &mut [i32],
+        buffer: &mut [(Move, i32)],
         context: [Option<usize>; 2],
     ) -> usize {
         let side = board.side_to_move();
-        let material = material_targets(board);
+        let enemies = board.colors(!side);
+        let mut pawn_targets = enemies;
+        if let Some(square) = en_passant_square(board) {
+            pawn_targets |= square.bitboard();
+        }
+        let promotion_rank = Rank::Seventh.relative_to(side);
+
         let mut count = 0;
-        board.generate_moves(|piece_moves| {
+        board.generate_moves(|mut piece_moves| {
+            let material = match piece_moves.piece {
+                // Un pion sur la 7e rangée promeut quel que soit son coup :
+                // toutes ses destinations sont tactiques.
+                Piece::Pawn if piece_moves.from.rank() == promotion_rank => piece_moves.to,
+                Piece::Pawn => piece_moves.to & pawn_targets,
+                // Le roque, codé roi-prend-tour, arrive sur NOTRE tour : il
+                // tombe du côté tranquille.
+                _ => piece_moves.to & enemies,
+            };
             let (piece, from) = (piece_moves.piece, piece_moves.from);
-            let mut quiets = piece_moves.to ^ material(&piece_moves);
+            let mut push = |mv: Move, score: i32| {
+                // Même garde que dans `ordered_moves` : inatteignable, mais
+                // déborder en silence perdrait des coups.
+                debug_assert!(count < buffer.len(), "tampon de coups débordé");
+                if let Some(slot) = buffer.get_mut(count) {
+                    *slot = (mv, score);
+                    count += 1;
+                }
+            };
+            if tactical {
+                piece_moves.to = material;
+                for mv in piece_moves {
+                    if !skip.contains(&Some(mv)) {
+                        // Une case vide, et un coup qui change le matériel :
+                        // un pion qui change de colonne prend en passant, les
+                        // autres promeuvent.
+                        let victim = piece_at(board, mv.to)
+                            .or((mv.to.file() != from.file()).then_some(Piece::Pawn));
+                        push(mv, tactical_note(piece, victim, mv.promotion));
+                    }
+                }
+                return false;
+            }
+
+            let mut quiets = piece_moves.to ^ material;
             for mv in skip.iter().flatten() {
                 // La promotion compte : un killer venu d'une autre position
                 // peut en porter une, sans être le coup qui part d'ici.
@@ -1702,21 +1660,22 @@ impl Search {
             let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
             for to in quiets {
                 let index = to as usize;
-                let note =
+                let score =
                     i32::from(butterfly[index]) + i32::from(theirs[index]) + i32::from(ours[index]);
-                // Même garde que dans `ordered_moves` : inatteignable, mais
-                // déborder en silence perdrait des coups.
-                debug_assert!(count < keys.len(), "tampon de coups débordé");
-                if let Some(slot) = keys.get_mut(count) {
-                    *slot = quiet_key(note, from, to);
-                    count += 1;
-                }
+                let promotion = None;
+                push(
+                    Move {
+                        from,
+                        to,
+                        promotion,
+                    },
+                    score,
+                );
             }
             false
         });
-        let end = count.next_multiple_of(KEY_LANES).min(keys.len());
-        keys[count..end].fill(NO_KEY);
-        end
+        buffer[..count].sort_unstable_by_key(|&(_, score)| Reverse(score));
+        count
     }
 
     /// Écrit TOUS les coups légaux dans `buffer`, du plus prometteur au moins
@@ -1724,7 +1683,7 @@ impl Search {
     ///
     /// Ne sert plus qu'à la quiescence en échec, où toute parade doit être
     /// examinée. `negamax` passe par [`MovePicker`], la quiescence hors échec
-    /// par [`tactical_moves`] seul.
+    /// par le seul étage tactique de [`Search::stage_moves`].
     ///
     /// # Pourquoi un tampon fourni par l'appelant
     ///
@@ -1770,7 +1729,7 @@ impl Search {
         ply: usize,
         alpha: i32,
         beta: i32,
-        scratch: &mut [Slate],
+        scratch: &mut [(Move, i32)],
     ) -> i32 {
         self.search_node(board, depth, ply, alpha, beta, false, scratch)
     }
@@ -1789,7 +1748,7 @@ impl Search {
         mut alpha: i32,
         beta: i32,
         cut_node: bool,
-        scratch: &mut [Slate],
+        scratch: &mut [(Move, i32)],
     ) -> i32 {
         let pv_node = i64::from(beta) - i64::from(alpha) > 1;
         // Le `ply` d'un nœud est sa distance à la racine, et tout s'y indexe :
@@ -1888,9 +1847,10 @@ impl Search {
         // L'ardoise porte une tranche par ply jusqu'à `MAX_PLY`. L'épuiser
         // signifierait avoir dépassé cette borne ; la garde rend la fonction
         // totale au lieu de reposer sur un raisonnement de profondeur.
-        let Some((slate, rest)) = scratch.split_first_mut() else {
+        if scratch.len() < MAX_MOVES {
             return self.static_eval(board, ply);
-        };
+        }
+        let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
 
         self.nodes += 1;
         if self.should_abort() {
@@ -2042,22 +2002,6 @@ impl Search {
             depth
         };
 
-        let node = ProbCutNode {
-            depth,
-            ply,
-            beta,
-            cut_node,
-            improving,
-            static_eval,
-            raw,
-            hit,
-            tt_move,
-            excluded,
-        };
-        if let Some(score) = self.prob_cut(board, &node, &mut slate.moves, rest) {
-            return score;
-        }
-
         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
         // nôtre avant lui. La continuation note chaque tranquille sachant
@@ -2067,7 +2011,7 @@ impl Search {
             ply.checked_sub(1)
                 .and_then(|p| self.moved.get(p).copied().flatten()),
         ];
-        let mut picker = MovePicker::new(slate, tt_move, killers, context);
+        let mut picker = MovePicker::new(buffer, tt_move, killers, context);
 
         let original_alpha = alpha;
         let mut best = -INFINITY;
@@ -2411,7 +2355,7 @@ impl Search {
         mut alpha: i32,
         beta: i32,
         ply: usize,
-        scratch: &mut [Slate],
+        scratch: &mut [(Move, i32)],
     ) -> i32 {
         // Le coup qui a mené ici, que lit la continuation de la correction,
         // confronté à la position elle-même : la quiescence n'empile rien sur
@@ -2432,12 +2376,10 @@ impl Search {
         if self.should_abort() {
             return 0;
         }
-        if ply + 1 >= MAX_PLY {
+        if ply + 1 >= MAX_PLY || scratch.len() < MAX_MOVES {
             return self.static_eval(board, ply);
         }
-        let Some((Slate { moves: buffer, .. }, rest)) = scratch.split_first_mut() else {
-            return self.static_eval(board, ply);
-        };
+        let (buffer, rest) = scratch.split_at_mut(MAX_MOVES);
 
         // La fenêtre bornée à la distance au mat, comme à l'entrée de
         // `search_node` (C27) : la quiescence ÉCRIT dans la table, et elle
@@ -2500,7 +2442,7 @@ impl Search {
         let count = if in_check {
             self.ordered_moves(board, ply, buffer)
         } else {
-            tactical_moves(board, None, buffer)
+            self.stage_moves(board, true, &[], buffer, NO_CONTEXT)
         };
         if count == 0 {
             if in_check {
@@ -2622,118 +2564,6 @@ impl Search {
 
         let static_eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
         (static_eval - RFP_MARGIN * depth >= beta).then_some(static_eval)
-    }
-
-    /// Le score à rendre si ProbCut coupe ici, sinon `None` (T-0154, B-0029).
-    ///
-    /// Le pari : une capture qui, cherchée moins profondément, dépasse bêta
-    /// d'une bonne marge le dépasserait aussi à pleine profondeur. Chaque
-    /// capture dont l'échange couvre l'écart passe d'abord par la quiescence,
-    /// bon marché, puis par une recherche réduite de trois plis — cinq si la
-    /// position s'améliore. Si les deux tiennent, le nœud coupe.
-    ///
-    /// **Mesuré le 25 déc. 2026**, à l'écran de la profondeur 16 : il cherche
-    /// dans 3,7 % des nœuds, coupe trois fois sur quatre, et rend l'arbre
-    /// × 0,951. À la marge de 241, la recherche entière contredit 0,18 % de ses
-    /// coupures ; à celle d'ici, 180, rien ne l'a mesuré. Son épargne croît avec
-    /// la profondeur : la forme de septembre, fermée à la 12, n'y rendait rien.
-    /// **+4,84 ± 2,55 Elo à `8+0,08`** (J-2026-12-25-BN). Repris de Stockfish 19
-    /// (`sf_19`, étape 12).
-    fn prob_cut(
-        &mut self,
-        board: &Board,
-        node: &ProbCutNode,
-        buffer: &mut [(Move, i32)],
-        rest: &mut [Slate],
-    ) -> Option<i32> {
-        let &ProbCutNode {
-            depth, ply, beta, ..
-        } = node;
-        // En échec, il n'y a pas d'évaluation ; contre une borne de mat, la
-        // marge ne mesure plus rien ; à la racine, il faut rendre un coup.
-        let eval = node.static_eval?;
-        if ply == 0 || depth < PROBCUT_MIN_DEPTH || beta.abs() >= MATE_THRESHOLD {
-            return None;
-        }
-
-        let improving = node.improving || eval >= beta;
-        let raised = beta + self.network_margin(prob_cut_margin(improving));
-        // La table a déjà vu ce nœud sous la borne relevée : rien à tenter.
-        if node.hit.is_some_and(|hit| hit.score < raised) {
-            return None;
-        }
-
-        // L'échange compte en pièces, l'évaluation à l'échelle du réseau.
-        let gain = (raised - eval) * 100 / self.scaled_margin(100);
-        let reduced = depth - prob_cut_reduction(improving);
-        // Le coup de la table d'abord, sans regarder son échange : la table
-        // l'a jugé, et sa note vaut mieux.
-        let first = node
-            .tt_move
-            .filter(|&mv| captured_piece(board, mv).is_some() || mv.promotion.is_some());
-        let count = tactical_moves(board, node.tt_move, buffer);
-
-        for i in 0..=count {
-            let mv = if let Some(i) = i.checked_sub(1) {
-                buffer
-                    .get(i)
-                    .map(|&(mv, _)| mv)
-                    .filter(|&mv| see::see(board, mv) >= gain)
-            } else {
-                first
-            };
-            let Some(mv) = mv.filter(|_| mv != node.excluded) else {
-                continue;
-            };
-
-            let mut child = board.clone();
-            child.play_unchecked(mv);
-            if let Some(slot) = self.moved.get_mut(ply + 1) {
-                *slot = Some(piece_to(board, mv));
-            }
-            self.push_move(board, mv, ply);
-            self.path.push(child.hash());
-            let mut score = -self.quiescence(&child, -raised, -raised + 1, ply + 1, rest);
-            if score >= raised && reduced > 0 && !self.aborted {
-                score = -self.search_node(
-                    &child,
-                    reduced,
-                    ply + 1,
-                    -raised,
-                    -raised + 1,
-                    !node.cut_node,
-                    rest,
-                );
-            }
-            self.path.pop();
-            // Interrompue, l'itération entière sera jetée.
-            if self.aborted {
-                return Some(0);
-            }
-
-            if score >= raised {
-                // Une recherche singulière parle du nœud privé d'un coup : son
-                // résultat ne vaut pas pour la position.
-                if node.excluded.is_none() {
-                    self.tt.store_eval(
-                        board.hash(),
-                        Some(mv),
-                        score,
-                        reduced.max(0) + 1,
-                        Bound::Lower,
-                        i32::try_from(ply).unwrap_or(0),
-                        node.raw,
-                    );
-                }
-                // Un mat trouvé à profondeur réduite n'est pas rendu, comme
-                // celui d'un coup nul. Sinon, la marge se retire du score :
-                // elle était la prudence du pari, pas un gain vu.
-                if score.abs() < MATE_THRESHOLD {
-                    return Some(score - (raised - beta));
-                }
-            }
-        }
-        None
     }
 
     /// Vrai si les coups tranquilles restants doivent être abandonnés.
@@ -2887,8 +2717,7 @@ enum Stage {
     Killers,
     Losing,
     Quiet,
-    /// Les tranquilles notés, chacun cherché quand on le demande.
-    Keys,
+    Done,
 }
 
 /// Rend les coups d'un nœud de `negamax` un à un, en ne générant chaque étage
@@ -2910,25 +2739,25 @@ enum Stage {
 /// l'être aussi. Il ne peut pas la quitter sur un killer — voir
 /// [`MovePicker::pending_tactical`].
 ///
-/// Les tranquilles sont notés quand leur étage arrive, donc avec un
-/// historique mis à jour par la recherche des coups précédents, et non tel
-/// qu'il était à l'entrée du nœud. Leur étage ne se trie pas : le suivant est
-/// la plus grande clé sous la dernière rendue ([`next_key`]).
+/// L'ordre est celui de l'ancien tri d'un bloc, à deux écarts près — et ce
+/// sont eux qui font de ce changement un changement d'ARBRE, pas une
+/// optimisation pure :
+/// - les ex æquo sont départagés au sein de chaque étage, et
+///   `sort_unstable` ne les départage pas comme sur la liste entière ;
+/// - les tranquilles sont notés quand leur étage arrive, donc avec un
+///   historique mis à jour par la recherche des coups précédents, et non
+///   tel qu'il était à l'entrée du nœud.
 ///
 /// Le sélecteur ne tient aucun emprunt sur `Search` : il le reçoit à chaque
 /// appel, en lecture, ce qui laisse `negamax` libre de se rappeler entre
 /// deux coups.
 struct MovePicker<'b> {
-    slate: &'b mut Slate,
+    buffer: &'b mut [(Move, i32)],
     tt_move: Option<Move>,
     killers: [Option<Move>; 2],
     stage: Stage,
     next: usize,
     len: usize,
-    /// Les clés de l'étage tranquille, paquet entamé compris.
-    quiets: usize,
-    /// La dernière clé rendue : les suivantes sont dessous.
-    last: i32,
     /// Les captures perdantes mises de côté : la k-ième, dans l'ordre
     /// MVV-LVA, est à la k-ième place avant la fin du tampon.
     losing: usize,
@@ -2940,20 +2769,18 @@ impl<'b> MovePicker<'b> {
     /// `tt_move` doit être légal : `negamax` le vérifie déjà, à cause des
     /// collisions de clés.
     fn new(
-        slate: &'b mut Slate,
+        buffer: &'b mut [(Move, i32)],
         tt_move: Option<Move>,
         killers: [u16; 2],
         context: [Option<usize>; 2],
     ) -> Self {
         Self {
-            slate,
+            buffer,
             tt_move,
             killers: killers.map(unpack_move),
             stage: Stage::TtMove,
             next: 0,
             len: 0,
-            quiets: 0,
-            last: i32::MAX,
             losing: 0,
             context,
         }
@@ -2972,21 +2799,20 @@ impl<'b> MovePicker<'b> {
     fn next_move(&mut self, search: &Search, board: &Board) -> Option<Move> {
         loop {
             if self.next < self.len {
-                let (mv, score) = self.slate.moves[self.next];
+                let (mv, score) = self.buffer[self.next];
                 self.next += 1;
                 // Les tactiques sortent, l'étage suivant déjà posé.
                 if self.stage == Stage::Killers && see_prunable(board, mv, false) {
                     // Jamais de chevauchement : 218 coups légaux au plus, dont
                     // chacun n'est ici qu'une fois, et le tampon en tient 256.
                     self.losing += 1;
-                    let end = self.slate.moves.len() - self.losing;
-                    self.slate.moves[end] = (mv, score);
+                    let end = self.buffer.len() - self.losing;
+                    self.buffer[end] = (mv, score);
                     continue;
                 }
                 return Some(mv);
             }
             self.next = 0;
-            self.len = 0;
             match self.stage {
                 Stage::TtMove => {
                     self.stage = Stage::Tactical;
@@ -2995,7 +2821,8 @@ impl<'b> MovePicker<'b> {
                     }
                 }
                 Stage::Tactical => {
-                    self.len = tactical_moves(board, self.tt_move, &mut self.slate.moves);
+                    self.len =
+                        search.stage_moves(board, true, &[self.tt_move], self.buffer, NO_CONTEXT);
                     self.stage = Stage::Killers;
                 }
                 Stage::Killers => {
@@ -3006,12 +2833,13 @@ impl<'b> MovePicker<'b> {
                     // fie pas pour autant, et un test lui en passe. Les deux
                     // emplacements sont distincts par construction, donc
                     // aucun ne double l'autre.
+                    self.len = 0;
                     for killer in self.killers.into_iter().flatten() {
                         if Some(killer) != self.tt_move
                             && captured_piece(board, killer).is_none()
                             && killer.promotion.is_none()
                             && board.is_legal(killer)
-                            && let Some(slot) = self.slate.moves.get_mut(self.len)
+                            && let Some(slot) = self.buffer.get_mut(self.len)
                         {
                             *slot = (killer, 0);
                             self.len += 1;
@@ -3022,9 +2850,9 @@ impl<'b> MovePicker<'b> {
                 Stage::Losing => {
                     self.len = self.losing;
                     self.losing = 0;
-                    let last = self.slate.moves.len() - 1;
+                    let last = self.buffer.len() - 1;
                     for k in 0..self.len {
-                        self.slate.moves[k] = self.slate.moves[last - k];
+                        self.buffer[k] = self.buffer[last - k];
                     }
                     self.stage = Stage::Quiet;
                 }
@@ -3034,14 +2862,10 @@ impl<'b> MovePicker<'b> {
                     // comme coup de la table — dans les trois cas, l'étage
                     // tranquille ne le produirait pas une seconde fois.
                     let skip = [self.tt_move, self.killers[0], self.killers[1]];
-                    let keys = &mut self.slate.keys;
-                    self.quiets = search.quiet_keys(board, &skip, keys, self.context);
-                    self.stage = Stage::Keys;
+                    self.len = search.stage_moves(board, false, &skip, self.buffer, self.context);
+                    self.stage = Stage::Done;
                 }
-                Stage::Keys => {
-                    self.last = next_key(&self.slate.keys[..self.quiets], self.last);
-                    return (self.last != NO_KEY).then(|| key_move(self.last));
-                }
+                Stage::Done => return None,
             }
         }
     }
@@ -3117,74 +2941,6 @@ pub fn captured_piece(board: &Board, mv: Move) -> Option<Piece> {
 fn tactical_score(board: &Board, mv: Move) -> i32 {
     let attacker = piece_at(board, mv.from).unwrap_or(Piece::Pawn);
     tactical_note(attacker, captured_piece(board, mv), mv.promotion)
-}
-
-/// Les destinations TACTIQUES des coups d'une pièce — captures, prises en
-/// passant, promotions — parmi celles que le générateur lui donne. Les autres
-/// sont tranquilles.
-///
-/// Le partage est exact : un coup est tactique si et seulement s'il change
-/// le matériel, c'est-à-dire exactement le contraire de `quiet` dans
-/// `negamax` — un test le vérifie coup par coup. `cozy-chess` le rend bon
-/// marché : `PieceMoves.to` est un `BitBoard` public, donc séparer les
-/// destinations coûte un `AND` par pièce.
-///
-/// **La case de prise en passant n'est une cible que pour un pion.** Le
-/// filtre de la quiescence l'ajoutait aux cibles de TOUTES les pièces :
-/// un cavalier ou un fou qui s'y posait — une case vide, rien de pris —
-/// passait pour une capture, et la quiescence cherchait ce coup
-/// tranquille. `cozy-chess` pose la case après CHAQUE double pas de pion,
-/// qu'un pion adverse puisse prendre ou non. Corrigé avec la génération
-/// par étapes, le 24 sept. 2026, où l'écart aurait en plus rendu un
-/// killer deux fois.
-fn material_targets(board: &Board) -> impl Fn(&PieceMoves) -> BitBoard {
-    let side = board.side_to_move();
-    let enemies = board.colors(!side);
-    let mut pawn_targets = enemies;
-    if let Some(square) = en_passant_square(board) {
-        pawn_targets |= square.bitboard();
-    }
-    let promotion_rank = Rank::Seventh.relative_to(side);
-    move |piece_moves| match piece_moves.piece {
-        // Un pion sur la 7e rangée promeut quel que soit son coup : toutes
-        // ses destinations sont tactiques.
-        Piece::Pawn if piece_moves.from.rank() == promotion_rank => piece_moves.to,
-        Piece::Pawn => piece_moves.to & pawn_targets,
-        // Le roque, codé roi-prend-tour, arrive sur NOTRE tour : il tombe du
-        // côté tranquille.
-        _ => piece_moves.to & enemies,
-    }
-}
-
-/// Écrit dans `buffer` les coups tactiques du nœud, notés par
-/// [`tactical_note`] et triés, et rend leur nombre. `skip`, le coup de la
-/// table, déjà rendu, est omis.
-fn tactical_moves(board: &Board, skip: Option<Move>, buffer: &mut [(Move, i32)]) -> usize {
-    let material = material_targets(board);
-    let mut count = 0;
-    board.generate_moves(|mut piece_moves| {
-        let (piece, from) = (piece_moves.piece, piece_moves.from);
-        piece_moves.to = material(&piece_moves);
-        for mv in piece_moves {
-            if Some(mv) == skip {
-                continue;
-            }
-            // Une case vide, et un coup qui change le matériel : un pion qui
-            // change de colonne prend en passant, les autres promeuvent.
-            let victim =
-                piece_at(board, mv.to).or((mv.to.file() != from.file()).then_some(Piece::Pawn));
-            // Même garde que dans `ordered_moves` : inatteignable, mais
-            // déborder en silence perdrait des coups.
-            debug_assert!(count < buffer.len(), "tampon de coups débordé");
-            if let Some(slot) = buffer.get_mut(count) {
-                *slot = (mv, tactical_note(piece, victim, mv.promotion));
-                count += 1;
-            }
-        }
-        false
-    });
-    buffer[..count].sort_unstable_by_key(|&(_, score)| Reverse(score));
-    count
 }
 
 /// [`tactical_score`], les pièces connues : celle qui joue, celle qu'elle
@@ -3501,34 +3257,6 @@ fn build_lmr_table() -> Vec<i32> {
         }
     }
     table
-}
-
-/// Ce que [`Search::prob_cut`] lit du nœud qui l'appelle.
-struct ProbCutNode {
-    depth: i32,
-    ply: usize,
-    beta: i32,
-    cut_node: bool,
-    improving: bool,
-    /// L'évaluation corrigée ; `None` en échec.
-    static_eval: Option<i32>,
-    /// L'évaluation brute, que la table garde.
-    raw: Option<i32>,
-    hit: Option<Hit>,
-    tt_move: Option<Move>,
-    excluded: Option<Move>,
-}
-
-/// De combien une capture doit dépasser bêta pour que ProbCut coupe, en unités
-/// du réseau : moins quand la position s'améliore, où bêta sera plus
-/// probablement dépassé.
-fn prob_cut_margin(improving: bool) -> i32 {
-    PROBCUT_MARGIN - if improving { PROBCUT_IMPROVING } else { 0 }
-}
-
-/// De combien de plis ProbCut raccourcit sa recherche.
-fn prob_cut_reduction(improving: bool) -> i32 {
-    if improving { 5 } else { 3 }
 }
 
 /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
@@ -4365,8 +4093,8 @@ mod tests {
 
     /// Une ardoise jetable, pour les tests qui appellent la recherche
     /// directement au lieu de passer par `go`.
-    fn ardoise() -> Vec<Slate> {
-        Slate::stack()
+    fn ardoise() -> Vec<(Move, i32)> {
+        vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES]
     }
 
     fn best(fen: &str, depth: u32) -> String {
@@ -4415,7 +4143,7 @@ mod tests {
         let b = board("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2");
         let s = search();
         let mut buffer = [(NO_MOVE, 0); MAX_MOVES];
-        let tactiques = tactical_moves(&b, None, &mut buffer);
+        let tactiques = s.stage_moves(&b, true, &[], &mut buffer, NO_CONTEXT);
         assert_eq!(tactiques, 1, "seule exd5 change le matériel");
         assert!(s.ordered_moves(&b, 0, &mut buffer) > 1);
     }
@@ -4439,8 +4167,7 @@ mod tests {
         );
         // Le sélecteur de `negamax` écrit dans le même tampon, un étage à la
         // fois : il doit rendre les 218 aussi.
-        let mut slate = Slate::BLANK;
-        let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
+        let mut picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
         let mut rendus = 0;
         while picker.next_move(&s, &b).is_some() {
             rendus += 1;
@@ -4561,252 +4288,6 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
-    }
-
-    /// Un nœud au ply 1, hors échec, comme `search_node` le tend à ProbCut.
-    fn prob_cut_node(s: &Search, b: &Board, depth: i32, beta: i32) -> ProbCutNode {
-        ProbCutNode {
-            depth,
-            ply: 1,
-            beta,
-            cut_node: true,
-            improving: false,
-            static_eval: b.checkers().is_empty().then(|| s.evaluate(b)),
-            raw: None,
-            hit: None,
-            tt_move: None,
-            excluded: None,
-        }
-    }
-
-    fn prob_cut(s: &mut Search, b: &Board, node: &ProbCutNode) -> Option<i32> {
-        let mut scratch = ardoise();
-        let (slate, rest) = scratch.split_first_mut().unwrap();
-        s.prob_cut(b, node, &mut slate.moves, rest)
-    }
-
-    /// Une tour prend une dame sans défense : ce que ProbCut cherche.
-    const DAME_EN_PRISE: &str = "4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1";
-
-    #[test]
-    fn prob_cut_coupe_sur_une_capture_et_range_sa_borne() {
-        let b = board(DAME_EN_PRISE);
-        let mut s = search();
-        let node = prob_cut_node(&s, &b, 6, 0);
-        let score = prob_cut(&mut s, &b, &node).unwrap();
-        assert!(
-            score >= node.beta,
-            "une coupure rend au moins bêta : {score}"
-        );
-
-        let hit = s.tt.probe(b.hash(), 1).unwrap();
-        assert_eq!(hit.mv, Some("d2d5".parse().unwrap()));
-        assert_eq!(hit.bound, Bound::Lower);
-        // Trois plis de moins, plus celui de la capture.
-        assert_eq!(i32::from(hit.depth), 6 - 3 + 1);
-        // La table garde ce que la recherche a vu, le nœud rend la marge en moins.
-        assert_eq!(hit.score - score, s.network_margin(PROBCUT_MARGIN));
-
-        // Témoin : aucune capture n'atteint ce bêta-là.
-        let node = prob_cut_node(&s, &b, 6, 3_000);
-        let mut s = search();
-        assert_eq!(prob_cut(&mut s, &b, &node), None);
-        assert!(s.tt.probe(b.hash(), 1).is_none());
-    }
-
-    #[test]
-    fn prob_cut_reduit_davantage_quand_la_position_s_ameliore() {
-        assert_eq!(
-            prob_cut_margin(false) - prob_cut_margin(true),
-            PROBCUT_IMPROVING
-        );
-        // Bêta au-dessus de l'évaluation, que la tour contre dame ne dépasse pas.
-        let b = board(DAME_EN_PRISE);
-        for (improving, depth) in [(false, 5), (true, 3)] {
-            let mut s = search();
-            let node = ProbCutNode {
-                improving,
-                ..prob_cut_node(&s, &b, 7, 0)
-            };
-            assert!(prob_cut(&mut s, &b, &node).is_some());
-            assert_eq!(i32::from(s.tt.probe(b.hash(), 1).unwrap().depth), depth);
-        }
-    }
-
-    #[test]
-    fn prob_cut_ne_tente_rien_la_ou_son_pari_ne_vaut_pas() {
-        let b = board(DAME_EN_PRISE);
-        let refuse = |change: &dyn Fn(ProbCutNode) -> ProbCutNode| {
-            let mut s = search();
-            let node = change(prob_cut_node(&s, &b, 6, 0));
-            let nodes = s.nodes;
-            prob_cut(&mut s, &b, &node).is_none() && s.nodes == nodes
-        };
-        assert!(!refuse(&|node| node), "témoin : ce nœud-ci est tenté");
-        assert!(refuse(&|node| ProbCutNode { ply: 0, ..node }), "la racine");
-        assert!(
-            refuse(&|node| ProbCutNode { depth: 2, ..node }),
-            "l'horizon"
-        );
-        assert!(!refuse(&|node| ProbCutNode { depth: 3, ..node }));
-        let en_echec = |node| ProbCutNode {
-            static_eval: None,
-            ..node
-        };
-        assert!(refuse(&en_echec), "en échec");
-        for beta in [MATE_THRESHOLD, -MATE_THRESHOLD] {
-            assert!(refuse(&|node| ProbCutNode { beta, ..node }), "borne de mat");
-        }
-
-        // La table l'a déjà vu sous la borne relevée, à un point près.
-        let raised = search().network_margin(PROBCUT_MARGIN);
-        for (score, tried) in [(raised - 1, false), (raised, true)] {
-            let hit = Some(Hit {
-                mv: None,
-                score,
-                depth: 1,
-                bound: Bound::Upper,
-                eval: None,
-            });
-            assert_eq!(!refuse(&|node| ProbCutNode { hit, ..node }), tried);
-        }
-    }
-
-    #[test]
-    fn prob_cut_ne_joue_ni_le_coup_exclu_ni_un_echange_trop_court() {
-        let b = board(DAME_EN_PRISE);
-        let dame: Move = "d2d5".parse().unwrap();
-        let mut s = search();
-        let node = ProbCutNode {
-            excluded: Some(dame),
-            ..prob_cut_node(&s, &b, 6, 0)
-        };
-        assert_eq!(prob_cut(&mut s, &b, &node), None);
-
-        // Une recherche singulière coupe par une AUTRE capture, sans rien ranger.
-        let b = board("4k3/8/8/3q4/4P3/8/3R4/4K3 w - - 0 1");
-        let mut s = search();
-        let node = ProbCutNode {
-            excluded: Some(dame),
-            ..prob_cut_node(&s, &b, 6, 0)
-        };
-        assert!(prob_cut(&mut s, &b, &node).is_some());
-        assert!(s.tt.probe(b.hash(), 1).is_none());
-
-        // Un pion défendu, pris par la tour : l'échange perd, rien ne se cherche.
-        let b = board("4k3/8/4p3/3p4/8/8/3R4/4K3 w - - 0 1");
-        let perdante: Move = "d2d5".parse().unwrap();
-        let mut s = search();
-        let eval = s.evaluate(&b);
-        let node = prob_cut_node(&s, &b, 6, eval);
-        assert_eq!(prob_cut(&mut s, &b, &node), None);
-        assert_eq!(s.nodes, 0);
-        // Coup de la table, la même prise se cherche sans regarder l'échange.
-        let node = ProbCutNode {
-            tt_move: Some(perdante),
-            ..node
-        };
-        assert_eq!(prob_cut(&mut s, &b, &node), None);
-        assert!(s.nodes > 0);
-    }
-
-    #[test]
-    fn prob_cut_pese_l_echange_a_l_echelle_du_reseau() {
-        // L'échange compte en pièces, l'écart à combler en unités du réseau.
-        // La prise du pion vaut 100 : elle couvre un écart de 100 à la faite
-        // main, de 285 au réseau, et rien au-delà.
-        let b = board("4k3/8/8/3p4/8/8/3R4/4K3 w - - 0 1");
-        let tente = |reseau: bool, ecart: i32| {
-            let mut s = search();
-            if reseau {
-                s.set_network(Some(Arc::new(crate::nnue::testing::random_network(1))));
-            }
-            let marge = s.network_margin(PROBCUT_MARGIN);
-            let node = ProbCutNode {
-                static_eval: Some(0),
-                ..prob_cut_node(&s, &b, 6, ecart - marge)
-            };
-            let nodes = s.nodes;
-            let _ = prob_cut(&mut s, &b, &node);
-            s.nodes > nodes
-        };
-        assert!(tente(false, 100) && !tente(false, 101), "faite main");
-        assert!(tente(true, 285) && !tente(true, 288), "réseau : × 2,85");
-    }
-
-    #[test]
-    fn prob_cut_cherche_un_enfant_du_type_oppose() {
-        // L'enfant d'un nœud de coupure est un nœud où tout se cherche, et
-        // l'inverse : son type règle ses réductions. Le témoin est la même
-        // recherche, refaite à la main, au nœud près.
-        let b = board("r2qk2r/ppp2ppp/2n2n2/3pp3/1b1P4/2N1PN2/PPP1BPPP/R1BQK2R w KQkq - 0 7");
-        let (depth, beta, improving) = (14, 100, true);
-        for cut_node in [false, true] {
-            let mut s = search();
-            let node = ProbCutNode {
-                cut_node,
-                improving,
-                static_eval: Some(beta + 100),
-                ..prob_cut_node(&s, &b, depth, beta)
-            };
-            assert!(prob_cut(&mut s, &b, &node).is_some());
-            let prise = s.tt.probe(b.hash(), 1).unwrap().mv.unwrap();
-
-            let a_la_main = |type_de_l_enfant: bool| {
-                let mut s = search();
-                let raised = beta + s.network_margin(prob_cut_margin(improving));
-                let mut scratch = ardoise();
-                let mut child = b.clone();
-                child.play_unchecked(prise);
-                s.moved[2] = Some(piece_to(&b, prise));
-                s.push_move(&b, prise, 1);
-                s.path.push(child.hash());
-                let _ = s.quiescence(&child, -raised, -raised + 1, 2, &mut scratch);
-                let reduced = depth - prob_cut_reduction(improving);
-                let _ = s.search_node(
-                    &child,
-                    reduced,
-                    2,
-                    -raised,
-                    -raised + 1,
-                    type_de_l_enfant,
-                    &mut scratch,
-                );
-                s.nodes
-            };
-            assert_eq!(
-                s.nodes,
-                a_la_main(!cut_node),
-                "nœud de coupure : {cut_node}"
-            );
-            assert_ne!(s.nodes, a_la_main(cut_node), "témoin : le type compte");
-        }
-    }
-
-    #[test]
-    fn prob_cut_ne_rend_jamais_un_mat() {
-        // La tour prend et mate sur la dernière rangée. Vu à profondeur
-        // réduite, ce mat n'est pas rendu : le nœud se cherche en entier, et la
-        // table garde ce qui a été vu.
-        let b = board("3r2k1/5ppp/8/8/8/8/8/K2R4 w - - 0 1");
-        let mut s = search();
-        let node = ProbCutNode {
-            static_eval: Some(0),
-            ..prob_cut_node(&s, &b, 6, 0)
-        };
-        assert_eq!(prob_cut(&mut s, &b, &node), None);
-        let vu = s.tt.probe(b.hash(), 1).unwrap();
-        assert!(vu.score >= MATE_THRESHOLD, "témoin : le mat est vu");
-    }
-
-    #[test]
-    fn prob_cut_interrompu_rend_la_main() {
-        let b = board(DAME_EN_PRISE);
-        let mut s = search();
-        let node = prob_cut_node(&s, &b, 6, 0);
-        s.aborted = true;
-        assert_eq!(prob_cut(&mut s, &b, &node), Some(0));
-        assert!(s.tt.probe(b.hash(), 1).is_none());
     }
 
     #[test]
@@ -5297,8 +4778,8 @@ mod tests {
         // `move_picker_tests`.
         let b = board("r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4");
         let s = search();
-        let mut slate = Slate::BLANK;
-        let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
+        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+        let mut picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
         let mut tranquille_vu = false;
         let mut captures = 0;
         while let Some(mv) = picker.next_move(&s, &b) {
@@ -5770,7 +5251,7 @@ mod tests {
             ..Limits::default()
         };
         assert!(s.go(&Position::startpos(), &limits, |_| {}).is_some());
-        assert_eq!(s.scratch.len(), MAX_PLY);
+        assert_eq!(s.scratch.len(), MAX_PLY * MAX_MOVES);
 
         // Et le résultat est celui d'une recherche normale, pas d'une recherche
         // amputée : même nombre de nœuds qu'une recherche jamais abîmée.
@@ -6018,8 +5499,8 @@ mod tests {
         let tranquille = cozy_chess::util::parse_uci_move(&b, "a2a3").unwrap();
         let prise = cozy_chess::util::parse_uci_move(&b, "e4d5").unwrap();
         let s = search();
-        let mut slate = Slate::BLANK;
-        let mut picker = MovePicker::new(&mut slate, Some(tranquille), [0; 2], NO_CONTEXT);
+        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+        let mut picker = MovePicker::new(&mut buffer, Some(tranquille), [0; 2], NO_CONTEXT);
         assert_eq!(picker.next_move(&s, &b), Some(tranquille));
         assert_eq!(picker.next_move(&s, &b), Some(prise));
     }
@@ -6041,8 +5522,8 @@ mod tests {
         // Dans `negamax`, par l'étage des killers, qui passe devant tous les
         // tranquilles — y compris ceux dont l'historique est meilleur.
         s.histories.butterfly[autre.from as usize * 64 + autre.to as usize] = BUTTERFLY_CAP;
-        let mut slate = Slate::BLANK;
-        let mut picker = MovePicker::new(&mut slate, None, s.killers[3], NO_CONTEXT);
+        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+        let mut picker = MovePicker::new(&mut buffer, None, s.killers[3], NO_CONTEXT);
         assert_eq!(picker.next_move(&s, &b), Some(killer));
         assert_eq!(picker.next_move(&s, &b), Some(autre));
     }
@@ -6445,8 +5926,8 @@ mod tests {
         s.histories.butterfly[rival.from as usize * 64 + rival.to as usize] = 100;
         s.histories.continuation[contexte * PIECE_TO + piece_to(&b, favori)] = 101;
         for context in [[Some(contexte), None], [None, Some(contexte)]] {
-            let mut slate = Slate::BLANK;
-            let mut picker = MovePicker::new(&mut slate, None, [0; 2], context);
+            let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+            let mut picker = MovePicker::new(&mut buffer, None, [0; 2], context);
             assert_eq!(
                 picker.next_move(&s, &b),
                 Some(favori),
@@ -6459,8 +5940,8 @@ mod tests {
             );
         }
         // Sans contexte, le papillon seul : le rival repasse devant.
-        let mut slate = Slate::BLANK;
-        let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
+        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+        let mut picker = MovePicker::new(&mut buffer, None, [0; 2], NO_CONTEXT);
         assert_eq!(picker.next_move(&s, &b), Some(rival));
     }
 
@@ -7731,8 +7212,9 @@ mod tests {
         // quiescence ne la verrait jamais. C'est exactement le cas qu'on rate.
         let b = board("rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3");
         let prise = cozy_chess::util::parse_uci_move(&b, "e5f6").unwrap();
+        let s = search();
         let mut buffer = [(NO_MOVE, 0); MAX_MOVES];
-        let count = tactical_moves(&b, None, &mut buffer);
+        let count = s.stage_moves(&b, true, &[], &mut buffer, NO_CONTEXT);
         assert!(
             buffer[..count].iter().any(|(mv, _)| *mv == prise),
             "la prise en passant doit figurer parmi les coups tactiques"
@@ -8073,7 +7555,7 @@ mod tests {
         s.soft_deadlines = Some([futur, passe, passe, passe]);
         let profondeur = 12;
         let mut coups = Vec::new();
-        let mut a = Slate::stack();
+        let mut a = vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES];
         s.iterate(position.board(), profondeur, &mut a, &mut |info: &Info| {
             coups.push(info.pv[0]);
         });
@@ -9054,23 +8536,6 @@ mod move_picker_tests {
         captured_piece(board, mv).is_some() || mv.promotion.is_some()
     }
 
-    /// Les tranquilles qu'écrit leur étage, chacun avec sa note, dans l'ordre
-    /// du générateur. Le bout du dernier paquet ne porte aucun coup.
-    fn quiets(
-        search: &Search,
-        board: &Board,
-        keys: &mut [i32],
-        context: [Option<usize>; 2],
-    ) -> Vec<(Move, i32)> {
-        let len = search.quiet_keys(board, &[], keys, context);
-        assert_eq!(len % KEY_LANES, 0, "un paquet entamé ne serait pas lu");
-        keys[..len]
-            .iter()
-            .filter(|&&key| key != NO_KEY)
-            .map(|&key| (key_move(key), (key >> 12) - QUIET_NOTE_BIAS))
-            .collect()
-    }
-
     /// Tous les coups que rend le sélecteur, dans l'ordre.
     fn picked(
         search: &Search,
@@ -9078,8 +8543,8 @@ mod move_picker_tests {
         tt_move: Option<Move>,
         killers: [u16; 2],
     ) -> Vec<Move> {
-        let mut slate = Slate::BLANK;
-        let mut picker = MovePicker::new(&mut slate, tt_move, killers, NO_CONTEXT);
+        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
+        let mut picker = MovePicker::new(&mut buffer, tt_move, killers, NO_CONTEXT);
         let mut moves = Vec::new();
         while let Some(mv) = picker.next_move(search, board) {
             moves.push(mv);
@@ -9123,14 +8588,12 @@ mod move_picker_tests {
         assert!(!changes_material(&b, cavalier));
 
         let s = search();
-        let mut slate = Slate::BLANK;
+        let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
         partout(|b| {
-            let count = tactical_moves(b, None, &mut slate.moves);
-            let tactiques: Vec<Move> = slate.moves[..count].iter().map(|&(mv, _)| mv).collect();
-            let tranquilles: Vec<Move> = quiets(&s, b, &mut slate.keys, NO_CONTEXT)
-                .into_iter()
-                .map(|(mv, _)| mv)
-                .collect();
+            let count = s.stage_moves(b, true, &[], &mut buffer, NO_CONTEXT);
+            let tactiques: Vec<Move> = buffer[..count].iter().map(|&(mv, _)| mv).collect();
+            let count = s.stage_moves(b, false, &[], &mut buffer, NO_CONTEXT);
+            let tranquilles: Vec<Move> = buffer[..count].iter().map(|&(mv, _)| mv).collect();
             let legaux = legal_moves(b);
             assert_eq!(tactiques.len() + tranquilles.len(), legaux.len(), "{b}");
             for mv in legaux {
@@ -9278,16 +8741,17 @@ mod move_picker_tests {
         }
         let mut notes = [0u32; 2];
         partout(|b| {
-            let mut slate = Slate::BLANK;
+            let mut buffer = vec![(NO_MOVE, 0); MAX_MOVES];
             for context in [[Some(700), Some(43)], [None, Some(512)], NO_CONTEXT] {
-                for (mv, note) in quiets(&s, b, &mut slate.keys, context) {
+                let count = s.stage_moves(b, false, &[], &mut buffer, context);
+                for &(mv, note) in &buffer[..count] {
                     let attendu = s.quiet_score(mv, piece_to(b, mv), context);
                     assert_eq!(note, attendu, "{b} : {mv}, contexte {context:?}");
                     notes[0] += 1;
                 }
             }
-            let count = tactical_moves(b, None, &mut slate.moves);
-            for &(mv, note) in &slate.moves[..count] {
+            let count = s.stage_moves(b, true, &[], &mut buffer, NO_CONTEXT);
+            for &(mv, note) in &buffer[..count] {
                 assert_eq!(note, tactical_score(b, mv), "{b} : {mv}");
                 notes[1] += 1;
             }
@@ -9295,75 +8759,6 @@ mod move_picker_tests {
         assert!(
             notes.iter().all(|&n| n > 1_000),
             "trop peu de cas : {notes:?}"
-        );
-    }
-
-    #[test]
-    fn une_cle_garde_la_note_et_les_deux_cases() {
-        // Aux deux bornes que trois historiques en `i16` peuvent atteindre, et
-        // pour chaque paire de cases : la clé rend son coup, dépasse
-        // `NO_KEY`, et la note l'emporte toujours sur les cases.
-        let bornes = [3 * i32::from(i16::MIN), -1, 0, 3 * i32::from(i16::MAX)];
-        for from in Square::ALL {
-            for to in Square::ALL {
-                let coup = Move {
-                    from,
-                    to,
-                    promotion: None,
-                };
-                for note in bornes {
-                    let key = quiet_key(note, from, to);
-                    assert_eq!(key_move(key), coup);
-                    assert!(key > NO_KEY, "{coup}, note {note}");
-                    assert!(quiet_key(note - 1, Square::A1, Square::A1) < key);
-                }
-            }
-        }
-        // À note égale, la case de départ puis celle d'arrivée départagent.
-        let [a, b, c] = [
-            (Square::B1, Square::A3),
-            (Square::B1, Square::C3),
-            (Square::G1, Square::A1),
-        ]
-        .map(|(from, to)| quiet_key(7, from, to));
-        assert!(a > b && b > c);
-    }
-
-    #[test]
-    fn les_tranquilles_sortent_dans_l_ordre_du_tri_de_leurs_cles() {
-        // Le témoin est le tri que `next_key` remplace. L'ardoise garde les
-        // clés du nœud d'avant, plus grandes que toutes les siennes : lues,
-        // elles rendraient des coups d'une autre position. Peu de notes
-        // distinctes, donc beaucoup d'ex æquo.
-        let mut s = search();
-        for (index, value) in s.histories.butterfly.iter_mut().enumerate() {
-            *value = i16::try_from(index * 7_919 % 5).unwrap() - 2;
-        }
-        let mut slate = Slate::BLANK;
-        let mut paquets = std::collections::HashSet::new();
-        partout(|b| {
-            let mut attendus = quiets(&s, b, &mut slate.keys, NO_CONTEXT);
-            attendus.sort_by_key(|&(mv, note)| Reverse(quiet_key(note, mv.from, mv.to)));
-            paquets.insert(attendus.len() % KEY_LANES);
-            slate
-                .keys
-                .fill(quiet_key(3 * i32::from(i16::MAX), Square::A1, Square::A1));
-            let mut picker = MovePicker::new(&mut slate, None, [0; 2], NO_CONTEXT);
-            let mut rendus = Vec::new();
-            while let Some(mv) = picker.next_move(&s, b) {
-                if !changes_material(b, mv) {
-                    rendus.push(mv);
-                }
-                assert!(rendus.len() <= MAX_MOVES, "le sélecteur ne termine pas");
-            }
-            assert_eq!(picker.next_move(&s, b), None, "{b} : épuisé, il le reste");
-            let attendus: Vec<Move> = attendus.into_iter().map(|(mv, _)| mv).collect();
-            assert_eq!(rendus, attendus, "{b}");
-        });
-        assert_eq!(
-            paquets.len(),
-            KEY_LANES,
-            "chaque bout de paquet doit servir"
         );
     }
 
@@ -9399,7 +8794,14 @@ mod move_picker_tests {
         // adverse serait déclaré mat.
         let b = board("4k3/8/8/8/8/8/3q4/R3K3 w - - 0 1");
         let mut s = search();
-        let score = s.negamax(&b, 2, 1, 99, 100, &mut Slate::stack());
+        let score = s.negamax(
+            &b,
+            2,
+            1,
+            99,
+            100,
+            &mut vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
+        );
         assert!(
             (100..MATE_THRESHOLD).contains(&score),
             "Rxd2 gagne une tour d'avance, la recherche a rendu {score}"
@@ -9422,8 +8824,8 @@ mod nnue_tests {
         Search::new(Arc::new(AtomicBool::new(false)))
     }
 
-    fn ardoise() -> Vec<Slate> {
-        Slate::stack()
+    fn ardoise() -> Vec<(Move, i32)> {
+        vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES]
     }
 
     /// Une recherche qui évalue par un réseau aléatoire, et vérifie à chaque
