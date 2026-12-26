@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0033 — Faire comparer les nœuds au test de déterminisme de la recherche
 
-> statut : ouvert · origine : J-2026-11-12-H · après : B-0044 · lu : backlog@1b79ad04
+> statut : fait · origine : J-2026-11-12-H · après : B-0044 · lu : backlog@1b79ad04 · ref : J-2026-12-26-AY
 
 Le test `la_recherche_est_deterministe` de `engine/src/search.rs` compare
 le coup rendu par deux recherches identiques, à la profondeur 4, sur une
@@ -17,6 +17,6 @@ Dans JA-0009, qui change cette recherche à chaque verdict.
 
 ## Satisfait quand
 
-- [ ] la mesure du relecteur est reproduite, le hasard injecté puis retiré
-- [ ] le test compare aussi le compte de nœuds, sur plusieurs positions
-- [ ] il échoue sur le code où le hasard est injecté, et passe sur `main`
+- [x] la mesure du relecteur est reproduite, le hasard injecté puis retiré
+- [x] le test compare aussi le compte de nœuds, sur plusieurs positions
+- [x] il échoue sur le code où le hasard est injecté, et passe sur `main`
