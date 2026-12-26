@@ -6908,10 +6908,15 @@ mod tests {
         // dans les 91,7 % stables, et l'assertion passait par chance.
         //
         // Le contrôle COMPTE donc maintenant au lieu de supposer, sur un
-        // échantillon et non sur un point. Ce qu'il affirme est ce qui est
-        // vrai et ce que ce test doit protéger : la dépendance au pari **n'est
-        // pas nulle sans LMP**, et LMP **l'augmente**. Mesuré sur `main` à
-        // l'échantillon complet : 8,3 % contre 25,1 %, un facteur trois.
+        // échantillon et non sur un point. Ce qu'il affirme est ce que ce test
+        // doit protéger : la dépendance au pari **n'est nulle ni avec LMP, ni
+        // sans**.
+        //
+        // **Il n'affirme plus que LMP l'augmente** (D-0121). C'était vrai le
+        // 21 sept. 2026, 8,3 % contre 25,1 % à l'échantillon complet. Le
+        // 25 déc., sur 1 536 tirages, la dépendance est de sept sur dix des
+        // deux côtés, 1 088 sans LMP et 1 095 avec : la comparaison ne tenait
+        // plus que par le hasard de seize positions (J-2026-12-25-BP).
         //
         // Les deux bornes sont qualitatives et non chiffrées, délibérément :
         // figer un taux ferait échouer ce test au premier changement de
@@ -6926,10 +6931,6 @@ mod tests {
             "sans LMP la dépendance au pari devrait rester non nulle ({sans_lmp}) — \
              si elle est devenue nulle, c'est un fait nouveau sur la recherche, \
              pas un test à réparer"
-        );
-        assert!(
-            avec_lmp > sans_lmp,
-            "LMP devrait augmenter la dépendance au pari : {avec_lmp} contre {sans_lmp}"
         );
 
         // Ce qui tient dans les deux cas, et qui est ce qu'on livre : la boucle
