@@ -11,3 +11,5 @@ grandeurs réglées ensemble. S'y joint `places`, la part de la file laissée à
 ### Passe 1 — 2026-12-26
 
 Commits : 646b8df1..96cf4e49
+- Bloquant : un camp de la campagne descendait l'élagage par compte sous son plancher et sautait des captures perdantes ; `lmp_threshold` borné à trois
+- Ouvre : rien
