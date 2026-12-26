@@ -12,6 +12,12 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
+nom = "T-0164 base à 400 superlots"
+candidat = "006fd9d30ab99ff27e85240c14ab543ba1d4b340"
+reference = "5f652ce0e38fa4860da66bc7df85119a5097a270"
+jobs = 12
+
+[[match]]
 nom = "T-0175 tranquilles sans tri"
 candidat = "33ceaed7ca58e6d5484993ea712550e6f454f8ab"
 reference = "9c73abc7c4232f8635bb0e11d2593f33d642045e"
