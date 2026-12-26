@@ -5,3 +5,10 @@
 
 Les deux touchent `engine/src/nnue.rs` et se mesurent au même rejeu, sans la carte de Théo : ce que coûterait un réseau à couches, puis un réseau à menaces, avec une inférence à la hauteur. Leurs
 réponses disent la forme du prochain entraînement long (B-0028). Le premier tient, × 0,88 ; il attend ses matchs. Commencé pendant L-0091, qui attend les runners.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : 6296445d..58a6943c
+- Ouvre : rien
