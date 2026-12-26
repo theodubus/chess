@@ -1,0 +1,13 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0178 — Écranter les cinq extensions classiques, les doubles et triples extensions singulières, l'échelle matérielle et l'optimisme, puis mettre en match ce que l'écran laisse
+
+> statut : ouvert · origine : J-2026-12-26-G · besoin : B-0128 · lu : backlog@f310327a
+
+Le sixième écran commun, pour le stock (T-0167) : les cinq extensions de B-0128, la double et la triple extension singulière (B-0097, C48), l'échelle matérielle et
+l'optimisme (B-0118). Dix formes en réglages éteints, un binaire par forme ; protocole, attendus et règle : J-2026-12-26-G.
+
+## Fait quand
+
+- [ ] l'arbre de chaque forme aux profondeurs 12 et 16, au journal, contre l'attendu écrit avant
+- [ ] celles que la règle laisse : commitées puis révoquées, leur match écrit avant son premier job et dans la file
+- [ ] leurs verdicts au journal
