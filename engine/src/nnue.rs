@@ -324,7 +324,7 @@ pub const KING_BUCKETS_4: [u8; 32] = [
 pub const ARCH: Arch = Arch {
     king_buckets: Some(KING_BUCKETS_16),
     output_buckets: 8,
-    layers: None,
+    layers: Some(Layers { l1: 16, l2: 32 }),
 };
 
 // Une couche dense multiplie les deux moitiés d'un accumulateur : il en
@@ -659,14 +659,22 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
 #[allow(unsafe_code)]
 mod avx2 {
     use std::arch::x86_64::{
-        __m128i, __m256i, _mm_loadu_si128, _mm256_add_epi32, _mm256_add_epi64,
-        _mm256_castsi256_si128, _mm256_cvtepi16_epi32, _mm256_cvtepi32_epi64,
-        _mm256_extracti128_si256, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_max_epi16,
-        _mm256_min_epi16, _mm256_mullo_epi16, _mm256_mullo_epi32, _mm256_set1_epi16,
-        _mm256_set1_epi32, _mm256_setzero_si256, _mm256_storeu_si256,
+        __m128i, __m256, __m256i, _mm_add_ps, _mm_add_ss, _mm_cvtss_f32, _mm_loadu_si128,
+        _mm_movehdup_ps, _mm_movehl_ps, _mm256_add_epi32, _mm256_add_epi64, _mm256_add_ps,
+        _mm256_castps256_ps128, _mm256_castsi256_ps, _mm256_castsi256_si128, _mm256_cmpeq_epi32,
+        _mm256_cvtepi16_epi32, _mm256_cvtepi32_epi64, _mm256_cvtepi32_ps, _mm256_extractf128_ps,
+        _mm256_extracti128_si256, _mm256_load_si256, _mm256_loadu_ps, _mm256_loadu_si256,
+        _mm256_madd_epi16, _mm256_maddubs_epi16, _mm256_max_epi16, _mm256_max_ps, _mm256_min_epi16,
+        _mm256_min_ps, _mm256_movemask_ps, _mm256_mul_ps, _mm256_mulhrs_epi16, _mm256_mullo_epi16,
+        _mm256_mullo_epi32, _mm256_packus_epi16, _mm256_permute4x64_epi64, _mm256_set1_epi16,
+        _mm256_set1_epi32, _mm256_set1_ps, _mm256_setzero_ps, _mm256_setzero_si256,
+        _mm256_slli_epi16, _mm256_store_si256, _mm256_storeu_ps, _mm256_storeu_si256,
     };
 
-    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16};
+    use super::{
+        Accumulator, BYTE_OUTPUTS, ByteActivations, ByteTail, DOT_CHUNK, GROUP, GROUPS,
+        GroupWeights, HIDDEN, L1_CHUNK, MAX_L1, QA_I16,
+    };
 
     /// Les termes d'un registre AVX2 : seize `i16`.
     const LANES: usize = 16;
@@ -680,6 +688,8 @@ mod avx2 {
         pub(super) static DOTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         pub(super) static TAIL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         pub(super) static SPARSE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+        pub(super) static BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+        pub(super) static TAILS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     }
 
     /// Le produit scalaire de [`super::dot_scalar`] en AVX2, ou `None` si le
@@ -738,6 +748,166 @@ mod avx2 {
             start = end;
         }
         total
+    }
+
+    /// Les sommes de [`super::byte_sums_scalar`] en AVX2, ou `None` si le
+    /// processeur ne l'a pas.
+    pub(super) fn byte_sums(
+        us: &Accumulator,
+        them: &Accumulator,
+        groups: &[GroupWeights],
+    ) -> Option<[i32; BYTE_OUTPUTS]> {
+        let groups: &[GroupWeights; GROUPS] = groups.try_into().ok()?;
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return None;
+        }
+        #[cfg(test)]
+        BYTES.with(|count| count.set(count.get() + 1));
+        // SAFETY : AVX2 vient d'être détecté sur le processeur qui exécute.
+        Some(unsafe { byte_sums_avx2(us, them, groups) })
+    }
+
+    /// Les activations d'abord, 32 par registre : les deux moitiés bornées,
+    /// leur produit arrondi et décalé de huit bits (`vpmulhrsw`, l'une d'elles
+    /// décalée de sept vers le haut), puis la mise en octets, qui ramène à
+    /// zéro le produit d'une moitié négative (`vpackuswb`). Ensuite, pour
+    /// chaque groupe non nul, `vpbroadcastd`, puis `vpmaddubsw`, `vpmaddwd` et
+    /// `vpaddd` sur les deux registres de ses sorties.
+    ///
+    /// # Safety
+    /// Le processeur doit porter AVX2.
+    #[target_feature(enable = "avx2")]
+    unsafe fn byte_sums_avx2(
+        us: &Accumulator,
+        them: &Accumulator,
+        groups: &[GroupWeights; GROUPS],
+    ) -> [i32; BYTE_OUTPUTS] {
+        let zero = _mm256_setzero_si256();
+        let ones = _mm256_set1_epi16(1);
+        let qa = _mm256_set1_epi16(QA_I16);
+        let mut bytes = ByteActivations([0; HIDDEN]);
+        let mut sums = [zero; 2];
+        for (side, accumulator) in [us, them].into_iter().enumerate() {
+            let (low, high) = accumulator.0.split_at(HIDDEN / 2);
+            let products = |at: usize| {
+                // SAFETY : `at + LANES ≤ HIDDEN / 2`, la longueur des deux
+                // moitiés ; une lecture non alignée n'exige rien de plus.
+                let (low, high) = unsafe {
+                    (
+                        _mm256_loadu_si256(low.as_ptr().add(at).cast::<__m256i>()),
+                        _mm256_loadu_si256(high.as_ptr().add(at).cast::<__m256i>()),
+                    )
+                };
+                let low = _mm256_min_epi16(_mm256_max_epi16(low, zero), qa);
+                let high = _mm256_min_epi16(high, qa);
+                _mm256_mulhrs_epi16(_mm256_slli_epi16::<7>(low), high)
+            };
+            let units = &mut bytes.0[side * HIDDEN / 2..][..HIDDEN / 2];
+            let mut live = 0_u64;
+            for (block, units) in units
+                .as_chunks_mut::<{ 2 * LANES }>()
+                .0
+                .iter_mut()
+                .enumerate()
+            {
+                let at = block * 2 * LANES;
+                let packed = _mm256_packus_epi16(products(at), products(at + LANES));
+                // `vpackuswb` entrelace ses deux moitiés de registre.
+                let packed = _mm256_permute4x64_epi64::<0b11_01_10_00>(packed);
+                // SAFETY : `units` tient un registre, aligné comme le tableau.
+                unsafe { _mm256_store_si256(units.as_mut_ptr().cast::<__m256i>(), packed) };
+                let dead = _mm256_castsi256_ps(_mm256_cmpeq_epi32(packed, zero));
+                live |= u64::from(!_mm256_movemask_ps(dead) as u8) << (8 * block);
+            }
+            let units = units.as_chunks::<GROUP>().0;
+            let weights = &groups[side * GROUPS / 2..][..GROUPS / 2];
+            while live != 0 {
+                let group = live.trailing_zeros() as usize;
+                live &= live - 1;
+                let units = _mm256_set1_epi32(i32::from_le_bytes(units[group]));
+                let weights = weights[group].0.as_ptr().cast::<__m256i>();
+                for (half, sum) in sums.iter_mut().enumerate() {
+                    // SAFETY : les 64 octets d'un groupe, alignés sur 64.
+                    let weights = unsafe { _mm256_load_si256(weights.add(half)) };
+                    let pairs = _mm256_maddubs_epi16(units, weights);
+                    *sum = _mm256_add_epi32(*sum, _mm256_madd_epi16(pairs, ones));
+                }
+            }
+        }
+        let mut out = [0; BYTE_OUTPUTS];
+        for (out, sum) in out.as_chunks_mut::<8>().0.iter_mut().zip(sums) {
+            // SAFETY : `out` tient exactement un registre de 256 bits.
+            unsafe { _mm256_storeu_si256(out.as_mut_ptr().cast::<__m256i>(), sum) };
+        }
+        out
+    }
+
+    /// La fin du passage avant, [`super::Dense::byte_tail_scalar`] en AVX2, ou
+    /// `None` si le processeur ne l'a pas.
+    pub(super) fn byte_tail(sums: &[i32; BYTE_OUTPUTS], tail: &ByteTail) -> Option<f32> {
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return None;
+        }
+        #[cfg(test)]
+        TAILS.with(|count| count.set(count.get() + 1));
+        // SAFETY : AVX2 vient d'être détecté sur le processeur qui exécute.
+        Some(unsafe { byte_tail_avx2(sums, tail) })
+    }
+
+    /// `SCReLU` sur huit voies.
+    #[target_feature(enable = "avx2")]
+    fn screlu(x: __m256) -> __m256 {
+        let y = _mm256_min_ps(_mm256_max_ps(x, _mm256_setzero_ps()), _mm256_set1_ps(1.0));
+        _mm256_mul_ps(y, y)
+    }
+
+    /// Les quatre groupes de la deuxième couche avancent ensemble, une entrée
+    /// après l'autre : chaque sortie se somme dans l'ordre de la définition,
+    /// et quatre chaînes indépendantes se recouvrent. La sortie se réduit dans
+    /// l'ordre d'ADR-0049, sans multiplication-addition fusionnée.
+    ///
+    /// # Safety
+    /// Le processeur doit porter AVX2.
+    #[target_feature(enable = "avx2")]
+    unsafe fn byte_tail_avx2(sums: &[i32; BYTE_OUTPUTS], tail: &ByteTail) -> f32 {
+        // SAFETY : chaque lecture prend un tableau de huit `f32` ou `i32`.
+        let load = |lanes: &[f32; 8]| unsafe { _mm256_loadu_ps(lanes.as_ptr()) };
+        let mut first = [0f32; BYTE_OUTPUTS];
+        let halves = first.as_chunks_mut::<8>().0.iter_mut();
+        for (half, out) in halves.enumerate() {
+            let sums = &sums.as_chunks::<8>().0[half];
+            // SAFETY : comme ci-dessus.
+            let sums = unsafe { _mm256_loadu_si256(sums.as_ptr().cast::<__m256i>()) };
+            let scaled = _mm256_mul_ps(
+                _mm256_cvtepi32_ps(sums),
+                load(&tail.scales.as_chunks::<8>().0[half]),
+            );
+            let value = _mm256_add_ps(scaled, load(&tail.l1_bias.as_chunks::<8>().0[half]));
+            // SAFETY : `out` tient un registre.
+            unsafe { _mm256_storeu_ps(out.as_mut_ptr(), screlu(value)) };
+        }
+        let [g0, g1, g2, g3] = tail.l2_groups;
+        let mut a = load(&tail.l2_bias[0]);
+        let mut b = load(&tail.l2_bias[1]);
+        let mut c = load(&tail.l2_bias[2]);
+        let mut d = load(&tail.l2_bias[3]);
+        for input in 0..BYTE_OUTPUTS {
+            let x = _mm256_set1_ps(first[input]);
+            a = _mm256_add_ps(a, _mm256_mul_ps(x, load(&g0[input])));
+            b = _mm256_add_ps(b, _mm256_mul_ps(x, load(&g1[input])));
+            c = _mm256_add_ps(c, _mm256_mul_ps(x, load(&g2[input])));
+            d = _mm256_add_ps(d, _mm256_mul_ps(x, load(&g3[input])));
+        }
+        let mut lanes = _mm256_setzero_ps();
+        for (second, weights) in [a, b, c, d].into_iter().zip(tail.l3_weights) {
+            lanes = _mm256_add_ps(lanes, _mm256_mul_ps(screlu(second), load(weights)));
+        }
+        let four = _mm_add_ps(
+            _mm256_castps256_ps128(lanes),
+            _mm256_extractf128_ps::<1>(lanes),
+        );
+        let two = _mm_add_ps(four, _mm_movehl_ps(four, four));
+        _mm_cvtss_f32(_mm_add_ss(two, _mm_movehdup_ps(two))) + tail.l3_bias
     }
 
     /// Les registres de sommes d'une colonne, au plus : `W` = 32.
@@ -889,6 +1059,130 @@ struct Dense {
     l3_weights: Box<[f32]>,
     /// `[seau]`.
     l3_bias: Box<[f32]>,
+    /// La première couche à huit bits, quand [`Network::from_bytes`] l'a
+    /// préparée : c'est elle qui joue. Sans elle, le produit en `i16`.
+    bytes: Option<ByteLayer>,
+}
+
+/// Les sorties d'une première couche dense que [`ByteLayer`] sait calculer :
+/// deux registres AVX2 de huit sommes `i32`.
+const BYTE_OUTPUTS: usize = 16;
+
+/// Les sorties de la deuxième couche que [`avx2::byte_tail`] sait calculer :
+/// quatre registres de huit flottants.
+#[cfg(target_arch = "x86_64")]
+const BYTE_SECOND: usize = 32;
+
+/// Les poids d'un seau après la première couche à huit bits, à leurs tailles
+/// exactes : [`avx2::byte_tail`] les lit sans autre vérification.
+#[cfg(target_arch = "x86_64")]
+struct ByteTail<'a> {
+    scales: &'a [f32; BYTE_OUTPUTS],
+    l1_bias: &'a [f32; BYTE_OUTPUTS],
+    l2_groups: &'a [[[f32; LANES]; BYTE_OUTPUTS]; BYTE_SECOND / LANES],
+    l2_bias: &'a [[f32; LANES]; BYTE_SECOND / LANES],
+    l3_weights: &'a [[f32; LANES]; BYTE_SECOND / LANES],
+    l3_bias: f32,
+}
+
+/// Les activations voisines que `vpmaddubsw` puis `vpmaddwd` multiplient et
+/// somment ensemble.
+const GROUP: usize = 4;
+
+/// Les groupes d'activations d'une évaluation, les deux camps ensemble.
+const GROUPS: usize = HIDDEN / GROUP;
+
+// Les activations d'un camp tiennent dans un masque de 64 groupes, et un
+// registre en range 32 d'un coup.
+const _: () = assert!(GROUPS / 2 == 64 && HIDDEN.is_multiple_of(64));
+
+/// Les poids d'un groupe d'activations, `[sortie][activation du groupe]`, au
+/// début d'une ligne de cache.
+#[derive(Clone, Copy)]
+#[repr(align(64))]
+struct GroupWeights([i8; GROUP * BYTE_OUTPUTS]);
+
+/// Les activations sur un octet, alignées pour s'écrire par registre.
+#[repr(align(64))]
+struct ByteActivations([u8; HIDDEN]);
+
+/// La première couche dense à huit bits (T-0182) : des activations `u8`, des
+/// poids `i8`, quatre produits à la fois.
+///
+/// Le fichier garde ses poids en `i16` à [`QL1`] ; ils se réduisent ici, une
+/// échelle par sortie, prise pour que son plus grand poids vaille 127. Elle ne
+/// coûte rien : la somme se multiplie de toute façon par une échelle en
+/// devenant un flottant.
+struct ByteLayer {
+    /// `[seau][groupe]`.
+    groups: Box<[GroupWeights]>,
+    /// `[seau]` : ce qui ramène la somme de chaque sortie à l'échelle de bullet.
+    scales: Box<[[f32; BYTE_OUTPUTS]]>,
+}
+
+impl ByteLayer {
+    /// Réduit à huit bits `columns`, `[seau][HIDDEN][sortie]` à [`QL1`] : le
+    /// rangement de [`Dense::l1_columns`].
+    fn new(columns: &[i16]) -> Self {
+        let buckets = columns.len() / (BYTE_OUTPUTS * HIDDEN);
+        let empty = GroupWeights([0; GROUP * BYTE_OUTPUTS]);
+        let mut groups = vec![empty; buckets * GROUPS].into_boxed_slice();
+        let mut scales = vec![[0.0; BYTE_OUTPUTS]; buckets].into_boxed_slice();
+        for index in 0..buckets * BYTE_OUTPUTS {
+            let (bucket, out) = (index / BYTE_OUTPUTS, index % BYTE_OUTPUTS);
+            let column = &columns[bucket * BYTE_OUTPUTS * HIDDEN + out..];
+            let row = column.iter().step_by(BYTE_OUTPUTS).take(HIDDEN);
+            let largest = row.clone().map(|w| i32::from(*w).abs()).max();
+            // Une ligne nulle garde une échelle finie.
+            let largest = largest.unwrap_or(0).max(1) as f32;
+            for (unit, &weight) in row.enumerate() {
+                let reduced = (f32::from(weight) * 127.0 / largest).round() as i8;
+                groups[bucket * GROUPS + unit / GROUP].0[out * GROUP + unit % GROUP] = reduced;
+            }
+            scales[bucket][out] = BYTE_UNIT * largest / (L1_SCALE * 127.0);
+        }
+        Self { groups, scales }
+    }
+
+    /// Les sommes entières de chaque sortie pour le seau `bucket`, en AVX2
+    /// quand le processeur l'a, sinon par [`byte_sums_scalar`] : les mêmes.
+    fn sums(&self, us: &Accumulator, them: &Accumulator, bucket: usize) -> [i32; BYTE_OUTPUTS] {
+        let groups = &self.groups[bucket * GROUPS..(bucket + 1) * GROUPS];
+        #[cfg(target_arch = "x86_64")]
+        if let Some(sums) = avx2::byte_sums(us, them, groups) {
+            return sums;
+        }
+        byte_sums_scalar(&byte_activations(us, them), groups)
+    }
+}
+
+/// Ce que vaut une unité d'activation `u8`, en produit de deux `CReLU` à
+/// [`QA`] : `QA²` = 65 025 devient 254, et tient dans un octet.
+const BYTE_UNIT: f32 = 256.0;
+
+/// Les activations de [`activations`] sur un octet, arrondies au plus proche.
+fn byte_activations(us: &Accumulator, them: &Accumulator) -> ByteActivations {
+    let wide = activations(us, them);
+    ByteActivations(std::array::from_fn(|unit| ((wide[unit] + 128) >> 8) as u8))
+}
+
+/// Les sommes de [`ByteLayer`] en Rust ordinaire : la définition, que
+/// l'AVX2 doit rendre à l'unité.
+///
+/// Chaque paire de produits se borne à seize bits avant de se sommer, comme
+/// le fait `vpmaddubsw` : deux fois 254 × 127 n'y tient pas. Borner ici aussi
+/// garde le même arbre sur tous les systèmes, et n'arrive que si deux
+/// activations voisines et leurs deux poids sont grands à la fois.
+fn byte_sums_scalar(activations: &ByteActivations, groups: &[GroupWeights]) -> [i32; BYTE_OUTPUTS] {
+    let mut sums = [0; BYTE_OUTPUTS];
+    for (units, weights) in activations.0.as_chunks::<GROUP>().0.iter().zip(groups) {
+        for (sum, weights) in sums.iter_mut().zip(weights.0.as_chunks::<GROUP>().0) {
+            let product = |i: usize| i32::from(units[i]) * i32::from(weights[i]);
+            let pair = |i: usize| (product(i) + product(i + 1)).clamp(-32_768, 32_767);
+            *sum += pair(0) + pair(2);
+        }
+    }
+    sums
 }
 
 /// `SCReLU` : `clamp(x, 0, 1)²`.
@@ -977,6 +1271,7 @@ impl Dense {
         let l3_bias = take(buckets)?;
         Ok(Self {
             layers,
+            bytes: None,
             #[cfg(test)]
             l1_weights: l1.into_boxed_slice(),
             l1_columns,
@@ -991,6 +1286,36 @@ impl Dense {
         })
     }
 
+    /// Ce que [`avx2::byte_tail`] lit du seau `bucket`, si la deuxième couche
+    /// a les [`BYTE_SECOND`] sorties qu'il sait calculer.
+    #[cfg(target_arch = "x86_64")]
+    fn byte_tail<'a>(&'a self, bytes: &'a ByteLayer, bucket: usize) -> Option<ByteTail<'a>> {
+        if self.layers.l2 != BYTE_SECOND {
+            return None;
+        }
+        let groups = BYTE_SECOND / LANES;
+        let (l2_groups, _) = self.l2_groups.as_chunks::<LANES>();
+        let (l2_groups, _) = l2_groups.as_chunks::<BYTE_OUTPUTS>();
+        let (l2_groups, _) = l2_groups.as_chunks::<{ BYTE_SECOND / LANES }>();
+        let (l2_bias, _) = self.l2_bias.as_chunks::<LANES>();
+        let (l3_weights, _) = self.l3_weights.as_chunks::<LANES>();
+        Some(ByteTail {
+            scales: &bytes.scales[bucket],
+            l1_bias: self.l1_bias.as_chunks().0.get(bucket)?,
+            l2_groups: l2_groups.get(bucket)?,
+            l2_bias: l2_bias[bucket * groups..].first_chunk()?,
+            l3_weights: l3_weights[bucket * groups..].first_chunk()?,
+            l3_bias: self.l3_bias[bucket],
+        })
+    }
+
+    /// Fait jouer la première couche à huit bits, si sa largeur s'y prête.
+    fn play_in_bytes(&mut self) {
+        if self.layers.l1 == BYTE_OUTPUTS {
+            self.bytes = Some(ByteLayer::new(&self.l1_columns));
+        }
+    }
+
     /// La sortie du réseau pour le seau `bucket`, en unités de la sortie de
     /// bullet — avant `× SCALE`. La première couche se calcule en entiers
     /// exacts, par le produit creux ([`Dense::first_layer`]), que les tests
@@ -1000,7 +1325,35 @@ impl Dense {
     /// rendent la même évaluation. Il joue depuis son rejeu sur
     /// n10r16h512l, −18,2 % de temps au même arbre (T-0071).
     fn forward(&self, us: &Accumulator, them: &Accumulator, bucket: usize) -> f32 {
-        self.hidden_layers(&self.first_layer(&activations(us, them), bucket), bucket)
+        let Some(bytes) = &self.bytes else {
+            return self.hidden_layers(&self.first_layer(&activations(us, them), bucket), bucket);
+        };
+        let sums = bytes.sums(us, them, bucket);
+        #[cfg(target_arch = "x86_64")]
+        if let Some(output) = self
+            .byte_tail(bytes, bucket)
+            .and_then(|tail| avx2::byte_tail(&sums, &tail))
+        {
+            return output;
+        }
+        self.byte_tail_scalar(bytes, &sums, bucket)
+    }
+
+    /// Des sommes de la première couche à huit bits à la sortie, en Rust
+    /// ordinaire : la définition, dans l'ordre d'ADR-0049, que l'AVX2 doit
+    /// rendre au bit près.
+    fn byte_tail_scalar(
+        &self,
+        bytes: &ByteLayer,
+        sums: &[i32; BYTE_OUTPUTS],
+        bucket: usize,
+    ) -> f32 {
+        let mut first = [0f32; MAX_L1];
+        for (out, value) in first[..BYTE_OUTPUTS].iter_mut().enumerate() {
+            let bias = self.l1_bias[bucket * BYTE_OUTPUTS + out];
+            *value = screlu(sums[out] as f32 * bytes.scales[bucket][out] + bias);
+        }
+        self.output(&self.second_layer(&first, bucket), bucket)
     }
 
     /// Les sommes entières de la première couche dense, sortie par sortie,
@@ -1326,8 +1679,16 @@ impl Network {
     /// autre taille de couche cachée, ou un fichier qui n'est pas un réseau —,
     /// ou des poids qui pourraient faire déborder un accumulateur ou le
     /// produit scalaire.
+    ///
+    /// La première couche dense d'un réseau multicouche se réduit ici à huit
+    /// bits, si elle a [`BYTE_OUTPUTS`] sorties : c'est ainsi que joue le
+    /// réseau du binaire. [`Network::from_bytes_with`] la laisse en `i16`.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
-        Self::from_bytes_with(bytes, ARCH)
+        let mut network = Self::from_bytes_with(bytes, ARCH)?;
+        if let Some(dense) = &mut network.dense {
+            dense.play_in_bytes();
+        }
+        Ok(network)
     }
 
     /// Lit un réseau d'une architecture donnée — celle du binaire pour
@@ -1657,14 +2018,11 @@ impl Network {
     }
 }
 
-/// Le réseau que le binaire embarque : n10r16h512g, la séance de B-0148 — la
-/// recette en étapes, l'architecture et les 800 superlots de n10r16h512e, sur
-/// 24,00 G positions étiquetées à 1 250 nœuds, 16,82 G par N10r16h512
-/// (B-0024) et 7,18 G par N10r10h512 (B-0023) : `(768 × 16 → 512) × 2 → 1`,
-/// seize seaux de roi en miroir, huit seaux de sortie, depuis zéro. Entraîné
-/// du 23 au 24 déc. 2026. Sa courbe de perte et la sortie complète de
-/// l'entraînement sont à côté de lui, dans `reseaux/`.
-const EMBEDDED: &[u8] = include_bytes!("../../reseaux/n10r16h512g-768x16hm-512-s8-800.bin");
+/// Le réseau que le binaire embarque, n10r16h512lo : n10r16h512l (séance C5)
+/// dont la première couche dense est calée pour l'octet, ses arrondis choisis
+/// sur de vraies activations et ses neurones rangés par quatre pour que les
+/// zéros tombent ensemble (T-0182). Candidat de mesure.
+const EMBEDDED: &[u8] = include_bytes!("../../reseaux/n10r16h512lo-768x16hm-512-s8-l16x32-800.bin");
 
 /// Le réseau embarqué, lu une seule fois et partagé.
 ///
@@ -2533,6 +2891,197 @@ mod tests {
             + avx2_sparse_matches_scalar::<16>(&mut rng)
             + avx2_sparse_matches_scalar::<32>(&mut rng);
         assert_eq!(checked, 3 * 11 * 6);
+    }
+
+    /// Des groupes de poids tirés dans `±bound`, pour un seau.
+    fn random_groups(rng: &mut Rng, bound: i16) -> Vec<GroupWeights> {
+        (0..GROUPS)
+            .map(|_| GroupWeights(std::array::from_fn(|_| rng.spread(bound) as i8)))
+            .collect()
+    }
+
+    #[test]
+    #[cfg(target_arch = "x86_64")]
+    fn la_couche_a_huit_bits_en_avx2_rend_la_definition() {
+        // T-0182 : les mêmes sommes à l'unité, sinon deux binaires ne
+        // chercheraient plus le même arbre. Des accumulateurs ordinaires, puis
+        // de toute la plage `i16`, puis saturés partout avec les plus grands
+        // poids : là, chaque paire de produits dépasse seize bits, et les deux
+        // côtés doivent la borner de même.
+        let available = std::arch::is_x86_feature_detected!("avx2");
+        let mut rng = Rng(0x0182);
+        let (mut bounded, mut cases) = (0, 0);
+        for round in 0..300 {
+            let spread = [300, i16::MAX, 40][round % 3];
+            let full = round % 10 == 9;
+            let mut draw = || {
+                Accumulator(std::array::from_fn(|_| {
+                    if full { 300 } else { rng.spread(spread) }
+                }))
+            };
+            let (us, them) = (draw(), draw());
+            let groups = if full {
+                vec![GroupWeights([if round % 20 == 9 { 127 } else { -127 }; 64]); GROUPS]
+            } else {
+                random_groups(&mut rng, 127)
+            };
+            let activations = byte_activations(&us, &them);
+            let expected = byte_sums_scalar(&activations, &groups);
+            avx2::BYTES.with(|count| count.set(0));
+            let got = avx2::byte_sums(&us, &them, &groups);
+            assert_eq!(got.is_some(), available);
+            assert_eq!(
+                avx2::BYTES.with(std::cell::Cell::get),
+                usize::from(available)
+            );
+            if let Some(got) = got {
+                assert_eq!(got, expected, "tour {round}");
+            }
+            // Bornée, la paire vaut moins que son produit exact.
+            let exact = |out: usize| -> i32 {
+                (0..HIDDEN)
+                    .map(|u| {
+                        let weight = groups[u / GROUP].0[out * GROUP + u % GROUP];
+                        i32::from(activations.0[u]) * i32::from(weight)
+                    })
+                    .sum()
+            };
+            bounded += usize::from((0..BYTE_OUTPUTS).any(|out| exact(out) != expected[out]));
+            cases += 1;
+        }
+        assert!(
+            bounded >= 30,
+            "des paires bornées sur {bounded} cas de {cases}"
+        );
+        // Un nombre de groupes qui n'est pas celui du réseau se refuse.
+        let none = Accumulator::default();
+        assert!(avx2::byte_sums(&none, &none, &random_groups(&mut rng, 1)[1..]).is_none());
+    }
+
+    #[test]
+    #[cfg(target_arch = "x86_64")]
+    fn la_fin_a_huit_bits_en_avx2_rend_la_definition_au_bit_pres() {
+        // T-0182 : les deux couches flottantes en AVX2, au même arrondi que la
+        // définition. Des sommes de toutes tailles, pour que chaque sortie
+        // tombe sous zéro, entre zéro et un, et au-dessus.
+        let available = usize::from(std::arch::is_x86_feature_detected!("avx2"));
+        let mut rng = Rng(0x1821);
+        let (arch, mut network) = dense_network(184, BYTE_OUTPUTS, BYTE_SECOND, 120);
+        let dense = network.dense.as_mut().unwrap();
+        dense.play_in_bytes();
+        let bytes = dense.bytes.as_ref().unwrap();
+        let mut distinct = std::collections::BTreeSet::new();
+        for round in 0..400 {
+            let bucket = round % arch.output_buckets;
+            let size = [2_000, 200_000, 2_000_000][round % 3];
+            let sums = std::array::from_fn(|_| i32::from(rng.spread(1_000)) * size / 1_000);
+            let expected = dense.byte_tail_scalar(bytes, &sums, bucket);
+            avx2::TAILS.with(|count| count.set(0));
+            let tail = dense.byte_tail(bytes, bucket).unwrap();
+            let got = avx2::byte_tail(&sums, &tail);
+            assert_eq!(avx2::TAILS.with(std::cell::Cell::get), available);
+            assert_eq!(got.is_some(), available == 1);
+            if let Some(got) = got {
+                assert_eq!(got.to_bits(), expected.to_bits(), "tour {round}");
+            }
+            distinct.insert(expected.to_bits());
+        }
+        assert!(
+            distinct.len() > 300,
+            "{} sorties distinctes",
+            distinct.len()
+        );
+        // Le passage avant entier emploie les deux moitiés vectorielles.
+        let accumulator = Accumulator(std::array::from_fn(|_| rng.spread(200)));
+        avx2::TAILS.with(|count| count.set(0));
+        avx2::BYTES.with(|count| count.set(0));
+        dense.forward(&accumulator, &accumulator, 0);
+        assert_eq!(avx2::TAILS.with(std::cell::Cell::get), available);
+        assert_eq!(avx2::BYTES.with(std::cell::Cell::get), available);
+        // Une autre deuxième couche passe par la définition.
+        let (_, mut other) = dense_network(185, BYTE_OUTPUTS, 8, 120);
+        let other = other.dense.as_mut().unwrap();
+        other.play_in_bytes();
+        assert!(other.byte_tail(other.bytes.as_ref().unwrap(), 0).is_none());
+    }
+
+    #[test]
+    fn une_activation_sur_un_octet_est_l_arrondi_de_la_grande() {
+        // 255 × 255 / 256 = 254,004 ; 128 est la première à compter ; une
+        // moitié négative ou une activation au-delà de `QA` se bornent.
+        let mut us = Accumulator::default();
+        for (unit, (low, high)) in [
+            (255, 255),
+            (300, 300),
+            (127, 1),
+            (128, 1),
+            (-5, 200),
+            (200, -5),
+            (16, 24),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            us.0[unit] = low;
+            us.0[unit + HIDDEN / 2] = high;
+        }
+        let bytes = byte_activations(&us, &Accumulator::default());
+        assert_eq!(bytes.0[..8], [254, 254, 0, 1, 0, 0, 2, 0]);
+        // Le camp au trait d'abord.
+        let bytes = byte_activations(&Accumulator::default(), &us);
+        assert_eq!(bytes.0[HIDDEN / 2..][..4], [254, 254, 0, 1]);
+        assert_eq!(bytes.0[..4], [0; 4]);
+    }
+
+    #[test]
+    fn les_poids_reduits_rendent_la_couche_a_leur_arrondi_pres() {
+        // Chaque sortie prend l'échelle de son plus grand poids, qui devient
+        // 127 ; ramenée par son échelle, la somme retombe sur le produit en
+        // `i16`, à l'arrondi des poids et des activations près. Le réseau du
+        // binaire joue ainsi, celui de `from_bytes_with` non.
+        let (arch, mut network) = dense_network(182, BYTE_OUTPUTS, 32, 120);
+        let mut rng = Rng(0x1820);
+        let dense = network.dense.as_mut().unwrap();
+        assert!(dense.bytes.is_none());
+        dense.play_in_bytes();
+        let bytes = dense.bytes.as_ref().unwrap();
+        for bucket in 0..arch.output_buckets {
+            let groups = &bytes.groups[bucket * GROUPS..(bucket + 1) * GROUPS];
+            for out in 0..BYTE_OUTPUTS {
+                let row = &dense.l1_weights[(bucket * BYTE_OUTPUTS + out) * HIDDEN..][..HIDDEN];
+                let largest = row.iter().map(|w| w.abs()).max().unwrap();
+                for (unit, &weight) in row.iter().enumerate() {
+                    let reduced = groups[unit / GROUP].0[out * GROUP + unit % GROUP];
+                    let expected = f64::from(weight) * 127.0 / f64::from(largest);
+                    assert!((f64::from(reduced) - expected).abs() <= 0.5 + 1e-4);
+                }
+            }
+            for _ in 0..20 {
+                let mut draw = || Accumulator(std::array::from_fn(|_| rng.spread(150)));
+                let (us, them) = (draw(), draw());
+                let wide = activations(&us, &them);
+                let exact = dense.first_layer(&wide, bucket);
+                let sums = bytes.sums(&us, &them, bucket);
+                // Au pire : un demi-poids par activation, et une demi-unité
+                // d'activation par poids d'au plus 2.
+                let total: i32 = wide.iter().sum();
+                let worst = f64::from(total) / f64::from(QA * QA) / 127.0
+                    + 2.0 * HIDDEN as f64 * 128.0 / f64::from(QA * QA);
+                for out in 0..BYTE_OUTPUTS {
+                    let got = f64::from(sums[out] as f32 * bytes.scales[bucket][out]);
+                    let want = exact[out] as f64 / f64::from(L1_SCALE);
+                    assert!(
+                        (got - want).abs() <= worst,
+                        "{got} contre {want}, borne {worst}"
+                    );
+                }
+            }
+        }
+        // Une largeur que l'octet ne sait pas faire garde le produit en `i16`.
+        let (_, mut narrow) = dense_network(183, 8, 32, 120);
+        let narrow = narrow.dense.as_mut().unwrap();
+        narrow.play_in_bytes();
+        assert!(narrow.bytes.is_none());
     }
 
     #[test]
@@ -3813,7 +4362,7 @@ mod tests {
         // La confrontation de l'entraînement du réseau embarqué, rejouée à
         // chaque build : les dix-huit positions, ce qu'en disait le moteur et ce
         // qu'en disait bullet (`trainer.eval(fen) × 400`) au bout de
-        // l'entraînement — relevés dans `reseaux/n10r16h512g-768x16hm-512-s8-800.sortie.txt`.
+        // l'entraînement — relevés dans `reseaux/n10r16h512lo-768x16hm-512-s8-l16x32-800.sortie.txt`.
         // Le seul test qui confronte l'inférence à l'entraîneur sur un VRAI
         // réseau ; ceux d'au-dessus tiennent des réseaux aléatoires.
         //
@@ -3825,58 +4374,58 @@ mod tests {
         const CONFRONTATION: [(&str, i32, i32); 18] = [
             (
                 "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                45,
-                59,
+                57,
+                55,
             ),
             (
                 "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-                -313,
-                -306,
+                -452,
+                -447,
             ),
-            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 128, 120),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 109, 111),
             (
                 "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
-                63,
-                46,
+                -203,
+                -236,
             ),
             (
                 "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
-                65,
-                57,
+                118,
+                109,
             ),
             (
                 "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
-                49,
-                47,
+                43,
+                38,
             ),
             (
                 "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
-                -67,
-                -53,
+                -38,
+                -44,
             ),
             (
                 "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R b KQkq - 0 1",
-                406,
-                424,
+                587,
+                568,
             ),
             (
                 "r2q1rk1/pp2bppp/2n1bn2/3p4/3P4/2NBBN2/PP3PPP/R2Q1RK1 b - - 0 1",
-                25,
-                26,
+                9,
+                9,
             ),
-            ("6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", -2873, -2888),
-            ("8/8/8/4k3/8/8/4KP2/8 w - - 0 1", 532, 531),
-            ("8/5pk1/6p1/8/8/1Q6/5PPP/6K1 b - - 0 1", -5280, -5302),
-            ("2kr3r/ppp2ppp/2n5/8/8/2N5/PPP2PPP/2KR3R w - - 0 12", 58, 60),
+            ("6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", -2224, -2237),
+            ("8/8/8/4k3/8/8/4KP2/8 w - - 0 1", 472, 490),
+            ("8/5pk1/6p1/8/8/1Q6/5PPP/6K1 b - - 0 1", -2417, -2431),
+            ("2kr3r/ppp2ppp/2n5/8/8/2N5/PPP2PPP/2KR3R w - - 0 12", 50, 56),
             (
                 "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
-                118,
-                114,
+                96,
+                85,
             ),
-            ("8/8/4k3/3p4/3P4/4K3/8/8 w - - 0 1", 36, 32),
-            ("4k3/8/8/2K5/8/8/8/R7 w - - 0 1", 1407, 1395),
-            ("8/8/3k4/8/3K4/8/8/8 w - - 0 1", -43, -43),
-            ("1k6/8/8/8/8/8/8/K7 b - - 0 1", -7, -7),
+            ("8/8/4k3/3p4/3P4/4K3/8/8 w - - 0 1", 8, 11),
+            ("4k3/8/8/2K5/8/8/8/R7 w - - 0 1", 1460, 1470),
+            ("8/8/3k4/8/3K4/8/8/8 w - - 0 1", 5, 5),
+            ("1k6/8/8/8/8/8/8/K7 b - - 0 1", 9, 9),
         ];
         let network = embedded().unwrap();
         let mut gaps = Vec::new();
