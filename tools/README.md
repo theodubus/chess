@@ -1062,6 +1062,8 @@ qui ne reconnaît plus ses jobs les relance sans fin.
 **`places = N`**, en tête du fichier, borne les jobs de la file elle-même, seize par
 défaut : pendant une campagne SPSA de dix jobs, `places = 6`. Sans elle, la file
 prendrait les places que la campagne libère entre deux manches.
+**`places_jusqu_a`**, une date et une heure avec son fuseau, dit quand `places` cesse
+de valoir : la file reprend alors ses seize sans qu'une session la touche.
 
 Un match dont le verdict est rendu se retire du fichier. **Avancer `depuis`
 demande d'avoir retiré d'abord tout match qui a des jobs plus anciens** : la

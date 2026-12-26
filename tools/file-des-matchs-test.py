@@ -36,10 +36,12 @@ CONTRADICTORY = twelve(107, 117)[:10] + ["5,60,462,164,9", "9,164,462,60,5"]
 REPEATED = twelve(107, 117)[:11] + twelve(107, 117)[:1]
 
 
-def queue(*matches, pause=False, since="2026-12-24", places=None):
+def queue(*matches, pause=False, since="2026-12-24", places=None, until=None):
     text = f"depuis = {since}\npause = {str(pause).lower()}\n"
     if places is not None:
         text += f"places = {json.dumps(places)}\n"
+    if until is not None:
+        text += f"places_jusqu_a = {until}\n"
     for m in matches:
         text += "\n[[match]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in m.items())
     return fm.read_queue(text)
@@ -268,6 +270,29 @@ class TheTurn(unittest.TestCase):
         hub = FakeHub()
         turn(queue(one_look(), places=0), hub)
         self.assertEqual(hub.launched, [])
+
+    def test_the_places_come_back_by_themselves_when_the_campaign_ends(self):
+        q = queue(one_look(jobs=16), places=4, until="2026-12-27T09:30:00Z")
+        at = lambda hour, minute: datetime.datetime(2026, 12, 27, hour, minute, tzinfo=datetime.timezone.utc)
+        hub = FakeHub()
+        turn(q, hub, now=at(9, 29))
+        self.assertEqual(len(hub.launched), 4)
+        # À l'heure dite, la file reprend les seize, celles qu'elle tient comprises.
+        turn(q, hub, now=at(9, 30))
+        self.assertEqual(len(hub.launched), 16)
+        # Un autre fuseau, la même heure ; et la borne du compte tient toujours.
+        q = queue(one_look(jobs=16), places=4, until="2026-12-27T10:30:00+01:00")
+        hub = FakeHub(other_jobs=10)
+        turn(q, hub, now=at(9, 30))
+        self.assertEqual(len(hub.launched), 6)
+
+    def test_an_end_of_places_refuses_what_it_cannot_mean(self):
+        # Sans fuseau, une heure ne dit pas quand ; une date seule, un entier, un texte non plus.
+        for until in ("2026-12-27T09:30:00", "2026-12-27", "9", '"2026-12-27T09:30:00Z"'):
+            with self.assertRaises(fm.Refusal, msg=until):
+                queue(one_look(), places=4, until=until)
+        with self.assertRaises(fm.Refusal):
+            queue(one_look(), until="2026-12-27T09:30:00Z")
 
     def test_a_dry_turn_does_nothing(self):
         q = queue(one_look(), two_looks())
