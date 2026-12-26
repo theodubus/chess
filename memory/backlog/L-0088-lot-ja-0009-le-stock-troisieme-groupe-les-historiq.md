@@ -5,3 +5,9 @@
 
 T-0172 seule : `engine/src/search.rs`, `engine/src/memory.rs`, ses rustines et `tools/file-des-matchs.toml`. Le moteur de `main` ne change pas. Les verdicts qui
 tombent pendant ce temps (T-0144, T-0145, T-0174) et le réseau de base (T-0164) gardent leurs lots.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : 4ba0121d..d1b675be + arbre de travail 0e463d18e9c1

@@ -12,28 +12,6 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
-nom = "T-0174 pendule à contrôle annoncé"
-candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
-reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
-regards = 2
-cadence = "40/8+0.04"
-reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
-
-[[match]]
-nom = "T-0145 futilité des captures"
-candidat = "ccbd48fe5add3d0179f5984f8eacf3b4bd23fadd"
-reference = "dd4bcf86c0763f25564fff49ec4869317a59508d"
-regards = 2
-
-[[match]]
-nom = "T-0176 vingt coups contre vingt-cinq"
-candidat = "575edc234aaba0fb871937bb665cc74712865933"
-reference = "575edc234aaba0fb871937bb665cc74712865933"
-jobs = 4
-cadence = "12+0"
-reglages = "SR_MOVES_TO_GO_SANS_INCREMENT=20"
-
-[[match]]
 nom = "T-0146 continuation selon la capture"
 candidat = "9229e2297f7114fe2593ac358e69b5e279d9b4ad"
 reference = "3dd2fd38664f261b37b764a8507c009a840e29ae"
