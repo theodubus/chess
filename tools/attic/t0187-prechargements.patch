@@ -1,0 +1,250 @@
+--- a/engine/src/search.rs	2026-12-26 19:30:03.935573822 +0000
++++ b/engine/src/search.rs	2026-12-26 19:30:03.946517337 +0000
+@@ -27,7 +27,7 @@
+ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+ use std::time::{Duration, Instant};
+ 
+-use cozy_chess::{BitBoard, Board, Color, Move, Piece, PieceMoves, Rank, Square};
++use cozy_chess::{BitBoard, Board, BoardBuilder, Color, Move, Piece, PieceMoves, Rank, Square};
+ 
+ use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
+ use crate::memory::Histories;
+@@ -91,6 +91,16 @@
+     };
+ }
+ 
++reglage! {
++    /// À un, le seau de l'enfant se précharge avant que le coup se joue.
++    EARLY_PREFETCH: i32 = 0
++}
++
++reglage! {
++    /// À un, la correction se lit avant que le réseau évalue.
++    CORRECTION_FIRST: i32 = 0
++}
++
+ /// Profondeur maximale de la recherche principale.
+ pub const MAX_DEPTH: u32 = 64;
+ 
+@@ -654,6 +664,7 @@
+     excluded: Vec<Option<Move>>,
+     /// Réductions précalculées, indexées par profondeur puis par rang du coup.
+     lmr: Vec<i32>,
++    keys: &'static ChildKeys,
+     /// Ardoise de coups, une tranche par ply.
+     ///
+     /// Allouée une fois avec la recherche. Chaque nœud reçoit sa tranche et
+@@ -764,6 +775,7 @@
+             killers: vec![[0; 2]; MAX_PLY],
+             histories: Histories::new(),
+             lmr: build_lmr_table(),
++            keys: ChildKeys::shared(),
+             moved: vec![None; MAX_PLY + 1],
+             evals: vec![None; MAX_PLY + 1],
+             excluded: vec![None; MAX_PLY + 1],
+@@ -1083,6 +1095,23 @@
+         }
+     }
+ 
++    /// Précharge le seau de l'enfant avant que `mv` se joue, si sa clé se lit
++    /// par différence ; rend vrai s'il l'a fait.
++    #[inline]
++    fn prefetch_early(&self, board: &Board, mv: Move) -> bool {
++        if EARLY_PREFETCH == 0 {
++            return false;
++        }
++        let Some(piece) = piece_at(board, mv.from) else {
++            return false;
++        };
++        let Some(key) = self.keys.child(board, piece, mv) else {
++            return false;
++        };
++        self.tt.prefetch(key);
++        true
++    }
++
+     /// Le coup nul ne déplace aucune pièce : les accumulateurs du ply suivant
+     /// sont ceux-ci. Rangés par camp et non par trait, ils n'ont pas même à
+     /// s'échanger.
+@@ -1946,11 +1975,11 @@
+         // futilité inverse, celle des nœuds frontières (C39) et la garde du
+         // coup nul (C33) la lisent, et le drapeau `improving` la compare à
+         // celle de notre nœud précédent sur le chemin (voir `is_improving`).
+-        let raw = board
+-            .checkers()
+-            .is_empty()
+-            .then(|| self.known_eval(board, ply, hit));
+-        let mut static_eval = raw.map(|raw| corrected(raw, self.correction(board, ply)));
++        let calm = board.checkers().is_empty();
++        let ahead = (CORRECTION_FIRST != 0 && calm).then(|| self.correction(board, ply));
++        let raw = calm.then(|| self.known_eval(board, ply, hit));
++        let mut static_eval =
++            raw.map(|raw| corrected(raw, ahead.unwrap_or_else(|| self.correction(board, ply))));
+         if let Some(slot) = self.evals.get_mut(ply) {
+             *slot = static_eval;
+         }
+@@ -2188,6 +2217,7 @@
+                 quiets_seen += 1;
+             }
+ 
++            let early = self.prefetch_early(board, mv);
+             let mut child = board.clone();
+             child.play_unchecked(mv);
+ 
+@@ -2224,7 +2254,9 @@
+             // accumulateur (T-0089) : `search_node` comme la quiescence le
+             // sonderont (B-0108).
+             let new_depth = depth - 1 + extension;
+-            self.tt.prefetch(child.hash());
++            if !early {
++                self.tt.prefetch(child.hash());
++            }
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
+@@ -2485,9 +2517,10 @@
+             // un mat, qu'une évaluation n'annonce pas. L'élagage delta garde
+             // l'évaluation : il majore le gain d'une capture depuis la
+             // position telle qu'elle est.
++            let ahead = (CORRECTION_FIRST != 0).then(|| self.correction(board, ply));
+             let known = self.known_eval(board, ply, hit);
+             raw = Some(known);
+-            stand_pat = corrected(known, self.correction(board, ply));
++            stand_pat = corrected(known, ahead.unwrap_or_else(|| self.correction(board, ply)));
+             let stand = refined_stand_pat(hit, stand_pat);
+             if stand >= beta {
+                 return stand;
+@@ -2557,11 +2590,14 @@
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
++            let early = self.prefetch_early(board, mv);
+             let mut child = board.clone();
+             child.play_unchecked(mv);
+             // Le seau de l'enfant, préchargé avant la dérivation de son
+             // accumulateur : la quiescence le sondera (T-0089).
+-            self.tt.prefetch(child.hash());
++            if !early {
++                self.tt.prefetch(child.hash());
++            }
+             self.push_move(board, mv, ply);
+ 
+             let score = -self.quiescence(&child, -beta, -alpha, ply + 1, rest);
+@@ -3047,6 +3083,117 @@
+     }
+ }
+ 
++/// Les parts d'une clé de Zobrist qu'un coup change : le trait, et une pièce sur
++/// une case. Lues par différence entre deux plateaux, les clés de `cozy-chess`
++/// étant privées ; un test confronte chaque clé d'enfant au coup joué.
++struct ChildKeys {
++    /// La part du trait.
++    side: u64,
++    /// Par camp, pièce et case. Celles des rois sont relatives à la case e4, un
++    /// plateau sans roi ne se construisant pas : seule leur différence d'une
++    /// case à l'autre a un sens, et c'est la seule qui serve.
++    pieces: [[[u64; 64]; 6]; 2],
++}
++
++impl ChildKeys {
++    fn shared() -> &'static Self {
++        static KEYS: std::sync::LazyLock<ChildKeys> = std::sync::LazyLock::new(ChildKeys::read);
++        &KEYS
++    }
++
++    fn read() -> Self {
++        let hash = |side: Color, pieces: &[(Square, Piece, Color)]| {
++            let mut builder = BoardBuilder::empty();
++            builder.side_to_move = side;
++            for &(square, piece, color) in pieces {
++                let slot = builder.square_mut(square);
++                if slot.is_some() {
++                    return None;
++                }
++                *slot = Some((piece, color));
++            }
++            builder.build().ok().map(|board| board.hash())
++        };
++        let mut pieces = [[[0; 64]; 6]; 2];
++        for color in Color::ALL {
++            for square in Square::ALL {
++                // Le trait à l'adversaire, que la pièce posée peut mettre en
++                // échec ; une seconde place pour les rois quand la première est
++                // prise, ou trop proche.
++                for (ours, theirs) in [(Square::A1, Square::H8), (Square::H1, Square::A8)] {
++                    let kings = [(ours, Piece::King, color), (theirs, Piece::King, !color)];
++                    let Some(empty) = hash(!color, &kings) else {
++                        continue;
++                    };
++                    for piece in [
++                        Piece::Pawn,
++                        Piece::Knight,
++                        Piece::Bishop,
++                        Piece::Rook,
++                        Piece::Queen,
++                    ] {
++                        if let Some(with) =
++                            hash(!color, &[kings[0], kings[1], (square, piece, color)])
++                        {
++                            pieces[color as usize][piece as usize][square as usize] = with ^ empty;
++                        }
++                    }
++                    let king = |at| hash(!color, &[(at, Piece::King, color), kings[1]]);
++                    if let (Some(here), Some(origin)) = (king(square), king(Square::E4)) {
++                        pieces[color as usize][Piece::King as usize][square as usize] =
++                            here ^ origin;
++                    }
++                }
++            }
++        }
++        let board = Board::default();
++        let side = board
++            .null_move()
++            .map_or(0, |passed| board.hash() ^ passed.hash());
++        Self { side, pieces }
++    }
++
++    /// La clé de `board` une fois `mv` joué, `piece` étant la pièce qui bouge.
++    ///
++    /// Les coups qui changent autre chose que deux cases et le trait — un droit
++    /// de roque qui peut tomber, une promotion, la case de prise en passant
++    /// qu'un double pas pose et qu'une prise consomme — se jouent : ils sont
++    /// rares, et les écrire à part ferait une seconde copie des règles.
++    fn child(&self, board: &Board, piece: Piece, mv: Move) -> Option<u64> {
++        let us = board.side_to_move();
++        let plain = match piece {
++            Piece::Pawn => {
++                mv.promotion.is_none()
++                    && (mv.from as usize).abs_diff(mv.to as usize) != 16
++                    && (mv.from.file() == mv.to.file() || board.occupied().has(mv.to))
++            }
++            Piece::Rook | Piece::King => no_castling(board, us),
++            _ => true,
++        };
++        let victim = piece_at(board, mv.to);
++        if !plain || (victim == Some(Piece::Rook) && !no_castling(board, !us)) {
++            return None;
++        }
++        let ours = &self.pieces[us as usize][piece as usize];
++        let taken = victim.map_or(0, |victim| {
++            self.pieces[!us as usize][victim as usize][mv.to as usize]
++        });
++        Some(
++            board.hash_without_ep()
++                ^ self.side
++                ^ ours[mv.from as usize]
++                ^ ours[mv.to as usize]
++                ^ taken,
++        )
++    }
++}
++
++/// Vrai si le camp `color` n'a plus aucun droit de roque.
++fn no_castling(board: &Board, color: Color) -> bool {
++    let rights = board.castle_rights(color);
++    rights.short.is_none() && rights.long.is_none()
++}
++
+ /// L'index d'un coup dans l'historique de continuation : la pièce colorée
+ /// qui bouge, puis sa case d'arrivée.
+ fn piece_to_index(side: Color, piece: Piece, to: Square) -> usize {

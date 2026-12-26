@@ -1,0 +1,72 @@
+diff -ru -x rust-toolchain.toml a/engine/src/search.rs b/engine/src/search.rs
+--- a/engine/src/search.rs	2026-12-26 19:29:19.031300011 +0000
++++ b/engine/src/search.rs	2026-12-26 19:29:19.058003346 +0000
+@@ -39,6 +39,16 @@
+ use crate::see;
+ use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
+ 
++// SONDE jetable (T-0186) — ne jamais fusionner. Les compteurs de T-0172, au
++// format du rejoueur de `t0134-sonde-reductions.patch` : 0 coupures bêta ; 1
++// dont au premier coup cherché ; 2 décisions de LMR ; 3 la somme de leurs
++// réductions, en plis ; 4 nœuds de `search_node` ; 5 coupures d'un tranquille
++// qui apprennent.
++pub static SONDES: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++fn sonde(i: usize, n: u64) {
++    SONDES[i].fetch_add(n, Ordering::Relaxed);
++}
++
+ /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
+ /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
+ /// illisible arrête la compilation au lieu de jouer avec un défaut.
+@@ -2120,6 +2130,7 @@
+             return self.static_eval(board, ply);
+         };
+ 
++        sonde(4, 1);
+         self.nodes += 1;
+         if self.should_abort() {
+             return 0;
+@@ -2558,6 +2569,16 @@
+             } else {
+                 0
+             };
++            if quiet
++                && !in_check
++                && child.checkers().is_empty()
++                && depth >= LMR_MIN_DEPTH
++                && index >= LMR_FIRST_REDUCED
++            {
++                sonde(2, 1);
++                sonde(3, reduction as u64);
++            }
++            let premier = first;
+ 
+             self.path.push(child.hash());
+             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
+@@ -2624,6 +2645,9 @@
+                     alpha = score;
+                     self.pv.push(ply, mv);
+                     if alpha >= beta {
++                        sonde(0, 1);
++                        sonde(1, u64::from(premier));
++                        sonde(5, u64::from(quiet && !is_trivial_cut(tried_count, depth)));
+                         // Un coup tranquille qui réfute une variante en réfute
+                         // souvent d'autres : on s'en souvient. Une coupure
+                         // triviale n'apprend que le killer.
+diff -ru -x rust-toolchain.toml a/engine/src/uci.rs b/engine/src/uci.rs
+--- a/engine/src/uci.rs	2026-12-26 19:29:19.031451462 +0000
++++ b/engine/src/uci.rs	2026-12-26 19:29:19.058531496 +0000
+@@ -485,6 +485,13 @@
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));

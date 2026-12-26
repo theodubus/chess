@@ -8,6 +8,10 @@ préchargement attend `play_unchecked`, dont il pourrait recouvrir le temps. Cai
 
 La clé de l'enfant par différence est écrite pour `ETC_MIN_DEPTH`, dans `tools/attic/t0171-second-groupe-en-reglages.patch`. **Attendu**, confiance faible : × 0,98 à 1,00 du temps à eux deux.
 
+**Mesuré au conteneur** (J-2026-12-26-BG) : `EARLY_PREFETCH` ne rend rien, fermé. `CORRECTION_FIRST` rend × 0,976, × 0,984 contre le témoin. **Ce qui reste** : l'écrire sans réglage, `self.correction(board, ply)` lue avant `known_eval`
+dans `search_node` et dans `quiescence`, hors échec ; le commiter sur la branche, puis `rejeu.yml` contre son parent, trois ou quatre runs, chacun un processeur, quand la campagne SPSA rend ses places (vers 9 h 30 le 27 déc.). Il
+entre dans `main` si le candidat bat le témoin sur les runners, et se révoque sinon.
+
 ## Fait quand
 
 - [ ] chaque levier à arbre identique, son temps au conteneur puis, sous × 0,995, par `rejeu.yml`, au journal
