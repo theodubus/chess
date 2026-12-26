@@ -12,6 +12,21 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
+nom = "T-0175 tranquilles sans tri"
+candidat = "33ceaed7ca58e6d5484993ea712550e6f454f8ab"
+reference = "9c73abc7c4232f8635bb0e11d2593f33d642045e"
+regards = 2
+
+[[match]]
+nom = "T-0174 contrôle à cadence longue"
+candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
+reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
+jobs = 8
+cadence = "40/60+0.3"
+parties = 300
+reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
+
+[[match]]
 nom = "T-0146 continuation selon la capture"
 candidat = "9229e2297f7114fe2593ac358e69b5e279d9b4ad"
 reference = "3dd2fd38664f261b37b764a8507c009a840e29ae"
