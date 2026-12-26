@@ -38,6 +38,8 @@ veille. Sans `veille`, il reste allumé. Au troisième, `LA SÉANCE EST FINIE`.
 commande : `main apporte une autre version de ce script`, et `le téléchargement de … a échoué`. **La branche `reseau/b22` se garde** jusqu'à la
 fin : c'est là que le script voit ce qui est fait.
 
+**Où ça en est, le 26 déc.** : la base est poussée et mesurée (J-2026-12-26-S) ; Théo a lancé le large le matin ; reste la troisième, les seize sorties, par la même commande.
+
 ## Fait quand
 
 - [ ] les trois réseaux poussés sur `reseau/b22`, ou l'échec rapporté avec `resume.txt`

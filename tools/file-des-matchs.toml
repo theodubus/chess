@@ -12,6 +12,12 @@ depuis = 2026-12-24
 pause = false
 
 [[match]]
+nom = "T-0177 groupe ProbCut et tranquilles sans tri"
+candidat = "f7a0fe983fd9dbe4fd8e9a6416a0768e9c71e36d"
+reference = "a601d312ca41c8cb9b80cc1c45a177918581022f"
+jobs = 12
+
+[[match]]
 nom = "T-0174 contrôle à cadence longue"
 candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
 reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
