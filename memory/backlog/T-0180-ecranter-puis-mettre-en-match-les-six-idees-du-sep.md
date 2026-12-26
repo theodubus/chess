@@ -1,0 +1,13 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0180 — Écranter puis mettre en match les six idées du septième lot, les parades de la quiescence et l'élagage par l'historique d'abord
+
+> statut : ouvert · origine : J-2026-12-26-V · besoin : B-0160 · lu : backlog@ed0b5f7e
+
+Six idées sans match passé, écrites en `reglage!` éteints sur la base du groupe de T-0177 ; leurs sources, leurs attendus et la règle : J-2026-12-26-V. Leur rustine
+va à l'attic avec le commit de mesure.
+
+## Fait quand
+
+- [ ] l'arbre de chaque forme à la profondeur 16, au journal, contre son attendu
+- [ ] celles que la règle garde commitées puis révoquées, leurs attendus en Elo écrits, et leur `[[match]]` dans la file
+- [ ] leurs verdicts au journal
