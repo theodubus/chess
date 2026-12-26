@@ -464,23 +464,6 @@ pub struct Search {
     /// un par classe de stabilité du coup — voir [`deadlines_ms`] et
     /// [`stability_class`].
     soft_deadlines: Option<[Instant; STABILITY_CLASSES]>,
-    /// Les nœuds passés sous chaque coup de la racine pendant l'itération en
-    /// cours, fenêtres d'aspiration comprises : l'effort que lit
-    /// [`soft_factor`].
-    root_effort: Vec<(Move, u64)>,
-    /// Le score rendu par la recherche d'avant, du même camp puisque chacun
-    /// ne cherche qu'à son tour : la chute se mesure contre lui. Oublié par
-    /// `ucinewgame`.
-    last_score: Option<i32>,
-    /// Rend le coup neuf d'une itération interrompue — voir [`KEEP_PARTIAL`].
-    keep_partial: bool,
-    /// Ce que l'itération en cours a déjà établi à la racine.
-    partial: PartialIteration,
-    /// Les coups de la racine dont la recherche est revenue sans abandon
-    /// pendant l'itération en cours : l'oracle, indépendant de `partial`, de
-    /// ce qu'une itération interrompue a le droit de rendre.
-    #[cfg(test)]
-    root_completed: Vec<Move>,
     /// Budget de nœuds, quand `go nodes` en impose un.
     node_limit: Option<u64>,
     /// Vrai tant que la recherche PONDÈRE : lancée par `go ponder`, pas encore
@@ -666,12 +649,6 @@ impl Search {
             started: Instant::now(),
             hard_deadline: None,
             soft_deadlines: None,
-            root_effort: Vec::with_capacity(MAX_MOVES),
-            last_score: None,
-            keep_partial: KEEP_PARTIAL > 0,
-            partial: PartialIteration::default(),
-            #[cfg(test)]
-            root_completed: Vec::new(),
             pondering: Arc::new(AtomicBool::new(false)),
             last_pv: Vec::new(),
             node_limit: None,
@@ -1023,7 +1000,6 @@ impl Search {
     /// Vide la table de transposition. À appeler sur `ucinewgame`.
     pub fn clear_table(&mut self) {
         self.tt.clear();
-        self.last_score = None;
         self.killers.fill([0; 2]);
         self.histories.butterfly.fill(0);
         self.histories.continuation.fill(0);
@@ -1204,18 +1180,12 @@ impl Search {
         let mut previous = DRAW;
         // Itérations achevées de suite sur le même coup, celle-ci comprise.
         let mut stable = 0;
-        let mut steadiness = ScoreSteadiness::default();
-        let before = self.last_score;
         // Les seuls accumulateurs recalculés de zéro : tout le reste de
         // l'arbre en dérive, coup par coup.
         if let (Some(network), Some(root)) = (&self.network, self.accumulators.first_mut()) {
             *root = network.refresh(board);
         }
         for depth in 1..=max_depth {
-            self.root_effort.clear();
-            self.partial.start(best);
-            #[cfg(test)]
-            self.root_completed.clear();
             let score = self.search_root(
                 board,
                 i32::try_from(depth).unwrap_or(1),
@@ -1225,16 +1195,8 @@ impl Search {
             );
 
             // Une itération interrompue a exploré ses coups dans le désordre :
-            // son résultat est partiel et ne remplace pas le précédent, sauf
-            // un coup cherché en entier qui a battu ce précédent à la même
-            // profondeur (B-0122).
+            // son résultat est partiel et ne remplace pas le précédent.
             if self.aborted {
-                if self.keep_partial
-                    && let Some(&mv) = self.partial.kept.first()
-                {
-                    best = Some(mv);
-                    self.last_pv.clone_from(&self.partial.kept);
-                }
                 break;
             }
 
@@ -1242,8 +1204,6 @@ impl Search {
             stable = if best == Some(mv) { stable + 1 } else { 1 };
             best = Some(mv);
             previous = score;
-            steadiness.push(score);
-            self.last_score = Some(score);
             self.last_pv = self.pv.line();
             report(&Info {
                 depth,
@@ -1265,15 +1225,9 @@ impl Search {
             // coup qui vient de changer mérite une itération de plus bien plus
             // qu'un coup inchangé depuis sept.
             if !self.is_pondering()
-                && self.soft_deadlines.is_some_and(|at| {
-                    let factor = soft_factor(
-                        &SOFT_SHAPE,
-                        steadiness.steps,
-                        effort_permille(&self.root_effort, mv),
-                        before.map_or(0, |before| before.saturating_sub(score)),
-                    );
-                    Instant::now() >= self.scaled_soft(at[stability_class(stable)], factor)
-                })
+                && self
+                    .soft_deadlines
+                    .is_some_and(|at| Instant::now() >= at[stability_class(stable)])
             {
                 break;
             }
@@ -1361,7 +1315,6 @@ impl Search {
             if self.aborted {
                 return score;
             }
-            self.partial.next_window(score <= alpha);
             failed_high = consecutive_fail_highs(failed_high, score, beta);
 
             if score <= alpha {
@@ -1401,15 +1354,6 @@ impl Search {
         let now = Instant::now();
         self.hard_deadline = Some(now + Duration::from_millis(deadlines.hard));
         self.soft_deadlines = Some(deadlines.soft.map(|ms| now + Duration::from_millis(ms)));
-    }
-
-    /// L'échéance douce `at`, sa durée depuis le début de la recherche
-    /// multipliée par `factor` dix-millièmes. Au facteur 1, c'est `at`.
-    fn scaled_soft(&self, at: Instant, factor: u32) -> Instant {
-        if factor == FACTOR_ONE {
-            return at;
-        }
-        self.started + at.saturating_duration_since(self.started) * factor / FACTOR_ONE
     }
 
     /// Vrai si la recherche doit cesser.
@@ -2264,7 +2208,6 @@ impl Search {
                 0
             };
 
-            let nodes_before = self.nodes;
             self.path.push(child.hash());
             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
@@ -2315,17 +2258,9 @@ impl Search {
             }
             first = false;
             self.path.pop();
-            if ply == 0 {
-                add_effort(&mut self.root_effort, mv, self.nodes - nodes_before);
-            }
 
             if self.aborted {
                 return 0;
-            }
-            if ply == 0 {
-                self.partial.searched(mv);
-                #[cfg(test)]
-                self.root_completed.push(mv);
             }
 
             if score > best {
@@ -2337,9 +2272,6 @@ impl Search {
                 if score > alpha {
                     alpha = score;
                     self.pv.push(ply, mv);
-                    if ply == 0 {
-                        self.partial.raised(self.pv.line());
-                    }
                     if alpha >= beta {
                         // Un coup tranquille qui réfute une variante en réfute
                         // souvent d'autres : on s'en souvient. Une coupure
@@ -3951,220 +3883,6 @@ fn stability_class(stable: u32) -> usize {
     }
 }
 
-reglage! {
-    /// À 1, une itération que l'échéance dure interrompt rend le coup neuf
-    /// qu'elle a cherché en entier et qui a battu celui de l'itération
-    /// achevée (B-0122). Zéro : l'itération est jetée.
-    KEEP_PARTIAL: i32 = 0
-}
-
-/// Ce qu'une itération a établi à la racine avant de finir, pour n'en garder
-/// qu'un coup SÛR : il a relevé `alpha`, donc il a été cherché en entier, et le
-/// meilleur coup de l'itération d'avant l'a été aussi, dans la même fenêtre.
-#[derive(Debug, Default)]
-struct PartialIteration {
-    /// Le meilleur coup de la dernière itération achevée.
-    previous: Option<Move>,
-    /// Ce coup a-t-il été cherché dans la fenêtre en cours ?
-    previous_searched: bool,
-    /// La variante du dernier coup qui a relevé `alpha` dans cette fenêtre.
-    raised: Vec<Move>,
-    /// La variante à rendre si l'itération s'interrompt ; vide, aucune.
-    kept: Vec<Move>,
-}
-
-impl PartialIteration {
-    /// Une itération commence, après celle qui a rendu `previous`.
-    fn start(&mut self, previous: Option<Move>) {
-        self.previous = previous;
-        self.next_window(true);
-    }
-
-    /// Une fenêtre d'aspiration recommence la racine. Après un échec par le
-    /// bas, rien de ce qui précède ne tient ; après un échec par le haut, le
-    /// coup qui l'a causé reste le meilleur connu.
-    fn next_window(&mut self, failed_low: bool) {
-        self.previous_searched = false;
-        self.raised.clear();
-        if failed_low {
-            self.kept.clear();
-        }
-    }
-
-    /// Le coup `mv` de la racine a été cherché en entier.
-    fn searched(&mut self, mv: Move) {
-        if self.previous == Some(mv) {
-            self.previous_searched = true;
-            self.keep();
-        }
-    }
-
-    /// Le coup cherché en dernier a relevé `alpha`, par la variante `line`.
-    fn raised(&mut self, line: Vec<Move>) {
-        self.raised = line;
-        self.keep();
-    }
-
-    fn keep(&mut self) {
-        if self.previous_searched && !self.raised.is_empty() {
-            self.kept.clone_from(&self.raised);
-        }
-    }
-}
-
-/// Un, dans l'unité de [`soft_factor`] : le dix-millième.
-const FACTOR_ONE: u32 = 10_000;
-
-reglage! {
-    /// L'échelle de toutes les douces, en dix-millièmes — voir
-    /// [`soft_factor`].
-    SOFT_SCALE: i64 = 10_000
-}
-
-reglage! {
-    /// La stabilité du score (B-0127) : ce facteur sur la douce, en
-    /// dix-millièmes, quand le score vient de bouger…
-    SOFT_SCORE_HIGH: i64 = 10_000
-}
-
-reglage! {
-    /// … ce qu'il perd par itération de plus sans bouger…
-    SOFT_SCORE_SLOPE: i64 = 0
-}
-
-reglage! {
-    /// … et ce sous quoi il ne descend pas.
-    SOFT_SCORE_LOW: i64 = 0
-}
-
-reglage! {
-    /// La part des nœuds : le facteur, en dix-millièmes, quand le meilleur
-    /// coup n'a rien reçu de l'itération…
-    SOFT_EFFORT_HIGH: i64 = 10_000
-}
-
-reglage! {
-    /// … ce qu'il perd quand ce coup a tout reçu…
-    SOFT_EFFORT_SLOPE: i64 = 0
-}
-
-reglage! {
-    /// … et ce sous quoi il ne descend pas.
-    SOFT_EFFORT_LOW: i64 = 0
-}
-
-reglage! {
-    /// La chute du score depuis le coup d'avant : le facteur, en
-    /// dix-millièmes, quand il n'a pas bougé…
-    SOFT_DROP_BASE: i64 = 10_000
-}
-
-reglage! {
-    /// … ce qu'il gagne par centième perdu…
-    SOFT_DROP_SLOPE: i64 = 0
-}
-
-reglage! {
-    /// … sa borne basse, quand le score monte…
-    SOFT_DROP_LOW: i64 = 0
-}
-
-reglage! {
-    /// … et sa borne haute.
-    SOFT_DROP_HIGH: i64 = 100_000
-}
-
-/// En deçà de cet écart à la moyenne glissante, en centièmes, un score n'a
-/// pas bougé (Reckless `8d7d1dd`).
-const SCORE_STEADY_WITHIN: i32 = 12;
-
-/// La stabilité du SCORE d'une itération à l'autre, à côté de celle du coup.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-struct ScoreSteadiness {
-    /// La moyenne glissante, chaque itération y pesant pour moitié.
-    average: Option<i32>,
-    /// Les itérations de suite à moins de [`SCORE_STEADY_WITHIN`] d'elle.
-    steps: u32,
-}
-
-impl ScoreSteadiness {
-    fn push(&mut self, score: i32) {
-        let average = self.average.map_or(score, |a| (a + score) / 2);
-        self.average = Some(average);
-        self.steps = if (score - average).abs() < SCORE_STEADY_WITHIN {
-            self.steps + 1
-        } else {
-            0
-        };
-    }
-}
-
-/// Ajoute `nodes` à l'effort du coup `mv` de la racine.
-fn add_effort(effort: &mut Vec<(Move, u64)>, mv: Move, nodes: u64) {
-    match effort.iter_mut().find(|(m, _)| *m == mv) {
-        Some((_, n)) => *n += nodes,
-        None => effort.push((mv, nodes)),
-    }
-}
-
-/// La part des nœuds de l'itération passée sous `best`, en pour mille.
-fn effort_permille(effort: &[(Move, u64)], best: Move) -> i64 {
-    let total: u64 = effort.iter().map(|&(_, n)| n).sum();
-    let on_best = effort
-        .iter()
-        .find(|&&(m, _)| m == best)
-        .map_or(0, |&(_, n)| n);
-    (on_best * 1_000)
-        .checked_div(total)
-        .and_then(|part| i64::try_from(part).ok())
-        .unwrap_or(0)
-}
-
-/// Ce qui module la douce d'une classe, en dix-millièmes — voir
-/// [`soft_factor`]. Trois facteurs de Reckless (`8d7d1dd`, `src/search.rs`).
-struct SoftShape {
-    /// L'échelle de l'ensemble, pour tenir le temps moyen.
-    scale: i64,
-    /// La stabilité du score : départ, pente par itération, plancher.
-    score: [i64; 3],
-    /// La part des nœuds du meilleur coup : départ, pente, plancher.
-    effort: [i64; 3],
-    /// La chute du score : départ, pente par centième, plancher, plafond.
-    drop: [i64; 4],
-}
-
-/// La forme qui joue. Aux défauts, un exactement : la pendule de T-0149 à la
-/// milliseconde près.
-const SOFT_SHAPE: SoftShape = SoftShape {
-    scale: SOFT_SCALE,
-    score: [SOFT_SCORE_HIGH, SOFT_SCORE_SLOPE, SOFT_SCORE_LOW],
-    effort: [SOFT_EFFORT_HIGH, SOFT_EFFORT_SLOPE, SOFT_EFFORT_LOW],
-    drop: [
-        SOFT_DROP_BASE,
-        SOFT_DROP_SLOPE,
-        SOFT_DROP_LOW,
-        SOFT_DROP_HIGH,
-    ],
-};
-
-/// Ce que multiplie la douce d'une classe, en dix-millièmes : l'échelle, fois
-/// la stabilité du score (`steady` itérations sans bouger), fois la part des
-/// nœuds du meilleur coup (`effort`, en pour mille), fois la chute du score
-/// depuis le coup d'avant (`drop`, en centièmes, positive quand il baisse).
-fn soft_factor(shape: &SoftShape, steady: u32, effort: i64, drop: i32) -> u32 {
-    let one = i64::from(FACTOR_ONE);
-    let [high, slope, low] = shape.score;
-    let score = (high - slope * i64::from(steady)).max(low);
-    let [high, slope, low] = shape.effort;
-    let nodes = (high - slope * effort / 1_000).max(low);
-    let [base, slope, low, high] = shape.drop;
-    let falling = (base + slope * i64::from(drop)).max(low).min(high);
-    let factor = [score, nodes, falling]
-        .iter()
-        .fold(shape.scale, |all, part| all * part / one);
-    u32::try_from(factor).unwrap_or(FACTOR_ONE)
-}
-
 /// Les échéances douces, en pour mille du budget, par classe de stabilité :
 /// le coup vient de changer, stable depuis 2 à 3 itérations, 4 à 6, 7 et plus.
 ///
@@ -4289,270 +4007,6 @@ mod tests {
 
     fn search() -> Search {
         Search::new(Arc::new(AtomicBool::new(false)))
-    }
-
-    /// Les trois facteurs de Reckless `8d7d1dd`, à leurs constantes.
-    const RECKLESS: SoftShape = SoftShape {
-        scale: 10_000,
-        score: [12_664, 416, 8_642],
-        effort: [31_838, 26_554, 5_460],
-        drop: [7_426, 480, 7_214, 14_031],
-    };
-    /// La forme neutre, dont un test n'allume qu'un facteur.
-    const NEUTRE: SoftShape = SoftShape {
-        scale: 10_000,
-        score: [10_000, 0, 0],
-        effort: [10_000, 0, 0],
-        drop: [10_000, 0, 0, 100_000],
-    };
-
-    #[test]
-    fn la_forme_neutre_ne_touche_pas_a_la_pendule() {
-        for steady in [0, 1, 9, 63] {
-            for effort in [0, 1, 500, 1_000] {
-                for drop in [-30_000, -40, 0, 40, 30_000] {
-                    assert_eq!(soft_factor(&NEUTRE, steady, effort, drop), FACTOR_ONE);
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn chaque_facteur_de_la_douce_suit_sa_droite_et_ses_bornes() {
-        let score = SoftShape {
-            score: RECKLESS.score,
-            ..NEUTRE
-        };
-        let lire = |steady| soft_factor(&score, steady, 700, -25);
-        assert_eq!(
-            [lire(0), lire(1), lire(9), lire(10), lire(40)],
-            [12_664, 12_248, 8_920, 8_642, 8_642]
-        );
-
-        let effort = SoftShape {
-            effort: RECKLESS.effort,
-            ..NEUTRE
-        };
-        let lire = |part| soft_factor(&effort, 3, part, -25);
-        assert_eq!(
-            [lire(0), lire(500), lire(900), lire(1_000)],
-            [31_838, 18_561, 7_940, 5_460]
-        );
-
-        let drop = SoftShape {
-            drop: RECKLESS.drop,
-            ..NEUTRE
-        };
-        let lire = |centiemes| soft_factor(&drop, 3, 700, centiemes);
-        assert_eq!(
-            [lire(-500), lire(0), lire(10), lire(500)],
-            [7_214, 7_426, 12_226, 14_031]
-        );
-    }
-
-    #[test]
-    fn les_facteurs_de_la_douce_se_multiplient_avec_l_echelle() {
-        let forme = SoftShape {
-            scale: 5_000,
-            ..RECKLESS
-        };
-        // 0,5 × 1,2664 × 1,8561 × 0,7426, arrondi vers le bas à chaque pas.
-        assert_eq!(soft_factor(&forme, 0, 500, 0), 8_727);
-    }
-
-    #[test]
-    fn un_score_est_stable_tant_qu_il_reste_pres_de_sa_moyenne() {
-        let mut s = ScoreSteadiness::default();
-        let mut suite = Vec::new();
-        // Moyennes : 40, 40, 51, 40, 40.
-        for score in [40, 41, 62, 30, 41] {
-            s.push(score);
-            suite.push(s.steps);
-        }
-        assert_eq!(suite, [1, 2, 3, 4, 5]);
-        // À onze d'écart de la moyenne le score tient, à douze non.
-        s.push(63);
-        assert_eq!(
-            (s.average, s.steps),
-            (Some(51), 0),
-            "douze d'écart ont bougé"
-        );
-        s.push(73);
-        assert_eq!(
-            (s.average, s.steps),
-            (Some(62), 1),
-            "onze d'écart n'ont pas bougé"
-        );
-        s.push(38);
-        assert_eq!((s.average, s.steps), (Some(50), 0), "vers le bas aussi");
-    }
-
-    #[test]
-    fn l_effort_cumule_par_coup_et_se_lit_en_pour_mille() {
-        let [a, b] = ["e2e4", "d2d4"].map(|m| m.parse::<Move>().unwrap());
-        let mut effort = Vec::new();
-        assert_eq!(effort_permille(&effort, a), 0, "aucun nœud : aucune part");
-        add_effort(&mut effort, a, 300);
-        add_effort(&mut effort, b, 100);
-        add_effort(&mut effort, a, 600);
-        assert_eq!(
-            effort.len(),
-            2,
-            "un coup recherché deux fois garde une ligne"
-        );
-        assert_eq!(
-            (effort_permille(&effort, a), effort_permille(&effort, b)),
-            (900, 100)
-        );
-    }
-
-    #[test]
-    fn l_effort_de_la_racine_compte_les_noeuds_de_la_derniere_iteration() {
-        let mut s = search();
-        let position = Position::startpos();
-        let mut avant = 0;
-        let mut dernier = 0;
-        s.go(
-            &position,
-            &Limits {
-                depth: Some(6),
-                ..Limits::default()
-            },
-            |info| {
-                dernier = info.nodes - avant;
-                avant = info.nodes;
-            },
-        );
-        let total: u64 = s.root_effort.iter().map(|&(_, n)| n).sum();
-        assert_eq!(
-            s.root_effort.len(),
-            20,
-            "les vingt coups de la position initiale"
-        );
-        // La racine elle-même compte un nœud par fenêtre d'aspiration.
-        assert!(
-            total < dernier && total + 10 > dernier,
-            "{total} nœuds sous les coups, {dernier} en tout"
-        );
-    }
-
-    #[test]
-    fn une_iteration_interrompue_ne_garde_qu_un_coup_qui_a_battu_le_precedent() {
-        let [a, b, c] = ["e2e4", "d2d4", "g1f3"].map(|m| m.parse::<Move>().unwrap());
-        let mut p = PartialIteration::default();
-        p.start(Some(a));
-        assert!(p.kept.is_empty(), "rien de cherché, rien de gardé");
-        p.searched(b);
-        p.raised(vec![b, c]);
-        assert!(
-            p.kept.is_empty(),
-            "le coup d'avant n'a pas encore été cherché"
-        );
-        p.searched(a);
-        assert_eq!(p.kept, [b, c], "il l'a été, et n'a pas relevé `alpha`");
-        p.raised(vec![a]);
-        assert_eq!(p.kept, [a], "il l'a relevé à son tour");
-        p.searched(c);
-        assert_eq!(p.kept, [a], "un coup qui ne relève rien ne change rien");
-        p.raised(vec![c]);
-        assert_eq!(p.kept, [c]);
-
-        p.next_window(false);
-        assert_eq!(
-            p.kept,
-            [c],
-            "un échec par le haut garde le coup qui l'a causé"
-        );
-        p.raised(vec![b]);
-        assert_eq!(
-            p.kept,
-            [c],
-            "la fenêtre neuve attend de nouveau le coup d'avant"
-        );
-        p.next_window(true);
-        assert!(p.kept.is_empty(), "un échec par le bas n'établit rien");
-        p.searched(a);
-        assert!(
-            p.kept.is_empty(),
-            "le coup relevé d'une autre fenêtre ne revient pas"
-        );
-        p.raised(vec![a]);
-        p.start(Some(c));
-        assert!(p.kept.is_empty(), "l'itération d'avant est finie");
-    }
-
-    #[test]
-    fn le_coup_garde_d_une_iteration_interrompue_est_celui_que_rend_la_racine() {
-        // Un budget de nœuds interrompt l'itération au même nœud, réglage
-        // allumé ou non : les deux recherches ne diffèrent que par le coup
-        // rendu.
-        let position = Position::startpos();
-        let mut neufs = 0;
-        for budget in (2_000..60_000).step_by(1_000) {
-            let limits = Limits {
-                nodes: Some(budget),
-                ..Limits::default()
-            };
-            let mut jette = search();
-            jette.keep_partial = false;
-            let avant = jette.go(&position, &limits, |_| {});
-            let garde_ligne = jette.partial.kept.clone();
-            let mut garde = search();
-            garde.keep_partial = true;
-            let apres = garde.go(&position, &limits, |_| {});
-            assert_eq!(garde.nodes(), jette.nodes(), "même arbre à {budget} nœuds");
-            let attendu = garde_ligne.first().copied().or(avant);
-            assert_eq!(apres, attendu, "à {budget} nœuds");
-            if apres != avant {
-                neufs += 1;
-                assert_eq!(garde.last_pv, garde_ligne, "la variante suit le coup");
-                for mv in [apres, avant].into_iter().flatten() {
-                    assert!(
-                        garde.root_completed.contains(&mv),
-                        "à {budget} nœuds, {mv} n'a pas été cherché en entier"
-                    );
-                }
-            }
-        }
-        assert!(
-            neufs > 0,
-            "aucun budget n'a interrompu une itération après un coup neuf"
-        );
-    }
-
-    #[test]
-    fn une_douce_modulee_part_du_debut_de_la_recherche() {
-        let s = search();
-        let at = s.started + Duration::from_millis(400);
-        assert_eq!(s.scaled_soft(at, FACTOR_ONE), at);
-        assert_eq!(
-            s.scaled_soft(at, 15_000),
-            s.started + Duration::from_millis(600)
-        );
-        assert_eq!(
-            s.scaled_soft(at, 2_500),
-            s.started + Duration::from_millis(100)
-        );
-    }
-
-    #[test]
-    fn le_score_d_avant_se_garde_d_un_coup_a_l_autre_et_s_oublie_a_la_partie_suivante() {
-        let mut s = search();
-        let mut rendu = None;
-        s.go(
-            &Position::startpos(),
-            &Limits {
-                depth: Some(3),
-                ..Limits::default()
-            },
-            |info| {
-                rendu = Some(info.score);
-            },
-        );
-        assert_eq!(s.last_score.map(Score::from_internal), rendu);
-        assert!(rendu.is_some());
-        s.clear_table();
-        assert_eq!(s.last_score, None);
     }
 
     /// Le lecteur des réglages (n° 19) : décimal signé, et rien d'autre.
