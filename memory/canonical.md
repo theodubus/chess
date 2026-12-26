@@ -75,11 +75,10 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-26-AC, J-2026-12-26-Q, J-2026-12-26-B, J-2026-12-25-BN, J-2026-12-25-U, J-2026-12-25-R, J-2026-12-25-P, J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-26
+> statut : mesuré · preuve : J-2026-12-26-AI, J-2026-12-26-AC, J-2026-12-26-Q, J-2026-12-26-B, J-2026-12-25-BN, J-2026-12-25-U, J-2026-12-25-R, J-2026-12-25-P, J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-26
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
-marges du réseau : F-0008. Chaque verdict est au journal, sous les
-preuves.
+marges du réseau : F-0008. Les verdicts : au journal.
 
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
@@ -87,21 +86,22 @@ preuves.
 | seuil de l'élagage par compte (`LMP_BASE`) | `5 + d²` (θ) | 6 : +22,85 ± 9,88 (C17, H1) ; 12 : +17,24 ± 8,51, H1 non retenu (sept., avant le réseau) ; jusqu'à la profondeur 8 au lieu de 3 : +0,52 ± 2,60 (T-0128) | inconnue | SPSA |
 | diviseur de la note de la LMR | 5 699 (θ) | 4 000 −2,57, 9 000 −7,20 ; le décalage ± 2 000 plat (± 3,0) | ~0 à +2 | le diviseur par profondeur, le papillon double, à l'écran ; puis SPSA |
 | bonus de la LMR aux nœuds de coupure | 2 plis | contre la base sans bonus, 1 pli +3,29, 2 plis +5,06 ; 3 plis contre 2 −0,09 (± 3,1) | ~0 à +2 | SPSA |
-| relâchement de la LMR en variante principale | aucun | quatre formes sans gain démontré : la plus haute +2,79 ± 3,09 (C65) ; sur la base actuelle +1,61 ± 2,23 (C74) | ~0 à +2 | déprioritisé |
-| marge singulière (`SINGULAR_MARGIN`) | 4·d (θ), dès la profondeur 8 | sans extension contre 10·d +10,66 ± 3,43 (C41) et 20·d +1,13 (C41b), soit 20·d ~−9,5 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L | inconnue | SPSA |
+| relâchement de la LMR en variante principale | aucun | quatre formes sans gain démontré, la dernière +1,61 ± 2,23 (C74) | ~0 à +2 | déprioritisé |
+| marge singulière (`SINGULAR_MARGIN`) | 4·d (θ), dès la profondeur 8 | 10·d contre rien +10,66 ± 3,43 (C41), 20·d +1,13 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L | inconnue | SPSA |
 | historique de correction | 81 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(336·d − 547, 1, 1561)` × 103 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
 | pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | 15 coups, 20 sans incrément, l'incrément entier, dure à 4 budgets, au plus la moitié | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, 20 contre 25 +4,34 ± 4,41 et +4,28 ± 4,37 | inconnue | 17 sans incrément |
-| douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 contre C24 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
+| douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | +2,43 ± 6,01 à `40/8` (C26) ; incrément entier, dure à 4 : +3,27 ± 2,52 à `40/8+0,04` (T-0174) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
-| table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV : +2,56 ± 2,58, borne basse −0,01 (T-0123) | ~0 à +5 | une autre marge, ou la même sur une base neuve |
+| table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV : +2,56 ± 2,58 (T-0123) | ~0 à +5 | une autre marge, ou la même sur une base neuve |
 | futilité des tranquilles, la profondeur qui lit sa marge | celle du nœud, jusqu'à 6 | celle que la LMR laissera, note comprise, + 90 au-dessus d'`alpha` : −1,47 ± 2,61 (T-0133) | ~0 | une base neuve |
 | extension négative | 3 plis, aux nœuds de coupure aussi | contre 1 pli +4,82 ± 2,60 (T-0131), au groupe | inconnue | 2 et 4 plis |
 | aspiration, échec par le haut | un pli de moins à chaque échec de suite | +2,29 ± 1,80 (T-0142) | inconnue | un plancher |
+| ProbCut (`PROBCUT_MARGIN`, `PROBCUT_IMPROVING`) | 180, 64 de moins si la position s'améliore, dès la profondeur 3 | contre rien, +4,84 ± 2,55 (T-0154) | inconnue | SPSA (T-0179) |
 | réduction du coup nul | `3 + d / 3` | un pli de plus sans prise facile : −1,92 ± 2,54 (T-0129) | inconnue | l'écart à bêta, en queue |
-| temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau, p = 0,659 ; il finissait à `2+0,02` avec 604 ms contre 283 | 16 à 28 Elo | B-0067 |
+| temps quand `Ponder` est permis | rien de plus | ponder d'un camp +67,63 ± 9,19 contre le jumeau | 16 à 28 | B-0067 |
 | bonus de profondeur d'un verdict de table | 6, comme Stockfish | aucune mesure | inconnue | après T-0043 |
 | table dans la quiescence | sonde, coup, valeur et écriture à la profondeur 0, l'évaluation dans l'entrée | +11,38 ± 2,60 contre rien | inconnue | SPSA |
 

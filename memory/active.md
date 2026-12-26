@@ -5,9 +5,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0091** : le verdict du groupe de T-0177, vers 14 h 50 le 26 déc. ; adopté, il entre et la campagne SPSA élargie part (T-0179, commit réglé `65d8d42a`).
+**L-0091** : le groupe de T-0177 est entré, +5,01 ± 2,51 (J-2026-12-26-AI). La campagne SPSA élargie part ensuite, l'essai de chaîne d'abord (T-0179, commit réglé `65d8d42a`).
 
-**La file**, B-0160 : trente-huit matchs ; trente-six s'arrêtent à six jobs s'ils partent mal (ADR-0056).
+**La file**, B-0160 : quatre places pendant la campagne ; après les matchs commencés, le contrôle de groupe à `60+0,6`, seize jobs (B-0159).
 
 **Deux prototypes d'inférence, sans entraînement** : les couches à huit bits (T-0182), puis les menaces (T-0183), avant B-0028 et avant la lecture d'autres moteurs.
 
