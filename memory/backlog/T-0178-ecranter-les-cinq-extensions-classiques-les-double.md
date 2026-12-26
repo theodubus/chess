@@ -9,5 +9,5 @@ l'optimisme (B-0118). Dix formes en réglages éteints, un binaire par forme ; p
 ## Fait quand
 
 - [x] l'arbre de chaque forme aux profondeurs 12 et 16, au journal, contre l'attendu écrit avant (J-2026-12-26-K, J-2026-12-26-L)
-- [ ] celles que la règle laisse : commitées puis révoquées, leur match écrit avant son premier job et dans la file
+- [x] celles que la règle laisse : commitées puis révoquées, leur match écrit avant son premier job et dans la file
 - [ ] leurs verdicts au journal

@@ -13,6 +13,8 @@ règle : J-2026-12-23-AT.
 L'invariant d'`AGENTS.md` sur les coups qu'on ne réduit jamais ne se récrit que si une
 forme gagne son match, par une ADR.
 
+**`echr` est abandonnée**, +0,31 ± 2,57 (J-2026-12-26-O). Restent `capp`, dont les jobs jouent, et `plein`.
+
 ## Fait quand
 
 - [x] l'arbre de chaque forme et ses dégâts au rejeu, au journal, contre les attendus écrits avant (J-2026-12-23-AU)

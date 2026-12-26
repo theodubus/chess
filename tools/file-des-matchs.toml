@@ -33,22 +33,17 @@ parties = 300
 reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
 
 [[match]]
-nom = "T-0146 continuation selon la capture"
-candidat = "9229e2297f7114fe2593ac358e69b5e279d9b4ad"
-reference = "3dd2fd38664f261b37b764a8507c009a840e29ae"
-regards = 2
-
-[[match]]
-nom = "T-0134 echr"
-candidat = "d60fbbb86ff8fc06a777be52cad965f5590d5b5c"
-reference = "295a947e3914687220294e8593865cff141f2ca9"
-regards = 2
-
-[[match]]
 nom = "T-0134 capp"
 candidat = "828188a3c2d0fe16c43a2157f3bad34d867176df"
 reference = "bb14119e189468cf4edc3047e7542d1daaa32305"
 regards = 2
+
+[[match]]
+nom = "T-0126 coup d'une itération interrompue"
+candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+regards = 2
+reglages = "SR_KEEP_PARTIAL=1"
 
 [[match]]
 nom = "T-0134 plein"
@@ -210,3 +205,52 @@ candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 regards = 2
 reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835"
+
+[[match]]
+nom = "T-0125 part des nœuds du meilleur coup"
+candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+regards = 2
+reglages = "SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460"
+
+[[match]]
+nom = "T-0125 stabilité du score"
+candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+regards = 2
+reglages = "SR_SOFT_SCALE=11000 SR_SOFT_SCORE_HIGH=12664 SR_SOFT_SCORE_SLOPE=416 SR_SOFT_SCORE_LOW=8642"
+
+[[match]]
+nom = "T-0178 parade unique"
+candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+regards = 2
+reglages = "SR_EXT_ONLY_REPLY=1"
+
+[[match]]
+nom = "T-0178 pion en septième"
+candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+regards = 2
+reglages = "SR_EXT_PAWN_SEVENTH=1"
+
+[[match]]
+nom = "T-0178 reprise en variante principale"
+candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+regards = 2
+reglages = "SR_EXT_RECAPTURE=1"
+
+[[match]]
+nom = "T-0178 triple extension singulière"
+candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+regards = 2
+reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
+
+[[match]]
+nom = "T-0178 échelle matérielle"
+candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
+regards = 2
+reglages = "SR_EVAL_MATERIAL_BASE=230"
