@@ -1,0 +1,15 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0181 — Relever les techniques et les tests de PlentyChess, Stormphrax, Integral, Alexandria, Halogen et Caissa, au source, à un commit épinglé
+
+> statut : ouvert · origine : J-2026-12-26-Y · besoin : B-0164 · après : T-0180, T-0137 · lu : backlog@2f397c4e
+
+Lecture seule. Pour chacun : la recherche, l'ordre des coups, les historiques, la pendule, et les tests que ses commits ou son serveur de tests rapportent. Un moteur dont le dépôt ne
+se lit pas se dit, et se remplace. À lire d'abord, pour ne pas refaire : `tools/attic/README.md` et les relevés J-2026-12-14-J et J-2026-12-14-P.
+
+**Une question de plus à leur poser** (D-0123, J-2026-12-26-Z) : ceux qui ont des entrées de menaces, comment les tiennent-ils à jour, et à quel prix ? Notre prototype coûte × 1,773,
+× 1,47 au mieux (B-0117).
+
+## Fait quand
+
+- [ ] un tableau au journal, une ligne par technique que nous n'avons pas : le moteur, le commit, son test et sa cadence, ce que nous en avons déjà mesuré
+- [ ] les formes retenues au backlog, à leur rang, leur attendu écrit

@@ -5,3 +5,11 @@
 
 Les deux touchent `engine/src/search.rs`, et la campagne part de ce que le groupe laisse : ProbCut et les tranquilles sans tri d'abord, puis leurs marges et trente-quatre autres
 grandeurs réglées ensemble. S'y joint `places`, la part de la file laissée à une campagne.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : 646b8df1..96cf4e49
+- Bloquant : un camp de la campagne descendait l'élagage par compte sous son plancher et sautait des captures perdantes ; `lmp_threshold` borné à trois
+- Ouvre : rien
