@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0177 — Composer ProbCut et les autres gagnants de la file sur le main du jour, et mesurer le groupe avant qu'il n'entre
 
-> statut : ouvert · origine : J-2026-12-25-BN · besoin : B-0160 · après : T-0168, T-0144, T-0145, T-0146, T-0134, T-0135, T-0124 · lu : backlog@27faa6e0
+> statut : fait · origine : J-2026-12-25-BN · besoin : B-0160 · après : T-0168, T-0144, T-0145, T-0146 · lu : backlog@27faa6e0 · ref : J-2026-12-26-AI
 
 ProbCut a gagné +4,84 ± 2,55 Elo à `8+0,08` (J-2026-12-25-BN). La règle de T-0167 le fait attendre les autres gagnants, qui partagent sa base au nœud près :
 tous se composent sur le `main` du jour, et le groupe se mesure contre lui (skill `passer-a-l-ecran`, point 5). `main` a changé de temps depuis, par T-0173,
@@ -22,5 +22,5 @@ d'ADR-0055 se lance donc avec elle (B-0159).
 ## Fait quand
 
 - [x] l'arbre du groupe contre le produit de ses membres, puis privé de chacun, au journal (J-2026-12-26-T)
-- [ ] son attendu et son critère écrits avant son match, et son verdict à `8+0,08`
-- [ ] adopté : le groupe dans `main`, et le contrôle à `60+0,6` lancé
+- [x] son attendu et son critère écrits avant son match, et son verdict à `8+0,08` (J-2026-12-26-T, J-2026-12-26-AI)
+- [x] adopté : le groupe dans `main`, et le contrôle à `60+0,6` dans la file, qui le lance seule (J-2026-12-26-AI)

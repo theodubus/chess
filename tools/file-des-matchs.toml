@@ -11,11 +11,8 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-[[match]]
-nom = "T-0177 groupe ProbCut et tranquilles sans tri"
-candidat = "f7a0fe983fd9dbe4fd8e9a6416a0768e9c71e36d"
-reference = "a601d312ca41c8cb9b80cc1c45a177918581022f"
-jobs = 12
+# Douze des seize places vont à la campagne SPSA de T-0179 ; finie, retirer la ligne.
+places = 4
 
 [[match]]
 nom = "T-0126 coup d'une itération interrompue"
@@ -44,6 +41,14 @@ candidat = "04a1809f5e99c6f1bef47f5197a1c8ee8a49b027"
 reference = "9a11f008fb86076950c4eb9a0e25dedd9e868c5c"
 regards = 2
 abandon = true
+
+[[match]]
+nom = "Contrôle de groupe d'ADR-0055 (B-0159)"
+candidat = "e30642ecf0c0c551b5143ee0b8d248643fa3df5f"
+reference = "be8d4fe39e8ce309f5e34c07e025090375d1d491"
+jobs = 16
+cadence = "60+0.6"
+parties = 330
 
 [[match]]
 nom = "T-0148 petite ProbCut"
