@@ -8,6 +8,8 @@ publient leurs tests. Un test perdu chez trois moteurs évite un match ; un test
 
 **Attendu**, confiance faible : la plupart de leurs techniques sont celles des moteurs déjà lus ; de trois à huit formes neuves, chacune de 0 à +4 Elo.
 
+**Son rang** (D-0123) : une fois nos idées actuelles écrites, T-0180 et T-0137 ; avant B-0117 et B-0099.
+
 ## Satisfait quand
 
 - [ ] chaque moteur lu au source, à un commit épinglé, et ses techniques confrontées aux nôtres : faite, mesurée et rejetée, jamais essayée

@@ -30,6 +30,8 @@ et c'est le plus grand gain possible du relevé.
 (T-0101, `tools/attic/b0117-menaces-poids-nuls.patch`), aucun réseau
 entraîné. Sous × 1,25, l'équilibre tomberait à +26 à +35 Elo.
 
+**Son rang, le 26 déc.** (D-0123) : après la lecture de B-0164, si elle montre une mise à jour nettement moins chère ; sans entraînement jusque-là.
+
 ## Satisfait quand
 
 - [ ] le réseau à entrées de menaces, puis celui à paires de pions : entraîné, confronté à son entraîneur, l'attendu écrit avant
