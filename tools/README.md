@@ -1057,6 +1057,10 @@ qui ne reconnaît plus ses jobs les relance sans fin.
   issue à ce titre met la file en pause sans commit**, la fermer la relance ;
 - `pause = true`, dans le fichier.
 
+**`places = N`**, en tête du fichier, borne les jobs de la file elle-même, seize par
+défaut : pendant une campagne SPSA de dix jobs, `places = 6`. Sans elle, la file
+prendrait les places que la campagne libère entre deux manches.
+
 Un match dont le verdict est rendu se retire du fichier. **Avancer `depuis`
 demande d'avoir retiré d'abord tout match qui a des jobs plus anciens** : la
 file ne les verrait plus, et les relancerait.
