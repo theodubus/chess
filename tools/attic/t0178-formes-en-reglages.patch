@@ -1,0 +1,500 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index c5107e35..7b0e5811 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -91,6 +91,118 @@ macro_rules! reglage {
+     };
+ }
+ 
++reglage! {
++    /// À 1, un nœud où passer son tour se fait mater gagne un pli : la menace
++    /// de mat (B-0128).
++    EXT_MATE_THREAT: i32 = 0
++}
++
++reglage! {
++    /// À 1, une parade unique gagne un pli (B-0128).
++    EXT_ONLY_REPLY: i32 = 0
++}
++
++reglage! {
++    /// La reprise sur la case de la dernière prise gagne un pli : à 1 dans la
++    /// variante principale, à 2 partout (B-0128).
++    EXT_RECAPTURE: i32 = 0
++}
++
++reglage! {
++    /// À 1, un pion poussé sur la septième rangée gagne un pli (B-0128).
++    EXT_PAWN_SEVENTH: i32 = 0
++}
++
++reglage! {
++    /// À 1, un nœud dont le coup nul est réfuté par le même coup que deux plis
++    /// plus haut gagne un pli : Botvinnik-Markoff (B-0128).
++    EXT_NULL_REFUTATION: i32 = 0
++}
++
++reglage! {
++    /// La marge sous `sbeta`, en unités du réseau, qui donne un second pli au
++    /// coup singulier hors de la variante principale (B-0097, C48). Zéro :
++    /// jamais.
++    SINGULAR_DOUBLE_MARGIN: i32 = 0
++}
++
++reglage! {
++    /// La même, pour un troisième pli. Zéro : jamais.
++    SINGULAR_TRIPLE_MARGIN: i32 = 0
++}
++
++reglage! {
++    /// L'échelle matérielle (B-0118) : l'évaluation du réseau se multiplie par
++    /// `(EVAL_MATERIAL_BASE + phase) / (EVAL_MATERIAL_BASE + 100)`, la phase
++    /// valant cent au départ. Zéro : aucune.
++    EVAL_MATERIAL_BASE: i32 = 0
++}
++
++reglage! {
++    /// L'optimisme (B-0118) : ce que gagne au plus l'évaluation du camp que le
++    /// score de la racine donne devant, en unités d'évaluation. Zéro : rien.
++    OPTIMISM: i32 = 0
++}
++
++/// Au plus tant d'extensions doubles ou triples par chemin.
++const MAX_DOUBLE_EXTENSIONS: u32 = 6;
++
++/// Le nombre de coups singuliers que `score`, rendu par la recherche qui
++/// exclut le coup, fait gagner au-delà du premier.
++fn extra_singular_plies(score: i32, sbeta: i32, double: i32, triple: i32) -> i32 {
++    i32::from(double > 0 && score < sbeta - double)
++        + i32::from(double > 0 && triple > 0 && score < sbeta - triple)
++}
++
++/// La phase de l'échelle matérielle : cent au départ, zéro sans matériel —
++/// Obsidian, `2P + 3C + 3F + 5T + 12D`.
++fn material_phase(board: &Board) -> i32 {
++    [
++        (Piece::Pawn, 2),
++        (Piece::Knight, 3),
++        (Piece::Bishop, 3),
++        (Piece::Rook, 5),
++        (Piece::Queen, 12),
++    ]
++    .iter()
++    .map(|&(piece, weight)| weight * i32::try_from(board.pieces(piece).len()).unwrap_or(0))
++    .sum()
++}
++
++/// L'évaluation `eval` à l'échelle du matériel restant.
++fn material_scaled(eval: i32, phase: i32, base: i32) -> i32 {
++    if base <= 0 {
++        return eval;
++    }
++    let scaled = i64::from(eval) * i64::from(base + phase) / i64::from(base + 100);
++    i32::try_from(scaled).unwrap_or(eval)
++}
++
++/// L'optimisme du camp au trait à la racine, tiré du score d'avant : saturant,
++/// jamais plus que `most` (Stockfish 19, `src/search.cpp`).
++fn optimism(previous: i32, most: i32) -> i32 {
++    if previous.abs() > MATE_THRESHOLD {
++        return 0;
++    }
++    most * previous / (previous.abs() + 85)
++}
++
++/// Ce coup pousse-t-il un pion sur la septième rangée ?
++fn pushes_to_seventh(board: &Board, mv: Move) -> bool {
++    board.piece_on(mv.from) == Some(Piece::Pawn)
++        && mv.to.rank() == Rank::Seventh.relative_to(board.side_to_move())
++}
++
++/// Le camp au trait n'a-t-il qu'un coup légal ?
++fn has_single_reply(board: &Board) -> bool {
++    let mut count = 0;
++    board.generate_moves(|moves| {
++        count += moves.len();
++        count > 1
++    });
++    count == 1
++}
++
+ /// Profondeur maximale de la recherche principale.
+ pub const MAX_DEPTH: u32 = 64;
+ 
+@@ -446,6 +558,14 @@ impl PvTable {
+         self.lengths[ply] = child + 1;
+     }
+ 
++    /// Le premier coup de la variante du ply `ply`.
++    fn head(&self, ply: usize) -> Option<Move> {
++        if self.lengths.get(ply).copied().unwrap_or(0) == 0 {
++            return None;
++        }
++        self.moves.get(ply * MAX_PLY).copied().flatten()
++    }
++
+     fn line(&self) -> Vec<Move> {
+         (0..self.lengths[0])
+             .filter_map(|index| self.moves[index])
+@@ -552,6 +672,16 @@ pub struct Search {
+     /// enfants, donc ses entrées des plis au-dessus sont toujours celles du
+     /// chemin courant.
+     evals: Vec<Option<i32>>,
++    /// Par ply, la case où le coup qui y a mené a pris : une reprise s'y voit.
++    captured_on: Vec<Option<Square>>,
++    /// Par ply, le coup qui y a réfuté le coup nul.
++    null_refutations: Vec<Option<Move>>,
++    /// La profondeur de l'itération : aucune extension au-delà du double.
++    root_depth: usize,
++    /// Les extensions doubles du chemin courant.
++    double_extensions: u32,
++    /// L'optimisme de chaque camp — voir [`optimism`].
++    optimism: [i32; 2],
+     /// Par ply, le coup EXCLU d'une recherche singulière (C41) : elle cherche
+     /// le nœud sans le coup de la table, pour savoir s'il est seul à tenir.
+     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
+@@ -671,6 +801,11 @@ impl Search {
+             lmr: build_lmr_table(),
+             moved: vec![None; MAX_PLY + 1],
+             evals: vec![None; MAX_PLY + 1],
++            captured_on: vec![None; MAX_PLY + 1],
++            null_refutations: vec![None; MAX_PLY + 1],
++            root_depth: 0,
++            double_extensions: 0,
++            optimism: [0; 2],
+             excluded: vec![None; MAX_PLY + 1],
+             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
+             params: eval::Params::DEFAULT,
+@@ -864,9 +999,10 @@ impl Search {
+     /// au ply `ply`.
+     fn correction(&self, board: &Board, ply: usize) -> i32 {
+         let us = board.side_to_move() as usize;
++        let lean = self.optimism.get(us).copied().unwrap_or(0);
+         let keys = correction_keys(board);
+         let read = |table: &[i16], index: usize| table.get(index).copied().unwrap_or(0);
+-        correction_sum(
++        lean + correction_sum(
+             read(
+                 &self.histories.pawn_correction,
+                 us * CORRECTION_SIZE + keys.pawn,
+@@ -1186,6 +1322,14 @@ impl Search {
+             *root = network.refresh(board);
+         }
+         for depth in 1..=max_depth {
++            self.root_depth = depth as usize;
++            self.double_extensions = 0;
++            let us = board.side_to_move() as usize;
++            let lean = optimism(previous, OPTIMISM);
++            self.optimism = [-lean; 2];
++            if let Some(slot) = self.optimism.get_mut(us) {
++                *slot = lean;
++            }
+             let score = self.search_root(
+                 board,
+                 i32::try_from(depth).unwrap_or(1),
+@@ -1919,6 +2063,13 @@ impl Search {
+                 .and_then(|p| self.evals.get(p).copied().flatten())
+         };
+         let improving = is_improving(static_eval, back(2), back(4));
++        if let Some(slot) = self.null_refutations.get_mut(ply) {
++            *slot = None;
++        }
++        // Les extensions du nœud (B-0128), jamais au-delà du double de
++        // l'itération.
++        let may_extend = ply > 0 && excluded.is_none() && ply < 2 * self.root_depth;
++        let mut node_extension = 0;
+         // La valeur de la table à la place de l'évaluation, quand sa borne la
+         // dit plus juste (B-0112) : pour cette coupure seulement.
+         let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
+@@ -1960,6 +2111,9 @@ impl Search {
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = None;
+             }
++            if let Some(slot) = self.captured_on.get_mut(ply + 1) {
++                *slot = None;
++            }
+             self.push_null(ply);
+             let score = -self.search_node(
+                 &passed,
+@@ -1985,6 +2139,19 @@ impl Search {
+                     score
+                 };
+             }
++            let refutation = self.pv.head(ply + 1);
++            if let Some(slot) = self.null_refutations.get_mut(ply) {
++                *slot = refutation;
++            }
++            let above = ply
++                .checked_sub(2)
++                .and_then(|p| self.null_refutations.get(p).copied().flatten());
++            if may_extend
++                && (EXT_MATE_THREAT > 0 && score < -MATE_THRESHOLD
++                    || EXT_NULL_REFUTATION > 0 && refutation.is_some() && refutation == above)
++            {
++                node_extension = 1;
++            }
+         }
+ 
+         // GÉNÉRATION PAR ÉTAPES (A18). Les coups sortent un par un, et chaque
+@@ -2001,6 +2168,14 @@ impl Search {
+         } else {
+             depth
+         };
++        if EXT_ONLY_REPLY > 0
++            && may_extend
++            && !board.checkers().is_empty()
++            && has_single_reply(board)
++        {
++            node_extension = 1;
++        }
++        let depth = depth + node_extension;
+ 
+         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
+         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
+@@ -2096,6 +2271,22 @@ impl Search {
+                 {
+                     self.negative_extended |= extension < 0;
+                 }
++                if extension == 1 && !pv_node && self.double_extensions < MAX_DOUBLE_EXTENSIONS {
++                    extension += extra_singular_plies(
++                        score,
++                        sbeta,
++                        self.network_margin(SINGULAR_DOUBLE_MARGIN),
++                        self.network_margin(SINGULAR_TRIPLE_MARGIN),
++                    );
++                }
++            }
++            if extension == 0 && may_extend {
++                let retakes = EXT_RECAPTURE > 0
++                    && (pv_node || EXT_RECAPTURE > 1)
++                    && self.captured_on.get(ply).copied().flatten() == Some(mv.to)
++                    && captured_piece(board, mv).is_some();
++                extension =
++                    i32::from(retakes || EXT_PAWN_SEVENTH > 0 && pushes_to_seventh(board, mv));
+             }
+ 
+             // L'échange statique dans la recherche principale (C38) — voir
+@@ -2172,6 +2363,13 @@ impl Search {
+             if let Some(slot) = self.moved.get_mut(ply + 1) {
+                 *slot = Some(piece_to(board, mv));
+             }
++            if let Some(slot) = self.captured_on.get_mut(ply + 1) {
++                *slot = if EXT_RECAPTURE > 0 {
++                    captured_piece(board, mv).map(|_| mv.to)
++                } else {
++                    None
++                };
++            }
+             self.push_move(board, mv, ply);
+ 
+             // Réduction des coups tardifs.
+@@ -2208,6 +2406,8 @@ impl Search {
+                 0
+             };
+ 
++            let doubled = u32::from(extension > 1);
++            self.double_extensions += doubled;
+             self.path.push(child.hash());
+             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
+             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
+@@ -2258,6 +2458,7 @@ impl Search {
+             }
+             first = false;
+             self.path.pop();
++            self.double_extensions -= doubled;
+ 
+             if self.aborted {
+                 return 0;
+@@ -2687,7 +2888,12 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
+     if eval::is_insufficient_material(board) {
+         return DRAW;
+     }
+-    network.evaluate(accumulators, board)
++    let eval = network.evaluate(accumulators, board);
++    if EVAL_MATERIAL_BASE > 0 {
++        material_scaled(eval, material_phase(board), EVAL_MATERIAL_BASE)
++    } else {
++        eval
++    }
+ }
+ 
+ /// Le nombre de fils retenu pour une demande : au moins un, au plus
+@@ -4010,6 +4216,64 @@ mod tests {
+     }
+ 
+     /// Le lecteur des réglages (n° 19) : décimal signé, et rien d'autre.
++    #[test]
++    fn les_plis_singuliers_de_plus_suivent_leurs_deux_marges() {
++        let plis = |score| extra_singular_plies(score, 100, 12, 60);
++        assert_eq!([plis(99), plis(88), plis(87)], [0, 0, 1], "la première marge est stricte");
++        assert_eq!([plis(40), plis(39)], [1, 2], "la seconde aussi");
++        assert_eq!(extra_singular_plies(-500, 100, 0, 0), 0, "éteinte, aucun pli de plus");
++        assert_eq!(extra_singular_plies(-500, 100, 0, 60), 0, "la triple ne va pas sans la double");
++        assert_eq!(extra_singular_plies(-500, 100, 12, 0), 1, "la double seule");
++    }
++
++    #[test]
++    fn la_phase_vaut_cent_au_depart_et_zero_entre_deux_rois() {
++        assert_eq!(material_phase(&Board::default()), 100);
++        assert_eq!(material_phase(&board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")), 0);
++        assert_eq!(material_phase(&board("4k3/p7/8/8/8/8/8/QRBNK3 w - - 0 1")), 25);
++    }
++
++    #[test]
++    fn l_echelle_materielle_laisse_le_depart_et_tasse_les_finales() {
++        assert_eq!(material_scaled(330, 100, 230), 330, "au départ, rien ne change");
++        assert_eq!(material_scaled(330, 0, 230), 230);
++        assert_eq!(material_scaled(-330, 0, 230), -230, "les deux camps de même");
++        assert_eq!(material_scaled(330, 0, 0), 330, "éteinte");
++    }
++
++    #[test]
++    fn l_optimisme_suit_le_score_sans_depasser_son_plafond() {
++        assert_eq!(optimism(0, 114), 0);
++        assert_eq!(optimism(85, 114), 57, "la moitié à quatre-vingt-cinq");
++        assert_eq!(optimism(-85, 114), -57);
++        assert_eq!(optimism(10_000, 114), 113, "il sature sous son plafond");
++        assert_eq!(optimism(MATE - 3, 114), 0, "un mat n'incline rien");
++        assert_eq!(optimism(500, 0), 0, "éteint");
++    }
++
++    #[test]
++    fn une_poussee_en_septieme_se_reconnait_pour_les_deux_camps() {
++        let blancs = board("4k3/8/P7/8/8/7p/8/4K3 w - - 0 1");
++        assert!(pushes_to_seventh(&blancs, "a6a7".parse().unwrap()));
++        assert!(!pushes_to_seventh(&blancs, "e1e2".parse().unwrap()), "un roi n'est pas un pion");
++        let noirs = board("4k3/8/P7/8/8/7p/8/4K3 b - - 0 1");
++        assert!(pushes_to_seventh(&noirs, "h3h2".parse().unwrap()));
++        assert!(!pushes_to_seventh(&noirs, "e8e7".parse().unwrap()));
++        let loin = board("4k3/8/8/P7/8/8/8/4K3 w - - 0 1");
++        assert!(!pushes_to_seventh(&loin, "a5a6".parse().unwrap()), "la sixième n'est pas la septième");
++    }
++
++    #[test]
++    fn une_parade_unique_se_compte() {
++        // La tour a2 donne échec sans être défendue, le fou tient b1 : le roi
++        // n'a que la prise. Sans le fou, il en a deux.
++        assert!(has_single_reply(&board("7k/8/8/8/4b3/8/r7/K7 w - - 0 1")));
++        assert!(!has_single_reply(&board("7k/8/8/8/8/8/r7/K7 w - - 0 1")));
++        assert!(!has_single_reply(&Board::default()));
++        let mat = board("R5k1/5ppp/8/8/8/8/8/4K3 b - - 0 1");
++        assert!(!has_single_reply(&mat), "aucun coup n'est pas un coup");
++    }
++
+     #[test]
+     fn un_reglage_se_lit_en_decimal_signe() {
+         assert_eq!(reglage_lu("0"), 0);
+diff --git a/tools/sonde-t0178/batir.sh b/tools/sonde-t0178/batir.sh
+new file mode 100755
+index 00000000..93fe6e8f
+--- /dev/null
++++ b/tools/sonde-t0178/batir.sh
+@@ -0,0 +1,24 @@
++#!/usr/bin/env bash
++# batir.sh <arbre sondé> <dossier de sortie> : un binaire par forme de T-0178,
++# quatre compilations de front, chacune son dossier. L'arbre porte la rustine
++# des formes, puis `compteurs.py` par-dessus. Le rejeu : `rejeu.py` et `lire.py`
++# de `t0172-sonde-compteurs.patch`, sur le corpus de `t0134-sonde-reductions.patch`.
++set -u
++ARBRE=$1; S=$2; mkdir -p $S/bins $S/t
++cat > $S/formes <<'F'
++temoin
++matnul SR_EXT_MATE_THREAT=1
++uniq SR_EXT_ONLY_REPLY=1
++repv SR_EXT_RECAPTURE=1
++rep SR_EXT_RECAPTURE=2
++pion7 SR_EXT_PAWN_SEVENTH=1
++bm SR_EXT_NULL_REFUTATION=1
++double SR_SINGULAR_DOUBLE_MARGIN=12
++triple SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100
++materiel SR_EVAL_MATERIAL_BASE=230
++optim SR_OPTIMISM=114
++F
++un() { local nom=$1; shift; cd $ARBRE && env "$@" RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build -q --release --bin shallowred --target-dir $S/t/$nom > $S/$nom.blog 2>&1 && cp $S/t/$nom/release/shallowred $S/bins/$nom; echo "$nom code=$?"; }
++export -f un; export S ARBRE
++xargs -P4 -L1 bash -c 'un "$@"' _ < $S/formes
++sha256sum $S/bins/* | awk '{print $1}' | sort | uniq -d | wc -l
+diff --git a/tools/sonde-t0178/compteurs.py b/tools/sonde-t0178/compteurs.py
+new file mode 100644
+index 00000000..a7b0b3ed
+--- /dev/null
++++ b/tools/sonde-t0178/compteurs.py
+@@ -0,0 +1,78 @@
++import sys
++d=sys.argv[1]  # l'arbre de travail qui porte la rustine des formes
++p=d+'/engine/src/search.rs'; s=open(p).read()
++def r(a,b,n=1):
++    global s
++    assert s.count(a)==n,(s.count(a),a)
++    s=s.replace(a,b)
++r("""/// Un entier écrit en décimal, lu À LA COMPILATION""","""// SONDE jetable (T-0178) — ne jamais fusionner. Les compteurs de l'écran, au
++// format du rejoueur de `t0134-sonde-reductions.patch` : 0 coupures bêta ; 1
++// dont au premier coup cherché ; 2 décisions de LMR ; 3 la somme de leurs
++// réductions, en plis ; 4 nœuds de `search_node` ; 5 extensions de la forme.
++pub static SONDES: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++fn sonde(i: usize, n: u64) {
++    SONDES[i].fetch_add(n, Ordering::Relaxed);
++}
++
++/// Un entier écrit en décimal, lu À LA COMPILATION""")
++r("""        self.nodes += 1;
++        if self.should_abort() {
++            return 0;
++        }
++
++        let key = board.hash();
++        let ply_i32 = i32::try_from(ply).unwrap_or(0);
++        let hit = self.tt.probe(key, ply_i32);
++
++        // Coupure par la table, jamais à la racine""","""        self.nodes += 1;
++        sonde(4, 1);
++        if self.should_abort() {
++            return 0;
++        }
++
++        let key = board.hash();
++        let ply_i32 = i32::try_from(ply).unwrap_or(0);
++        let hit = self.tt.probe(key, ply_i32);
++
++        // Coupure par la table, jamais à la racine""")
++r("""        let depth = depth + node_extension;
++""","""        let depth = depth + node_extension;
++        sonde(5, u64::from(node_extension > 0));
++""")
++r("""            if extension == 0 && may_extend {""","""            sonde(5, u64::from(extension > 1));
++            if extension == 0 && may_extend {""")
++r("""                    i32::from(retakes || EXT_PAWN_SEVENTH > 0 && pushes_to_seventh(board, mv));
++""","""                    i32::from(retakes || EXT_PAWN_SEVENTH > 0 && pushes_to_seventh(board, mv));
++                sonde(5, u64::from(extension > 0));
++""")
++r("""            let doubled = u32::from(extension > 1);
++""","""            if quiet
++                && !in_check
++                && child.checkers().is_empty()
++                && depth >= LMR_MIN_DEPTH
++                && index >= LMR_FIRST_REDUCED
++            {
++                sonde(2, 1);
++                sonde(3, reduction as u64);
++            }
++            let premier = first;
++            let doubled = u32::from(extension > 1);
++""")
++r("""                    if alpha >= beta {
++                        // Un coup tranquille qui""","""                    if alpha >= beta {
++                        sonde(0, 1);
++                        sonde(1, u64::from(premier));
++                        // Un coup tranquille qui""")
++open(p,'w').write(s)
++p=d+'/engine/src/uci.rs'; s=open(p).read()
++r("""            let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++""","""            let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
++""")
++open(p,'w').write(s)

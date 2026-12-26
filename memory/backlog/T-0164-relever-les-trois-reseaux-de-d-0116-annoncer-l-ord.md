@@ -9,6 +9,8 @@ Le plan, les attendus et ce que chaque réseau décide : J-2026-12-25-M ; la per
 **À savoir** : `nnue-validation.yml` lit seize sorties, mais ne charge que la largeur du binaire. Le large demande le sien, au même jeu tenu
 à l'écart.
 
+**La base est relevée**, sondée et en match (J-2026-12-26-E) ; restent le large et les sorties, dès que Théo les pousse.
+
 **Les matchs**, douze jobs de 1 400 parties : la base contre n10r16h512g, le large contre la base, les sorties contre la base.
 
 ## Fait quand
