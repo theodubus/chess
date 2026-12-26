@@ -1,0 +1,52 @@
+# réglage SPSA — la campagne élargie (B-0163, T-0179) : trente-six grandeurs,
+# dont vingt-cinq qu'aucune campagne n'avait touchées. La LMR s'y somme en
+# 1/1024 de pli (`LMR_FINE` à 1 dans le commit réglé), ce qui rend chacun de ses
+# termes réglable. Un paramètre à zéro est un terme que Stockfish 19 porte et
+# que le moteur n'a pas : la campagne en cherche le signe autant que la taille.
+# Laissés dehors, parce qu'ils redoublent un autre : `HISTORY_BONUS_PERCENT`
+# (la pente, le décalage et le plafond), `CORRECTION_WEIGHT` (les quatre poids),
+# `SINGULAR_MARGIN` et `LMP_BASE` (leurs seizièmes).
+paires_prevues 48000
+paires_faites 0
+manche 0
+alpha 0.602
+gamma 0.101
+a_frac 0.1
+r_fin 0.002
+# param NOM valeur min max c_fin
+param RFP_MARGIN 97 40 220 10
+param RFP_IMPROVING 0 -60 35 8
+param FP_BASE 137 60 280 12
+param FP_PER_DEPTH 19 4 50 3
+param SEE_PRUNE_MARGIN 90 40 220 10
+param SEE_QS_MARGIN 0 -60 200 20
+param SINGULAR_SIXTEENTHS 0 -48 256 10
+param ASPIRATION_DELTA 14 2 60 3
+param ASPIRATION_GROWTH 50 10 200 12
+param DELTA_MARGIN 194 80 400 20
+param LMR_BASE 78 0 200 8
+param LMR_DIVISEUR 225 120 400 12
+param LMR_CUT_FINE 2048 0 4096 150
+param LMR_WORSENING 0 -1024 2048 120
+param LMR_TT_CAPTURE 0 -1024 2048 120
+param LMR_PV 0 -1024 2048 120
+param LMR_CORRECTION 0 -200 800 40
+param LMR_HISTORY_DIVISOR 5699 3000 12000 500
+param LMP_SIXTEENTHS 0 -48 128 10
+param LMP_SLOPE 16 4 48 3
+param NULL_MOVE_BASE 3072 1024 6144 200
+param NULL_MOVE_SLOPE 342 100 700 30
+param NULL_MOVE_EVAL 0 -1024 3072 120
+param HISTORY_SLOPE 336 100 900 35
+param HISTORY_OFFSET 547 0 1500 70
+param HISTORY_MAX 1561 500 4000 160
+param MALUS_PERCENT 100 30 300 10
+param BUTTERFLY_WEIGHT 128 32 230 10
+param REPLY_WEIGHT 128 32 230 10
+param FOLLOW_WEIGHT 128 32 230 10
+param CORRECTION_PAWN 7685 2000 18000 700
+param CORRECTION_MINOR 7495 2000 18000 700
+param CORRECTION_NON_PAWN 9144 2000 18000 700
+param CORRECTION_CONTINUATION 6469 1000 18000 700
+param PROBCUT_MARGIN 180 60 400 15
+param PROBCUT_IMPROVING 64 0 150 10

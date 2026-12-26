@@ -140,6 +140,13 @@ reglage! {
     RFP_MARGIN: i32 = 97
 }
 
+reglage! {
+    /// Ce que [`RFP_MARGIN`] perd, par pli, quand la position s'améliore
+    /// (T-0179). Sous le plancher de [`RFP_MARGIN`] : la coupure rend toujours
+    /// au moins bêta.
+    RFP_IMPROVING: i32 = 0
+}
+
 /// Profondeur maximale de la futilité aux nœuds frontières (C39) — celle
 /// jusqu'où la sonde a mesuré ses dégâts.
 const FP_MAX_DEPTH: i32 = 6;
@@ -182,19 +189,38 @@ reglage! {
     FP_PER_DEPTH: i32 = 19
 }
 
+reglage! {
+    /// La perte qu'une capture de la quiescence peut montrer à l'échange avant
+    /// d'être sautée, en valeurs de pièces — voir [`see_prunable`] (T-0179).
+    SEE_QS_MARGIN: i32 = 0
+}
+
 /// Profondeur minimale pour tenter un coup nul.
 ///
 /// En dessous, la recherche réduite serait si courte que l'élagage ne
 /// rapporterait rien tout en pouvant tromper.
 const NULL_MOVE_MIN_DEPTH: i32 = 3;
 
-/// Réduction de base de la recherche qui suit un coup nul — voir
-/// [`null_move_reduction`].
-const NULL_MOVE_BASE_REDUCTION: i32 = 3;
+/// Les fractions d'un pli où se comptent les réductions.
+const PLY_FRACTION: i32 = 1_024;
 
-/// Un pli de réduction en plus du coup nul tous les `NULL_MOVE_DEPTH_DIVISOR`
-/// plis de profondeur restante — voir [`null_move_reduction`].
-const NULL_MOVE_DEPTH_DIVISOR: i32 = 3;
+reglage! {
+    /// Réduction de base de la recherche qui suit un coup nul, en 1/1024 de
+    /// pli — voir [`null_move_reduction`].
+    NULL_MOVE_BASE: i32 = 3_072
+}
+
+reglage! {
+    /// Ce que cette réduction gagne par pli de profondeur restante, en 1/1024 :
+    /// 342 rend `depth / 3` à toute profondeur du moteur, un test le vérifie.
+    NULL_MOVE_SLOPE: i32 = 342
+}
+
+reglage! {
+    /// Ce qu'elle gagne quand l'évaluation dépasse bêta de 256 unités du
+    /// réseau, en 1/1024 de pli, trois plis au plus (T-0179).
+    NULL_MOVE_EVAL: i32 = 0
+}
 
 /// Profondeur restante à partir de laquelle un nœud sans coup de la table
 /// se cherche un pli moins profond — voir [`iir_depth`].
@@ -218,6 +244,12 @@ reglage! {
     /// La marge des extensions singulières, par pli de profondeur restante, en
     /// unités du réseau — voir [`singular_beta`].
     SINGULAR_MARGIN: i32 = 4
+}
+
+reglage! {
+    /// Ce qui s'ajoute à [`SINGULAR_MARGIN`], en seizièmes par pli (T-0179) :
+    /// quatre unités entières sont trop grosses pour se régler.
+    SINGULAR_SIXTEENTHS: i32 = 0
 }
 
 /// Profondeur minimale pour réduire un coup tardif.
@@ -271,6 +303,16 @@ reglage! {
     LMP_BASE: usize = 5
 }
 
+reglage! {
+    /// Ce qui s'ajoute à [`LMP_BASE`], en seizièmes de coup (T-0179).
+    LMP_SIXTEENTHS: i32 = 0
+}
+
+reglage! {
+    /// Ce que le seuil de compte gagne par pli au carré, en seizièmes.
+    LMP_SLOPE: i32 = 16
+}
+
 /// Profondeur à partir de laquelle on ose une fenêtre étroite.
 ///
 /// En dessous, le score d'une itération à l'autre bouge trop pour qu'une
@@ -286,6 +328,11 @@ reglage! {
     /// conventionnelle ; 18 depuis le θ de la première campagne SPSA
     /// (J-2026-12-03-B), 14 depuis celui de la deuxième (J-2026-12-12-N).
     ASPIRATION_DELTA: i32 = 14
+}
+
+reglage! {
+    /// L'élargissement de la fenêtre d'aspiration à chaque échec, en pour cent.
+    ASPIRATION_GROWTH: i32 = 50
 }
 
 /// Taille du tampon de coups d'un nœud.
@@ -652,7 +699,8 @@ pub struct Search {
     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
     /// singulière n'est pas un enfant, c'est le nœud privé d'un coup.
     excluded: Vec<Option<Move>>,
-    /// Réductions précalculées, indexées par profondeur puis par rang du coup.
+    /// Réductions précalculées, en 1/1024 de pli, indexées par profondeur puis
+    /// par rang du coup.
     lmr: Vec<i32>,
     /// Ardoise de coups, une tranche par ply.
     ///
@@ -1426,7 +1474,9 @@ impl Search {
 
             // Élargissement géométrique : garantit qu'on finit par retomber sur
             // une fenêtre pleine, donc que la boucle se termine.
-            delta = delta.saturating_add(delta / 2);
+            // Une unité au moins : une fenêtre qui ne s'élargit plus tourne en
+            // rond.
+            delta = delta.saturating_add((delta * ASPIRATION_GROWTH / 100).max(1));
             if delta > MATE_THRESHOLD {
                 return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
             }
@@ -1480,14 +1530,19 @@ impl Search {
         self.aborted
     }
 
-    /// La réduction à appliquer à un coup tardif.
+    /// La réduction à appliquer à un coup tardif, en plis entiers.
     fn reduction(&self, depth: i32, index: usize) -> i32 {
+        (self.fine_reduction(depth, index) / PLY_FRACTION).max(1)
+    }
+
+    /// La même, en 1/1024 de pli.
+    fn fine_reduction(&self, depth: i32, index: usize) -> i32 {
         let depth = (depth.max(0) as usize).min(LMR_TABLE_SIDE - 1);
         let index = index.min(LMR_TABLE_SIDE - 1);
         self.lmr
             .get(depth * LMR_TABLE_SIDE + index)
             .copied()
-            .unwrap_or(1)
+            .unwrap_or(PLY_FRACTION)
     }
 
     fn is_repetition(&self, board: &Board) -> bool {
@@ -1597,7 +1652,7 @@ impl Search {
         depth: i32,
         context: [Option<usize>; 2],
     ) {
-        let malus = history_bonus(depth);
+        let malus = history_malus(depth, MALUS_PERCENT);
         for &mv in tried {
             let target = piece_to(board, mv);
             if let Some(value) = self
@@ -1632,18 +1687,17 @@ impl Search {
     /// papillon, plus la continuation sachant chacun des deux coups qui
     /// précèdent. `target` est l'index [`piece_to`] du coup.
     fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
-        self.history_score(mv)
-            + context
-                .into_iter()
-                .flatten()
-                .map(|previous| {
+        let [reply, follow] = context.map(|previous| {
+            previous
+                .and_then(|previous| {
                     self.histories
                         .continuation
                         .get(previous * PIECE_TO + target)
                         .copied()
-                        .map_or(0, i32::from)
                 })
-                .sum::<i32>()
+                .map_or(0, i32::from)
+        });
+        weigh_quiet([self.history_score(mv), reply, follow], QUIET_WEIGHTS)
     }
 
     /// Les trois lignes dont la somme, à la case d'arrivée, vaut
@@ -1702,8 +1756,8 @@ impl Search {
             let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
             for to in quiets {
                 let index = to as usize;
-                let note =
-                    i32::from(butterfly[index]) + i32::from(theirs[index]) + i32::from(ours[index]);
+                let notes = [butterfly[index], theirs[index], ours[index]].map(i32::from);
+                let note = weigh_quiet(notes, QUIET_WEIGHTS);
                 // Même garde que dans `ordered_moves` : inatteignable, mais
                 // déborder en silence perdrait des coups.
                 debug_assert!(count < keys.len(), "tampon de coups débordé");
@@ -1950,7 +2004,8 @@ impl Search {
             .checkers()
             .is_empty()
             .then(|| self.known_eval(board, ply, hit));
-        let mut static_eval = raw.map(|raw| corrected(raw, self.correction(board, ply)));
+        let correction = raw.map_or(0, |_| self.correction(board, ply));
+        let mut static_eval = raw.map(|raw| corrected(raw, correction));
         if let Some(slot) = self.evals.get_mut(ply) {
             *slot = static_eval;
         }
@@ -1962,7 +2017,9 @@ impl Search {
         // La valeur de la table à la place de l'évaluation, quand sa borne la
         // dit plus juste (B-0112) : pour cette coupure seulement.
         let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
-        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut futility_eval)
+        let relief = if improving { RFP_IMPROVING * depth } else { 0 };
+        if let Some(score) =
+            self.reverse_futility_cut(board, depth, ply, beta - relief, &mut futility_eval)
         {
             return score;
         }
@@ -2003,7 +2060,10 @@ impl Search {
             self.push_null(ply);
             let score = -self.search_node(
                 &passed,
-                depth - 1 - null_move_reduction(depth),
+                depth
+                    - 1
+                    - null_move_reduction(depth)
+                    - null_move_excess(static_eval, beta, NULL_MOVE_EVAL),
                 ply + 1,
                 -beta,
                 -beta + 1,
@@ -2087,6 +2147,7 @@ impl Search {
         let mut tried_count = 0usize;
         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
         let prune_threshold = lmp_threshold(depth, improving);
+        let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
 
         while let Some(mv) = picker.next_move(self, board) {
             // Compté AVANT toute coupure : `moves` dit après la boucle s'il
@@ -2110,7 +2171,7 @@ impl Search {
                 && Some(mv) == tt_move
                 && self.singular_extensions_on()
                 && let Some(sbeta) = hit.and_then(|hit| {
-                    singular_beta(hit, depth, self.network_margin(SINGULAR_MARGIN * depth))
+                    singular_beta(hit, depth, self.network_margin(singular_margin(depth)))
                 })
             {
                 // Seul le coup de la table se vérifie, `sbeta` venant de SON
@@ -2255,11 +2316,22 @@ impl Search {
                 // moins, un mal noté davantage — la note bornée par la
                 // gravité, qui a désormais une échelle.
                 let note = self.quiet_score(mv, piece_to(board, mv), context);
-                modulated_reduction(
-                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-                    self.lmr_note(note + LMR_NOTE_OFFSET),
-                    depth,
-                )
+                let note = self.lmr_note(note + LMR_NOTE_OFFSET);
+                if LMR_FINE != 0 {
+                    let fine = self.fine_reduction(depth, index)
+                        + i32::from(cut_node) * LMR_CUT_FINE
+                        + i32::from(!improving) * LMR_WORSENING
+                        + i32::from(tt_capture) * LMR_TT_CAPTURE
+                        - i32::from(pv_node) * LMR_PV
+                        - correction.abs().min(1_024) * LMR_CORRECTION / 16;
+                    fine_modulated_reduction(fine, note, depth)
+                } else {
+                    modulated_reduction(
+                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+                        note,
+                        depth,
+                    )
+                }
             } else {
                 0
             };
@@ -3209,7 +3281,9 @@ fn see_prunable(board: &Board, mv: Move, in_check: bool) -> bool {
     let Some(victim) = captured_piece(board, mv) else {
         return false;
     };
-    mv.promotion.is_none() && may_lose_material(board, mv, victim) && see::see(board, mv) < 0
+    mv.promotion.is_none()
+        && may_lose_material(board, mv, victim)
+        && see::see(board, mv) < -SEE_QS_MARGIN
 }
 
 /// Vrai si la capture `mv`, cherchée à la profondeur restante `depth` dans la
@@ -3269,6 +3343,12 @@ fn singular_beta(hit: crate::tt::Hit, depth: i32, margin: i32) -> Option<i32> {
         && hit.bound != Bound::Upper
         && hit.score.abs() < MATE_THRESHOLD)
         .then(|| hit.score - margin)
+}
+
+/// La marge des extensions singulières à la profondeur `depth`, en unités du
+/// réseau.
+fn singular_margin(depth: i32) -> i32 {
+    (SINGULAR_MARGIN * 16 + SINGULAR_SIXTEENTHS) * depth / 16
 }
 
 /// Le coup de la table est-il seul à tenir ? Oui si la recherche qui
@@ -3351,7 +3431,8 @@ fn may_lose_material(board: &Board, mv: Move, victim: Piece) -> bool {
 /// Le terme quadratique dit que plus il reste de profondeur, plus un coup tardif
 /// a de chances de se révéler bon, donc plus on en examine avant de renoncer.
 fn lmp_limit(depth: i32) -> usize {
-    LMP_BASE + (depth.max(0) as usize).pow(2)
+    let limit = LMP_BASE as i32 * 16 + LMP_SIXTEENTHS + LMP_SLOPE * depth.max(0).pow(2);
+    (limit / 16).max(0) as usize
 }
 
 /// Le seuil de l'élagage par compte de coups d'un nœud : aucun au-delà de
@@ -3497,7 +3578,7 @@ fn build_lmr_table() -> Vec<i32> {
     for depth in 1..LMR_TABLE_SIDE {
         for index in 1..LMR_TABLE_SIDE {
             let value = base + (depth as f64).ln() * (index as f64).ln() / divisor;
-            table[depth * LMR_TABLE_SIDE + index] = (value as i32).max(1);
+            table[depth * LMR_TABLE_SIDE + index] = (value * f64::from(PLY_FRACTION)) as i32;
         }
     }
     table
@@ -3547,7 +3628,15 @@ fn prob_cut_reduction(improving: bool) -> i32 {
 /// (`tools/README.md`, n° 9).
 #[must_use]
 pub fn null_move_reduction(depth: i32) -> i32 {
-    NULL_MOVE_BASE_REDUCTION + depth / NULL_MOVE_DEPTH_DIVISOR
+    (NULL_MOVE_BASE + NULL_MOVE_SLOPE * depth) / PLY_FRACTION
+}
+
+/// Les plis que la réduction du coup nul gagne quand l'évaluation dépasse
+/// bêta : `weight`, en 1/1024 de pli, par 256 unités du réseau, trois au plus ;
+/// ce qu'elle perd, deux au plus, si le poids est négatif.
+fn null_move_excess(static_eval: Option<i32>, beta: i32, weight: i32) -> i32 {
+    let above = static_eval.map_or(0, |eval| eval.saturating_sub(beta).clamp(0, 4_096));
+    (above * weight / 256 / PLY_FRACTION).clamp(-2, 3)
 }
 
 /// Vrai si le coup nul vaut d'être essayé à un nœud d'évaluation statique
@@ -3688,6 +3777,41 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
 /// Stockfish 16 en ajoute deux).
 const LMR_CUT_NODE: i32 = 2;
 
+reglage! {
+    /// À un, la LMR somme ses termes en 1/1024 de pli et n'arrondit qu'à la fin
+    /// ([`fine_modulated_reduction`]) ; à zéro, chaque terme s'arrondit seul
+    /// ([`modulated_reduction`]).
+    LMR_FINE: i32 = 1
+}
+
+reglage! {
+    /// [`LMR_CUT_NODE`], en 1/1024 de pli : comme les suivants, lu par la seule
+    /// LMR fine (T-0179).
+    LMR_CUT_FINE: i32 = 2_048
+}
+
+reglage! {
+    /// Ce que la réduction gagne quand la position ne s'améliore pas.
+    LMR_WORSENING: i32 = 0
+}
+
+reglage! {
+    /// Ce qu'elle gagne quand le coup de la table est une capture.
+    LMR_TT_CAPTURE: i32 = 0
+}
+
+reglage! {
+    /// Ce qu'elle perd aux nœuds de la variante principale.
+    LMR_PV: i32 = 0
+}
+
+reglage! {
+    /// Ce qu'elle perd par tranche de seize unités de correction de
+    /// l'évaluation, dans un sens ou l'autre : une position que l'évaluation
+    /// juge mal se cherche mieux.
+    LMR_CORRECTION: i32 = 0
+}
+
 /// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
 /// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
 /// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
@@ -3706,6 +3830,26 @@ const CORRECTION_LIMIT: i32 = 1_024;
 reglage! {
     /// La part de la correction de Stockfish 17.1 qu'on applique, en pour cent.
     CORRECTION_WEIGHT: i64 = 81
+}
+
+reglage! {
+    /// Le poids de la table des pions dans la correction, sur 2¹⁷.
+    CORRECTION_PAWN: i64 = 7_685
+}
+
+reglage! {
+    /// Celui des cavaliers et des fous.
+    CORRECTION_MINOR: i64 = 7_495
+}
+
+reglage! {
+    /// Celui des pièces hors pions de chaque camp.
+    CORRECTION_NON_PAWN: i64 = 9_144
+}
+
+reglage! {
+    /// Celui de la continuation.
+    CORRECTION_CONTINUATION: i64 = 6_469
 }
 
 /// Les clés des tables de correction : la structure de pions ; les
@@ -3773,10 +3917,10 @@ fn correction_gravity(entry: i16, bonus: i32) -> i16 {
 /// Stockfish 17.1, ramenés à l'unité d'évaluation par 2¹⁷, puis à
 /// [`CORRECTION_WEIGHT`].
 fn correction_sum(pawn: i16, minor: i16, non_pawn: [i16; 2], continuation: i16) -> i32 {
-    let sum = 7_685 * i64::from(pawn)
-        + 7_495 * i64::from(minor)
-        + 9_144 * (i64::from(non_pawn[0]) + i64::from(non_pawn[1]))
-        + 6_469 * i64::from(continuation);
+    let sum = CORRECTION_PAWN * i64::from(pawn)
+        + CORRECTION_MINOR * i64::from(minor)
+        + CORRECTION_NON_PAWN * (i64::from(non_pawn[0]) + i64::from(non_pawn[1]))
+        + CORRECTION_CONTINUATION * i64::from(continuation);
     i32::try_from(sum * CORRECTION_WEIGHT / 100 / 131_072).unwrap_or(0)
 }
 
@@ -3814,12 +3958,59 @@ reglage! {
     HISTORY_BONUS_PERCENT: i32 = 103
 }
 
+reglage! {
+    /// La pente du bonus avant [`HISTORY_BONUS_PERCENT`].
+    HISTORY_SLOPE: i32 = 336
+}
+
+reglage! {
+    /// Son décalage, de même.
+    HISTORY_OFFSET: i32 = 547
+}
+
+reglage! {
+    /// Son plafond, de même.
+    HISTORY_MAX: i32 = 1_561
+}
+
+reglage! {
+    /// Le malus des tranquilles cherchés avant une coupure, en pour cent du
+    /// bonus (T-0179).
+    MALUS_PERCENT: i32 = 100
+}
+
+reglage! {
+    /// Le poids du papillon dans la note d'un tranquille, sur 128.
+    BUTTERFLY_WEIGHT: i32 = 128
+}
+
+reglage! {
+    /// Celui de la continuation sachant le coup adverse.
+    REPLY_WEIGHT: i32 = 128
+}
+
+reglage! {
+    /// Celui de la continuation sachant notre coup d'avant.
+    FOLLOW_WEIGHT: i32 = 128
+}
+
+/// Les poids de [`weigh_quiet`].
+const QUIET_WEIGHTS: [i32; 3] = [BUTTERFLY_WEIGHT, REPLY_WEIGHT, FOLLOW_WEIGHT];
+
+// La note pondérée tient dans la clé d'un tranquille ([`quiet_key`]).
+const _: () = assert!(
+    BUTTERFLY_CAP as i32 * BUTTERFLY_WEIGHT
+        + CONTINUATION_CAP as i32 * (REPLY_WEIGHT + FOLLOW_WEIGHT)
+        < 128 * QUIET_NOTE_BIAS,
+    "les poids des historiques débordent la clé"
+);
+
 /// La pente du bonus d'historique — voir [`history_bonus`].
-const HISTORY_BONUS_SLOPE: i32 = 336 * HISTORY_BONUS_PERCENT / 100;
+const HISTORY_BONUS_SLOPE: i32 = HISTORY_SLOPE * HISTORY_BONUS_PERCENT / 100;
 /// Le décalage du bonus d'historique — voir [`history_bonus`].
-const HISTORY_BONUS_OFFSET: i32 = 547 * HISTORY_BONUS_PERCENT / 100;
+const HISTORY_BONUS_OFFSET: i32 = HISTORY_OFFSET * HISTORY_BONUS_PERCENT / 100;
 /// Le plafond du bonus d'historique — voir [`history_bonus`].
-const HISTORY_BONUS_MAX: i32 = 1_561 * HISTORY_BONUS_PERCENT / 100;
+const HISTORY_BONUS_MAX: i32 = HISTORY_MAX * HISTORY_BONUS_PERCENT / 100;
 
 // `clamp(1, max)` panique si `max < 1`, et un bonus plus grand que le
 // plafond du papillon cesserait d'être amorti par la gravité.
@@ -3833,6 +4024,22 @@ fn history_bonus(depth: i32) -> i16 {
     (HISTORY_BONUS_SLOPE * depth - HISTORY_BONUS_OFFSET).clamp(1, HISTORY_BONUS_MAX) as i16
 }
 
+/// Le malus d'un tranquille cherché avant une coupure à la profondeur `depth`.
+fn history_malus(depth: i32, percent: i32) -> i16 {
+    let malus = i32::from(history_bonus(depth)) * percent / 100;
+    malus.clamp(1, i32::from(BUTTERFLY_CAP)) as i16
+}
+
+/// La note d'un tranquille, de ses trois historiques — le papillon, la réponse
+/// au coup adverse, la suite de notre coup d'avant — sous leurs poids sur 128.
+/// À poids égaux de 128, la somme seule : rien à payer par coup.
+fn weigh_quiet(notes: [i32; 3], weights: [i32; 3]) -> i32 {
+    if weights == [128; 3] {
+        return notes[0] + notes[1] + notes[2];
+    }
+    (notes[0] * weights[0] + notes[1] * weights[1] + notes[2] * weights[2]) / 128
+}
+
 /// La profondeur jusqu'à laquelle une coupure du PREMIER tranquille cherché
 /// n'apprend rien — voir [`is_trivial_cut`].
 const TRIVIAL_CUT_MAX_DEPTH: i32 = 4;
@@ -3844,6 +4051,16 @@ const TRIVIAL_CUT_MAX_DEPTH: i32 = 4;
 /// lit cette note.
 fn is_trivial_cut(tried: usize, depth: i32) -> bool {
     tried == 0 && depth <= TRIVIAL_CUT_MAX_DEPTH
+}
+
+/// La même réduction, sommée en 1/1024 de pli et arrondie une seule fois, vers
+/// le bas (T-0179) : chaque terme pèse alors sa fraction, et se règle.
+fn fine_modulated_reduction(fine: i32, note: i32, depth: i32) -> i32 {
+    let note = i64::from(note) * i64::from(PLY_FRACTION) / i64::from(LMR_HISTORY_DIVISOR);
+    (fine - note as i32)
+        .div_euclid(PLY_FRACTION)
+        .min(depth - 2)
+        .max(0)
 }
 
 /// Applique `delta` à une note bornée par `cap`, la gravité comprise. Le
@@ -6389,6 +6606,78 @@ mod tests {
             sans += s.nodes();
         }
         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+    }
+
+    #[test]
+    fn les_reglages_de_la_campagne_partent_des_formules_d_avant() {
+        // Chaque grandeur passée en fraction garde, à son défaut, la valeur de
+        // la formule entière qu'elle remplace.
+        for depth in 0..=MAX_PLY as i32 {
+            assert_eq!(
+                null_move_reduction(depth),
+                3 + depth / 3,
+                "coup nul, {depth}"
+            );
+            assert_eq!(singular_margin(depth), SINGULAR_MARGIN * depth);
+            assert_eq!(lmp_limit(depth), LMP_BASE + (depth * depth) as usize);
+            assert_eq!(history_malus(depth, 100), history_bonus(depth));
+        }
+        // Une position qui dépasse bêta de loin garde la même réduction.
+        assert_eq!(null_move_excess(Some(5_000), 0, 0), 0);
+    }
+
+    #[test]
+    fn le_coup_nul_se_reduit_selon_l_ecart_a_beta() {
+        // Un pli par 256 unités : le poids 1 024.
+        let plis = |eval, beta| null_move_excess(Some(eval), beta, 1_024);
+        assert_eq!([plis(355, 100), plis(356, 100), plis(612, 100)], [0, 1, 2]);
+        // Trois plis au plus, rien sous bêta, rien sans évaluation.
+        assert_eq!(plis(9_000, 100), 3);
+        assert_eq!(plis(-900, 100), 0);
+        assert_eq!(null_move_excess(None, 100, 1_024), 0);
+        // Un poids négatif retire, deux plis au plus.
+        assert_eq!(null_move_excess(Some(356), 100, -1_024), -1);
+        assert_eq!(null_move_excess(Some(9_000), 100, -1_024), -2);
+    }
+
+    #[test]
+    fn la_note_d_un_tranquille_suit_ses_poids() {
+        let notes = [1_000, -2_000, 400];
+        assert_eq!(weigh_quiet(notes, [128; 3]), -600);
+        assert_eq!(weigh_quiet(notes, [256, 64, 128]), 2_000 - 1_000 + 400);
+        assert_eq!(weigh_quiet(notes, [0, 0, 128]), 400);
+    }
+
+    #[test]
+    fn le_malus_se_regle_a_part_du_bonus() {
+        assert_eq!(history_malus(6, 200), 2 * history_bonus(6));
+        assert_eq!(history_malus(6, 50), history_bonus(6) / 2);
+        // Jamais nul, jamais au-delà du plafond du papillon.
+        assert_eq!(history_malus(1, 30), 1);
+        assert_eq!(history_malus(100, 900), BUTTERFLY_CAP);
+    }
+
+    #[test]
+    fn la_lmr_fine_n_arrondit_qu_une_fois() {
+        // Deux plis et demi ; une note d'un demi-diviseur en retire un demi.
+        let fine = 5 * PLY_FRACTION / 2;
+        let demi = LMR_HISTORY_DIVISOR / 2 + 1;
+        assert_eq!(fine_modulated_reduction(fine, 0, 10), 2);
+        assert_eq!(fine_modulated_reduction(fine, 2 * demi, 10), 1);
+        assert_eq!(fine_modulated_reduction(fine, -demi, 10), 3);
+        assert_eq!(fine_modulated_reduction(fine, -2 * demi, 10), 3);
+        // Un quart de pli de plus et un quart d'une note franchissent le pli que
+        // ni l'un ni l'autre ne franchit seul.
+        let quart = PLY_FRACTION / 4;
+        assert_eq!(fine_modulated_reduction(fine + quart, 0, 10), 2);
+        assert_eq!(fine_modulated_reduction(fine, -(demi / 2 + 1), 10), 2);
+        assert_eq!(
+            fine_modulated_reduction(fine + quart, -(demi / 2 + 1), 10),
+            3
+        );
+        // Jamais sous zéro, ni au point de vider la recherche.
+        assert_eq!(fine_modulated_reduction(fine, 60_000, 10), 0);
+        assert_eq!(fine_modulated_reduction(9 * PLY_FRACTION, 0, 5), 3);
     }
 
     #[test]
