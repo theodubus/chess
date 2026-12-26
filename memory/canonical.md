@@ -75,7 +75,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-26-AI, J-2026-12-26-AC, J-2026-12-26-Q, J-2026-12-26-B, J-2026-12-25-BN, J-2026-12-25-U, J-2026-12-25-R, J-2026-12-25-P, J-2026-12-25-A, J-2026-12-24-AP, J-2026-12-24-AL, J-2026-12-24-AB, J-2026-12-24-S, J-2026-12-24-R, J-2026-12-24-J, J-2026-12-24-D, J-2026-12-23-BH, J-2026-12-23-AX, J-2026-12-23-AJ, J-2026-12-22-BE, J-2026-12-22-AP, J-2026-12-12-W, J-2026-12-12-N, J-2026-12-03-B, J-2026-11-23-S, J-2026-11-18-B, J-2026-11-18-H, J-2026-11-18-X, J-2026-11-18-Y, J-2026-11-18-AH, J-2026-11-18-AI, J-2026-11-18-AJ, J-2026-11-18-R, J-2026-11-18-BM, J-2026-11-18-BO, J-2026-12-04-Q · source : `tools/README.md` et les preuves · date : 2026-12-26
+> statut : mesuré · preuve : J-2026-12-26-AW, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-26
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Les verdicts : au journal.
@@ -93,6 +93,7 @@ marges du réseau : F-0008. Les verdicts : au journal.
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(336·d − 547, 1, 1561)` × 103 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
 | pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | 15 coups, 20 sans incrément, l'incrément entier, dure à 4 budgets, au plus la moitié | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, 20 contre 25 +4,34 ± 4,41 et +4,28 ± 4,37 | inconnue | 17 sans incrément |
 | douces par stabilité du coup (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
+| coup d'une itération interrompue | jeté | gardé s'il est cherché en entier : +0,25 ± 2,52 (T-0126), un coup changé par trente parties | ~0 | une pendule qui coupe plus souvent |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | +2,43 ± 6,01 à `40/8` (C26) ; incrément entier, dure à 4 : +3,27 ± 2,52 à `40/8+0,04` (T-0174) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
 | table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV : +2,56 ± 2,58 (T-0123) | ~0 à +5 | une autre marge, ou la même sur une base neuve |

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0126 — Garder le coup d'une itération interrompue s'il a été entièrement cherché, l'échéance douce recalée, et le mesurer
 
-> statut : ouvert · origine : J-2026-12-23-Y · besoin : B-0122 · lu : backlog@eeb1c8a0
+> statut : fait · origine : J-2026-12-23-Y · besoin : B-0122 · lu : backlog@eeb1c8a0 · ref : J-2026-12-26-AW
 
 Le mécanisme de B-0122, sur la pendule que laisse T-0125 : un coup neuf d'une
 itération interrompue n'est rendu que s'il a été entièrement cherché, et
@@ -17,4 +17,4 @@ sont interrompus sur la pendule en place. Écrite, `KEEP_PARTIAL` ; l'échéance
 ## Fait quand
 
 - [x] un test garde qu'un coup partiellement cherché n'est jamais rendu
-- [ ] son verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal
+- [x] son verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal (J-2026-12-26-AW)

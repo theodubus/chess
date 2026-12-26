@@ -5622,6 +5622,27 @@ mod tests {
         let fen = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1";
         // socle: voulu — déterminisme : à un fil, deux recherches identiques rendent le même coup.
         assert_eq!(best(fen, 4), best(fen, 4));
+
+        // Et AU NŒUD PRÈS (`AGENTS.md`) : un hasard non seedé glissé dans la
+        // note des tranquilles change le coup une fois sur deux, le compte de
+        // nœuds à chaque fois (T-0185). Deux moteurs neufs suivent la même
+        // suite de positions sans rien vider : la table et les historiques
+        // restent égaux eux aussi.
+        let (mut un, mut autre) = (search(), search());
+        let banc = crate::bench::BENCH_FENS;
+        for fen in [fen, banc[0], banc[2], banc[5]] {
+            let position = Position::from_fen(fen).unwrap();
+            let limits = Limits {
+                depth: Some(5),
+                ..Limits::default()
+            };
+            let cherche = |moteur: &mut Search| {
+                let mut dernier = None;
+                let coup = moteur.go(&position, &limits, |info| dernier = Some(info.score));
+                (coup, dernier, moteur.nodes())
+            };
+            assert_eq!(cherche(&mut un), cherche(&mut autre), "sur {fen}");
+        }
     }
 
     #[test]

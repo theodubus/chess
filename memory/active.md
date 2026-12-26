@@ -5,11 +5,13 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0091** : le groupe de T-0177 est entré, +5,01 ± 2,51 (J-2026-12-26-AI). La campagne SPSA élargie tourne (T-0179, run 51971905331, commit réglé `65d8d42a`).
+**L-0091** : la campagne SPSA élargie (T-0179), vingt manches de ~46 min, une chaîne de runs, sur `65d8d42a`.
 
-**L-0092** : les couches à huit bits, × 0,88 de la vitesse (J-2026-12-26-AK), leurs deux matchs dans la file ; les menaces, × 1,21 à 256 unités et × 1,38 à 384 (J-2026-12-26-AN).
+**L-0092** : les deux matchs des couches à huit bits (T-0182), dans la file.
 
-**La file**, B-0160 : quatre places pendant la campagne ; les matchs commencés, les couches (T-0182), puis le contrôle de groupe à `60+0,6` (B-0159).
+**L-0093** : T-0137 dans la file, son verdict à venir ; T-0185 close.
+
+**La file**, B-0160 : quatre places pendant la campagne ; elle se vide vers le 30 déc. à midi.
 
 **À Théo** : le large tourne ; le troisième réseau court ensuite (T-0163).
 
@@ -17,10 +19,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. Les premiers regards de T-0126, `plein` (T-0134), T-0135 et T-0124, entre 16 h et 17 h 30 le 26 déc.
-2. La campagne : relever ses vingt manches (~17 h), puis le `θ` en match ; à sa fin, retirer `places` de la file.
-3. T-0182 : ses deux matchs, puis T-0184, la forme du prochain entraînement.
-4. Le groupe suivant : `capp` (T-0134), adoptée, avec `plein`, T-0135 et T-0124 s'ils gagnent.
+1. **T-0181**, dès maintenant : lire les moteurs jamais lus, puis en écrire des candidats avant le 30 déc.
+2. La campagne : relever ses vingt manches (~9 h 30 le 27 déc.), puis le `θ` en match ; à sa fin, retirer `places` de la file.
+3. `plein` (T-0134) et T-0135 à douze jobs, T-0124 à six ; `capp` et les gagnants font le groupe suivant.
+4. T-0182 : ses deux matchs, puis T-0184, la forme du prochain entraînement. Le contrôle de groupe à `60+0,6` ensuite (B-0159).
 5. T-0164 : le large et les sorties, dès qu'ils sont poussés.
 6. Le balayage du 29 déc., contre J-2026-12-24-AO ; il couvre aussi le groupe de T-0177.
-7. T-0181, T-0137, puis B-0033.
