@@ -7,8 +7,11 @@ Sans entraînement : le réseau est dans `reseaux/`. Les poids de la première c
 se dit, sans changer le critère d'ADR-0048 : c'est un prototype. Skill `mesurer-l-inference`, l'attendu écrit avant. La source : `src/nnue/forward/vectorized.rs` et `src/nnue/simd/avx2.rs` de Reckless, `940746c`.
 Le SIMD à la main ne sort pas de l'exception d'ADR-0039 : confronté à la version scalaire, l'arbre identique entre elles.
 
+**Les commits de mesure** embarquent chacun un réseau : la table de `le_reseau_embarque_evalue_comme_son_entraineur` suit celui-ci, par la règle de D-0039.
+
 ## Fait quand
 
-- [ ] le produit `u8` × `i8` par quatre, l'entrée creuse par groupes de quatre, confrontés à leur version scalaire
-- [ ] la permutation des neurones, et la part de groupes nuls avant et après
-- [ ] le rapport de vitesse au réseau qui joue, levier par levier, au journal, et la suite qu'il décide
+- [x] le produit `u8` × `i8` par quatre, l'entrée creuse par groupes de quatre, confrontés à leur version scalaire (J-2026-12-26-AK)
+- [x] la permutation des neurones, et la part de groupes nuls avant et après (J-2026-12-26-AK)
+- [x] le rapport de vitesse au réseau qui joue, levier par levier, au journal, et la suite qu'il décide : × 0,88, le match (J-2026-12-26-AK, J-2026-12-26-AL)
+- [ ] ses deux matchs contre n10r16h512 relevés, et la règle de J-2026-12-26-AL appliquée

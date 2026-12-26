@@ -43,6 +43,20 @@ regards = 2
 abandon = true
 
 [[match]]
+nom = "T-0182 couches à huit bits"
+candidat = "e7ed62c4559037ff6b30412583c29be645f06d31"
+reference = "354146936dc3b1e6e4bed5bc85bf42317b2640fc"
+jobs = 12
+
+[[match]]
+nom = "T-0182 couches à huit bits, cadence longue"
+candidat = "e7ed62c4559037ff6b30412583c29be645f06d31"
+reference = "354146936dc3b1e6e4bed5bc85bf42317b2640fc"
+jobs = 8
+cadence = "60+0.6"
+parties = 330
+
+[[match]]
 nom = "Contrôle de groupe d'ADR-0055 (B-0159)"
 candidat = "e30642ecf0c0c551b5143ee0b8d248643fa3df5f"
 reference = "be8d4fe39e8ce309f5e34c07e025090375d1d491"
