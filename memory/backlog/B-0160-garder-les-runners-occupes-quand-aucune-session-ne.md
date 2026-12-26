@@ -45,6 +45,6 @@ ne part : elle échoue vers des runners vides, jamais vers des jobs en trop.
 ## Satisfait quand
 
 - [x] la forme est tranchée avec Théo, au journal (D-0117)
-- [ ] des matchs partent et s'enchaînent vingt-quatre heures sans qu'aucune session tourne, seize places au plus, sans doublon
-- [ ] un match dont un job rend une anomalie s'arrête seul, éprouvé sur un cas fabriqué
+- [x] des matchs partent et s'enchaînent vingt-quatre heures sans qu'aucune session tourne, seize places au plus, sans doublon (J-2026-12-26-AO : des sessions ont tourné, elles n'ont lancé aucun des 166 jobs)
+- [x] un match dont un job rend une anomalie s'arrête seul, éprouvé sur un cas fabriqué (T-0166)
 - [ ] au 3 janvier, la file porte au moins trois jours de matchs écrits d'avance, ou le journal dit pourquoi moins

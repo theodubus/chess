@@ -1,0 +1,785 @@
+diff --git a/engine/src/lib.rs b/engine/src/lib.rs
+index e6fdefd7..4a901dd4 100644
+--- a/engine/src/lib.rs
++++ b/engine/src/lib.rs
+@@ -30,5 +30,6 @@ pub mod position;
+ pub mod search;
+ pub mod see;
+ pub mod syzygy;
++pub mod threats2;
+ pub mod tt;
+ pub mod uci;
+diff --git a/engine/src/main.rs b/engine/src/main.rs
+index 242d20c5..7bd51cd7 100644
+--- a/engine/src/main.rs
++++ b/engine/src/main.rs
+@@ -24,6 +24,10 @@ fn main() -> ExitCode {
+                 }
+             }
+         }
++        Some("profil") => {
++            shallowred::nnue::profile_threats();
++            ExitCode::SUCCESS
++        }
+         _ => {
+             uci::Engine::new().run();
+             ExitCode::SUCCESS
+diff --git a/engine/src/nnue.rs b/engine/src/nnue.rs
+index f94a2bdf..d99a375f 100644
+--- a/engine/src/nnue.rs
++++ b/engine/src/nnue.rs
+@@ -88,6 +88,7 @@ use cozy_chess::{BitBoard, Board, Color, File, Move, Piece, Square};
+ 
+ use crate::eval::MATE_THRESHOLD;
+ use crate::position::piece_at;
++use crate::threats2;
+ 
+ /// Nombre d'entrées : 2 camps relatifs × 6 pièces × 64 cases.
+ pub const INPUTS: usize = 768;
+@@ -440,7 +441,7 @@ impl Accumulator {
+ ///
+ /// Rangées par camp et non par trait : un coup nul change le trait sans
+ /// déplacer une pièce, et les laisse donc telles quelles.
+-pub type Accumulators = [Accumulator; 2];
++pub type Accumulators = [Accumulator; 4];
+ 
+ /// Le cache des recalculs — la « finny table » des moteurs à seaux de roi :
+ /// pour chaque camp et chaque bloc de roi, seau et retournement compris, le
+@@ -660,13 +661,13 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
+ mod avx2 {
+     use std::arch::x86_64::{
+         __m128i, __m256i, _mm_loadu_si128, _mm256_add_epi32, _mm256_add_epi64,
+-        _mm256_castsi256_si128, _mm256_cvtepi16_epi32, _mm256_cvtepi32_epi64,
++        _mm256_add_epi16, _mm256_load_si256, _mm256_maddubs_epi16, _mm256_set1_epi8, _mm256_unpackhi_epi8, _mm256_unpacklo_epi8, _mm256_castsi256_si128, _mm256_cvtepi8_epi16, _mm256_cvtepi16_epi32, _mm256_sub_epi16, _mm256_cvtepi32_epi64,
+         _mm256_extracti128_si256, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_max_epi16,
+         _mm256_min_epi16, _mm256_mullo_epi16, _mm256_mullo_epi32, _mm256_set1_epi16,
+         _mm256_set1_epi32, _mm256_setzero_si256, _mm256_storeu_si256,
+     };
+ 
+-    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16};
++    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16, TW, ThreatRow};
+ 
+     /// Les termes d'un registre AVX2 : seize `i16`.
+     const LANES: usize = 16;
+@@ -740,6 +741,122 @@ mod avx2 {
+         total
+     }
+ 
++    /// [`super::dot2`] en AVX2, ou `None` si le processeur ne l'a pas.
++    pub(super) fn dot2(pieces: &[i16; HIDDEN], threats: &[i16; HIDDEN], weights: &[i16]) -> Option<i64> {
++        if !std::arch::is_x86_feature_detected!("avx2") || weights.len() != HIDDEN {
++            return None;
++        }
++        // SAFETY : AVX2 vient d'être détecté sur le processeur qui exécute.
++        Some(unsafe { dot2_avx2(pieces, threats, weights) })
++    }
++
++    /// # Safety
++    /// Le processeur doit porter AVX2, et `weights` compter `HIDDEN` poids.
++    #[target_feature(enable = "avx2")]
++    unsafe fn dot2_avx2(pieces: &[i16; HIDDEN], threats: &[i16; HIDDEN], weights: &[i16]) -> i64 {
++        let zero = _mm256_setzero_si256();
++        let qa = _mm256_set1_epi16(QA_I16);
++        let mut total = 0_i64;
++        for start in (0..HIDDEN).step_by(DOT_CHUNK) {
++            let mut lanes = zero;
++            for index in (start..(start + DOT_CHUNK).min(HIDDEN)).step_by(LANES) {
++                // SAFETY : `index + LANES ≤ HIDDEN`, la longueur des trois.
++                let (a, b, weight) = unsafe {
++                    (
++                        _mm256_loadu_si256(pieces.as_ptr().add(index).cast::<__m256i>()),
++                        _mm256_loadu_si256(threats.as_ptr().add(index).cast::<__m256i>()),
++                        _mm256_loadu_si256(weights.as_ptr().add(index).cast::<__m256i>()),
++                    )
++                };
++                let value = if index < TW { _mm256_add_epi16(a, b) } else { a };
++                let clipped = _mm256_min_epi16(_mm256_max_epi16(value, zero), qa);
++                let products = _mm256_mullo_epi16(clipped, weight);
++                lanes = _mm256_add_epi32(lanes, _mm256_madd_epi16(products, clipped));
++            }
++            let mut sums = [0_i32; 8];
++            // SAFETY : `sums` tient exactement un registre de 256 bits.
++            unsafe { _mm256_storeu_si256(sums.as_mut_ptr().cast::<__m256i>(), lanes) };
++            total += i64::from(sums.iter().sum::<i32>());
++        }
++        total
++    }
++
++    /// [`super::apply_rows`] en AVX2, ou `false` si le processeur ne l'a pas.
++    pub(super) fn apply_rows(
++        source: &[i16; HIDDEN],
++        target: &mut [i16; HIDDEN],
++        table: &[ThreatRow],
++        removed: &[u32],
++        added: &[u32],
++        view: u32,
++    ) -> bool {
++        if !std::arch::is_x86_feature_detected!("avx2")
++            || table.len() != crate::threats2::ROWS
++        {
++            return false;
++        }
++        // SAFETY : AVX2 vient d'être détecté, et chaque ligne est dans la table.
++        unsafe { apply_rows_avx2(source, target, table, removed, added, view) };
++        true
++    }
++
++    /// Huit registres à la fois : chaque tuile lit la source une fois, passe
++    /// toutes les lignes, et s'écrit une fois.
++    ///
++    /// # Safety
++    /// Le processeur doit porter AVX2, chaque indice être dans `table`.
++    #[target_feature(enable = "avx2")]
++    unsafe fn apply_rows_avx2(
++        source: &[i16; HIDDEN],
++        target: &mut [i16; HIDDEN],
++        table: &[ThreatRow],
++        removed: &[u32],
++        added: &[u32],
++        view: u32,
++    ) {
++        const TILE: usize = match option_env!("SR_TUILE") { Some(s) => (s.as_bytes()[0] - b'0') as usize * 2, None => 8 };
++        const { assert!(TW.is_multiple_of(TILE * LANES)) };
++        let ones = _mm256_set1_epi8(1);
++        for start in (0..TW).step_by(TILE * LANES) {
++            let mut tile = [_mm256_setzero_si256(); TILE];
++            for (k, lane) in tile.iter_mut().enumerate() {
++                // SAFETY : `start + 16 k + 16 ≤ HIDDEN`.
++                *lane = unsafe { _mm256_loadu_si256(source.as_ptr().add(start + LANES * k).cast::<__m256i>()) };
++            }
++            // Deux lignes d'octets entrelacées, puis sommées par paires : la
++            // moitié des extensions de signe, et l'ordre des poids est celui
++            // que l'entrelacement rend.
++            let mut run = |rows: &[u32], minus: bool| {
++                for pair in rows.chunks(2) {
++                    // SAFETY : l'indice est dans la table, vérifié par l'appelant.
++                    let one = unsafe { table.get_unchecked((pair[0] ^ view) as usize & (crate::threats2::ROWS - 1)).0.as_ptr().add(start) };
++                    let two = if let Some(&two) = pair.get(1) { unsafe { table.get_unchecked((two ^ view) as usize & (crate::threats2::ROWS - 1)).0.as_ptr().add(start) } } else { ZERO.0.as_ptr() };
++                    for (k, lanes) in tile.as_chunks_mut::<2>().0.iter_mut().enumerate() {
++                        // SAFETY : 32 octets à `start + 32 k`, sous `TW`, alignés.
++                        let (one, two) = unsafe { (_mm256_load_si256(one.add(32 * k).cast()), _mm256_load_si256(two.add(32 * k).cast())) };
++                        let low = _mm256_maddubs_epi16(ones, _mm256_unpacklo_epi8(one, two));
++                        let high = _mm256_maddubs_epi16(ones, _mm256_unpackhi_epi8(one, two));
++                        if minus {
++                            lanes[0] = _mm256_sub_epi16(lanes[0], low);
++                            lanes[1] = _mm256_sub_epi16(lanes[1], high);
++                        } else {
++                            lanes[0] = _mm256_add_epi16(lanes[0], low);
++                            lanes[1] = _mm256_add_epi16(lanes[1], high);
++                        }
++                    }
++                }
++            };
++            run(removed, true);
++            run(added, false);
++            for (k, lane) in tile.iter().enumerate() {
++                // SAFETY : `start + 16 k + 16 ≤ HIDDEN`.
++                unsafe { _mm256_storeu_si256(target.as_mut_ptr().add(start + LANES * k).cast::<__m256i>(), *lane) };
++            }
++        }
++    }
++
++    static ZERO: ThreatRow = ThreatRow([0; TW]);
++
+     /// Les registres de sommes d'une colonne, au plus : `W` = 32.
+     const MAX_REGISTERS: usize = 4;
+ 
+@@ -848,6 +965,8 @@ pub struct Network {
+     /// Les couches denses d'un réseau multicouche ; `None`, la sortie lit
+     /// les accumulateurs.
+     dense: Option<Dense>,
++    /// Une ligne de `HIDDEN` poids `i8` par menace, quantifiés par `QA`.
++    threat_weights: Box<[ThreatRow]>,
+ }
+ 
+ /// Les poids des couches denses, seau par seau, chaque matrice rangée pour
+@@ -1318,7 +1437,131 @@ const L1_CHUNK: usize = 32;
+ const _: () =
+     assert!(L1_CHUNK as i64 * MAX_L1_WEIGHT as i64 * (QA as i64 * QA as i64) <= i32::MAX as i64);
+ 
++/// PROTOTYPE : une ligne de poids de menaces, au début d'une ligne de cache.
++#[derive(Clone, Copy)]
++#[repr(align(64))]
++struct ThreatRow([i8; TW]);
++
++/// PROTOTYPE : la largeur de l'accumulateur des menaces.
++const TW: usize = if cfg!(sr_tw256) { 256 } else if cfg!(sr_tw384) { 384 } else { HIDDEN };
++/// PROTOTYPE : les étages gardés — 0 aucun, 1 la dérivation, 2 les indices et
++/// le préchargement, 3 les lignes. À poids nuls, l'arbre est le même.
++const STAGE: u8 = match option_env!("SR_ETAGE") {
++    Some(text) => text.as_bytes()[0] - b'0',
++    None => 3,
++};
++
++/// PROTOTYPE : des poids de menaces tous nuls, mais ÉCRITS page par page —
++/// `vec![0; n]` rendrait des pages que le noyau partage toutes, et le rejeu ne
++/// verrait aucun des défauts de cache d'une vraie table de 30 Mo.
++fn null_threats() -> Box<[ThreatRow]> {
++    let mut rows = crate::memory::vec_with_capacity(crate::threats2::ROWS);
++    rows.extend((0..crate::threats2::ROWS).map(|_| ThreatRow([1i8; TW])));
++    for row in std::hint::black_box(&mut rows) {
++        row.0 = [0; TW];
++    }
++    std::hint::black_box(rows).into_boxed_slice()
++}
++
++/// [`dot`] sur la somme de deux accumulateurs, celui des pièces et celui des
++/// menaces.
++fn dot2(pieces: &[i16; HIDDEN], threats: &[i16; HIDDEN], weights: &[i16]) -> i64 {
++    #[cfg(target_arch = "x86_64")]
++    if let Some(sum) = avx2::dot2(pieces, threats, weights) {
++        return sum;
++    }
++    let mut sum = *pieces;
++    for (value, &threat) in sum.iter_mut().zip(threats) {
++        *value = value.wrapping_add(threat);
++    }
++    dot_scalar(&sum, weights)
++}
++
++/// Précharge les huit lignes de cache d'une ligne de poids.
++#[allow(unsafe_code)]
++fn prefetch_row(table: &[ThreatRow], row: usize) {
++    if option_env!("SR_SANS_PRECHARGEMENT").is_some() {
++        return;
++    }
++    #[cfg(target_arch = "x86_64")]
++    if let Some(row) = table.get(row) {
++        for line in row.0.chunks(64) {
++            // SAFETY : un préchargement ne lit rien, et l'adresse est à nous.
++            unsafe { std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(line.as_ptr()) };
++        }
++    }
++}
++
++/// `target = source − removed + added`, les lignes `i8` étendues à seize bits.
++fn apply_rows(
++    source: &[i16; HIDDEN],
++    target: &mut [i16; HIDDEN],
++    table: &[ThreatRow],
++    removed: &[u32],
++    added: &[u32],
++    view: u32,
++) {
++    #[cfg(target_arch = "x86_64")]
++    if avx2::apply_rows(source, target, table, removed, added, view) {
++        return;
++    }
++    *target = *source;
++    // L'unité que porte l'octet `i` : l'ordre de `vpunpck`.
++    let unit = |i: usize| i / 32 * 32 + [0, 16, 8, 24][i % 32 / 8] + i % 8;
++    for (rows, sign) in [(removed, -1i16), (added, 1)] {
++        for &row in rows {
++            for (i, &weight) in table[(row ^ view) as usize].0.iter().enumerate() {
++                target[unit(i)] = target[unit(i)].wrapping_add(sign * i16::from(weight));
++            }
++        }
++    }
++}
++
+ impl Network {
++    /// L'accumulateur des menaces d'un camp, recalculé de zéro.
++    fn refresh_threats(&self, board: &Board, perspective: Color) -> Accumulator {
++        let mut rows = Vec::with_capacity(64);
++        threats2::active(board, &mut rows);
++        let view = threats2::view(perspective, board.king(perspective));
++        rows.iter_mut().for_each(|row| *row ^= view);
++        let mut out = Accumulator::default();
++        apply_rows(&[0; HIDDEN], &mut out.0, &self.threat_weights, &[], &rows, 0);
++        out
++    }
++
++    /// Les accumulateurs des menaces d'après `mv`, dérivés de ceux d'avant ;
++    /// recalculés pour le camp dont le roi passe d'une aile à l'autre.
++    #[inline(always)]
++    fn apply_threats(&self, before: &Accumulators, after: &mut Accumulators, board: &Board, mv: Move, changes: &[Change]) {
++        let (mut removed, mut added) = (threats2::List::new(), threats2::List::new());
++        let simple = threats2::changed(board, mv, changes, &mut removed, &mut added);
++        if STAGE == 1 {
++            std::hint::black_box((&removed.items, &added.items, removed.len, added.len));
++            return;
++        }
++        let us = board.side_to_move();
++        let king_to = changes.iter().find(|c| c.added && c.piece == Piece::King).map_or(board.king(us), |c| c.square);
++        let (r, a) = (removed.len, added.len);
++        let simple = simple && r < 32 && a < 32;
++        let (out, into) = (&removed.items[..r.min(32)], &added.items[..a.min(32)]);
++        for perspective in Color::ALL {
++            let king = board.king(perspective);
++            let side = perspective as usize;
++            if !simple || perspective == us && (king as usize % 8 > 3) != (king_to as usize % 8 > 3) {
++                let mut child = board.clone();
++                child.play_unchecked(mv);
++                after[2 + side] = self.refresh_threats(&child, perspective);
++                continue;
++            }
++            let view = threats2::view(perspective, king);
++            if STAGE == 2 {
++                std::hint::black_box((out, into, view));
++                continue;
++            }
++            apply_rows(&before[2 + side].0, &mut after[2 + side].0, &self.threat_weights, out, into, view);
++        }
++    }
++
+     /// Lit un réseau au format de bullet, et le REFUSE s'il pouvait déborder.
+     ///
+     /// # Errors
+@@ -1385,6 +1628,7 @@ impl Network {
+             output_weights: rows(output),
+             output_bias: Box::from(output_bias),
+             dense,
++            threat_weights: null_threats(),
+         };
+         network.check_bounds()?;
+         Ok(network)
+@@ -1450,6 +1694,8 @@ impl Network {
+         [
+             self.refresh_side(board, Color::White),
+             self.refresh_side(board, Color::Black),
++            self.refresh_threats(board, Color::White),
++            self.refresh_threats(board, Color::Black),
+         ]
+     }
+ 
+@@ -1523,6 +1769,9 @@ impl Network {
+         let mut buffer = [BLANK; 4];
+         let count = changes(board, mv, &mut buffer);
+         let changes = &buffer[..count];
++        if STAGE > 0 {
++            self.apply_threats(before, after, board, mv, changes);
++        }
+         if self.arch.king_buckets.is_none() {
+             // Sans seaux de roi, un seul bloc et pas de retournement : le
+             // chemin d'avant le n° 17, sans rien chercher du roi — mesuré,
+@@ -1645,8 +1894,9 @@ impl Network {
+         }
+         let weights = &self.output_weights[bucket].0;
+         let (ours, theirs) = weights.split_at(HIDDEN);
+-        let sum = dot(&accumulators[side_to_move as usize].0, ours)
+-            + dot(&accumulators[!side_to_move as usize].0, theirs);
++        let (us, them) = (side_to_move as usize, !side_to_move as usize);
++        let sum = dot2(&accumulators[us].0, &accumulators[2 + us].0, ours)
++            + dot2(&accumulators[them].0, &accumulators[2 + them].0, theirs);
+         // Les étapes et les troncatures de l'inférence de bullet, en `i64` :
+         // `× SCALE` sortirait d'un `i32` bien avant que le produit scalaire ne
+         // le fasse.
+@@ -2224,7 +2474,7 @@ mod tests {
+         for offset in [-150, 0, 150] {
+             for _ in 0..30 {
+                 let mut draw = || Accumulator(std::array::from_fn(|_| offset + rng.spread(200)));
+-                drawn.push([draw(), draw()]);
++                drawn.push([draw(), draw(), draw(), draw()]);
+             }
+         }
+         let (mut sparse, mut dense_ones, mut evaluations) = (0, 0, 0);
+@@ -2244,7 +2494,7 @@ mod tests {
+                 .step_by(4)
+                 .map(|position| network.refresh(&position));
+             for (sample, accumulators) in refreshed.chain(drawn.iter().copied()).enumerate() {
+-                let [white, black] = &accumulators;
++                let [white, black, ..] = &accumulators;
+                 for (us, them) in [(white, black), (black, white)] {
+                     let activations = activations(us, them);
+                     let zeros = activations.iter().filter(|&&a| a == 0).count();
+@@ -2574,7 +2824,7 @@ mod tests {
+         // Un réseau à couches de seize sorties y passe à chaque évaluation.
+         let (arch, network) = dense_network(73, 16, 32, 300);
+         let layers = network.dense.as_ref().unwrap();
+-        let [white, black] = network.refresh(&positions()[0]);
++        let [white, black, ..] = network.refresh(&positions()[0]);
+         avx2::SPARSE.with(|passes| passes.set(0));
+         for bucket in 0..arch.output_buckets {
+             layers.forward(&white, &black, bucket);
+@@ -3986,4 +4236,91 @@ mod tests {
+         let (median, max) = (gaps[gaps.len() / 2], gaps[gaps.len() - 1]);
+         assert!(median <= 15 && max <= 50, "médian {median}, maximal {max}");
+     }
++
++    /// PROTOTYPE : à des poids de menaces tirés au sort, les accumulateurs
++    /// dérivés sont ceux qu'on recalcule, et l'évaluation AVX2 la scalaire.
++    #[test]
++    fn les_menaces_derivees_sont_celles_qu_on_recalcule() {
++        let mut network = Network::from_bytes(EMBEDDED).unwrap();
++        let mut rng = testing::Rng(0xB117);
++        for index in 0..threats2::ROWS {
++            let (pair, from, to) = (index >> 12, index >> 6 & 63, index & 63);
++            let twin = (pair & 15) << 16 | (pair >> 4) << 12 | to << 6 | from;
++            network.threat_weights[index].0 = if (pair ^ pair >> 4) & 7 == 0 && twin < index {
++                network.threat_weights[twin].0
++            } else {
++                std::array::from_fn(|_| rng.spread(20) as i8)
++            };
++        }
++        let mut cache = network.refresh_cache();
++        let mut moves_played = 0;
++        for _ in 0..60 {
++            let mut board = Board::default();
++            let mut now = network.refresh(&board);
++            for _ in 0..160 {
++                let mut moves = Vec::new();
++                board.generate_moves(|m| { moves.extend(m); false });
++                if moves.is_empty() { break; }
++                let mv = moves[(rng.next() % moves.len() as u64) as usize];
++                let mut after = Accumulators::default();
++                network.apply_move(&now, &mut after, &board, mv, &mut cache);
++                board.play_unchecked(mv);
++                assert_eq!(after, network.refresh(&board), "{board}");
++                let weights = &network.output_weights[0].0[..HIDDEN];
++                let mut sum = after[0].0;
++                for (v, t) in sum.iter_mut().zip(&after[2].0) { *v = v.wrapping_add(*t); }
++                assert_eq!(dot2(&after[0].0, &after[2].0, weights), dot_scalar(&sum, weights));
++                now = after;
++                moves_played += 1;
++            }
++        }
++        assert!(moves_played > 3_000, "{moves_played}");
++    }
++}
++
++/// PROTOTYPE : le temps de chaque étage, sur les coups de marches au hasard.
++#[doc(hidden)]
++pub fn profile_threats() {
++    use std::time::Instant;
++    let network = embedded().expect("réseau");
++    let mut state = 0x9E37_79B9_7F4A_7C15u64;
++    let mut all = Vec::new();
++    for _ in 0..200 {
++        let mut board = Board::default();
++        for ply in 0..120 {
++            let mut moves = Vec::new();
++            board.generate_moves(|m| { moves.extend(m); false });
++            if moves.is_empty() { break; }
++            state ^= state << 13; state ^= state >> 7; state ^= state << 17;
++            let mv = moves[(state % moves.len() as u64) as usize];
++            if ply > 10 { all.push((board.clone(), mv)); }
++            board.play_unchecked(mv);
++        }
++    }
++    let n = all.len() as f64;
++    let mut cache = network.refresh_cache();
++    let before = network.refresh(&all[0].0);
++    let mut after = Accumulators::default();
++    for _ in 0..3 {
++        let t = Instant::now();
++        let mut total = 0;
++        for (b, m) in &all {
++            let (mut r, mut a) = (threats2::List::new(), threats2::List::new());
++            let mut buffer = [BLANK; 4];
++            let count = changes(b, *m, &mut buffer);
++            threats2::changed(b, *m, &buffer[..count], &mut r, &mut a);
++            total += std::hint::black_box(&r).get().map_or(0, <[_]>::len) + std::hint::black_box(&a).get().map_or(0, <[_]>::len);
++        }
++        let gen_ns = t.elapsed().as_nanos() as f64 / n;
++        let t = Instant::now();
++        for (b, m) in &all { let mut buffer = [BLANK; 4]; let count = changes(b, *m, &mut buffer); network.apply_threats(&before, &mut after, b, *m, &buffer[..count]); std::hint::black_box(&after); }
++        let thr = t.elapsed().as_nanos() as f64 / n;
++        let t = Instant::now();
++        for (b, m) in &all { network.apply_move(&before, &mut after, b, *m, &mut cache); std::hint::black_box(&after); }
++        let tout = t.elapsed().as_nanos() as f64 / n;
++        let t = Instant::now();
++        for (b, _) in &all { std::hint::black_box(network.evaluate(&after, b)); }
++        let eval = t.elapsed().as_nanos() as f64 / n;
++        println!("{n} coups, {:.2} menaces ; dérivation {gen_ns:.0} ns, menaces entières {thr:.0} ns, apply_move {tout:.0} ns, évaluation {eval:.0} ns", total as f64 / n);
++    }
+ }
+diff --git a/engine/src/threats2.rs b/engine/src/threats2.rs
+new file mode 100644
+index 00000000..6bb7823e
+--- /dev/null
++++ b/engine/src/threats2.rs
+@@ -0,0 +1,294 @@
++//! Second prototype des menaces (T-0183) : la dérivation par les seuls rayons
++//! qui passent par les cases du coup, et des indices qui se lisent sans table.
++//! Jetable.
++#![allow(clippy::all, missing_docs)]
++use cozy_chess::{BitBoard, Board, Color, Move, Piece, Square, get_bishop_moves, get_knight_moves, get_pawn_attacks, get_rook_moves};
++
++use crate::nnue::Change;
++
++/// Une menace tassée : attaquant (4 bits, le camp en tête), attaqué, départ, arrivée.
++/// Deux pièces du même type qui s'attaquent n'en font qu'une, celle dont le
++/// départ est sous l'arrivée ; la table des poids porte la ligne aux deux places.
++pub const ROWS: usize = 1 << 20;
++pub const MAX: usize = 48;
++
++pub struct List {
++    pub items: [u32; MAX],
++    pub len: usize,
++}
++impl List {
++    #[inline(always)]
++    pub fn new() -> Self {
++        // PROTOTYPE : la liste ne se lit que jusqu'à `len`.
++        #[allow(unsafe_code)]
++        Self { items: unsafe { std::mem::MaybeUninit::<[u32; MAX]>::uninit().assume_init() }, len: 0 }
++    }
++    #[inline(always)]
++    fn push(&mut self, a: u32, v: u32, from: u32, to: u32) {
++        self.items[self.len & (MAX - 1).min(31)] = a << 16 | v << 12 | from << 6 | to;
++        self.len += usize::from((a ^ v) & 7 != 0 || from < to);
++    }
++    pub fn get(&self) -> Option<&[u32]> {
++        if self.len < 32 { Some(&self.items[..self.len]) } else { None }
++    }
++}
++
++const fn ray(from: usize, df: i32, dr: i32) -> u64 {
++    let (mut f, mut r) = ((from % 8) as i32 + df, (from / 8) as i32 + dr);
++    let mut bits = 0;
++    while f >= 0 && f < 8 && r >= 0 && r < 8 {
++        bits |= 1u64 << (8 * r + f);
++        f += df;
++        r += dr;
++    }
++    bits
++}
++/// Ce qui est au-delà de `through` vu de `from`, sur la même ligne ; vide hors ligne.
++static BEYOND: [[u64; 64]; 64] = {
++    let mut t = [[0u64; 64]; 64];
++    let dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
++    let mut from = 0;
++    while from < 64 {
++        let mut d = 0;
++        while d < 8 {
++            let all = ray(from, dirs[d].0, dirs[d].1);
++            let mut through = 0;
++            while through < 64 {
++                if all >> through & 1 == 1 {
++                    t[from][through] = ray(through, dirs[d].0, dirs[d].1);
++                }
++                through += 1;
++            }
++            d += 1;
++        }
++        from += 1;
++    }
++    t
++};
++
++/// Le masque qui met une menace dans le repère d'un camp.
++#[inline(always)]
++pub fn view(perspective: Color, king: Square) -> u32 {
++    let black = perspective == Color::Black;
++    let flip = (if black { 56 } else { 0 }) ^ (if king as u32 % 8 > 3 { 7 } else { 0 });
++    flip << 6 | flip | if black { 0x88 << 12 } else { 0 }
++}
++
++struct Pieces {
++    p: u64,
++    n: u64,
++    b: u64,
++    r: u64,
++    q: u64,
++    black: u64,
++}
++
++impl Pieces {
++    #[inline(always)]
++    fn of(board: &Board) -> Self {
++        let g = |p| board.pieces(p).0;
++        Self { p: g(Piece::Pawn), n: g(Piece::Knight), b: g(Piece::Bishop), r: g(Piece::Rook), q: g(Piece::Queen), black: board.colors(Color::Black).0 }
++    }
++    #[inline(always)]
++    fn code(&self, s: u32) -> u32 {
++        let at = |x: u64| (x >> s) as u32 & 1;
++        // pion 0, cavalier 1, fou 2, tour 3, dame 4 ; le roi n'est jamais lu.
++        at(self.n | self.r) | at(self.b | self.r) << 1 | at(self.q) << 2 | at(self.black) << 3
++    }
++    /// Ce qu'un type peut attaquer.
++    #[inline(always)]
++    fn targets(&self, piece: u32) -> u64 {
++        let minor = self.p | self.n | self.b | self.r;
++        match piece & 7 {
++            0 => self.n | self.r,
++            2 | 3 => minor,
++            1 | 4 => minor | self.q,
++            _ => 0,
++        }
++    }
++}
++
++#[inline(always)]
++fn attackable(attacker: u32, victim: u32) -> bool {
++    // Par type d'attaquant, les types attaquables.
++    const T: [u32; 8] = [0b01010, 0b11111, 0b01111, 0b01111, 0b11111, 0, 0, 0];
++    T[(attacker & 7) as usize] >> (victim & 7) & 1 == 1
++}
++
++#[inline(always)]
++fn each(mut bits: u64, mut f: impl FnMut(u32)) {
++    while bits != 0 {
++        f(bits.trailing_zeros());
++        bits &= bits - 1;
++    }
++}
++
++/// Toutes les menaces d'une position.
++pub fn active(board: &Board, out: &mut Vec<u32>) {
++    let x = Pieces::of(board);
++    let occ = board.occupied();
++    for color in Color::ALL {
++        for piece in Piece::ALL {
++            for from in board.colored_pieces(color, piece) {
++                let a = 8 * color as u32 + piece as u32;
++                let att = match piece {
++                    Piece::Pawn => get_pawn_attacks(from, color),
++                    Piece::Knight => get_knight_moves(from),
++                    Piece::Bishop => get_bishop_moves(from, occ),
++                    Piece::Rook => get_rook_moves(from, occ),
++                    Piece::Queen => get_bishop_moves(from, occ) | get_rook_moves(from, occ),
++                    Piece::King => BitBoard::EMPTY,
++                };
++                let mut l = List::new();
++                each(att.0 & x.targets(a), |to| l.push(a, x.code(to), from as u32, to));
++                out.extend(&l.items[..l.len]);
++            }
++        }
++    }
++}
++
++/// Les menaces retirées et ajoutées par un coup d'une seule pièce, prise et
++/// promotion comprises. `false`, rien d'écrit : roque ou prise en passant.
++#[inline(always)]
++pub fn changed(board: &Board, _mv: Move, changes: &[Change], removed: &mut List, added: &mut List) -> bool {
++    let (gone, taken, placed) = match changes {
++        [g, p] if !g.added && p.added => (g, None, p),
++        [g, t, p] if !g.added && !t.added && p.added && t.square == p.square => (g, Some(t), p),
++        [g, t, p] if !g.added && !t.added && p.added && g.square == p.square => (t, Some(g), p),
++        _ => return false,
++    };
++    let x = Pieces::of(board);
++    let occ = board.occupied();
++    let (a, b) = (gone.square, placed.square);
++    let (ai, bi) = (a as u32, b as u32);
++    let (abit, bbit) = (1u64 << ai, 1u64 << bi);
++    let still = occ.0 & !abit & !bbit;
++    let code = |c: &Change| 8 * c.color as u32 + c.piece as u32;
++    let (mover, lands) = (code(gone), code(placed));
++    let (diag, orth) = ((x.b | x.q) & still, (x.r | x.q) & still);
++    let (ab, ar) = (get_bishop_moves(a, occ).0, get_rook_moves(a, occ).0);
++    let (bb, br) = (get_bishop_moves(b, occ).0, get_rook_moves(b, occ).0);
++    let reach = |c: u32, s: Square, bishop: u64, rook: u64| match c & 7 {
++        0 => get_pawn_attacks(s, if c & 8 != 0 { Color::Black } else { Color::White }).0,
++        1 => get_knight_moves(s).0,
++        2 => bishop,
++        3 => rook,
++        4 => bishop | rook,
++        _ => 0,
++    };
++    // Ce que la case de départ laisse voir depuis l'arrivée, au-delà d'elle.
++    let line_ab = (ab | ar) & bbit != 0;
++    let behind = if line_ab { BEYOND[bi as usize][ai as usize] & (ab | ar) & still } else { 0 };
++    let diagonal = ab & bbit != 0;
++
++    // La pièce quitte `a`, et ce qu'elle attaquait, la prise comprise.
++    each(reach(mover, a, ab, ar) & x.targets(mover) & !abit, |to| removed.push(mover, x.code(to), ai, to));
++    // Elle arrive en `b` : les rayons de `b` avant le coup, `a` ôtée, et ce
++    // qui était derrière.
++    let mut seen = reach(lands, b, bb, br) & still;
++    if match lands & 7 { 2 => diagonal, 3 => !diagonal, 4 => true, _ => false } {
++        seen |= behind;
++    }
++    each(seen & x.targets(lands), |to| added.push(lands, x.code(to), bi, to));
++    // Ceux qui restent et qui attaquaient `a`.
++    let steps = |s: Square| {
++        (get_pawn_attacks(s, Color::Black).0 & x.p & !x.black) | (get_pawn_attacks(s, Color::White).0 & x.p & x.black) | (get_knight_moves(s).0 & x.n)
++    };
++    let sees_a = (ab & diag) | (ar & orth);
++    each((steps(a) & still) | sees_a, |from| {
++        let c = x.code(from);
++        if attackable(c, mover) {
++            removed.push(c, mover, from, ai);
++        }
++    });
++    // Ceux qui voient au travers de `a`, désormais vide : le premier au-delà,
++    // sauf si la pièce s'y est posée avant.
++    each(sees_a, |from| {
++        let beyond = BEYOND[from as usize][ai as usize] & (ab | ar);
++        let first = beyond & occ.0;
++        if beyond & bbit == 0 && BEYOND[from as usize][bi as usize] & abit == 0 && first != 0 {
++            let to = first.trailing_zeros();
++            let (c, v) = (x.code(from), x.code(to));
++            if x.targets(c) & first != 0 {
++                added.push(c, v, from, to);
++            }
++        }
++    });
++    let sees_b = (bb & diag) | (br & orth);
++    let near_b = (steps(b) & still) | sees_b;
++    // Un rayon ouvert par le départ, derrière `a`, atteint `b`.
++    let opened = behind & if diagonal { diag } else { orth };
++    each(near_b | opened, |from| {
++        let c = x.code(from);
++        if attackable(c, lands) {
++            added.push(c, lands, from, bi);
++        }
++    });
++    if let Some(taken) = taken {
++        let victim = code(taken);
++        each(reach(victim, b, bb, br) & x.targets(victim) & !bbit, |to| removed.push(victim, x.code(to), bi, to));
++        each(near_b, |from| {
++            let c = x.code(from);
++            if attackable(c, victim) {
++                removed.push(c, victim, from, bi);
++            }
++        });
++    } else {
++        // Ceux qui voyaient au travers de `b`, désormais occupée.
++        each(sees_b, |from| {
++            let first = BEYOND[from as usize][bi as usize] & (bb | br) & occ.0 & !abit;
++            if first != 0 {
++                let to = first.trailing_zeros();
++                let c = x.code(from);
++                if x.targets(c) & first != 0 {
++                    removed.push(c, x.code(to), from, to);
++                }
++            }
++        });
++    }
++    true
++}
++
++#[cfg(test)]
++#[allow(clippy::unwrap_used)]
++mod tests {
++    use super::*;
++    #[test]
++    fn la_derivation_rend_l_ensemble_recalcule() {
++        let mut state = 0x9E37_79B9_7F4A_7C15u64;
++        let (mut coups, mut autres, mut total) = (0u32, 0, 0);
++        for _ in 0..1500 {
++            let mut board = Board::default();
++            for _ in 0..200 {
++                let mut moves = Vec::new();
++                board.generate_moves(|m| { moves.extend(m); false });
++                if moves.is_empty() { break; }
++                state ^= state << 13; state ^= state >> 7; state ^= state << 17;
++                let mv = moves[(state % moves.len() as u64) as usize];
++                let mut buffer = [crate::nnue::BLANK; 4];
++                let n = crate::nnue::changes(&board, mv, &mut buffer);
++                let (mut r, mut a) = (List::new(), List::new());
++                let mut child = board.clone();
++                child.play_unchecked(mv);
++                if changed(&board, mv, &buffer[..n], &mut r, &mut a) {
++                    let (mut now, mut want) = (Vec::new(), Vec::new());
++                    active(&board, &mut now);
++                    active(&child, &mut want);
++                    for t in r.get().unwrap() {
++                        let at = now.iter().position(|u| u == t).unwrap_or_else(|| panic!("retrait inconnu {t:x}, {board} {mv}"));
++                        now.swap_remove(at);
++                    }
++                    now.extend(a.get().unwrap());
++                    now.sort_unstable();
++                    want.sort_unstable();
++                    assert_eq!(now, want, "{board} {mv}");
++                    total += r.len + a.len;
++                    coups += 1;
++                } else { autres += 1; }
++                board = child;
++            }
++        }
++        eprintln!("{coups} coups, {autres} autres, {:.2} menaces par coup", f64::from(total as u32) / f64::from(coups));
++        assert!(coups > 100_000);
++    }
++}

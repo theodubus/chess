@@ -11,8 +11,10 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Douze des seize places vont à la campagne SPSA de T-0179 ; finie, retirer la ligne.
+# Douze des seize places vont à la campagne SPSA de T-0179 : vingt manches, ~17 h
+# depuis le 26 déc. vers 15 h 35 UTC. Passé l'heure, la file reprend ses seize seule.
 places = 4
+places_jusqu_a = 2026-12-27T09:30:00Z
 
 [[match]]
 nom = "T-0126 coup d'une itération interrompue"

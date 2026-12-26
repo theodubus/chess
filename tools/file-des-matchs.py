@@ -119,6 +119,12 @@ class Queue:
     pause: bool
     matches: tuple
     places: int = MAX_JOBS
+    # L'heure où `places` cesse de valoir : une campagne finit sans session
+    # pour rendre ses places, et la file les reprend seule.
+    jusqu_a: datetime.datetime | None = None
+
+    def places_at(self, now):
+        return MAX_JOBS if self.jusqu_a and now >= self.jusqu_a else self.places
 
 
 # Un titre que la file a pu composer, même pour un match retiré depuis.
@@ -183,7 +189,7 @@ def read_queue(text):
         raw = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise Refusal(f"la file n'est pas du TOML : {e}") from e
-    if unknown := sorted(set(raw) - {"depuis", "pause", "places", "match"}):
+    if unknown := sorted(set(raw) - {"depuis", "pause", "places", "places_jusqu_a", "match"}):
         raise Refusal(f"clé inconnue en tête de file : {', '.join(unknown)}")
     since = raw.get("depuis")
     # Un `datetime` est aussi une `date` : `type`, encore.
@@ -195,6 +201,11 @@ def read_queue(text):
     places = raw.get("places", MAX_JOBS)
     if type(places) is not int or not 0 <= places <= MAX_JOBS:
         raise Refusal(f"« places » attend un entier de 0 à {MAX_JOBS}")
+    until = raw.get("places_jusqu_a")
+    if until is not None and (type(until) is not datetime.datetime or until.tzinfo is None):
+        raise Refusal("« places_jusqu_a » attend une date et une heure avec son fuseau, par exemple 2026-12-27T09:30:00Z")
+    if until is not None and "places" not in raw:
+        raise Refusal("« places_jusqu_a » sans « places » : il n'y a rien à faire cesser")
     matches = tuple(read_match(m, i) for i, m in enumerate(raw.get("match", []), 1))
     # Deux matchs au même titre se partageraient les mêmes jobs sans le savoir.
     seen = {}
@@ -202,7 +213,7 @@ def read_queue(text):
         if m.title in seen:
             raise Refusal(f"« {m.nom} » et « {seen[m.title]} » sont le même match : leurs jobs ne se distingueraient pas")
         seen[m.title] = m.nom
-    return Queue(since, pause, matches, places)
+    return Queue(since, pause, matches, places, until)
 
 
 # --- Ce que GitHub dit -----------------------------------------------------
@@ -505,7 +516,7 @@ def halt(hub, why, sleep, say):
             sleep(60)
 
 
-def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.monotonic, caller=None):
+def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.monotonic, caller=None, now=None):
     """Un tour. Rend 0, ou 1 si la file s'est arrêtée d'elle-même."""
     # Le match qui demande ce tour le fait de son dernier job : compté encore en
     # cours, il garderait sa place, et son résultat attendrait le match d'après.
@@ -531,7 +542,8 @@ def turn(queue, hub, today, dry=False, sleep=time.sleep, say=print, clock=time.m
             if not dry:
                 hub.open_issue(s.issue, tell(s, hub.repo))
 
-    launches = plan(states, busy, queue.places)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    launches = plan(states, busy, queue.places_at(now))
     if issues.get(HALT):
         say(f"{busy} job(s) en cours. L'issue « {HALT} » est ouverte : rien ne se lance tant qu'elle l'est.")
         return 0

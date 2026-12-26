@@ -36,6 +36,8 @@ sans entraînement, à 384 puis 256 unités.
 
 **Son rang, le 26 déc.** (D-0125) : le second prototype, T-0183, avant la lecture de B-0164 et avant B-0028 ; sans entraînement jusque-là.
 
+**Le second prototype** (J-2026-12-26-AN) : × 1,21 du temps par nœud à 256 unités, × 1,38 à 384, sous le seuil. La proposition d'entraînement vient avec le verdict des couches (T-0184).
+
 ## Satisfait quand
 
 - [ ] le réseau à entrées de menaces, puis celui à paires de pions : entraîné, confronté à son entraîneur, l'attendu écrit avant
