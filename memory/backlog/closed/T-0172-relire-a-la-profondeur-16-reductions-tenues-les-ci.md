@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0172 — Relire à la profondeur 16, réductions tenues, les cinq historiques fermés à la 12 sur leur seul arbre, et mettre en file ceux qu'un test soutient ailleurs
 
-> statut : ouvert · origine : J-2026-12-22-AK · besoin : B-0110 · après : T-0171 · lu : backlog@1cac43dd
+> statut : fait · origine : J-2026-12-22-AK · besoin : B-0110 · après : T-0171 · lu : backlog@1cac43dd · ref : J-2026-12-26-C
 
 L'écran commun (J-2026-12-22-AK) a fermé cinq historiques parce que leur arbre ne rétrécissait pas à la profondeur 12 : le papillon par camp
 (`camp`), l'historique de pions (`pions`), la continuation à trois, quatre et six plis (`loin`), le bonus au coup adverse d'un nœud qui échoue par le
@@ -16,4 +16,4 @@ Leur code : `tools/attic/t0105-sonde-ecran-commun.patch`, une vieille base. La r
 ## Fait quand
 
 - [x] les cinq rejouées à la 12 et à la 16 à réductions tenues, l'attendu écrit avant, au journal (J-2026-12-25-BR, J-2026-12-25-BT)
-- [ ] celles qui partent, en réglages d'un seul commit révoqué, dans la file, leur attendu et leur critère écrits avant
+- [x] celles qui partent, en réglages d'un seul commit révoqué, dans la file, leur attendu et leur critère écrits avant (J-2026-12-25-BT, J-2026-12-26-C)

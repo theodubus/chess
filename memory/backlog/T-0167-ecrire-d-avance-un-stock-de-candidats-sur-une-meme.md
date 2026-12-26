@@ -18,6 +18,8 @@ La place qui reste va aux contrôles à `60+0,6` d'ADR-0055.
 
 **Au 25 déc., 14 h 50** : sept formes de T-0152 de plus, 84 jobs au premier regard.
 
+**Au 26 déc., 1 h 20** : la file, T-0175 et T-0172 comprises, tient jusqu'au 28 déc. ; il en faut d'autres d'ici là (J-2026-12-26-C).
+
 ## Fait quand
 
 - [ ] au 3 janvier, la file porte trois jours de matchs à seize places, ~150 jobs par jour, ou le journal dit pourquoi moins

@@ -176,3 +176,31 @@ candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
 regards = 2
 reglages = "SR_CHECK_BONUS=16384"
+
+[[match]]
+nom = "T-0172 bonus au-delà de bêta"
+candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+regards = 2
+reglages = "SR_BEYOND_BETA_MARGIN=150"
+
+[[match]]
+nom = "T-0172 papillon par camp"
+candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+regards = 2
+reglages = "SR_BUTTERFLY_SIDES=1"
+
+[[match]]
+nom = "T-0172 historique de pions"
+candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+regards = 2
+reglages = "SR_PAWN_HISTORY_WEIGHT=2"
+
+[[match]]
+nom = "T-0172 continuation lointaine"
+candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+regards = 2
+reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835"
