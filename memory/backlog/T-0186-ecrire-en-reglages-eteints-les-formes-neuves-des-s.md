@@ -8,6 +8,21 @@ attendus et règle : J-2026-12-26-BB. Celles qui touchent les historiques se jug
 
 L'échange statique qui respecte les clouages rend aussi une justesse : `see_check` le confronte à son oracle.
 
+**Ce que la lecture a appris pour le code**, à `53288a30`, moteur de `main` :
+- `clou` : `board.pinned()` ne vaut que pour le camp au trait. Par camp, les paires pièce clouée et cloueur, tirées des coulissants qui voient le roi à travers une seule pièce ; la pièce s'écarte tant que
+  son cloueur est dans `occupied` et que la case visée est hors de leur ligne. `least_valuable_attacker` garde sa signature, `attack_dump` l'emploie. La preuve : `see_check`, dont les 20 écarts doivent
+  tomber aux 2 échecs à la découverte.
+- `qsechec` : `see` rend 0 pour un tranquille ; il faut `see_quiet`, écrit dans `tools/attic/t0112-echange-tranquilles.patch`.
+- `rfpprise` : `faces_easy_capture`, dans `tools/attic/t0129-coup-nul-sans-prise-facile.patch`.
+- `pvtt` et `singbas` : la recherche ne connaît pas son itération au-delà de `search_root` ; un champ de plus, et `singbas` ne s'étend pas au-delà du double de l'itération.
+- `lmphist` : la note décroît et le compte croît, donc quitter la boucle reste juste ; les killers n'ont pas de note dans l'ordre, ils gardent le seuil nu.
+- `qstranq` : la quiescence ne teste pas la nulle (F-0013) ; ses avertissements chez l'arbitre monteront, comme ceux de C51.
+- `standpat` : n'écrire que si la table ne sait rien, comme Stockfish et Integral ; une entrée de quiescence n'en récrit jamais une de la recherche (B-0108).
+- `rfptt` et `iirp` : jamais dans une recherche singulière.
+
+**Les outils** : `corpus-t0134.pgn` et le rejoueur dans `tools/attic/t0134-sonde-reductions.patch`, `batir.sh`, `tab.py` et `verif.sh` dans `tools/attic/t0180-septieme-lot.patch`, les compteurs de réduction de la
+seconde série dans `tools/attic/t0172-sonde-compteurs.patch`. Un moteur à relire se clone par `add_repo`, en lecture, aux commits de J-2026-12-26-BA.
+
 ## Fait quand
 
 - [ ] l'arbre de chaque forme de la première série à la profondeur 16, au journal, contre son attendu écrit avant

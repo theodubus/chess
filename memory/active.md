@@ -21,7 +21,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. **T-0186**, en conteneur : les formes que la règle garde dans la file avant le 30 déc. à midi ; puis sa seconde série, les historiques ; puis T-0187. T-0188 attend T-0125.
+1. **T-0186**, en conteneur, son code à écrire, notes dans la tâche : les formes que la règle garde dans la file avant le 30 déc. à midi ; puis sa seconde série, les historiques ; puis T-0187. T-0188 attend T-0125.
 2. La campagne : relever ses vingt manches (~9 h 30 le 27 déc.), puis le `θ` en match ; à sa fin, retirer `places` de la file.
 3. `plein` (T-0134) et T-0135 à douze jobs, T-0124 à six ; `capp` et les gagnants font le groupe suivant.
 4. T-0182 : ses deux matchs, puis T-0184, la forme du prochain entraînement. Le contrôle de groupe à `60+0,6` ensuite (B-0159).
