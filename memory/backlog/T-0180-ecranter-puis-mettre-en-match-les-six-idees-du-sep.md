@@ -8,6 +8,6 @@ va à l'attic avec le commit de mesure.
 
 ## Fait quand
 
-- [ ] l'arbre de chaque forme à la profondeur 16, au journal, contre son attendu
+- [x] l'arbre de chaque forme à la profondeur 16, au journal, contre son attendu (J-2026-12-26-W)
 - [ ] celles que la règle garde commitées puis révoquées, leurs attendus en Elo écrits, et leur `[[match]]` dans la file
 - [ ] leurs verdicts au journal
