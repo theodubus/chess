@@ -13,4 +13,4 @@ publient leurs tests. Un test perdu chez trois moteurs évite un match ; un test
 ## Satisfait quand
 
 - [x] chaque moteur lu au source, à un commit épinglé, et ses techniques confrontées aux nôtres : faite, mesurée et rejetée, jamais essayée (J-2026-12-26-BA)
-- [ ] les formes jamais essayées rangées par Elo espéré contre coût, et les premières dans la file
+- [x] les formes jamais essayées rangées par Elo espéré contre coût, et les premières dans la file (J-2026-12-26-BF)

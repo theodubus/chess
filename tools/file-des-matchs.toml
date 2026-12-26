@@ -271,6 +271,110 @@ regards = 2
 abandon = true
 
 [[match]]
+nom = "T-0186 nœud au-dessus de bêta, élagage par compte"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_LMP_ABOVE_BETA=1"
+
+[[match]]
+nom = "T-0186 recherche singulière hors nœud de coupure"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_SINGULAR_NOT_CUT=1"
+
+[[match]]
+nom = "T-0186 réduction interne, entrée en retard"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_IIR_TABLE_GAP=4"
+
+[[match]]
+nom = "T-0186 clouages dans l'échange statique"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_SEE_PINS=1"
+
+[[match]]
+nom = "T-0186 correction, meilleur coup perdant"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_CORRECT_LOSING_CAPTURE=1"
+
+[[match]]
+nom = "T-0186 coup nul, marge au-dessus de bêta"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_NULL_MARGIN=170"
+
+[[match]]
+nom = "T-0186 stand pat écrit dans la table"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_QS_STORE_STAND=1"
+
+[[match]]
+nom = "T-0186 parades perdantes de la quiescence"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_QS_EVASION_SEE=1"
+
+[[match]]
+nom = "T-0186 réduction moindre, entrée profonde"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_LMR_TABLE_DEPTH=1"
+
+[[match]]
+nom = "T-0186 historiques nés au-dessus de zéro"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_BUTTERFLY_BIRTH=153 SR_CONTINUATION_BIRTH=1309 SR_LMR_NOTE_OFFSET=518"
+
+[[match]]
+nom = "T-0186 futilité inverse sans entrée"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_RFP_NO_ENTRY=26"
+
+[[match]]
+nom = "T-0186 papillon gardé aux sept huitièmes"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402"
+
+[[match]]
+nom = "T-0186 coup de table gardé en variante principale"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_PV_TABLE_MOVE_DEPTH=1"
+
+[[match]]
 nom = "T-0125 part des nœuds du meilleur coup"
 candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
@@ -325,3 +429,91 @@ reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 regards = 2
 abandon = true
 reglages = "SR_EVAL_MATERIAL_BASE=230"
+
+[[match]]
+nom = "T-0186 coup nul raté de peu"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_NULL_NEAR_MISS=60"
+
+[[match]]
+nom = "T-0186 compte de coups selon la note"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_LMP_NOTE=8192"
+
+[[match]]
+nom = "T-0186 échange égal en quiescence"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_QS_EVEN_TRADE=142"
+
+[[match]]
+nom = "T-0186 un seul killer"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_KILLER_SLOTS=1"
+
+[[match]]
+nom = "T-0186 bonus selon les coups échoués"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_BONUS_FAILED=1"
+
+[[match]]
+nom = "T-0186 malus décroissant avec le rang"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132"
+
+[[match]]
+nom = "T-0186 futilité inverse, prise facile"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_RFP_EASY_CAPTURE=58"
+
+[[match]]
+nom = "T-0186 aspiration, alpha remonté"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_ASPIRATION_RAISE=1"
+
+[[match]]
+nom = "T-0186 tranquille de la table en quiescence"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_QS_TABLE_QUIET=1"
+
+[[match]]
+nom = "T-0186 ProbCut range avec les perdantes"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_PROBCUT_DEMOTES=1"
+
+[[match]]
+nom = "T-0186 continuation amortie sur sa somme"
+candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+regards = 2
+abandon = true
+reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=1623"

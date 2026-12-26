@@ -25,7 +25,7 @@ seconde série dans `tools/attic/t0172-sonde-compteurs.patch`. Un moteur à reli
 
 ## Fait quand
 
-- [ ] l'arbre de chaque forme de la première série à la profondeur 16, au journal, contre son attendu écrit avant
-- [ ] la seconde série, les historiques, de même, à réduction moyenne tenue ; ou la raison écrite de ne pas la jouer
-- [ ] celles que la règle garde commitées puis révoquées, leur attendu en Elo écrit, et leur `[[match]]` dans la file
+- [x] l'arbre de chaque forme de la première série à la profondeur 16, au journal, contre son attendu écrit avant (J-2026-12-26-BE)
+- [x] la seconde série, les historiques, de même, à réduction moyenne tenue ; ou la raison écrite de ne pas la jouer (J-2026-12-26-BF)
+- [x] celles que la règle garde commitées puis révoquées, leur attendu en Elo écrit, et leur `[[match]]` dans la file (`14b56b66`, J-2026-12-26-BF)
 - [ ] leurs verdicts au journal
