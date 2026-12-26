@@ -9,3 +9,11 @@ Pendant que la campagne SPSA et les matchs tiennent les runners, le conteneur li
 - **T-0187** : deux leviers de vitesse à arbre identique, qui n'attendent aucun match.
 
 T-0188, la pendule, attend le verdict de T-0125 et n'est pas de ce lot.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : b2a52a6b..1211fe4e + arbre de travail 34050308e5fe
+- Bloquant : `SEE_PINS` s'écrivait `pub(crate)`, que la garde de `match.yml` refuse ; le match de `clou` ne serait pas parti. Corrigé, les vingt-sept noms passés à cette garde.
+- Ouvre : rien
