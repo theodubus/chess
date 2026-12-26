@@ -3690,7 +3690,7 @@ pub fn random_legal_move(board: &Board) -> Option<Move> {
 /// contrôle, et on l'honore tel quel, avec la moitié de l'incrément
 /// ([`CONTROL_INCREMENT_PERCENT`]). Ces quatre valeurs ne sont que le défaut.
 /// Sans incrément, l'horizon est le sien ([`MOVES_TO_GO_SANS_INCREMENT`]) :
-/// vingt-cinq coups, mesurés à part.
+/// vingt coups, mesurés à part.
 ///
 /// Le budget reste plat ; c'est la façon de le DÉPENSER qui ne l'est plus —
 /// voir [`deadlines_ms`] : laisser finir l'itération entamée donne déjà plus
@@ -3936,9 +3936,10 @@ reglage! {
     /// trop lentement se paie jusqu'à la fin. De douze à quinze coups, avec la
     /// dure à quatre budgets, `12+0` a gagné +21,68 ± 4,82 Elo (T-0158) ; de
     /// quinze à vingt-cinq, +7,32 ± 4,67 à la même cadence, et −1,32 ± 8,02 à
-    /// `60+0`, sans une perte au temps (T-0162). Vingt coups restent à
-    /// départager : en direct, ils ont mené de 4,34 ± 4,41.
-    MOVES_TO_GO_SANS_INCREMENT: u32 = 25
+    /// `60+0`, sans une perte au temps (T-0162). En direct, vingt a battu
+    /// vingt-cinq deux fois à `12+0`, +4,34 ± 4,41 puis +4,28 ± 4,37 (T-0176) :
+    /// au meilleur point, aucun des deux matchs ne le démontrant seul.
+    MOVES_TO_GO_SANS_INCREMENT: u32 = 20
 }
 
 /// La graine du tirage : le hash Zobrist, forcé impair.
@@ -7407,8 +7408,8 @@ mod tests {
         assert_eq!(
             deadlines_ms(&noirs, Color::Black),
             Some(DeadlinesMs {
-                soft: [1_752, 849, 492, 246],
-                hard: 3_840
+                soft: [2_190, 1_062, 615, 308],
+                hard: 4_800
             })
         );
 
