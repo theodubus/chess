@@ -522,10 +522,8 @@ journal sous le même titre (J-2026-11-17-T).
   journal, documentation. Celles d'avant le 6 oct. 2026 sont en UTC ; les
   horodatages des rappels programmés aussi, l'API l'exige.
 - **Le nom d'une session** se calcule par `socle session-title`, au
-  format que Théo a choisi (D-0068), à l'heure de Paris que déclarent les
-  garde-fous ; le socle le fait poser et récrire, et archiver les
-  sessions finies d'une chaîne (skills `socle-handoff` et `socle-resume`).
-  La consigne qui le tenait en attendant le socle est levée (D-0083).
+  format que Théo a choisi (D-0068) ; ses skills disent quand le poser et
+  le récrire.
 - Un commentaire explique **pourquoi**, pas **quoi**. Les techniques non
   évidentes (magic bitboards, encodage des coups, conventions UCI) se
   documentent : une session future doit pouvoir reprendre sans tout redécouvrir.
@@ -598,7 +596,7 @@ au journal (J-2026-11-17-Q).
 | `.github/workflows/match.yml` | **à la demande** (`workflow_dispatch`) : un match entre deux commits sur un runner GitHub, seul à tenir **une cadence longue**. Le job **étalonne sa propre vitesse** : à cadence horloge, une machine plus rapide cherche plus profond. Un verdict reste valide en interne, les deux moteurs partageant la machine, mais **deux runs ne se comparent pas sans regarder leurs étalonnages** (F-0017). Voir `tools/README.md`, « Mesurer à cadence longue » |
 | `.github/workflows/file-des-matchs.yml` | **seul, à chaque match fini, qui le demande, et quatre fois par heure** : lance les matchs de `tools/file-des-matchs.toml`, seize jobs au plus. Un match douteux s'arrête et ouvre une issue ; ni verdict, ni fusion (`tools/README.md`, « La file des matchs ») |
 | `.github/workflows/rejeu.yml` | **à la demande** : le temps de deux commits **au même arbre**, au rejeu, sur un runner (skill `mesurer-l-inference`) |
-| `.github/workflows/force.yml` | **à la demande** : le moteur d'un commit contre **Stockfish bridé** (`UCI_LimitStrength`, `UCI_Elo`), la seule mesure de force ABSOLUE du dépôt. **Son échelle se lit au source de Stockfish 16**, ancrée à l'Elo CCRL et étalonnée à 60+0,6, d'où la cadence par défaut ; épinglée, le workflow refuse toute autre (`tools/README.md`). Une estimation, jamais un classement ; au-delà de 90 % ou en deçà de 10 % de score, changer de niveau. **Il écrase les écarts**, ses fautes au hasard décidant plus que notre profondeur : **un changement se mesure contre notre jumeau, jamais contre lui.** Son échelle s'arrête à 3 190, d'où `classes.yml`. **Hors de la routine depuis D-0043.** La force relevée : F-0011 |
+| `.github/workflows/force.yml` | **à la demande, hors de la routine depuis D-0043** : le moteur d'un commit contre **Stockfish 16 bridé** (`UCI_LimitStrength`, `UCI_Elo`), seule version que le workflow accepte, sur une échelle étalonnée à 60+0,6 qui s'arrête à 3 190, d'où `classes.yml` (`tools/README.md`). Une estimation, jamais un classement ; au-delà de 90 % ou en deçà de 10 % de score, changer de niveau. **Il écrase les écarts**, ses fautes au hasard décidant plus que notre profondeur : **un changement se mesure contre notre jumeau, jamais contre lui.** La force relevée : F-0011 |
 | `.github/workflows/classes.yml` | **à la demande** : le moteur d'un commit contre un moteur **classé par la CCRL**, non bridé — la suite de `force.yml` —, à l'**équivalent 40/15 du runner** et aux conditions de la liste, tables de finales comprises. Le résumé rend la note de l'adversaire plus l'écart ; **en étalonnage** (`etalonnage`), le biais du banc. Une série suit le skill `situer-le-moteur` ; le détail : `tools/README.md`, « Situer le moteur » |
 
 **Le cliquet de mutation.** `.github/mutation-baseline.txt` porte le
@@ -681,6 +679,9 @@ Une consigne de l'humain donnée dans la conversation, qui vaut au-delà du tour
 (une règle, une préférence, une interdiction), s'écrit dans la mémoire avant de
 continuer, dans les consignes (`socle new directive`), avec son texte exact, et
 au journal ; une décision s'écrit en décision, une attente en besoin `bloqué`.
+Une parole qui ne vaut que pour la session s'écrit, datée, au chantier actif et
+au journal, jamais en consigne ; la session finie, elle ne vaut plus et quitte
+le chantier actif.
 Avant de s'appuyer sur une consigne, son texte exact se lit.
 
 ### La mémoire, dans `memory/`
@@ -814,6 +815,7 @@ des garde-fous (`proto/` par défaut).
 - `python3 .socle/socle verify --fast` passe ; `verify` exécute tout.
 - Si du code a changé, la mémoire aussi : chantier actif, journal, backlog.
 - Si du code associé à une doc a changé (`[[docmap]]` des garde-fous), la doc change dans le même travail, ou le commit qui change ce code porte le trailer `Dispense-doc: <raison>`, qui ne vaut que pour lui.
+- Un seul commit par commande, `git revert` compris : le second est refusé.
 - Un correctif (titre `fix:` ou trailer `Corrige: T-NNNN`) livre un test qui échoue sur le commit parent.
 - Une fonction publique ajoutée ou modifiée est nommée par au moins un test, ou un commit la dispense nommément avec sa raison (`Dispense-test: f, g — <raison>`). Du code existant découvert sans test : le test s'écrit tout de suite s'il est dans le périmètre du travail, sinon un besoin va au backlog.
 - Une action que seul l'humain peut faire (refusée par le hook, réglage d'un service, fichier qu'il détient) va au backlog avec `pour : humain`.

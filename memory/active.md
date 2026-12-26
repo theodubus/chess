@@ -5,7 +5,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0091** : le groupe de T-0177 est entré, +5,01 ± 2,51 (J-2026-12-26-AI). La campagne SPSA élargie part dès que douze places se libèrent (T-0179, commit réglé `65d8d42a`) ; l'essai de chaîne a passé.
+**Le socle 0.6.0**, hors lot : D-0127 attend Théo, puis la fusion (J-2026-12-26-AS).
+
+**L-0091** : le groupe de T-0177 est entré, +5,01 ± 2,51 (J-2026-12-26-AI). La campagne SPSA élargie tourne (T-0179, run 51971905331, commit réglé `65d8d42a`).
 
 **L-0092** : les couches à huit bits, × 0,88 de la vitesse (J-2026-12-26-AK), leurs deux matchs dans la file ; les menaces, × 1,21 à 256 unités et × 1,38 à 384 (J-2026-12-26-AN).
 
