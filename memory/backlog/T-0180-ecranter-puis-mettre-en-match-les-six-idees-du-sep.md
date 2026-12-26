@@ -9,5 +9,5 @@ va à l'attic avec le commit de mesure.
 ## Fait quand
 
 - [x] l'arbre de chaque forme à la profondeur 16, au journal, contre son attendu (J-2026-12-26-W)
-- [ ] celles que la règle garde commitées puis révoquées, leurs attendus en Elo écrits, et leur `[[match]]` dans la file
+- [x] celles que la règle garde commitées puis révoquées, leurs attendus en Elo écrits, et leur `[[match]]` dans la file (`42c1c5ba`, J-2026-12-26-W)
 - [ ] leurs verdicts au journal

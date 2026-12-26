@@ -27,12 +27,6 @@ parties = 300
 reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
 
 [[match]]
-nom = "T-0134 capp"
-candidat = "828188a3c2d0fe16c43a2157f3bad34d867176df"
-reference = "bb14119e189468cf4edc3047e7542d1daaa32305"
-regards = 2
-
-[[match]]
 nom = "T-0126 coup d'une itération interrompue"
 candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
@@ -199,6 +193,41 @@ candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 regards = 2
 reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835"
+
+[[match]]
+nom = "T-0180 élagage par l'historique"
+candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+regards = 2
+reglages = "SR_HISTORY_PRUNE=5000"
+
+[[match]]
+nom = "T-0180 futilité selon la note"
+candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+regards = 2
+reglages = "SR_FP_HISTORY=40"
+
+[[match]]
+nom = "T-0180 revérification plus profonde"
+candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+regards = 2
+reglages = "SR_LMR_DEEPER=60"
+
+[[match]]
+nom = "T-0180 deux parades tranquilles en quiescence"
+candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+regards = 2
+reglages = "SR_QS_EVASIONS=2"
+
+[[match]]
+nom = "T-0180 coup nul sur l'évaluation de la table"
+candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+regards = 2
+reglages = "SR_NULL_MOVE_TABLE_EVAL=1"
 
 [[match]]
 nom = "T-0125 part des nœuds du meilleur coup"
