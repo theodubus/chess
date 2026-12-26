@@ -546,6 +546,10 @@ pub struct Search {
     /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
     /// remise à zéro n'est nécessaire entre deux recherches.
     moved: Vec<Option<usize>>,
+    /// Par ply : le coup qui y a mené s'il est tranquille, `None` sinon et après
+    /// un coup nul. Écrit comme `moved`, et seulement si [`PRIOR_MOVE_BONUS`] le
+    /// lit.
+    came: Vec<Option<Move>>,
     /// L'évaluation statique de chaque ply du chemin, `None` quand le nœud
     /// était en échec : le point de comparaison du drapeau `improving` —
     /// voir [`is_improving`]. Écrite à chaque nœud de `negamax` avant ses
@@ -670,6 +674,7 @@ impl Search {
             histories: Histories::new(),
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
+            came: vec![None; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
             excluded: vec![None; MAX_PLY + 1],
             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
@@ -1003,9 +1008,11 @@ impl Search {
         self.killers.fill([0; 2]);
         self.histories.butterfly.fill(0);
         self.histories.continuation.fill(0);
+        self.histories.pawn.fill(0);
         self.clear_correction();
         for helper in &mut self.helpers {
             helper.histories.continuation.fill(0);
+            helper.histories.pawn.fill(0);
             helper.clear_correction();
         }
     }
@@ -1446,8 +1453,82 @@ impl Search {
         }
 
         self.remember_killer(mv, ply);
-        let index = mv.from as usize * 64 + mv.to as usize;
+        let index = butterfly_index(board.side_to_move(), mv);
         if let Some(value) = self.histories.butterfly.get_mut(index) {
+            learn(value, bonus, BUTTERFLY_CAP);
+        }
+    }
+
+    /// Les coups d'il y a trois, quatre et six plis, vus du ply `ply`.
+    fn far_context(&self, ply: usize) -> [Option<usize>; 3] {
+        [2, 3, 5].map(|back| {
+            ply.checked_sub(back)
+                .and_then(|p| self.moved.get(p).copied().flatten())
+        })
+    }
+
+    /// Ce qu'une coupure par `mv`, les tranquilles `tried` cherchés avant lui,
+    /// apprend aux notes que seul l'ordre lit : la continuation lointaine, hors
+    /// échec, et l'historique de pions, s'il existe (T-0172).
+    fn learn_order(
+        &mut self,
+        board: &Board,
+        mv: Move,
+        tried: &[Move],
+        far: [Option<usize>; 3],
+        depth: i32,
+    ) {
+        let far = if board.checkers().is_empty() {
+            far
+        } else {
+            NO_FAR
+        };
+        let pawns = pawn_history_start(board);
+        let bonus = history_bonus(depth);
+        let losers = tried.iter().map(|&mv| (mv, -bonus));
+        for (mv, delta) in std::iter::once((mv, bonus)).chain(losers) {
+            let target = piece_to(board, mv);
+            for (previous, weight) in far.into_iter().zip(FAR_WEIGHTS) {
+                if let Some(previous) = previous
+                    && let Some(value) = self
+                        .histories
+                        .continuation
+                        .get_mut(previous * PIECE_TO + target)
+                {
+                    let part = i32::from(delta) * weight / 1_024;
+                    learn(value, part as i16, CONTINUATION_CAP);
+                }
+            }
+            if let Some(value) = self.histories.pawn.get_mut(pawns + target) {
+                learn(value, delta, PAWN_HISTORY_CAP);
+            }
+        }
+    }
+
+    /// Le tranquille ADVERSE qui a mené au ply `ply` gagne le bonus d'une
+    /// coupure à la profondeur `depth`, au papillon et dans les deux
+    /// continuations de son propre nœud (T-0172) : aucun coup n'y a répondu.
+    /// `side` est le camp au trait, celui qui n'a pas trouvé.
+    fn reward_prior_move(&mut self, side: Color, ply: usize, depth: i32) {
+        let led = |search: &Self, ply: usize| search.moved.get(ply).copied().flatten();
+        let Some(mv) = self.came.get(ply).copied().flatten() else {
+            return;
+        };
+        let Some(target) = led(self, ply) else {
+            return;
+        };
+        let bonus = history_bonus(depth);
+        for back in [1, 2] {
+            if let Some(previous) = ply.checked_sub(back).and_then(|p| led(self, p))
+                && let Some(value) = self
+                    .histories
+                    .continuation
+                    .get_mut(previous * PIECE_TO + target)
+            {
+                learn(value, bonus, CONTINUATION_CAP);
+            }
+        }
+        if let Some(value) = self.histories.butterfly.get_mut(butterfly_index(!side, mv)) {
             learn(value, bonus, BUTTERFLY_CAP);
         }
     }
@@ -1486,7 +1567,7 @@ impl Search {
                 return SCORE_KILLER_2;
             }
         }
-        self.history_score(mv)
+        self.history_score(board.side_to_move(), mv)
     }
 
     /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
@@ -1508,7 +1589,7 @@ impl Search {
             if let Some(value) = self
                 .histories
                 .butterfly
-                .get_mut(mv.from as usize * 64 + mv.to as usize)
+                .get_mut(butterfly_index(board.side_to_move(), mv))
             {
                 learn(value, -malus, BUTTERFLY_CAP);
             }
@@ -1524,11 +1605,11 @@ impl Search {
         }
     }
 
-    /// La note d'historique d'un coup tranquille.
-    fn history_score(&self, mv: Move) -> i32 {
+    /// La note d'historique d'un coup tranquille du camp `side`.
+    fn history_score(&self, side: Color, mv: Move) -> i32 {
         self.histories
             .butterfly
-            .get(mv.from as usize * 64 + mv.to as usize)
+            .get(butterfly_index(side, mv))
             .copied()
             .map_or(0, i32::from)
     }
@@ -1537,7 +1618,12 @@ impl Search {
     /// papillon, plus la continuation sachant chacun des deux coups qui
     /// précèdent. `target` est l'index [`piece_to`] du coup.
     fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
-        self.history_score(mv)
+        let side = if target < PIECE_TO / 2 {
+            Color::White
+        } else {
+            Color::Black
+        };
+        self.history_score(side, mv)
             + context
                 .into_iter()
                 .flatten()
@@ -1563,18 +1649,31 @@ impl Search {
         from: Square,
         context: [Option<usize>; 2],
     ) -> [&[i16; 64]; 3] {
-        const NOTHING: &[i16; 64] = &[0; 64];
-        fn row(table: &[i16], start: usize) -> Option<&[i16; 64]> {
-            table.get(start..).and_then(<[i16]>::first_chunk)
-        }
         let first = piece_to_index(side, piece, Square::A1);
-        let [theirs, ours] = context.map(|previous| {
-            previous
-                .and_then(|previous| row(&self.histories.continuation, previous * PIECE_TO + first))
-                .unwrap_or(NOTHING)
-        });
-        let butterfly = row(&self.histories.butterfly, from as usize * 64).unwrap_or(NOTHING);
+        let [theirs, ours] = context.map(|previous| self.continuation_row(previous, first));
+        let from = butterfly_start(side) + from as usize * 64;
+        let butterfly = row(&self.histories.butterfly, from).unwrap_or(NOTHING);
         [butterfly, theirs, ours]
+    }
+
+    /// La ligne de la continuation sachant `previous`, `first` étant l'index
+    /// [`piece_to_index`] de la pièce en a1 ; des zéros sans coup précédent.
+    fn continuation_row(&self, previous: Option<usize>, first: usize) -> &[i16; 64] {
+        previous
+            .and_then(|previous| row(&self.histories.continuation, previous * PIECE_TO + first))
+            .unwrap_or(NOTHING)
+    }
+
+    /// [`Search::stage_ordered`] sans contexte lointain.
+    fn stage_moves(
+        &self,
+        board: &Board,
+        tactical: bool,
+        skip: &[Option<Move>],
+        buffer: &mut [(Move, i32)],
+        context: [Option<usize>; 2],
+    ) -> usize {
+        self.stage_ordered(board, tactical, skip, buffer, context, NO_FAR)
     }
 
     /// Écrit dans `buffer` les coups d'UN étage de la génération par étapes,
@@ -1597,15 +1696,24 @@ impl Search {
     /// qu'un pion adverse puisse prendre ou non. Corrigé avec la génération
     /// par étapes, le 24 sept. 2026, où l'écart aurait en plus rendu un
     /// killer deux fois.
-    fn stage_moves(
+    ///
+    /// `far` et la structure de pions n'entrent que dans l'ordre : la LMR lit
+    /// [`Search::quiet_score`], sans eux (T-0172).
+    fn stage_ordered(
         &self,
         board: &Board,
         tactical: bool,
         skip: &[Option<Move>],
         buffer: &mut [(Move, i32)],
         context: [Option<usize>; 2],
+        far: [Option<usize>; 3],
     ) -> usize {
         let side = board.side_to_move();
+        let pawns = if tactical {
+            0
+        } else {
+            pawn_history_start(board)
+        };
         let enemies = board.colors(!side);
         let mut pawn_targets = enemies;
         if let Some(square) = en_passant_square(board) {
@@ -1658,10 +1766,19 @@ impl Search {
                 }
             }
             let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
+            let first = piece_to_index(side, piece, Square::A1);
+            let far = far.map(|previous| self.continuation_row(previous, first));
+            let structure = row(&self.histories.pawn, pawns + first).unwrap_or(NOTHING);
             for to in quiets {
                 let index = to as usize;
-                let score =
+                let mut score =
                     i32::from(butterfly[index]) + i32::from(theirs[index]) + i32::from(ours[index]);
+                if FAR_CONTINUATION != 0 {
+                    score += far.iter().map(|row| i32::from(row[index])).sum::<i32>();
+                }
+                if PAWN_HISTORY_WEIGHT != 0 {
+                    score += PAWN_HISTORY_WEIGHT * i32::from(structure[index]);
+                }
                 let promotion = None;
                 push(
                     Move {
@@ -1960,6 +2077,11 @@ impl Search {
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = None;
             }
+            if PRIOR_MOVE_BONUS != 0
+                && let Some(slot) = self.came.get_mut(ply + 1)
+            {
+                *slot = None;
+            }
             self.push_null(ply);
             let score = -self.search_node(
                 &passed,
@@ -2012,6 +2134,9 @@ impl Search {
                 .and_then(|p| self.moved.get(p).copied().flatten()),
         ];
         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
+        if FAR_CONTINUATION != 0 {
+            picker.far = self.far_context(ply);
+        }
 
         let original_alpha = alpha;
         let mut best = -INFINITY;
@@ -2172,6 +2297,11 @@ impl Search {
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
             }
+            if PRIOR_MOVE_BONUS != 0
+                && let Some(slot) = self.came.get_mut(ply + 1)
+            {
+                *slot = quiet.then_some(mv);
+            }
             self.push_move(board, mv, ply);
 
             // Réduction des coups tardifs.
@@ -2279,8 +2409,13 @@ impl Search {
                         if quiet && is_trivial_cut(tried_count, depth) {
                             self.remember_killer(mv, ply);
                         } else if quiet {
+                            let depth = depth + beyond_beta(best, beta, BEYOND_BETA_MARGIN);
+                            let tried = &tried[..tried_count];
                             self.remember_quiet(board, mv, ply, depth, context);
-                            self.punish_quiets(board, &tried[..tried_count], depth, context);
+                            self.punish_quiets(board, tried, depth, context);
+                            if FAR_CONTINUATION != 0 || PAWN_HISTORY_WEIGHT != 0 {
+                                self.learn_order(board, mv, tried, picker.far, depth);
+                            }
                         }
                         break;
                     }
@@ -2323,6 +2458,9 @@ impl Search {
         } else {
             Bound::Upper
         };
+        if PRIOR_MOVE_BONUS != 0 && bound == Bound::Upper && excluded.is_none() {
+            self.reward_prior_move(board.side_to_move(), ply, depth);
+        }
         // Le résultat d'une recherche singulière n'est pas celui du nœud : il
         // y manque son meilleur coup.
         if excluded.is_none() {
@@ -2763,6 +2901,9 @@ struct MovePicker<'b> {
     losing: usize,
     /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
     context: [Option<usize>; 2],
+    /// Les coups plus lointains, pour l'ordre seul — voir
+    /// [`Search::far_context`].
+    far: [Option<usize>; 3],
 }
 
 impl<'b> MovePicker<'b> {
@@ -2783,6 +2924,7 @@ impl<'b> MovePicker<'b> {
             len: 0,
             losing: 0,
             context,
+            far: NO_FAR,
         }
     }
 
@@ -2862,13 +3004,28 @@ impl<'b> MovePicker<'b> {
                     // comme coup de la table — dans les trois cas, l'étage
                     // tranquille ne le produirait pas une seconde fois.
                     let skip = [self.tt_move, self.killers[0], self.killers[1]];
-                    self.len = search.stage_moves(board, false, &skip, self.buffer, self.context);
+                    self.len = search.stage_ordered(
+                        board,
+                        false,
+                        &skip,
+                        self.buffer,
+                        self.context,
+                        self.far,
+                    );
                     self.stage = Stage::Done;
                 }
                 Stage::Done => return None,
             }
         }
     }
+}
+
+/// Une ligne de notes nulles, celle d'un contexte absent.
+const NOTHING: &[i16; 64] = &[0; 64];
+
+/// Les soixante-quatre notes de `table` à partir de `start`.
+fn row(table: &[i16], start: usize) -> Option<&[i16; 64]> {
+    table.get(start..).and_then(<[i16]>::first_chunk)
 }
 
 /// L'index d'un coup dans l'historique de continuation : la pièce colorée
@@ -3416,11 +3573,13 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
 /// Stockfish 16 en ajoute deux).
 const LMR_CUT_NODE: i32 = 2;
 
-/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
-/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
-/// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
-/// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
-const LMR_NOTE_OFFSET: i32 = 2_050;
+reglage! {
+    /// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus
+    /// des coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
+    /// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
+    /// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
+    LMR_NOTE_OFFSET: i32 = 2_050
+}
 
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
@@ -3589,6 +3748,94 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
     let mut value = i32::from(*note);
     gravity(&mut value, i32::from(delta), i32::from(cap));
     *note = value as i16;
+}
+
+reglage! {
+    /// À 1, le papillon se tient par camp — voir [`butterfly_index`] (T-0172 ;
+    /// Stockfish 19).
+    BUTTERFLY_SIDES: i32 = 0
+}
+
+/// La case du papillon d'un coup du camp `side`.
+fn butterfly_index(side: Color, mv: Move) -> usize {
+    butterfly_start(side) + mv.from as usize * 64 + mv.to as usize
+}
+
+/// Où commence le papillon du camp `side` : au début sans
+/// [`BUTTERFLY_SIDES`], les deux camps s'y partageant une seule table.
+fn butterfly_start(side: Color) -> usize {
+    if BUTTERFLY_SIDES == 0 {
+        0
+    } else {
+        side as usize * 64 * 64
+    }
+}
+
+/// Le nombre de cases du papillon, que lit [`butterfly_index`].
+pub(crate) const BUTTERFLY_SIZE: usize = if BUTTERFLY_SIDES == 0 { 1 } else { 2 } * 64 * 64;
+
+reglage! {
+    /// Le poids, dans l'ordre des tranquilles et là seulement, de leur note
+    /// SACHANT la structure de pions (T-0172 ; 2 chez Stockfish 19).
+    PAWN_HISTORY_WEIGHT: i32 = 0
+}
+
+/// Les structures de pions que l'historique de pions distingue, 512 comme
+/// Stockfish 16 : une table de 0,75 Mio, qui tient dans les deux grandes pages
+/// de [`Histories`]. Aucune sans [`PAWN_HISTORY_WEIGHT`].
+pub(crate) const PAWN_HISTORY_SIZE: usize = if PAWN_HISTORY_WEIGHT == 0 {
+    0
+} else {
+    PAWN_STRUCTURES
+};
+
+/// Voir [`PAWN_HISTORY_SIZE`].
+const PAWN_STRUCTURES: usize = 512;
+
+/// Le plafond d'une note de l'historique de pions (Stockfish 19).
+const PAWN_HISTORY_CAP: i16 = 8_192;
+
+/// Où commencent, dans l'historique de pions, les notes de la structure de
+/// `board`.
+fn pawn_history_start(board: &Board) -> usize {
+    if PAWN_HISTORY_WEIGHT == 0 {
+        return 0;
+    }
+    correction_keys(board).pawn % PAWN_STRUCTURES * PIECE_TO
+}
+
+reglage! {
+    /// À 1, la continuation sait aussi les coups d'il y a trois, quatre et six
+    /// plis : ils se lisent dans l'ordre des tranquilles et là seulement, et
+    /// s'apprennent hors échec, chacun à son poids de [`FAR_WEIGHTS`] (T-0172 ;
+    /// Stockfish 19).
+    FAR_CONTINUATION: i32 = 0
+}
+
+/// Ce qu'apprennent les contextes lointains, en 1/1024 de ce qu'apprend le
+/// premier : 145, 251 et 209 contre 520 chez Stockfish 19.
+const FAR_WEIGHTS: [i32; 3] = [286, 494, 412];
+
+/// Les contextes lointains d'un nœud : aucun — voir [`Search::far_context`].
+const NO_FAR: [Option<usize>; 3] = [None; 3];
+
+reglage! {
+    /// À 1, le tranquille adverse qui a mené à un nœud sans meilleur coup gagne
+    /// le bonus de ce nœud (T-0172 ; le « prior countermove » de Stockfish 19).
+    PRIOR_MOVE_BONUS: i32 = 0
+}
+
+reglage! {
+    /// De combien le score d'une coupure doit dépasser bêta pour que
+    /// l'historique apprenne d'un pli de plus ; jamais, à zéro (T-0172 ;
+    /// Berserk). À l'échelle du réseau.
+    BEYOND_BETA_MARGIN: i32 = 0
+}
+
+/// Le pli que vaut en plus, pour l'historique, une coupure à `best` bien
+/// au-dessus de `beta` — voir [`BEYOND_BETA_MARGIN`].
+fn beyond_beta(best: i32, beta: i32, margin: i32) -> i32 {
+    i32::from(margin > 0 && best > beta + margin)
 }
 
 /// Les tranquilles cherchés avant une coupure que le malus d'historique
@@ -5636,6 +5883,108 @@ mod tests {
             t.histories.continuation[temoin], 1000,
             "le reste de la continuation"
         );
+    }
+
+    #[test]
+    fn une_coupure_nourrit_la_continuation_lointaine_a_ses_poids() {
+        let b = Board::default();
+        let coup = |uci: &str| cozy_chess::util::parse_uci_move(&b, uci).unwrap();
+        let (f3, e4) = (coup("g1f3"), coup("e2e4"));
+        let mut s = search();
+        // Au ply 7, les coups d'il y a trois, quatre et six plis sont ceux qui
+        // ont mené aux plis 5, 4 et 2.
+        for (ply, vu) in [(7, 1), (6, 2), (5, 30), (4, 40), (3, 5), (2, 60)] {
+            s.moved[ply] = Some(vu);
+        }
+        assert_eq!(s.far_context(7), [Some(30), Some(40), Some(60)]);
+        assert_eq!(
+            s.far_context(4),
+            [Some(60), None, None],
+            "près de la racine"
+        );
+        let far = s.far_context(7);
+        s.learn_order(&b, f3, &[e4], far, 5);
+        let bonus = i32::from(history_bonus(5));
+        for (vu, poids) in [(30, 286), (40, 494), (60, 412)] {
+            let note = |mv| i32::from(s.histories.continuation[vu * PIECE_TO + piece_to(&b, mv)]);
+            assert_eq!(note(f3), bonus * poids / 1_024, "le coupeur sous {vu}");
+            assert_eq!(note(e4), -bonus * poids / 1_024, "le puni sous {vu}");
+        }
+        let touchees = s.histories.continuation.iter().filter(|&&v| v != 0).count();
+        assert_eq!(touchees, 6, "et nulle part ailleurs");
+
+        // En échec, la continuation lointaine n'apprend rien.
+        let echec = board("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
+        let mut t = search();
+        t.learn_order(&echec, legal_first(&echec), &[], [Some(30); 3], 5);
+        assert!(t.histories.continuation.iter().all(|&v| v == 0));
+    }
+
+    fn legal_first(b: &Board) -> Move {
+        first_legal_move(b).unwrap()
+    }
+
+    #[test]
+    fn l_historique_de_pions_ne_change_que_l_ordre_et_sa_structure() {
+        if PAWN_HISTORY_WEIGHT == 0 {
+            assert!(search().histories.pawn.is_empty(), "rien sans son réglage");
+            return;
+        }
+        let b = Board::default();
+        let e4 = cozy_chess::util::parse_uci_move(&b, "e2e4").unwrap();
+        let mut s = search();
+        s.learn_order(&b, e4, &[], NO_FAR, 5);
+        let mut buffer = ardoise();
+        s.stage_moves(&b, false, &[], &mut buffer, NO_CONTEXT);
+        let poids = PAWN_HISTORY_WEIGHT * i32::from(history_bonus(5));
+        assert_eq!(buffer[0], (e4, poids), "le coup appris passe devant");
+        assert_eq!(s.quiet_score(e4, piece_to(&b, e4), NO_CONTEXT), 0, "la LMR");
+        // Le pion c4 change la structure : le même coup n'y sait plus rien.
+        let autre = board("rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 1");
+        s.stage_moves(&autre, false, &[], &mut buffer, NO_CONTEXT);
+        assert_eq!(buffer[0].1, 0);
+        s.clear_table();
+        assert!(s.histories.pawn.iter().all(|&v| v == 0));
+    }
+
+    #[test]
+    fn le_coup_adverse_sans_reponse_gagne_le_bonus_chez_lui() {
+        // Les Noirs ont joué e7e5 et les Blancs, au trait au ply 3, n'y ont
+        // rien trouvé : ce sont les notes des Noirs qui montent.
+        let mv: Move = "e7e5".parse().unwrap();
+        let mut s = search();
+        s.moved[1] = Some(11);
+        s.moved[2] = Some(22);
+        s.moved[3] = Some(33);
+        s.reward_prior_move(Color::White, 3, 5);
+        assert!(s.histories.butterfly.iter().all(|&v| v == 0), "une prise");
+        s.came[3] = Some(mv);
+        s.reward_prior_move(Color::White, 3, 5);
+        let bonus = history_bonus(5);
+        assert_eq!(
+            s.histories.butterfly[butterfly_index(Color::Black, mv)],
+            bonus
+        );
+        assert_eq!(s.histories.continuation[22 * PIECE_TO + 33], bonus);
+        assert_eq!(s.histories.continuation[11 * PIECE_TO + 33], bonus);
+        let touchees = s.histories.continuation.iter().filter(|&&v| v != 0).count();
+        assert_eq!(touchees, 2);
+    }
+
+    #[test]
+    fn le_papillon_separe_les_camps_a_son_reglage_seulement() {
+        let mv: Move = "h8h8".parse().unwrap();
+        let [blancs, noirs] = [Color::White, Color::Black].map(|side| butterfly_index(side, mv));
+        assert_eq!(blancs, 64 * 64 - 1);
+        assert_eq!(noirs, BUTTERFLY_SIZE - 1);
+        assert_eq!(blancs == noirs, BUTTERFLY_SIDES == 0);
+    }
+
+    #[test]
+    fn une_coupure_vaut_un_pli_de_plus_au_dela_de_sa_marge() {
+        assert_eq!(beyond_beta(251, 100, 150), 1);
+        assert_eq!(beyond_beta(250, 100, 150), 0, "à la marge");
+        assert_eq!(beyond_beta(9_000, 100, 0), 0, "éteint");
     }
 
     #[test]
@@ -8716,7 +9065,7 @@ mod move_picker_tests {
                         !changes_material(b, mv),
                         "{b} : {mv} tactique après les tranquilles"
                     );
-                    let note = s.history_score(mv);
+                    let note = s.history_score(b.side_to_move(), mv);
                     assert!(note <= precedente, "{b} : tranquilles hors d'ordre");
                     precedente = note;
                 }
