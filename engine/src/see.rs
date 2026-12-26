@@ -51,8 +51,12 @@
 //!
 //! Corriger coûterait un calcul de clouage par étage d'échange, pour 0,43 % des
 //! captures — et introduirait exactement le genre de subtilité que ce module
-//! existe pour éviter. Tous les moteurs forts font le même arbitrage. **La
-//! limite est donc caractérisée, pas cachée**, et un test la verrouille.
+//! existe pour éviter. **La limite est donc caractérisée, pas cachée**, et un
+//! test la verrouille.
+//!
+//! Cet arbitrage n'est pas celui de tous : cinq des six moteurs lus le 26 déc.
+//! 2026 écartent les pièces clouées, et deux ont publié leur gain
+//! (J-2026-12-26-BA). La forme se mesure ici (T-0186).
 use cozy_chess::{
     BitBoard, Board, Color, Move, Piece, Rank, Square, get_bishop_moves, get_king_moves,
     get_knight_moves, get_pawn_attacks, get_rook_moves,

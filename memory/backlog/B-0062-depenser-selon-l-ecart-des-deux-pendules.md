@@ -11,6 +11,9 @@ famille que l'allocation inégale, autre signal, et un signal que
 l'auto-jeu annule (l'écart signé y est nul) : il se mesure contre le
 parent de `ebe93ad`, jamais contre soi-même.
 
+**Un fait neuf** (J-2026-12-26-BA) : Caissa `eee9530` dépense moins quand elle est en retard à la pendule, jamais plus en avance, et y gagne contre elle-même, +5,62 ± 3,34 à `10+0`, +3,97 ± 2,36 à
+`8+0,08`. Un candidat contre sa référence creuse donc l'écart que l'auto-jeu annule. Écrite en T-0188.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

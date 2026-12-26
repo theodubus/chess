@@ -1,0 +1,16 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0188 — Simuler puis mettre en match la pendule de Caissa : le temps selon l'écart du score à l'évaluation de la racine, et moins de temps en retard à la pendule
+
+> statut : ouvert · origine : J-2026-12-26-BA · besoin : B-0127 · après : T-0125 · lu : backlog@d0f92fed
+
+Deux règles de Caissa, l'une neuve, l'autre en réserve à B-0062 (J-2026-12-26-BA) :
+- **l'écart du score à l'évaluation statique de la racine**, fois le logarithme de la profondeur, borné, allonge ou raccourcit la douce : `a597425`, +2,96 ± 1,80 à `10+0,1`, +1,47 ± 1,68 à `60+0,6` ;
+- **moins de temps en retard à la pendule**, jamais plus en avance : `eee9530`, +5,62 ± 3,34 à `10+0`, +3,97 ± 2,36 à `8+0,08`, +1,30 ± 1,96 à `60+0,6`. Le candidat contre sa référence creuse l'écart
+  que l'auto-jeu annule : B-0062 se trompait en l'excluant d'un match contre soi-même.
+
+La première se simule sur les traces de T-0125, si elles portent l'évaluation de la racine ; la seconde demande deux pendules, donc un match. Elles attendent T-0125, qui touche les mêmes douces.
+
+## Fait quand
+
+- [ ] la première simulée sur la trace de T-0125 ou de T-0140, ou la raison écrite que la trace ne la porte pas
+- [ ] chacune en `reglage!` éteint, son attendu et son critère écrits avant, puis son verdict au journal
