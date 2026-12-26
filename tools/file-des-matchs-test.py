@@ -325,6 +325,55 @@ class TheTwoLooks(unittest.TestCase):
             self.assertNotRegex(said, r"Elo|ADOPT|ABANDON|[+-]\d")
 
 
+class TheEarlyStop(unittest.TestCase):
+    """L'abandon à six jobs (ADR-0056)."""
+
+    BAD = ABANDONED[:3] + twelve(117, 107)[:3]
+    GOOD = twelve(107, 117)[:6]
+
+    def after(self, vectors, **more):
+        q = queue(one_look(jobs=3), two_looks(abandon=True))
+        hub = FakeHub().add(q.matches[1], vectors, **more)
+        _, said = turn(q, hub)
+        return hub, said
+
+    def test_six_first(self):
+        hub, _ = self.after([])
+        self.assertEqual(hub.launched, ["un temps"] * 3 + ["deux temps"] * 6)
+
+    def test_nothing_before_the_six_are_done(self):
+        for done in (self.GOOD[:5], self.BAD[:5]):
+            hub, _ = self.after(done, running=1)
+            self.assertEqual(hub.launched, ["un temps"] * 3)
+
+    def test_a_bad_start_ends_the_match(self):
+        hub, said = self.after(self.BAD)
+        self.assertEqual((hub.launched, hub.opened), (["un temps"] * 3, []))
+        self.assertIn("le verdict revient à une session", said)
+        self.assertNotRegex(said, r"Elo|ADOPT|ABANDON|[+-]\d")
+
+    def test_a_fair_start_goes_on_to_twelve(self):
+        hub, _ = self.after(self.GOOD)
+        self.assertEqual(hub.launched, ["un temps"] * 3 + ["deux temps"] * 6)
+
+    def test_then_the_two_looks_are_unchanged(self):
+        hub, _ = self.after(EXTENDED)
+        self.assertEqual(hub.launched, ["deux temps"] * 12 + ["un temps"] * 3)
+        hub, _ = self.after(EXTENDED[:7])
+        self.assertEqual(hub.launched, ["un temps"] * 3 + ["deux temps"] * 5)
+
+    def test_a_repeated_job_stops_the_match(self):
+        hub, _ = self.after(self.GOOD[:5] + self.GOOD[:1])
+        self.assertEqual(hub.opened, ["File des matchs : deux temps arrêté, run 6"])
+
+    def test_only_with_two_looks(self):
+        for wrong in ({"abandon": 6}, {"abandon": "oui"}):
+            with self.assertRaises(fm.Refusal):
+                queue(two_looks(**wrong))
+        with self.assertRaises(fm.Refusal):
+            queue(one_look(abandon=True))
+
+
 class TheStops(unittest.TestCase):
     def stopped(self, **more):
         q = queue(two_looks(), one_look())

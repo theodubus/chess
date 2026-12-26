@@ -12,9 +12,12 @@ La campagne est écrite en J-2026-12-26-U : ses grandeurs, ses plages, son budge
 **Pour mesurer son `θ`** : trente-six réglages font un titre de run plus long que tous ceux d'avant ; la file reconnaît ses jobs à ce titre, donc un commit qui porte le `θ` dans ses
 défauts vaut mieux que `reglages_candidat`.
 
+**Le contrôle long de son `θ`** (D-0126), écrit avant le premier job : s'il gagne à `8+0,08`, huit jobs à `60+0,6` contre le même `main`, quel que soit son point ; il entre, sauf borne haute
+sous zéro.
+
 ## Fait quand
 
 - [x] les réglages écrits, `main` au nœud près à leurs défauts, leurs tests, la rustine à l'attic
 - [ ] la campagne lancée sur le groupe adopté, l'essai de chaîne passé
 - [ ] sa relève au journal : le `θ`, les déplacements, le coût, contre l'attendu
-- [ ] le `θ` en match contre `main`, et son verdict
+- [ ] le `θ` en match contre `main`, son contrôle à `60+0,6` s'il gagne, et leurs verdicts

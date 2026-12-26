@@ -44,7 +44,9 @@ Au journal, une entrée datée, avant le premier job :
 - **l'attendu**, une plage et sa confiance, et d'où elle vient (un écran,
   un verdict voisin, l'étalon du temps F-0015) ;
 - **le critère**, tel qu'il se lira : **une technique dont on attend moins
-  de ~4 Elo se mesure en deux temps** (ADR-0054) — douze jobs, puis douze
+  de ~4 Elo se mesure en deux temps** (ADR-0054), `regards = 2` et
+  `abandon = true` dans la file : six jobs d'abord, où un point à zéro ou
+  dessous arrête (ADR-0056) — puis douze jobs, puis douze
   de plus si l'outil le dit, et jamais davantage ; l'entrée écrit « en deux
   temps, ADR-0054 », ses seuils restant à l'outil
   (`tools/mettre-en-commun.sh --regard`) ; un gain attendu plus grand

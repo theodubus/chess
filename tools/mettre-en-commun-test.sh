@@ -215,6 +215,14 @@ S_HAUT="${S_BAS/8,115,442,129,6/8,115,441,130,6}"
   cas_code     "second regard à douze jobs : refusé"         1 "$OUTIL" --regard 2 $P_MILIEU_BAS
   cas_code     "un troisième regard est refusé"              1 "$OUTIL" --regard 3 $S_BAS $P_BAS
   cas_contient "un troisième regard : le dit" "jamais un troisième" "$OUTIL" --regard 3 $S_BAS $P_BAS
+  # L'abandon à six jobs (ADR-0056) : zéro et dessous abandonnent, il n'adopte
+  # jamais, et il ne se lit qu'à six.
+  A_NUL="5,110,470,110,5 6,112,464,112,6 4,111,470,111,4 7,109,468,109,7 5,113,464,113,5 6,108,472,108,6"
+  A_HAUT="5,95,470,125,5 6,94,464,130,6 4,96,470,126,4 7,95,468,123,7 5,97,464,129,5 6,96,472,120,6"
+  cas_contient "six jobs à zéro : abandonnée"               "point +0.00 (ADR-0056) : ABANDONNEE" "$OUTIL" --abandon $A_NUL
+  cas_contient "six jobs très hauts : poursuivi, pas adopté" ": A POURSUIVRE" "$OUTIL" --abandon $A_HAUT
+  cas_code     "l'abandon à cinq jobs : refusé"             1 "$OUTIL" --abandon ${A_NUL% *}
+  cas_code     "l'abandon à douze jobs : refusé"            1 "$OUTIL" --abandon $P_BAS
   # Un match que son premier regard a tranché ne se prolonge pas : le second
   # regard relit les douze premiers jobs, dans l'ordre de leur lancement.
   cas_code     "second regard d'un match déjà abandonné : refusé" 1 "$OUTIL" --regard 2 $P_BAS $P_HAUT
