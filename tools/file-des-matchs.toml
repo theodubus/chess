@@ -17,13 +17,6 @@ places = 4
 places_jusqu_a = 2026-12-27T09:30:00Z
 
 [[match]]
-nom = "T-0126 coup d'une itération interrompue"
-candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
-reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
-regards = 2
-reglages = "SR_KEEP_PARTIAL=1"
-
-[[match]]
 nom = "T-0134 plein"
 candidat = "261f485f37922f18722ca62cc82c9bb726a5051f"
 reference = "64f210570ecebb7a279d4eab2982a6538182e4ca"

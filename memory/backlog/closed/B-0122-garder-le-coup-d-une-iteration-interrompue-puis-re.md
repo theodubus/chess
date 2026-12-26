@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0122 — Garder le coup d'une itération interrompue, puis repousser l'échéance douce
 
-> statut : ouvert · origine : J-2026-12-14-M · lu : backlog@c3b82055
+> statut : fait · origine : J-2026-12-14-M · lu : backlog@c3b82055 · ref : J-2026-12-26-AW
 
 Relevé de T-0063 (J-2026-12-14-J), ligne 42, écartée sur une raison
 fausse et reprise sur la question de Théo (J-2026-12-14-M, C-0017). La
@@ -27,6 +27,6 @@ tombe.
 
 ## Satisfait quand
 
-- [ ] la sonde d'allocation de C24 (`tools/attic/c24-sonde-allocation.patch`) remesure le temps jeté par les itérations interrompues sur la base d'aujourd'hui, l'attendu écrit avant
-- [ ] le coup d'une itération interrompue, gardé s'il a été entièrement cherché, et l'échéance douce recalée : leur verdict à `8+0,08`, au journal
-- [ ] gagnant, l'invariant d'`AGENTS.md` récrit par une ADR ; perdant, l'idée close sur sa mesure
+- [x] la sonde d'allocation de C24 (`tools/attic/c24-sonde-allocation.patch`) remesure le temps jeté par les itérations interrompues sur la base d'aujourd'hui, l'attendu écrit avant (J-2026-12-23-AJ : 4,3 %)
+- [x] le coup d'une itération interrompue, gardé s'il a été entièrement cherché, et l'échéance douce recalée : leur verdict à `8+0,08`, au journal (J-2026-12-26-AW ; la douce n'avait rien à rendre)
+- [x] gagnant, l'invariant d'`AGENTS.md` récrit par une ADR ; perdant, l'idée close sur sa mesure
