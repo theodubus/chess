@@ -26,5 +26,5 @@ selon la cadence (Obsidian `9603d25`, « 0.75 +- 1.96 » à 30+0,3).
 
 ## Satisfait quand
 
-- [ ] l'optimisme et l'échelle matérielle, après la sonde des marges : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [x] l'optimisme et l'échelle matérielle, après la sonde des marges : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant (J-2026-12-26-K, J-2026-12-26-M)
 - [ ] ce que l'écran désigne parmi l'optimisme et l'échelle matérielle, après la sonde des marges : son verdict à `8+0,08`, au journal

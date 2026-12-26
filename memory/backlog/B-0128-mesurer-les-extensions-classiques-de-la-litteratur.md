@@ -25,5 +25,5 @@ les moteurs de tête, la singulière et la LMR les ont absorbées.
 
 ## Satisfait quand
 
-- [ ] les cinq extensions passées à l'écran, l'attendu de chacune écrit avant
+- [x] les cinq extensions passées à l'écran, l'attendu de chacune écrit avant (J-2026-12-26-G, J-2026-12-26-K, J-2026-12-26-L)
 - [ ] celle que l'écran désigne : son verdict à `8+0,08`, au journal ; aucune, le besoin se clôt sur l'écran
