@@ -6,3 +6,9 @@
 Des candidats pour la file avant qu'elle ne se vide le 28 déc. (T-0167, J-2026-12-26-C), tous dans `engine/src/search.rs`, chacun en réglage éteint d'un commit révoqué aussitôt :
 - **T-0178**, le sixième écran : dix formes rejouées aux profondeurs 12 et 16, ce que la règle en laisse part en match ;
 - **T-0126**, le coup d'une itération interrompue, écrit à côté des deux formes de T-0125, dans le même commit de mesure. T-0125 reste à L-0089.
+
+## Revues
+
+### Passe 1 — 2026-12-26
+
+Commits : 47d41f86..5dbb6dec
