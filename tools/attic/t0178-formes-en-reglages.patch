@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index c5107e35..5431b235 100644
+index c5107e35..81d52361 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -91,6 +91,119 @@ macro_rules! reglage {
@@ -178,7 +178,27 @@ index c5107e35..5431b235 100644
              read(
                  &self.histories.pawn_correction,
                  us * CORRECTION_SIZE + keys.pawn,
-@@ -1186,6 +1323,14 @@ impl Search {
+@@ -891,6 +1028,19 @@ impl Search {
+         )
+     }
+ 
++    /// Le coup qui vient de réfuter le coup nul joué au ply `ply` : la tête de
++    /// la variante de l'enfant `passed`, ou, s'il a coupé par la table, sans
++    /// écrire de variante, le coup de son entrée.
++    fn null_refutation(&self, passed: &Board, ply: usize, beta: i32) -> Option<Move> {
++        self.pv.head(ply + 1).or_else(|| {
++            let below = i32::try_from(ply + 1).unwrap_or(0);
++            self.tt
++                .probe(passed.hash(), below)
++                .filter(|hit| hit.bound != Bound::Upper && hit.score > -beta)
++                .and_then(|hit| hit.mv)
++        })
++    }
++
+     /// L'entrée de continuation du nœud au ply `ply` : l'avant-dernier coup,
+     /// puis le dernier. Aucune après un coup nul, ni à la racine.
+     fn continuation_correction_index(&self, ply: usize) -> Option<usize> {
+@@ -1186,6 +1336,14 @@ impl Search {
              *root = network.refresh(board);
          }
          for depth in 1..=max_depth {
@@ -193,11 +213,15 @@ index c5107e35..5431b235 100644
              let score = self.search_root(
                  board,
                  i32::try_from(depth).unwrap_or(1),
-@@ -1919,6 +2064,13 @@ impl Search {
+@@ -1919,6 +2077,17 @@ impl Search {
                  .and_then(|p| self.evals.get(p).copied().flatten())
          };
          let improving = is_improving(static_eval, back(2), back(4));
-+        if let Some(slot) = self.null_refutations.get_mut(ply) {
++        // Une recherche singulière cherche ce même nœud, sans rejouer son coup
++        // nul : la réfutation déjà trouvée y tient encore.
++        if excluded.is_none()
++            && let Some(slot) = self.null_refutations.get_mut(ply)
++        {
 +            *slot = None;
 +        }
 +        // Les extensions du nœud (B-0128), jamais au-delà du double de
@@ -207,7 +231,7 @@ index c5107e35..5431b235 100644
          // La valeur de la table à la place de l'évaluation, quand sa borne la
          // dit plus juste (B-0112) : pour cette coupure seulement.
          let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
-@@ -1960,6 +2112,9 @@ impl Search {
+@@ -1960,6 +2129,9 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = None;
              }
@@ -217,11 +241,15 @@ index c5107e35..5431b235 100644
              self.push_null(ply);
              let score = -self.search_node(
                  &passed,
-@@ -1985,6 +2140,19 @@ impl Search {
+@@ -1985,6 +2157,23 @@ impl Search {
                      score
                  };
              }
-+            let refutation = self.pv.head(ply + 1);
++            let refutation = if EXT_NULL_REFUTATION > 0 {
++                self.null_refutation(&passed, ply, beta)
++            } else {
++                None
++            };
 +            if let Some(slot) = self.null_refutations.get_mut(ply) {
 +                *slot = refutation;
 +            }
@@ -237,7 +265,7 @@ index c5107e35..5431b235 100644
          }
  
          // GÉNÉRATION PAR ÉTAPES (A18). Les coups sortent un par un, et chaque
-@@ -2001,6 +2169,14 @@ impl Search {
+@@ -2001,6 +2190,14 @@ impl Search {
          } else {
              depth
          };
@@ -252,7 +280,7 @@ index c5107e35..5431b235 100644
  
          let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
          // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
-@@ -2096,6 +2272,22 @@ impl Search {
+@@ -2096,6 +2293,22 @@ impl Search {
                  {
                      self.negative_extended |= extension < 0;
                  }
@@ -275,7 +303,7 @@ index c5107e35..5431b235 100644
              }
  
              // L'échange statique dans la recherche principale (C38) — voir
-@@ -2172,6 +2364,13 @@ impl Search {
+@@ -2172,6 +2385,13 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = Some(piece_to(board, mv));
              }
@@ -289,7 +317,7 @@ index c5107e35..5431b235 100644
              self.push_move(board, mv, ply);
  
              // Réduction des coups tardifs.
-@@ -2208,6 +2407,8 @@ impl Search {
+@@ -2208,6 +2428,8 @@ impl Search {
                  0
              };
  
@@ -298,7 +326,7 @@ index c5107e35..5431b235 100644
              self.path.push(child.hash());
              // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
              // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
-@@ -2258,6 +2459,7 @@ impl Search {
+@@ -2258,6 +2480,7 @@ impl Search {
              }
              first = false;
              self.path.pop();
@@ -306,7 +334,7 @@ index c5107e35..5431b235 100644
  
              if self.aborted {
                  return 0;
-@@ -2687,7 +2889,12 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
+@@ -2687,7 +2910,12 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
      if eval::is_insufficient_material(board) {
          return DRAW;
      }
@@ -320,7 +348,7 @@ index c5107e35..5431b235 100644
  }
  
  /// Le nombre de fils retenu pour une demande : au moins un, au plus
-@@ -4009,6 +4216,93 @@ mod tests {
+@@ -4009,6 +4237,126 @@ mod tests {
          Search::new(Arc::new(AtomicBool::new(false)))
      }
  
@@ -397,6 +425,39 @@ index c5107e35..5431b235 100644
 +        assert!(
 +            !pushes_to_seventh(&loin, "a5a6".parse().unwrap()),
 +            "la sixième n'est pas la septième"
++        );
++    }
++
++    #[test]
++    fn la_refutation_du_coup_nul_se_lit_dans_la_variante_puis_dans_la_table() {
++        let passed = board("4k3/8/8/8/8/8/8/R3K3 b - - 0 1");
++        let [par_table, par_variante] = ["e8d7", "e8e7"].map(|m| m.parse::<Move>().unwrap());
++        // Après le coup nul du ply 3, sous `beta` = 50, l'enfant coupe dès que
++        // son score dépasse −50.
++        let lire = |score, bound, variante: Option<Move>| {
++            let mut s = search();
++            s.tt.store(passed.hash(), Some(par_table), score, 6, bound, 4);
++            s.pv.clear(4);
++            if let Some(mv) = variante {
++                s.pv.clear(5);
++                s.pv.push(4, mv);
++            }
++            s.null_refutation(&passed, 3, 50)
++        };
++        assert_eq!(lire(-49, Bound::Lower, None), Some(par_table));
++        assert_eq!(
++            lire(-50, Bound::Lower, None),
++            None,
++            "ce score-là ne réfute rien"
++        );
++        assert_eq!(
++            lire(-49, Bound::Upper, None),
++            None,
++            "une borne haute non plus"
++        );
++        assert_eq!(
++            lire(-49, Bound::Lower, Some(par_variante)),
++            Some(par_variante)
 +        );
 +    }
 +
