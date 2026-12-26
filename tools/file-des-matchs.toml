@@ -18,15 +18,6 @@ reference = "a601d312ca41c8cb9b80cc1c45a177918581022f"
 jobs = 12
 
 [[match]]
-nom = "T-0174 contrôle à cadence longue"
-candidat = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
-reference = "fcd5da678786b6a0e1aee8a34d15d4570c94be7f"
-jobs = 8
-cadence = "40/60+0.3"
-parties = 300
-reglages = "SR_CONTROL_INCREMENT_PERCENT=100 SR_CONTROL_HARD_PERCENT=400"
-
-[[match]]
 nom = "T-0126 coup d'une itération interrompue"
 candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
