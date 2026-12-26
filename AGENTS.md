@@ -640,7 +640,7 @@ atteinte en 250 ms se lit d'une version à l'autre.
 aux règles du jeu et aux invariants de recherche ; noter le reste dans le
 plafond, avec sa raison, jamais dans une liste de tâches.
 
-Référence à la profondeur 7 : 54 801 nœuds.
+Référence à la profondeur 7 : 62 189 nœuds.
 
 Ce chiffre est **vérifié par la CI**, ici comme dans `README.md`, par
 `engine/tests/bench_reference.rs`. Le laisser périmé casse le build autant
