@@ -29,42 +29,49 @@ nom = "T-0134 plein"
 candidat = "261f485f37922f18722ca62cc82c9bb726a5051f"
 reference = "64f210570ecebb7a279d4eab2982a6538182e4ca"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0135 profondeur abaissée de deux plis"
 candidat = "304c008dca9decf542645b00fae71901060f6ec7"
 reference = "4bf98db2a6d14fd6e9e5d2e35fdfbb8e6f08406b"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0124 clé des cinquante coups"
 candidat = "04a1809f5e99c6f1bef47f5197a1c8ee8a49b027"
 reference = "9a11f008fb86076950c4eb9a0e25dedd9e868c5c"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0148 petite ProbCut"
 candidat = "6246c4f3037a4fa369adae75f5d96772c244742b"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0148 correction à quatre plis"
 candidat = "3c928a96d5f0619f9c55f9efd4ba2db314fbff00"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0148 historique des premiers plis"
 candidat = "cfdcfed209b462ff75c53ec80482dc1623f5cee4"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0148 nulle oscillante"
 candidat = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
 reference = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
 regards = 2
+abandon = true
 reglages = "SR_RULE_DRAW_SPREAD=1"
 
 [[match]]
@@ -72,12 +79,14 @@ nom = "T-0148 table au bord des cinquante coups"
 candidat = "044c2cff55a067b910dee4de49fbb545151a0c61"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0152 coup nul réduit selon l'écart"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_NULL_MOVE_EVAL_STEP=256"
 
 [[match]]
@@ -85,6 +94,7 @@ nom = "T-0152 coupure par la table selon le nœud"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_TT_CUT_NODE_TYPE_DEPTH=4"
 
 [[match]]
@@ -92,6 +102,7 @@ nom = "T-0152 quiescence au vrai score"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_QS_FAIL_SOFT=1"
 
 [[match]]
@@ -99,6 +110,7 @@ nom = "T-0152 futilité inverse élargie"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_RFP_WORSENING=40"
 
 [[match]]
@@ -106,6 +118,7 @@ nom = "T-0152 futilité inverse, coup de table tranquille"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_RFP_TT_CAPTURE=1"
 
 [[match]]
@@ -113,6 +126,7 @@ nom = "T-0152 quiescence amortie"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_QS_STAND_WEIGHT=441 SR_QS_BEST_WEIGHT=462"
 
 [[match]]
@@ -120,6 +134,7 @@ nom = "T-0152 futilité inverse amortie"
 candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
 regards = 2
+abandon = true
 reglages = "SR_RFP_SCORE_WEIGHT=363"
 
 [[match]]
@@ -127,6 +142,7 @@ nom = "T-0171 enfant qui réfute, sondé par clés"
 candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
 regards = 2
+abandon = true
 reglages = "SR_ETC_MIN_DEPTH=7"
 
 [[match]]
@@ -134,6 +150,7 @@ nom = "T-0171 multi-cut"
 candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
 regards = 2
+abandon = true
 reglages = "SR_MULTI_CUT=1"
 
 [[match]]
@@ -141,6 +158,7 @@ nom = "T-0171 papillon par cases attaquées"
 candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
 regards = 2
+abandon = true
 reglages = "SR_BUTTERFLY_THREATS=1"
 
 [[match]]
@@ -148,6 +166,7 @@ nom = "T-0171 fuite dans l'ordre des tranquilles"
 candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
 regards = 2
+abandon = true
 reglages = "SR_ESCAPE_WEIGHT=20"
 
 [[match]]
@@ -155,6 +174,7 @@ nom = "T-0171 échec dans l'ordre des tranquilles"
 candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
 regards = 2
+abandon = true
 reglages = "SR_CHECK_BONUS=16384"
 
 [[match]]
@@ -162,6 +182,7 @@ nom = "T-0172 bonus au-delà de bêta"
 candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 regards = 2
+abandon = true
 reglages = "SR_BEYOND_BETA_MARGIN=150"
 
 [[match]]
@@ -169,6 +190,7 @@ nom = "T-0172 papillon par camp"
 candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 regards = 2
+abandon = true
 reglages = "SR_BUTTERFLY_SIDES=1"
 
 [[match]]
@@ -176,6 +198,7 @@ nom = "T-0172 historique de pions"
 candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 regards = 2
+abandon = true
 reglages = "SR_PAWN_HISTORY_WEIGHT=2"
 
 [[match]]
@@ -183,6 +206,7 @@ nom = "T-0172 continuation lointaine"
 candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
 regards = 2
+abandon = true
 reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835"
 
 [[match]]
@@ -190,6 +214,7 @@ nom = "T-0180 élagage par l'historique"
 candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 regards = 2
+abandon = true
 reglages = "SR_HISTORY_PRUNE=5000"
 
 [[match]]
@@ -197,6 +222,7 @@ nom = "T-0180 futilité selon la note"
 candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 regards = 2
+abandon = true
 reglages = "SR_FP_HISTORY=40"
 
 [[match]]
@@ -204,6 +230,7 @@ nom = "T-0180 revérification plus profonde"
 candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 regards = 2
+abandon = true
 reglages = "SR_LMR_DEEPER=60"
 
 [[match]]
@@ -211,6 +238,7 @@ nom = "T-0180 deux parades tranquilles en quiescence"
 candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 regards = 2
+abandon = true
 reglages = "SR_QS_EVASIONS=2"
 
 [[match]]
@@ -218,6 +246,7 @@ nom = "T-0180 coup nul sur l'évaluation de la table"
 candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
 regards = 2
+abandon = true
 reglages = "SR_NULL_MOVE_TABLE_EVAL=1"
 
 [[match]]
@@ -225,6 +254,7 @@ nom = "T-0125 part des nœuds du meilleur coup"
 candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 regards = 2
+abandon = true
 reglages = "SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460"
 
 [[match]]
@@ -232,6 +262,7 @@ nom = "T-0125 stabilité du score"
 candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
 regards = 2
+abandon = true
 reglages = "SR_SOFT_SCALE=11000 SR_SOFT_SCORE_HIGH=12664 SR_SOFT_SCORE_SLOPE=416 SR_SOFT_SCORE_LOW=8642"
 
 [[match]]
@@ -239,6 +270,7 @@ nom = "T-0178 parade unique"
 candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 regards = 2
+abandon = true
 reglages = "SR_EXT_ONLY_REPLY=1"
 
 [[match]]
@@ -246,6 +278,7 @@ nom = "T-0178 pion en septième"
 candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 regards = 2
+abandon = true
 reglages = "SR_EXT_PAWN_SEVENTH=1"
 
 [[match]]
@@ -253,6 +286,7 @@ nom = "T-0178 reprise en variante principale"
 candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 regards = 2
+abandon = true
 reglages = "SR_EXT_RECAPTURE=1"
 
 [[match]]
@@ -260,6 +294,7 @@ nom = "T-0178 triple extension singulière"
 candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 regards = 2
+abandon = true
 reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
 
 [[match]]
@@ -267,4 +302,5 @@ nom = "T-0178 échelle matérielle"
 candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
 regards = 2
+abandon = true
 reglages = "SR_EVAL_MATERIAL_BASE=230"

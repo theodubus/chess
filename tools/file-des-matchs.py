@@ -41,6 +41,7 @@ POOL = ROOT / "tools" / "mettre-en-commun.sh"
 
 MAX_JOBS = 16  # sur tout le compte, tous workflows lourds confondus (D-0004)
 FIRST_LOOK, SECOND_LOOK = 12, 24  # les deux regards d'ADR-0054
+EARLY_STOP = 6  # l'abandon d'ADR-0056, des seuls matchs qui le demandent
 # Les workflows qui tiennent un runner longtemps. La CI n'en est pas : elle
 # passe en quelques minutes, et la compter ferait taire la file à chaque push.
 HEAVY = ("match", "classes", "force", "rejeu", "spsa", "mutation", "nnue-datagen", "nnue-train", "nnue-validation")
@@ -86,6 +87,7 @@ class Match:
     parties: int = 1400
     reglages: str = ""
     ignorer: tuple = ()
+    abandon: bool = False
 
     @property
     def title(self):
@@ -160,6 +162,11 @@ def read_match(raw, rank):
     jobs = raw.get("jobs", FIRST_LOOK)
     if not 1 <= jobs <= SECOND_LOOK:
         raise Refusal(f"{where} : {jobs} jobs, attendu de 1 à {SECOND_LOOK}")
+    early = raw.get("abandon", False)
+    if type(early) is not bool:
+        raise Refusal(f"{where} : « abandon » attend true ou false")
+    if early and looks != 2:
+        raise Refusal(f"{where} : « abandon » ne vaut qu'en deux regards (ADR-0056)")
     games = raw.get("parties", 1400)
     if not (2 <= games <= 5000 and games % 2 == 0):
         raise Refusal(f"{where} : {games} parties par job, attendu un nombre pair de 2 à 5 000")
@@ -369,6 +376,15 @@ def look(vectors):
     return "prolonger" if decision.group(1).startswith("A PROLONGER") else "clos"
 
 
+def hopeless(vectors):
+    """L'abandon d'ADR-0056, à six jobs : `abandonner`, `poursuivre` ou `douteux`."""
+    p = subprocess.run([str(POOL), "--abandon", *vectors], capture_output=True, text=True)
+    decision = re.search(r"(?m)^ABANDON .* : (.*)$", p.stdout)
+    if p.returncode not in (0, 2) or not decision:
+        return "douteux"
+    return "poursuivre" if decision.group(1).startswith("A POURSUIVRE") else "abandonner"
+
+
 @dataclasses.dataclass
 class State:
     match: Match
@@ -411,6 +427,18 @@ def examine(match, runs, result):
             return stopped(run, "un journal ne porte pas de résultat")
         if n := results[run.id]["anomalies"]:
             return stopped(run, f"{n} perte(s) au temps, coup(s) illégal(aux) ou moteur(s) perdu(s) dans un job")
+
+    # Six jobs d'abord, pour un match qui demande l'abandon (ADR-0056). Un match
+    # déjà lancé plus loin a passé ce point : ses jobs sont payés.
+    if match.abandon and len(mine) <= EARLY_STOP:
+        state.target = EARLY_STOP
+        if len(mine) == EARLY_STOP and all(r.done for r in mine):
+            answer = hopeless([results[r.id]["ptnml"] for r in mine])
+            if answer == "douteux":
+                return stopped(mine[-1], "l'abandon ne se calcule pas sur les six premiers jobs")
+            if answer == "poursuivre":
+                state.target = match.jobs
+        return state
 
     # Le premier regard, sur les douze premiers lancés, tous finis.
     first = mine[:FIRST_LOOK]

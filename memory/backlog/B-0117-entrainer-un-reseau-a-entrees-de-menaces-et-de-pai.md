@@ -34,7 +34,7 @@ entraîné. Sous × 1,25, l'équilibre tomberait à +26 à +35 Elo.
 384 unités. L'attendu ci-dessus était trop bas, et le seuil de × 1,25 trop dur : ~× 1,40. Six leviers de temps, absents de notre prototype, y sont relevés. La suite : un second prototype,
 sans entraînement, à 384 puis 256 unités.
 
-**Son rang, le 26 déc.** (D-0123) : après la lecture de B-0164, si elle montre une mise à jour nettement moins chère ; sans entraînement jusque-là.
+**Son rang, le 26 déc.** (D-0125) : le second prototype, T-0183, avant la lecture de B-0164 et avant B-0028 ; sans entraînement jusque-là.
 
 ## Satisfait quand
 

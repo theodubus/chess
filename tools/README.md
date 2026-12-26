@@ -1031,6 +1031,8 @@ Un `[[match]]` donne `nom`, `candidat` et `reference` par leur SHA entier, puis 
 
 - `regards = 2` : les deux temps d'ADR-0054. Douze jobs ; le tour calcule le
   premier regard, et en ajoute douze, en tête de la file, s'il le demande ;
+- `abandon = true`, avec `regards = 2` : six jobs d'abord ; un point à zéro ou
+  dessous arrête le match là (ADR-0056) ;
 - ou `jobs = N` : un seul regard, N jobs ;
 - au besoin `cadence` (`8+0.08` par défaut), `parties` par job (1 400),
   `reglages` (les `SR_*` du seul candidat, ADR-0043), et `ignorer`, des

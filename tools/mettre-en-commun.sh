@@ -4,6 +4,7 @@
 #
 #   tools/mettre-en-commun.sh "97,284,766,332,141" "100,290,750,340,150"
 #   tools/mettre-en-commun.sh journal-a.log journal-b.log
+#   tools/mettre-en-commun.sh --abandon <six jobs>
 #   tools/mettre-en-commun.sh --regard 1 <douze jobs>
 #   tools/mettre-en-commun.sh --regard 2 <vingt-quatre jobs, les douze premiers d'abord>
 #
@@ -52,10 +53,21 @@
 # vingt-quatre. L'outil refuse tout autre compte, un troisième regard, et le
 # second regard d'un match que le premier avait tranché — regarder une fois de
 # plus est exactement ce qui gonfle les faux gains.
+#
+# **`--abandon` arrête tôt un match qui part mal** (ADR-0056) : à six jobs, un
+# point à zéro ou dessous l'abandonne ; au-dessus, il continue vers ses douze
+# jobs. Il n'adopte jamais : adopter à six regarderait une fois de plus.
 set -uo pipefail
 
 REGARD=0
-if [ "${1:-}" = "--regard" ]; then
+if [ "${1:-}" = "--abandon" ]; then
+  REGARD=-1
+  shift
+  if [ $# -ne 6 ]; then
+    echo "l'abandon se lit à 6 jobs, tous finis ; $# donné(s) (ADR-0056)." >&2
+    exit 1
+  fi
+elif [ "${1:-}" = "--regard" ]; then
   REGARD="${2:-}"
   case "$REGARD" in
     1) JOBS=12 ;;
@@ -287,6 +299,11 @@ END {
     if (regard == 1) seuils = sprintf("seuils %+.2f et %+.2f", BAS * large, HAUT * large)
     else seuils = sprintf("seuil %+.2f", HAUT * large)
     printf "%-12s %s, point %+.2f (ADR-0054) : %s\n", "REGARD " regard, seuils, point, decision
+  }
+  if (regard < 0) {
+    # Un score de cinquante pour cent rend zéro à l arrondi flottant près.
+    point = ELO["EN COMMUN"]; if (point < 1e-9 && point > -1e-9) point = 0
+    printf "%-12s seuil 0, point %+.2f (ADR-0056) : %s\n", "ABANDON", point, point <= 0 ? "ABANDONNEE" : "A POURSUIVRE jusqu a douze jobs"
   }
 
   # Controle d homogeneite, par paires. Un écart trop grand veut dire que les

@@ -40,6 +40,7 @@ mesure ») ; ce skill en est la procédure, celle des relèves de septembre
   jobs dans l'ordre de leur lancement :
 
 ```sh
+tools/mettre-en-commun.sh --abandon <les six premiers jobs>
 tools/mettre-en-commun.sh --regard 1 <les douze jobs>
 tools/mettre-en-commun.sh --regard 2 <les vingt-quatre jobs>
 ```
