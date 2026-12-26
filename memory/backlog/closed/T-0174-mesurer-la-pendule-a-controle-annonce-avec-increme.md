@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0174 — Mesurer la pendule à contrôle annoncé avec incrément : l'incrément entier et la dure à quatre budgets
 
-> statut : ouvert · origine : D-0119 · besoin : B-0131 · lu : backlog@90415625
+> statut : fait · origine : D-0119 · besoin : B-0131 · lu : backlog@90415625 · ref : J-2026-12-26-AC
 
 La troisième suggestion de la cinquième revue de cap (D-0119, J-2026-12-25-AV). Quand l'interface annonce un contrôle, quarante coups en N, plus un
 incrément par coup, la pendule garde la règle de septembre : un demi-incrément au budget, la dure à trois budgets. T-0149 l'a remplacée partout ailleurs,
@@ -17,4 +17,4 @@ forme en rend 2 100. C'est le seul de la suite du moteur à tomber. La demande e
 
 - [x] les deux réglages, leurs défauts à la milliseconde de la pendule en place, leur test, commités puis révoqués (`fcd5da67`), la rustine à l'attic
 - [x] le verdict à `40/8+0,04`, l'attendu et le critère écrits avant, zéro perte au temps, au journal (J-2026-12-26-B, +3,27 ± 2,52)
-- [ ] adoptée : la demande validée, les défauts changés, et un contrôle à une cadence plus longue
+- [x] adoptée : la demande validée (D-0122), les défauts changés, et un contrôle à une cadence plus longue (J-2026-12-26-AC)
