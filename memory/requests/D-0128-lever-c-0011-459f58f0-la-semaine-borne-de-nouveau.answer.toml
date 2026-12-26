@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0128-lever-c-0011-459f58f0-la-semaine-borne-de-nouveau.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-26"
+canal = "conversation"
+citation = "Valider D0127\n\nLève C0011, je ferais des dérogation manuelles\n\nLa c'est compliqué pour moi de dire si 75% c'est un bon seuil, le quota x2 jusqu'à début janvier me biaise, je verrais a ce moment là \n\nAvec le quota hebdo doublé de en ce moment, on a de quoi faire tenir une session dans le quota restant ?"
+empreinte = "sha256:8d9c2ebfd28d4faf5c28c6f15a165f4725cccbac52a1661cd94d6c8438093dd7"
