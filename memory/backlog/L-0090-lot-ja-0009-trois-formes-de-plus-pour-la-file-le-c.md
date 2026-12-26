@@ -12,3 +12,6 @@ Des candidats pour la file avant qu'elle ne se vide le 28 déc. (T-0167, J-2026-
 ### Passe 1 — 2026-12-26
 
 Commits : 47d41f86..5dbb6dec
+- Bloquant : `bm` perdait la plupart des réfutations du coup nul, et l'écran la fermait sur ce manque
+- Bloquant : la case cochée de T-0126 tenue par un test qui se comparait à la structure qu'il jugeait
+- Ouvre : rien
