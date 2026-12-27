@@ -559,6 +559,17 @@ pub struct Search {
     /// un par classe de stabilité du coup — voir [`deadlines_ms`] et
     /// [`stability_class`].
     soft_deadlines: Option<[Instant; STABILITY_CLASSES]>,
+    /// Vrai quand la pendule du coup rend un incrément, sans contrôle annoncé :
+    /// la seule que [`soft_factor`] module — voir [`increment_clock`].
+    modulated: bool,
+    /// Les nœuds passés sous chaque coup de la racine pendant l'itération en
+    /// cours, fenêtres d'aspiration comprises : l'effort que lit
+    /// [`soft_factor`].
+    root_effort: Vec<(Move, u64)>,
+    /// Le score rendu par la recherche d'avant, du même camp puisque chacun
+    /// ne cherche qu'à son tour : la chute se mesure contre lui. Oublié par
+    /// `ucinewgame`.
+    last_score: Option<i32>,
     /// Budget de nœuds, quand `go nodes` en impose un.
     node_limit: Option<u64>,
     /// Vrai tant que la recherche PONDÈRE : lancée par `go ponder`, pas encore
@@ -744,6 +755,9 @@ impl Search {
             started: Instant::now(),
             hard_deadline: None,
             soft_deadlines: None,
+            modulated: false,
+            root_effort: Vec::with_capacity(MAX_MOVES),
+            last_score: None,
             pondering: Arc::new(AtomicBool::new(false)),
             last_pv: Vec::new(),
             node_limit: None,
@@ -1095,6 +1109,7 @@ impl Search {
     /// Vide la table de transposition. À appeler sur `ucinewgame`.
     pub fn clear_table(&mut self) {
         self.tt.clear();
+        self.last_score = None;
         self.killers.fill([0; 2]);
         self.histories.butterfly.fill(0);
         self.histories.continuation.fill(0);
@@ -1275,12 +1290,15 @@ impl Search {
         let mut previous = DRAW;
         // Itérations achevées de suite sur le même coup, celle-ci comprise.
         let mut stable = 0;
+        let mut steadiness = ScoreSteadiness::default();
+        let before = self.last_score;
         // Les seuls accumulateurs recalculés de zéro : tout le reste de
         // l'arbre en dérive, coup par coup.
         if let (Some(network), Some(root)) = (&self.network, self.accumulators.first_mut()) {
             *root = network.refresh(board);
         }
         for depth in 1..=max_depth {
+            self.root_effort.clear();
             let score = self.search_root(
                 board,
                 i32::try_from(depth).unwrap_or(1),
@@ -1299,6 +1317,8 @@ impl Search {
             stable = if best == Some(mv) { stable + 1 } else { 1 };
             best = Some(mv);
             previous = score;
+            steadiness.push(score);
+            self.last_score = Some(score);
             self.last_pv = self.pv.line();
             report(&Info {
                 depth,
@@ -1320,9 +1340,16 @@ impl Search {
             // coup qui vient de changer mérite une itération de plus bien plus
             // qu'un coup inchangé depuis sept.
             if !self.is_pondering()
-                && self
-                    .soft_deadlines
-                    .is_some_and(|at| Instant::now() >= at[stability_class(stable)])
+                && self.soft_deadlines.is_some_and(|at| {
+                    let factor = soft_factor(
+                        &SOFT_SHAPE,
+                        stable,
+                        steadiness.steps,
+                        effort_permille(&self.root_effort, mv),
+                        before.map_or(0, |before| before.saturating_sub(score)),
+                    );
+                    Instant::now() >= self.modulated_soft(at[stability_class(stable)], factor)
+                })
             {
                 break;
             }
@@ -1440,6 +1467,7 @@ impl Search {
     /// Pose les deux échéances du coup à partir des pendules — voir
     /// [`deadlines_ms`], qui en porte l'arithmétique et ses raisons.
     fn set_deadlines(&mut self, limits: &Limits, side: Color) {
+        self.modulated = increment_clock(limits, side);
         let Some(deadlines) = deadlines_ms(limits, side) else {
             self.hard_deadline = None;
             self.soft_deadlines = None;
@@ -1449,6 +1477,17 @@ impl Search {
         let now = Instant::now();
         self.hard_deadline = Some(now + Duration::from_millis(deadlines.hard));
         self.soft_deadlines = Some(deadlines.soft.map(|ms| now + Duration::from_millis(ms)));
+    }
+
+    /// L'échéance douce `at`, sa durée depuis le début de la recherche
+    /// multipliée par `factor` dix-millièmes, jamais au-delà de la dure. Hors
+    /// d'une pendule à incrément, ou au facteur un, c'est `at`.
+    fn modulated_soft(&self, at: Instant, factor: u32) -> Instant {
+        if !self.modulated || factor == FACTOR_ONE {
+            return at;
+        }
+        let soft = self.started + at.saturating_duration_since(self.started) * factor / FACTOR_ONE;
+        self.hard_deadline.map_or(soft, |hard| soft.min(hard))
     }
 
     /// Vrai si la recherche doit cesser.
@@ -2268,6 +2307,7 @@ impl Search {
                 0
             };
 
+            let nodes_before = self.nodes;
             self.path.push(child.hash());
             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
@@ -2318,6 +2358,9 @@ impl Search {
             }
             first = false;
             self.path.pop();
+            if ply == 0 {
+                add_effort(&mut self.root_effort, mv, self.nodes - nodes_before);
+            }
 
             if self.aborted {
                 return 0;
@@ -3989,6 +4032,14 @@ fn time_budget_ms(limits: &Limits, side: Color) -> Option<u64> {
     };
     let remaining = remaining?;
     let increment = increment.unwrap_or(0);
+    if increment_clock(limits, side) {
+        return Some(fine_budget_ms(
+            remaining,
+            increment_horizon_sixteenths(INC_HORIZON_SIXTEENTHS),
+            increment,
+            INC_INCREMENT_PERCENT,
+        ));
+    }
     let (moves_to_go, percent) = match limits.movestogo {
         Some(announced) => (announced, CONTROL_INCREMENT_PERCENT),
         None => (
@@ -4015,7 +4066,34 @@ fn open_horizon(increment: u64, with_increment: u32, sudden_death: u32) -> u32 {
 /// l'incrément. Fonction pure, pour qu'un test la lise à d'autres valeurs que
 /// les défauts.
 fn flat_budget_ms(remaining: u64, moves: u64, increment: u64, percent: u64) -> u64 {
-    let budget = (remaining / moves).saturating_add(increment.saturating_mul(percent) / 100);
+    fine_budget_ms(remaining, moves.saturating_mul(16), increment, percent)
+}
+
+/// Vrai quand rien n'est imposé ni annoncé et qu'un incrément revient à chaque
+/// coup : la pendule que règle la campagne de B-0167. La mort subite et le
+/// contrôle annoncé ont leurs réglages, mesurés à leur cadence.
+fn increment_clock(limits: &Limits, side: Color) -> bool {
+    let (remaining, increment) = match side {
+        Color::White => (limits.wtime, limits.winc),
+        Color::Black => (limits.btime, limits.binc),
+    };
+    !limits.infinite
+        && limits.movetime.is_none()
+        && limits.movestogo.is_none()
+        && remaining.is_some()
+        && increment.is_some_and(|increment| increment > 0)
+}
+
+/// L'horizon d'une pendule à incrément, en seizièmes de coup : les coups de
+/// [`MOVES_TO_GO_DEFAUT`], décalés de `offset`, jamais moins d'un coup.
+fn increment_horizon_sixteenths(offset: i64) -> u64 {
+    u64::try_from(i64::from(MOVES_TO_GO_DEFAUT) * 16 + offset).map_or(16, |n| n.max(16))
+}
+
+/// [`flat_budget_ms`], l'horizon compté en seizièmes de coup.
+fn fine_budget_ms(remaining: u64, sixteenths: u64, increment: u64, percent: u64) -> u64 {
+    let budget = (remaining.saturating_mul(16) / sixteenths)
+        .saturating_add(increment.saturating_mul(percent) / 100);
     // Toujours garder une marge : une pendule à zéro perd la partie, quelle
     // que soit la position.
     budget.clamp(1, remaining.saturating_sub(50).max(1))
@@ -4112,7 +4190,8 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
     };
     let remaining = remaining.unwrap_or(budget);
     let (percent, clock_percent) = match (limits.movestogo, increment.unwrap_or(0)) {
-        (None, _) => (OPEN_HARD_PERCENT, OPEN_CLOCK_PERCENT),
+        (None, 0) => (OPEN_HARD_PERCENT, OPEN_CLOCK_PERCENT),
+        (None, _) => (INC_HARD_PERCENT, INC_CLOCK_PERCENT),
         (Some(_), 0) => (HARD_PERCENT, 100),
         // La réserve des coups suivants, plus bas, tient lieu du plafond.
         (Some(_), _) => (CONTROL_HARD_PERCENT, 100),
@@ -4130,8 +4209,36 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
             .div_ceil(100 * moves_to_go);
         hard = hard.min(remaining.saturating_sub(reserve).max(1));
     }
-    let soft = SOFT_PERMILLE.map(|permille| (budget * permille / 1000).min(hard));
+    if !increment_clock(limits, side) {
+        let soft = SOFT_PERMILLE.map(|permille| (budget * permille / 1000).min(hard));
+        return Some(DeadlinesMs { soft, hard });
+    }
+    let theirs = match side {
+        Color::White => limits.btime,
+        Color::Black => limits.wtime,
+    };
+    let soft = INC_SOFT_PERMILLE.map(|permille| {
+        let soft = budget * permille / 1000;
+        behind_soft_ms(soft, remaining, theirs, INC_BEHIND_PERCENT).min(hard)
+    });
     Some(DeadlinesMs { soft, hard })
+}
+
+/// La douce `soft`, changée quand on est en RETARD à la pendule : fois
+/// `1 − percent % × (eux − nous) / (1 + nous + eux)`, jamais quand on est en
+/// avance (Caissa `eee9530`, T-0188). Un `percent` négatif la rallonge. Il en
+/// reste toujours un quart : une douce tombée à zéro ferait jouer à la
+/// profondeur 1. Une pendule adverse inconnue, ou un réglage nul, n'y change
+/// rien.
+fn behind_soft_ms(soft: u64, ours: u64, theirs: Option<u64>, percent: i64) -> u64 {
+    let behind = i128::from(theirs.map_or(0, |theirs| theirs.saturating_sub(ours)));
+    let soft = i128::from(soft);
+    // Sature au lieu de déborder sur une pendule absurde.
+    let lost = soft
+        .saturating_mul(behind)
+        .saturating_mul(i128::from(percent))
+        / (100 * (1 + 2 * i128::from(ours) + behind));
+    u64::try_from((soft - lost).max(soft / 4)).unwrap_or(u64::MAX)
 }
 
 /// À l'approche d'un contrôle annoncé, la part de sa part plate que chaque
@@ -4174,6 +4281,191 @@ const SOFT_PERMILLE: [u64; STABILITY_CLASSES] = [1825, 885, 513, 257];
 /// L'échéance dure, en pour cent du budget. Mesurée, pas choisie : voir
 /// [`deadlines_ms`].
 const HARD_PERCENT: u64 = 300;
+
+reglage! {
+    /// Les douces d'une pendule à incrément sans contrôle annoncé, en pour
+    /// mille du budget : le coup vient de changer. Au défaut, celles de
+    /// [`SOFT_PERMILLE`], qui jouent partout ailleurs. Ces treize réglages sont
+    /// ceux de la campagne SPSA de la pendule (B-0167, T-0190).
+    INC_SOFT_CHANGED: u64 = 1825
+}
+
+reglage! {
+    /// … stable depuis deux ou trois itérations.
+    INC_SOFT_RECENT: u64 = 885
+}
+
+reglage! {
+    /// … depuis quatre à six.
+    INC_SOFT_SETTLED: u64 = 513
+}
+
+reglage! {
+    /// … depuis sept à onze.
+    INC_SOFT_STABLE: u64 = 257
+}
+
+reglage! {
+    /// … depuis douze et plus : une cinquième classe, qui vaut la quatrième au
+    /// défaut — voir [`soft_factor`].
+    INC_SOFT_LONG: u64 = 257
+}
+
+reglage! {
+    /// Ce que l'horizon d'une pendule à incrément ajoute à
+    /// [`MOVES_TO_GO_DEFAUT`], en seizièmes de coup.
+    INC_HORIZON_SIXTEENTHS: i64 = 0
+}
+
+reglage! {
+    /// [`OPEN_HARD_PERCENT`], pour une pendule à incrément.
+    INC_HARD_PERCENT: u64 = 400
+}
+
+reglage! {
+    /// [`OPEN_CLOCK_PERCENT`], pour une pendule à incrément.
+    INC_CLOCK_PERCENT: u64 = 50
+}
+
+reglage! {
+    /// [`OPEN_INCREMENT_PERCENT`], pour une pendule à incrément.
+    INC_INCREMENT_PERCENT: u64 = 100
+}
+
+reglage! {
+    /// Ce que les douces perdent en retard à la pendule, en pour cent de
+    /// l'écart relatif — voir [`behind_soft_ms`].
+    INC_BEHIND_PERCENT: i64 = 0
+}
+
+reglage! {
+    /// La stabilité du SCORE : ce que la douce perd, en dix-millièmes, par
+    /// itération de suite sans que le score bouge — voir [`soft_factor`].
+    INC_SCORE_SLOPE: i64 = 0
+}
+
+reglage! {
+    /// La part des nœuds du meilleur coup : ce que la douce perd, en pour
+    /// cent, de zéro nœud à tous.
+    INC_EFFORT_SLOPE: i64 = 0
+}
+
+reglage! {
+    /// La chute du score depuis le coup d'avant : ce que la douce gagne, en
+    /// dix-millièmes, par centième perdu.
+    INC_DROP_SLOPE: i64 = 0
+}
+
+/// Les quatre premières douces d'une pendule à incrément.
+const INC_SOFT_PERMILLE: [u64; STABILITY_CLASSES] = [
+    INC_SOFT_CHANGED,
+    INC_SOFT_RECENT,
+    INC_SOFT_SETTLED,
+    INC_SOFT_STABLE,
+];
+
+/// Le nombre d'itérations stables où commence la cinquième classe.
+const LONG_STABLE: u32 = 12;
+
+/// Un, dans l'unité de [`soft_factor`] : le dix-millième.
+const FACTOR_ONE: u32 = 10_000;
+
+/// En deçà de cet écart à la moyenne glissante, en centièmes, un score n'a
+/// pas bougé (Reckless `8d7d1dd`).
+const SCORE_STEADY_WITHIN: i32 = 12;
+
+/// La stabilité du SCORE d'une itération à l'autre, à côté de celle du coup.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct ScoreSteadiness {
+    /// La moyenne glissante, chaque itération y pesant pour moitié.
+    average: Option<i32>,
+    /// Les itérations de suite à moins de [`SCORE_STEADY_WITHIN`] d'elle.
+    steps: u32,
+}
+
+impl ScoreSteadiness {
+    fn push(&mut self, score: i32) {
+        let average = self.average.map_or(score, |a| (a + score) / 2);
+        self.average = Some(average);
+        self.steps = if (score - average).abs() < SCORE_STEADY_WITHIN {
+            self.steps + 1
+        } else {
+            0
+        };
+    }
+}
+
+/// Ajoute `nodes` à l'effort du coup `mv` de la racine.
+fn add_effort(effort: &mut Vec<(Move, u64)>, mv: Move, nodes: u64) {
+    match effort.iter_mut().find(|(m, _)| *m == mv) {
+        Some((_, n)) => *n += nodes,
+        None => effort.push((mv, nodes)),
+    }
+}
+
+/// La part des nœuds de l'itération passée sous `best`, en pour mille.
+fn effort_permille(effort: &[(Move, u64)], best: Move) -> i64 {
+    let total: u64 = effort.iter().map(|&(_, n)| n).sum();
+    let on_best = effort
+        .iter()
+        .find(|&&(m, _)| m == best)
+        .map_or(0, |&(_, n)| n);
+    (on_best * 1_000)
+        .checked_div(total)
+        .and_then(|part| i64::try_from(part).ok())
+        .unwrap_or(0)
+}
+
+/// Ce qui module la douce d'une pendule à incrément — voir [`soft_factor`].
+struct SoftShape {
+    /// La douce des coups stables depuis sept à onze itérations, puis celle
+    /// des plus stables, dans la même unité.
+    stable: [u64; 2],
+    /// [`INC_SCORE_SLOPE`].
+    score: i64,
+    /// [`INC_EFFORT_SLOPE`].
+    effort: i64,
+    /// [`INC_DROP_SLOPE`].
+    drop: i64,
+}
+
+/// La forme qui joue. Aux défauts, un exactement : la pendule de T-0149 à la
+/// milliseconde près.
+const SOFT_SHAPE: SoftShape = SoftShape {
+    stable: [INC_SOFT_STABLE, INC_SOFT_LONG],
+    score: INC_SCORE_SLOPE,
+    effort: INC_EFFORT_SLOPE,
+    drop: INC_DROP_SLOPE,
+};
+
+/// Ce que multiplie la douce d'une classe, en dix-millièmes : le rapport de la
+/// cinquième classe à la quatrième, passé [`LONG_STABLE`] itérations stables,
+/// fois trois signaux — le score (`steady` itérations sans bouger), la part des
+/// nœuds du meilleur coup (`effort`, en pour mille), la chute depuis le coup
+/// d'avant (`drop`, en centièmes, positive quand il baisse).
+///
+/// **Chaque signal est RECENTRÉ sur sa moyenne au moment où la pendule arrête**,
+/// lue sur les parties de `tools/references/` : cinq itérations, 800 pour
+/// mille, zéro centième. Une pente nulle est la règle du jour, et une autre
+/// déplace le temps d'un coup à l'autre plus qu'elle n'en change la somme.
+/// Ensemble, ils ne sortent pas du quart au quadruple.
+fn soft_factor(shape: &SoftShape, stable: u32, steady: u32, effort: i64, drop: i32) -> u32 {
+    let one = i64::from(FACTOR_ONE);
+    let score = one + shape.score * (5 - i64::from(steady.min(10)));
+    let nodes = one + shape.effort * (800 - effort) / 10;
+    let falling = one + shape.drop * i64::from(drop.clamp(-20, 20));
+    let signals = [score, nodes, falling]
+        .iter()
+        .fold(one, |all, part| all * (*part).max(0) / one)
+        .clamp(one / 4, one * 4);
+    let [settled, long] = shape.stable;
+    let class = if stable >= LONG_STABLE {
+        i64::try_from(u64::from(FACTOR_ONE) * long / settled.max(1)).unwrap_or(one)
+    } else {
+        one
+    };
+    u32::try_from(signals * class / one).unwrap_or(FACTOR_ONE)
+}
 
 reglage! {
     /// Ce que le budget compte de l'incrément avant un contrôle annoncé, en
@@ -7966,6 +8258,306 @@ mod tests {
         // À deux coups du contrôle, la réserve prime quelle que soit la dure :
         // la moitié de la part plate du dernier coup, un quart de la pendule.
         assert_eq!(dure(&pendule(Some(1_000), Some(2))), Some(45_000));
+    }
+
+    /// La forme neutre, dont un test n'allume qu'un terme.
+    const NEUTRE: SoftShape = SoftShape {
+        stable: [257, 257],
+        score: 0,
+        effort: 0,
+        drop: 0,
+    };
+
+    #[test]
+    fn la_forme_neutre_ne_touche_pas_a_la_pendule() {
+        for stable in [0, 1, 11, 12, 63] {
+            for steady in [0, 5, 10, 63] {
+                for effort in [0, 500, 800, 1_000] {
+                    for drop in [i32::MIN, -40, 0, 40, i32::MAX] {
+                        let factor = soft_factor(&NEUTRE, stable, steady, effort, drop);
+                        assert_eq!(factor, FACTOR_ONE);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn chaque_signal_de_la_douce_suit_sa_droite_autour_de_sa_moyenne() {
+        let score = SoftShape {
+            score: 400,
+            ..NEUTRE
+        };
+        let lire = |steady| soft_factor(&score, 3, steady, 100, 90);
+        assert_eq!(
+            [lire(0), lire(4), lire(5), lire(10), lire(40)],
+            [12_000, 10_400, 10_000, 8_000, 8_000],
+            "cinq itérations sans bouger valent un, et rien ne bouge passé dix"
+        );
+
+        let effort = SoftShape {
+            effort: 250,
+            ..NEUTRE
+        };
+        let lire = |part| soft_factor(&effort, 3, 0, part, 90);
+        assert_eq!(
+            [lire(0), lire(500), lire(800), lire(1_000)],
+            [30_000, 17_500, 10_000, 5_000]
+        );
+
+        let drop = SoftShape {
+            drop: 100,
+            ..NEUTRE
+        };
+        let lire = |centiemes| soft_factor(&drop, 3, 0, 100, centiemes);
+        assert_eq!(
+            [lire(-500), lire(-10), lire(0), lire(20), lire(500)],
+            [8_000, 9_000, 10_000, 12_000, 12_000]
+        );
+    }
+
+    #[test]
+    fn les_signaux_de_la_douce_se_multiplient_et_restent_bornes() {
+        let tous = SoftShape {
+            score: 400,
+            effort: 250,
+            drop: 100,
+            ..NEUTRE
+        };
+        // 1,2 × 1,75 × 1,2.
+        assert_eq!(soft_factor(&tous, 3, 0, 500, 20), 25_200);
+        // 1,2 × 3 × 1,2 dépasserait quatre ; deux pentes démesurées passeraient
+        // sous zéro, et leur produit au-dessus : le plancher reste un quart.
+        assert_eq!(soft_factor(&tous, 3, 0, 0, 20), 40_000);
+        let folle = SoftShape {
+            score: 4_000,
+            effort: 2_000,
+            ..NEUTRE
+        };
+        assert_eq!(soft_factor(&folle, 3, 10, 1_000, 0), 2_500);
+    }
+
+    #[test]
+    fn la_cinquieme_classe_commence_a_douze_iterations_stables() {
+        let longue = SoftShape {
+            stable: [200, 150],
+            ..NEUTRE
+        };
+        let lire = |stable| soft_factor(&longue, stable, 5, 800, 0);
+        assert_eq!(
+            [lire(1), lire(7), lire(11), lire(12), lire(40)],
+            [10_000, 10_000, 10_000, 7_500, 7_500]
+        );
+        // Elle se compose avec les signaux, et la borne ne porte que sur eux.
+        let ensemble = SoftShape {
+            score: -4_000,
+            ..longue
+        };
+        assert_eq!(soft_factor(&ensemble, 12, 10, 800, 0), 22_500);
+    }
+
+    #[test]
+    fn un_score_est_stable_tant_qu_il_reste_pres_de_sa_moyenne() {
+        let mut s = ScoreSteadiness::default();
+        let mut suite = Vec::new();
+        // Moyennes : 40, 40, 51, 40, 40.
+        for score in [40, 41, 62, 30, 41] {
+            s.push(score);
+            suite.push(s.steps);
+        }
+        assert_eq!(suite, [1, 2, 3, 4, 5]);
+        // À onze d'écart de la moyenne le score tient, à douze non.
+        s.push(63);
+        assert_eq!((s.average, s.steps), (Some(51), 0), "douze ont bougé");
+        s.push(73);
+        assert_eq!((s.average, s.steps), (Some(62), 1), "onze, non");
+        s.push(38);
+        assert_eq!((s.average, s.steps), (Some(50), 0), "vers le bas aussi");
+    }
+
+    #[test]
+    fn l_effort_cumule_par_coup_et_se_lit_en_pour_mille() {
+        let [a, b] = ["e2e4", "d2d4"].map(|m| m.parse::<Move>().unwrap());
+        let mut effort = Vec::new();
+        assert_eq!(effort_permille(&effort, a), 0, "aucun nœud : aucune part");
+        add_effort(&mut effort, a, 300);
+        add_effort(&mut effort, b, 100);
+        add_effort(&mut effort, a, 600);
+        assert_eq!(effort.len(), 2, "un coup cherché deux fois, une ligne");
+        assert_eq!(
+            (effort_permille(&effort, a), effort_permille(&effort, b)),
+            (900, 100)
+        );
+    }
+
+    #[test]
+    fn l_effort_de_la_racine_compte_les_noeuds_de_la_derniere_iteration() {
+        let mut s = search();
+        let (mut avant, mut dernier) = (0, 0);
+        let limits = Limits {
+            depth: Some(6),
+            ..Limits::default()
+        };
+        s.go(&Position::startpos(), &limits, |info| {
+            dernier = info.nodes - avant;
+            avant = info.nodes;
+        });
+        let total: u64 = s.root_effort.iter().map(|&(_, n)| n).sum();
+        assert_eq!(s.root_effort.len(), 20, "les vingt coups du départ");
+        // La racine elle-même compte un nœud par fenêtre d'aspiration.
+        assert!(
+            total < dernier && total + 10 > dernier,
+            "{total} nœuds sous les coups, {dernier} en tout"
+        );
+    }
+
+    #[test]
+    fn le_score_d_avant_se_garde_d_un_coup_a_l_autre_et_s_oublie_a_la_partie_suivante() {
+        let mut s = search();
+        let mut rendu = None;
+        let limits = Limits {
+            depth: Some(3),
+            ..Limits::default()
+        };
+        s.go(&Position::startpos(), &limits, |info| {
+            rendu = Some(info.score);
+        });
+        assert_eq!(s.last_score.map(Score::from_internal), rendu);
+        assert!(rendu.is_some());
+        s.clear_table();
+        assert_eq!(s.last_score, None);
+    }
+
+    #[test]
+    fn seule_une_pendule_a_increment_sans_controle_est_modulee() {
+        let pendule = Limits {
+            wtime: Some(60_000),
+            btime: Some(60_000),
+            winc: Some(600),
+            ..Limits::default()
+        };
+        assert!(increment_clock(&pendule, Color::White));
+        assert!(
+            !increment_clock(&pendule, Color::Black),
+            "les noirs n'ont pas d'incrément"
+        );
+        for autre in [
+            Limits {
+                winc: Some(0),
+                ..pendule
+            },
+            Limits {
+                movestogo: Some(20),
+                ..pendule
+            },
+            Limits {
+                movetime: Some(500),
+                ..pendule
+            },
+            Limits {
+                wtime: None,
+                ..pendule
+            },
+            Limits {
+                infinite: true,
+                ..pendule
+            },
+        ] {
+            assert!(!increment_clock(&autre, Color::White), "{autre:?}");
+            let mut s = search();
+            s.modulated = true;
+            s.set_deadlines(&autre, Color::White);
+            assert!(!s.modulated, "{autre:?}");
+        }
+        let mut s = search();
+        s.set_deadlines(&pendule, Color::White);
+        assert!(s.modulated);
+    }
+
+    #[test]
+    fn une_douce_modulee_part_du_debut_et_ne_passe_pas_la_dure() {
+        let mut s = search();
+        let apres = |s: &Search, ms| s.started + Duration::from_millis(ms);
+        let at = apres(&s, 400);
+        assert_eq!(s.modulated_soft(at, 15_000), at, "pas cette pendule");
+        s.modulated = true;
+        s.hard_deadline = Some(apres(&s, 700));
+        assert_eq!(s.modulated_soft(at, FACTOR_ONE), at);
+        assert_eq!(s.modulated_soft(at, 15_000), apres(&s, 600));
+        assert_eq!(s.modulated_soft(at, 2_500), apres(&s, 100));
+        assert_eq!(s.modulated_soft(at, 40_000), apres(&s, 700), "la dure");
+    }
+
+    #[test]
+    fn l_horizon_se_regle_au_seizieme_de_coup() {
+        let quinze = u64::from(MOVES_TO_GO_DEFAUT) * 16;
+        assert_eq!(increment_horizon_sixteenths(0), quinze);
+        assert_eq!(increment_horizon_sixteenths(-8), quinze - 8);
+        assert_eq!(increment_horizon_sixteenths(24), quinze + 24);
+        assert_eq!(
+            increment_horizon_sixteenths(-10_000),
+            16,
+            "un coup au moins"
+        );
+        // Quinze coups et demi : 62 000 / 15,5, plus l'incrément entier.
+        assert_eq!(fine_budget_ms(62_000, 248, 1_000, 100), 5_000);
+        // Une pendule absurde sature au lieu de déborder.
+        assert!(fine_budget_ms(u64::MAX, 240, 0, 100) > 0);
+    }
+
+    #[test]
+    fn la_douce_change_en_retard_et_jamais_en_avance() {
+        let douce = |ours, theirs, percent| behind_soft_ms(1_000, ours, theirs, percent);
+        // Trois secondes contre cinq : l'écart relatif vaut 2000/8001, dont
+        // les trois quarts partent.
+        assert_eq!(douce(3_000, Some(5_000), 75), 813);
+        assert_eq!(douce(3_000, Some(5_000), -75), 1_187, "ou s'ajoutent");
+        // En avance, à égalité, sans pendule adverse, réglage éteint : rien.
+        assert_eq!(douce(5_000, Some(3_000), 75), 1_000);
+        assert_eq!(douce(5_000, Some(5_000), 75), 1_000);
+        assert_eq!(douce(5_000, None, 75), 1_000);
+        assert_eq!(douce(1, Some(900_000), 0), 1_000);
+        // Il en reste un quart, si forte soit la pente ; une pendule absurde
+        // sature.
+        assert_eq!(douce(1, Some(900_000), 300), 250);
+        assert!(behind_soft_ms(u64::MAX, u64::MAX, Some(u64::MAX), 200) > 0);
+        behind_soft_ms(u64::MAX, 0, Some(u64::MAX), -200);
+    }
+
+    #[test]
+    fn le_retard_a_la_pendule_ne_touche_ni_la_dure_ni_les_autres_pendules() {
+        // Écrit par le réglage : le test vaut éteint comme allumé.
+        let pendule = |wtime, btime, winc, movestogo| Limits {
+            wtime: Some(wtime),
+            btime: Some(btime),
+            winc: Some(winc),
+            binc: Some(winc),
+            movestogo,
+            ..Limits::default()
+        };
+        let lire = |l: &Limits, side| deadlines_ms(l, side).unwrap();
+        let egal = lire(&pendule(3_000, 3_000, 80, None), Color::White);
+        let retard = lire(&pendule(3_000, 5_000, 80, None), Color::White);
+        let avance = lire(&pendule(3_000, 1_000, 80, None), Color::White);
+        assert_eq!(avance, egal, "l'avance ne se dépense pas");
+        assert_eq!(retard.hard, egal.hard, "la dure ne lit que notre pendule");
+        assert_eq!(
+            retard.soft,
+            egal.soft
+                .map(|soft| behind_soft_ms(soft, 3_000, Some(5_000), INC_BEHIND_PERCENT)),
+        );
+        // Le camp au trait est bien celui dont la pendule retarde.
+        assert_eq!(
+            lire(&pendule(5_000, 3_000, 80, None), Color::Black),
+            retard,
+            "les noirs lisent la pendule des blancs"
+        );
+        for (winc, movestogo) in [(80, Some(20)), (0, None)] {
+            assert_eq!(
+                lire(&pendule(3_000, 5_000, winc, movestogo), Color::White),
+                lire(&pendule(3_000, 3_000, winc, movestogo), Color::White)
+            );
+        }
     }
 
     #[test]
