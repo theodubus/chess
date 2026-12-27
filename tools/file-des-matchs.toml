@@ -28,6 +28,12 @@ reglages = "SR_ELARGIE_THETA=1"
 jobs = 24
 
 [[match]]
+nom = "T-0164 réseau large contre sa base"
+candidat = "c4108235d333f1720e28d931c7afab2a89b9527d"
+reference = "0a685c1889f8b26eeba9354ae913819ae7e86540"
+jobs = 12
+
+[[match]]
 nom = "T-0182 couches à huit bits"
 candidat = "e7ed62c4559037ff6b30412583c29be645f06d31"
 reference = "354146936dc3b1e6e4bed5bc85bf42317b2640fc"
