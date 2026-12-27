@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0196 — Entraîner n10r16h768lg400, le large à couches, sur la carte de Théo, une quinzaine d'heures
 
-> statut : ouvert · origine : J-2026-12-27-AJ · besoin : B-0169 · pour : humain · branche : reseau/b169 · lu : backlog@92578cdd
+> statut : ouvert · origine : J-2026-12-27-AJ · besoin : B-0169 · pour : humain · branche : reseau/b169 · lu : backlog@1773fec8
 
 `pour : humain`. Validé par Théo le 28 déc. (D-0130). Il lance quand il veut ; rien ne presse.
 
