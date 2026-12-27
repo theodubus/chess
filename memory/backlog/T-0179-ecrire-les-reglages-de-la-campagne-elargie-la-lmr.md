@@ -15,11 +15,11 @@ défauts vaut mieux que `reglages_candidat`.
 **Le contrôle long de son `θ`** (D-0126), écrit avant le premier job : s'il gagne à `8+0,08`, huit jobs à `60+0,6` contre le même `main`, quel que soit son point ; il entre, sauf borne haute
 sous zéro.
 
-**S'il entre** : ses valeurs dans les défauts, `LMR_FINE` à un ; seize tests changent alors de valeur (J-2026-12-27-D), donc une demande les nomme d'abord.
+**S'il entre** : la rustine `tools/attic/t0179-entree-du-theta.patch` l'écrit dans les défauts, sur le code du 27 déc. ; les tests qu'elle change sont nommés dans D-0129.
 
 ## Fait quand
 
 - [x] les réglages écrits, `main` au nœud près à leurs défauts, leurs tests, la rustine à l'attic
 - [x] la campagne lancée sur le groupe adopté, l'essai de chaîne passé
 - [x] sa relève au journal : le `θ`, les déplacements, le coût, contre l'attendu (J-2026-12-27-D)
-- [ ] le `θ` en match contre `main`, son contrôle à `60+0,6` s'il gagne, et leurs verdicts
+- [ ] le `θ` en match contre `main`, son contrôle à `60+0,6` s'il gagne, et leurs verdicts — **+14,44 ± 1,80 à `8+0,08`** (J-2026-12-27-AD) ; le contrôle long en tête de la file, qui part à la fusion de la 497
