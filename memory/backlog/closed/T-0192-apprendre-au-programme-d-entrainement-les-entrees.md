@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0192 — Apprendre au programme d'entraînement les entrées de menaces, avec ou sans couches, et le confronter au moteur sans carte graphique
 
-> statut : ouvert · origine : J-2026-12-27-S · besoin : B-0117 · après : T-0191 · lu : backlog@85345a68
+> statut : fait · origine : J-2026-12-27-S · besoin : B-0117 · après : T-0191 · lu : backlog@85345a68 · ref : J-2026-12-27-X
 
 `tools/nnue-train` ne connaît que les entrées des pièces, et T-0184 demande ce qu'il ne sait pas faire. Les entrées viennent du moteur, une seule définition pour les deux ; le graphe suit `examples/advanced` de bullet `10e7e82`. La recette
 des réseaux sans menaces ne change pas d'un octet. **Rien ne s'entraîne ici** : la séance se prépare une fois la forme choisie (T-0184).

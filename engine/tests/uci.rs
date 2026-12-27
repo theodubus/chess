@@ -353,6 +353,9 @@ fn evalfile_et_eval_de_bout_en_bout() {
 #[test]
 fn un_reseau_a_menaces_se_refuse_sans_leur_calcul() {
     use shallowred::nnue::{ARCH, Arch, Network, WITH_THREATS};
+    // `tools/` ne demande jamais la fonctionnalité `threats` : cargo l'unirait
+    // à tout l'espace de travail, et le moteur livré la porterait (ADR-0057).
+    assert_eq!(WITH_THREATS, ARCH.threats);
     if WITH_THREATS {
         return;
     }

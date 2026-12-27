@@ -146,3 +146,13 @@ l'humain, une demande qu'il a validée, lève une consigne.
 > statut : en vigueur · source : J-2026-12-25-X · date : 2026-12-25
 
 > Non mais arrête de tout prendre littéralement, réfléchis a ce qui est mieux pour le moteur et ensuite agi
+
+## C-0031 — Une session ne part que si elle est utile, jamais pour consommer le quota ; l'agent juge seul du rythme
+
+> statut : en vigueur · source : J-2026-12-27-W · date : 2026-12-27
+
+> Ok, est ce que l'agent gérera tout seul dans les sessions quoi faire (ex reseau) et quand ça vaut le coup d'enchaîner ou juste d'espacer ? (Selon le rythme qui serait pertinent a chaque moment ?)
+>
+> Aussi, si c'est pas utile d'enchaîner avant le 4 janvier hors questions de quota je peux aussi dépenser ce quota sur d'autres projets
+>
+> Je peux l'utiliser pour chess mais je veux pas l'utiliser juste "parce qu'il faut utiliser le quota"

@@ -18,6 +18,7 @@
 
 use std::cell::RefCell;
 
+use bullet_gpu::runtime::Device;
 use bullet_lib::game::formats::bulletformat::ChessBoard;
 use bullet_lib::game::inputs::SparseInputType;
 use bullet_lib::game::outputs::{MaterialCount, OutputBuckets};
@@ -34,7 +35,7 @@ use bullet_trainer::model::{
 };
 use bullet_trainer::optimiser::Optimiser;
 use bullet_trainer::reader::{DataReader, ReadMapLoader};
-use bullet_trainer::run::{self, DefaultDevice, Step, logger};
+use bullet_trainer::run::{self, Step, logger};
 use cozy_chess::{BitBoard, Color, Square};
 use shallowred::nnue::{ARCH, HIDDEN, INPUTS, Layers, QA};
 use shallowred::threats::{self, Pieces, THREATS, View};
@@ -243,7 +244,7 @@ impl<I: SparseInputType<RequiredDataType = ChessBoard>> ThreatTrainer<I> {
     pub(crate) fn new(pieces: I, layers: Option<Layers>, loss: Loss) -> Result<Self, String> {
         let definition = definition(&pieces, layers, loss);
         let weights = ModelWeights::new(&definition, SEED);
-        let device = DefaultDevice::new(0).map_err(|e| format!("la carte : {e:?}"))?;
+        let device = Device::<ExecutionContext>::new(0).map_err(|e| format!("la carte : {e:?}"))?;
         let mut optimiser = Optimiser::new(definition, weights, device, AdamWParams::default())
             .map_err(|e| format!("l'optimiseur : {e:?}"))?;
         optimiser.set_params_for_weight(

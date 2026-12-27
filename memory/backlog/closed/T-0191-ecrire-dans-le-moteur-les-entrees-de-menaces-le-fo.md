@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0191 — Écrire dans le moteur les entrées de menaces : le format du fichier, les indices, la dérivation par rayons et la somme, sans rien changer au réseau qui joue
 
-> statut : ouvert · origine : J-2026-12-27-S · besoin : B-0117 · lu : backlog@85345a68
+> statut : fait · origine : J-2026-12-27-S · besoin : B-0117 · lu : backlog@85345a68 · ref : J-2026-12-27-X
 
 Du prototype `tools/attic/t0183-menaces-par-rayons.patch` (J-2026-12-26-AN), poids nuls et code jetable, au code qui lit un vrai réseau : 59 808 lignes de poids à huit bits, un second accumulateur, la dérivation par les
 seuls rayons du coup. Une architecture de plus dans `Arch`, avec ou sans couches denses, éteinte dans `ARCH` : le binaire qui joue n'en porte rien. Le SIMD reste dans le module d'ADR-0039.

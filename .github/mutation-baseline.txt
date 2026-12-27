@@ -38,6 +38,11 @@ eval.rs 67
 syzygy.rs 0
 memory.rs 0
 
+# threats.rs — 0, PROVISOIRE, écrit à sa naissance le 27 déc. 2026 (T-0191) :
+#   456 mutants, seize seulement balayés au conteneur, tous attrapés. Le
+#   premier balayage hebdomadaire le mesure ; un survivant s'y corrige ou se
+#   note ici, avec sa raison.
+
 # syzygy.rs — 0, mesuré le 4 déc. 2026 à sa naissance (T-0039), depuis
 #   l'arbre vert du lot, par `tools/mutants.sh --file engine/src/syzygy.rs
 #   -j 2` (cargo-mutants 27.1.0, profil `mutants`) : 46 mutants, 36

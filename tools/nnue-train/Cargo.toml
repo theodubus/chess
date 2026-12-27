@@ -39,6 +39,9 @@ cozy-chess = "0.3.4"
 # et les tests éprouvent à travers lui le chargeur de binpacks lui-même. Le
 # même commit que `bullet_lib`.
 bullet-trainer = { git = "https://github.com/jw1912/bullet", rev = "10e7e82ee2f853c13a96962a209e1ac9e3855c7e" }
+# La carte, au type que `bullet_lib` choisit selon la fonctionnalité : l'alias
+# de `bullet-trainer` ne connaît pas `metal`. Le même commit que `bullet_lib`.
+bullet-gpu = { git = "https://github.com/jw1912/bullet", rev = "10e7e82ee2f853c13a96962a209e1ac9e3855c7e" }
 
 [dev-dependencies]
 # Le type des valeurs que les tests donnent au graphe pour le calculer sur le
