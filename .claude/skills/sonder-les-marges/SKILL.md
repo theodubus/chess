@@ -85,7 +85,11 @@ SONDE_B8=/tmp/journaux-candidat tools/arbiters/fastchess -engine cmd=/tmp/candid
   candidat d'une échelle nettement autre les déplace, ce qui se dit dans
   son protocole.
 - Un taux très bas, à quelques élagages près, ne s'égalise plus : le dire,
-  et lire la marge par l'autre colonne.
+  et lire la marge par l'autre colonne. **Compter donc, avant de lire le
+  facteur delta, les élagages et les fautes des deux réseaux au facteur en
+  place** : une seule capture l'a fait passer de 2,7 à 5,1, et la même base a
+  rendu 2,8, 4,0 et 2,7 en trois sondes. Le critère qui s'écrit d'avance dit
+  dès lors ce qu'il fait d'un facteur que moins de cinq fautes soutiennent.
 
 ## 4. Inscrire
 
