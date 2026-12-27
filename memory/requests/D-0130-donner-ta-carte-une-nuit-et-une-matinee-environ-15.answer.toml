@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0130-donner-ta-carte-une-nuit-et-une-matinee-environ-15.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-27"
+canal = "conversation"
+citation = "Oui je valide D0129 et D0130"
+empreinte = "sha256:adee39af55356e3cee53236ed8b6f646576894111fb84522a9b33c6afa5b9f03"
