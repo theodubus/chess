@@ -103,8 +103,8 @@ fn net_id() -> String {
     if ARCH.output_buckets > 1 {
         id.push_str(&format!("-s{}", ARCH.output_buckets));
     }
-    if let Some(Layers { l1, l2 }) = ARCH.layers {
-        id.push_str(&format!("-l{l1}x{l2}"));
+    if let Some(Layers { l1, l2, dual }) = ARCH.layers {
+        id.push_str(&format!("-l{l1}x{l2}{}", if dual { "d" } else { "" }));
     }
     id
 }
@@ -1191,6 +1191,19 @@ where
     }
 }
 
+/// Ce que la deuxième couche dense lit des sorties de la première : leur
+/// `SCReLU`, ou, si `dual`, chacune puis son carré, bornés à `[0, 1]` — la
+/// double activation de `examples/advanced/main.rs`. Le carré d'une sortie
+/// négative garde un gradient, sans quoi elle meurt et la décroissance des
+/// poids l'efface (ADR-0059).
+fn activate_first(first: ModelNode<'_>, dual: bool) -> ModelNode<'_> {
+    if dual {
+        first.concat(first.abs_pow(2.0)).crelu()
+    } else {
+        first.screlu()
+    }
+}
+
 /// Construit l'entraîneur de l'architecture du moteur sur les entrées de
 /// pièces `inputs`, entraîne, puis confronte le moteur à l'entraîneur.
 fn train_and_check<I>(inputs: I, options: &Options) -> Result<(), String>
@@ -1229,7 +1242,7 @@ where
         // graphe de `examples/progression/4_multi_layer.rs` au commit épinglé,
         // que `nnue::Layers` relit — l'accumulateur en `CReLU`, ses deux
         // moitiés multipliées, puis trois couches par seau de sortie.
-        Some(Layers { l1: n1, l2: n2 }) => builder.loss_fn(options.loss.function()).build(
+        Some(layers) => builder.loss_fn(options.loss.function()).build(
             |builder, stm_inputs, ntm_inputs, output_buckets| {
                 let mut l0 = builder.new_affine("l0", 768 * buckets, HIDDEN);
                 l0.init_with_effective_input_size(32);
@@ -1238,15 +1251,17 @@ where
                         builder.new_weights("l0f", Shape::new(HIDDEN, 768), InitSettings::Zeroed);
                     l0.weights = l0.weights + l0f.repeat(buckets);
                 }
-                let l1 = builder.new_affine("l1", HIDDEN, ARCH.output_buckets * n1);
-                let l2 = builder.new_affine("l2", n1, ARCH.output_buckets * n2);
-                let l3 = builder.new_affine("l3", n2, ARCH.output_buckets);
+                let (inputs, outputs) = (layers.second_inputs(), ARCH.output_buckets);
+                let l1 = builder.new_affine("l1", HIDDEN, outputs * layers.l1);
+                let l2 = builder.new_affine("l2", inputs, outputs * layers.l2);
+                let l3 = builder.new_affine("l3", layers.l2, outputs);
                 let half = HIDDEN / 2;
                 let ft = |input, start, end| l0.slice(start, end).forward(input).crelu();
                 let stm_hidden = ft(stm_inputs, 0, half) * ft(stm_inputs, half, HIDDEN);
                 let ntm_hidden = ft(ntm_inputs, 0, half) * ft(ntm_inputs, half, HIDDEN);
                 let hidden = stm_hidden.concat(ntm_hidden);
-                let first = l1.forward(hidden).select(output_buckets).screlu();
+                let first = l1.forward(hidden).select(output_buckets);
+                let first = activate_first(first, layers.dual);
                 let second = l2.forward(first).select(output_buckets).screlu();
                 l3.forward(second).select(output_buckets)
             },
@@ -1454,7 +1469,11 @@ mod tests {
             threats: false,
             layers: None,
         };
-        let layers = Some(Layers { l1: 16, l2: 32 });
+        let layers = Some(Layers {
+            l1: 16,
+            l2: 32,
+            dual: true,
+        });
         let bucketed = Arch {
             king_buckets: Some(KING_BUCKETS_16),
             ..plain

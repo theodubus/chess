@@ -40,7 +40,7 @@ use cozy_chess::{BitBoard, Color, Square};
 use shallowred::nnue::{ARCH, HIDDEN, INPUTS, Layers, QA};
 use shallowred::threats::{self, Pieces, THREATS, View};
 
-use crate::{Loss, Trainer, saved_format};
+use crate::{Loss, Trainer, activate_first, saved_format};
 
 /// Le plus de menaces lues d'une position : la place que chaque position d'un
 /// lot occupe sur la carte, celle de l'exemple. Le moteur en admet davantage
@@ -197,10 +197,11 @@ fn definition<I: SparseInputType>(
                 let hidden = side(stm, stm_threats).concat(side(nstm, nstm_threats));
                 l1.forward(hidden).select(output_buckets)
             }
-            Some(Layers { l1: n1, l2: n2 }) => {
-                let l1 = builder.new_affine("l1", HIDDEN, ARCH.output_buckets * n1);
-                let l2 = builder.new_affine("l2", n1, ARCH.output_buckets * n2);
-                let l3 = builder.new_affine("l3", n2, ARCH.output_buckets);
+            Some(layers) => {
+                let (inputs, outputs) = (layers.second_inputs(), ARCH.output_buckets);
+                let l1 = builder.new_affine("l1", HIDDEN, outputs * layers.l1);
+                let l2 = builder.new_affine("l2", inputs, outputs * layers.l2);
+                let l3 = builder.new_affine("l3", layers.l2, outputs);
                 let half = |pieces, threats, start: usize, end: usize| {
                     let sum = l0.slice(start, end).forward(pieces)
                         + l0t.slice_rows(start, end).matmul(threats);
@@ -210,7 +211,8 @@ fn definition<I: SparseInputType>(
                     half(pieces, threats, 0, HIDDEN / 2) * half(pieces, threats, HIDDEN / 2, HIDDEN)
                 };
                 let hidden = side(stm, stm_threats).concat(side(nstm, nstm_threats));
-                let first = l1.forward(hidden).select(output_buckets).screlu();
+                let first = l1.forward(hidden).select(output_buckets);
+                let first = activate_first(first, layers.dual);
                 let second = l2.forward(first).select(output_buckets).screlu();
                 l3.forward(second).select(output_buckets)
             }
@@ -406,7 +408,16 @@ mod tests {
         ChessBucketsMirrored::new(KING_BUCKETS_4.map(usize::from))
     }
 
-    const LAYERS: [Option<Layers>; 2] = [None, Some(Layers { l1: 16, l2: 32 })];
+    const LAYERS: [Option<Layers>; 3] = [None, Some(layers(false)), Some(layers(true))];
+
+    /// Les couches de nos réseaux, à l'une ou l'autre activation.
+    const fn layers(dual: bool) -> Layers {
+        Layers {
+            l1: 16,
+            l2: 32,
+            dual,
+        }
+    }
 
     /// Des poids tirés sur la grille de leur quantification : le fichier ne
     /// perd rien, et ce qui sépare le moteur du graphe se réduit à ses
@@ -545,7 +556,13 @@ mod tests {
     /// rangés donneraient des centaines de centièmes.
     #[test]
     fn le_moteur_a_huit_bits_evalue_les_couches_comme_l_entraineur() {
-        let layers = LAYERS[1];
+        for layers in &LAYERS[1..] {
+            confront_in_bytes(*layers);
+        }
+    }
+
+    /// Une forme de couches, à huit bits, contre son graphe.
+    fn confront_in_bytes(layers: Option<Layers>) {
         let definition = definition(&pieces(), layers, LossPower::Two.function());
         let forward = definition.lower_forward(1).unwrap();
         let trained = weights(&definition, 0x8B17, layers);
@@ -581,11 +598,56 @@ mod tests {
                 sizes[sizes.len() / 2],
             ));
         }
-        println!("écart médian, écart maximal, évaluation médiane : {seen:?}");
+        println!("écart médian, écart maximal, évaluation médiane : {seen:?}, {layers:?}");
         for (median, max, size) in seen {
             // Le tiers du critère qui juge un vrai réseau ; mal rangé, l'écart
             // serait de l'ordre de l'évaluation elle-même.
             assert!(median <= 5.0 && max <= 16.0 && size > 30.0);
+        }
+    }
+
+    /// Pourquoi la double activation : une sortie de la première couche dense
+    /// négative sur tout un lot ne reçoit aucun gradient par `SCReLU`, et en
+    /// garde un par son carré. La première sortie de chaque seau est tenue sous
+    /// zéro par son biais ; les autres servent de témoin.
+    #[test]
+    fn une_sortie_negative_partout_n_apprend_que_par_son_carre() {
+        for dual in [false, true] {
+            let definition = definition(&pieces(), Some(layers(dual)), LossPower::Two.function());
+            let lot: Vec<ChessBoard> = FENS[..8]
+                .iter()
+                .map(|fen| position(fen, 300, "1.0"))
+                .collect();
+            let (backward, gradients) = definition
+                .lower_backward(&Default::default(), lot.len())
+                .unwrap();
+            let mut trained = weights(&definition, 0xDEAD, Some(layers(dual)));
+            let mut bias = trained.get("l1b").values.f32().to_vec();
+            for (unit, bias) in bias.iter_mut().enumerate() {
+                *bias = if unit % 16 == 0 { -0.9 } else { 0.4 };
+            }
+            assert!(trained.set("l1b", TValue::F32(bias)));
+            let quiet = trained.get("l1w").values.f32().iter().map(|w| w / 100.0);
+            let quiet = quiet.collect();
+            assert!(trained.set("l1w", TValue::F32(quiet)));
+            let (inputs, ir) = (batch(&lot), definition.ir());
+            let mut seeds = BTreeMap::new();
+            for (node, (name, _)) in ir.weights() {
+                seeds.insert(backward.map()[node], trained.get(name).values.clone());
+            }
+            for (node, name) in ir.inputs() {
+                seeds.insert(backward.map()[node], inputs[name].clone());
+            }
+            let values = backward.ir().evaluate(seeds).unwrap().unwrap();
+            let id = ir.weights().iter().find(|(_, (name, _))| name == "l1b");
+            let gradient = values[&gradients[id.unwrap().0]].f32();
+            let total = |first: bool| -> f32 {
+                let units = gradient.iter().enumerate();
+                let kept = units.filter(|(unit, _)| (unit % 16 == 0) == first);
+                kept.map(|(_, g)| g.abs()).sum()
+            };
+            assert!(total(false) > 0.0, "les autres apprennent, dual {dual}");
+            assert_eq!(total(true) > 0.0, dual, "la sortie négative, dual {dual}");
         }
     }
 

@@ -14,6 +14,6 @@ comptera les sorties mortes, `poids.py` de `tools/attic/t0193-chronometrage.patc
 
 ## Fait quand
 
-- [ ] le moteur lit et calcule un réseau à double activation, l'AVX2 confronté à la définition au bit près, un réseau de l'ancienne forme lu comme avant
-- [ ] le graphe de l'entraîneur confronté au moteur dans cette forme, avec et sans menaces, et une sortie négative partout y reçoit un gradient
-- [ ] son temps par nœud contre la forme d'avant, au rejeu, au journal
+- [x] le moteur lit et calcule un réseau à double activation, l'AVX2 confronté à la définition au bit près, un réseau de l'ancienne forme lu comme avant
+- [x] le graphe de l'entraîneur confronté au moteur dans cette forme, avec et sans menaces, et une sortie négative partout y reçoit un gradient
+- [x] son temps par nœud contre la forme d'avant, au rejeu, au journal (J-2026-12-27-AA)

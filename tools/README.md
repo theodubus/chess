@@ -648,7 +648,9 @@ elle, ne se sait qu'à l'essai d'une séance.
 
 **Un réseau à couches** (`ARCH.layers`) joue sa première couche dense à huit
 bits : l'entraîneur en borne les poids à ±0,99 (`weight_limits`), l'écrit
-toujours en `i16`, et le moteur la réduit au chargement (ADR-0058). La
+toujours en `i16`, et le moteur la réduit au chargement (ADR-0058). Avec
+`dual: true`, la deuxième lit chaque sortie et son carré, sans quoi un tiers de
+ces sorties meurt à l'entraînement (ADR-0059). La
 confrontation de fin d'entraînement juge donc le réseau tel qu'il joue.
 
 **Trois temps, chacun bloquant** — un `ÉCHEC — …` arrête tout, et son
@@ -718,7 +720,7 @@ et les scripts de séance la contrôlent ligne entière.
 
 **Un réseau devient candidat** par `tools/candidat-reseau.py <dépôt>
 <base> "<doc>" [largeur=N] [seaux=N] [seaux_sortie=N]
-[couches=L1xL2|aucune] [confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
+[couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
 devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé — la doc
 commence par « Le réseau que le binaire embarque », la phrase qui le
 retrouve au passage suivant —, et la table `CONFRONTATION` du test
@@ -728,7 +730,8 @@ quelle qu'elle soit** (B-0072) : `largeur=N` remplace la valeur de
 `HIDDEN`, un entier positif ; `seaux=N` pose dans `ARCH` la disposition
 `KING_BUCKETS_N`, l'une de celles que `nnue.rs` définit ;
 `seaux_sortie=N`, le nombre de seaux de sortie, de 1 à 32 (T-0165) ;
-`couches=L1xL2` y pose les couches denses d'un réseau multicouche, de 1 à
+`couches=L1xL2` y pose les couches denses d'un réseau multicouche, `+carres`
+s'il a la double activation (ADR-0059), de 1 à
 `MAX_L1` et `MAX_L2` sorties, et `couches=aucune` les retire (T-0075) ;
 chacune change sa ligne, ou aucune si la valeur est déjà
 en place, et le script imprime ce qu'il a changé. **Un réseau requantifié

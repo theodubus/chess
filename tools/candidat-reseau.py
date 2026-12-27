@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fait d'un réseau de `reseaux/` le réseau embarqué, pour un candidat.
 
-    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2|aucune] [confrontation=sortie|test]
+    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]
 
 Écrit dans la session du 5 nov. 2026 (n° 22), rangé au dépôt le 11 nov. :
 il vivait dans le conteneur, qu'un changement de session efface. Ensuite :
@@ -20,7 +20,8 @@ soit (B-0072) : `largeur=N` remplace la valeur de `HIDDEN`, un entier
 positif ; `seaux=N` pose `KING_BUCKETS_N` dans `ARCH`, l'une des
 dispositions que `nnue.rs` définit ; `seaux_sortie=N` y pose le nombre de
 seaux de sortie, de 1 à 32 (T-0165) ; `couches=L1xL2` pose dans `ARCH` les
-couches denses d'un réseau multicouche, `l1` et `l2` sorties, de 1 à
+couches denses d'un réseau multicouche, `l1` et `l2` sorties, `+carres` s'il
+a la double activation (`Layers::dual`), de 1 à
 `MAX_L1` et `MAX_L2` que `nnue.rs` définit, et `couches=aucune` les retire
 (T-0075). Chacune change exactement une ligne, ou aucune si la valeur est
 déjà celle en place.
@@ -50,7 +51,7 @@ from pathlib import Path
 
 USAGE = (
     'usage : candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>"'
-    " [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2|aucune] [confrontation=sortie|test]"
+    " [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]"
 )
 OPTIONS = ("largeur", "seaux", "seaux_sortie", "couches", "confrontation")
 DEBUT_TABLE = "        const CONFRONTATION: [(&str, i32, i32); 18] = [\n"
@@ -66,7 +67,7 @@ SORTIES = re.compile(r"(?m)^    output_buckets: (\d+),$")
 # L'assertion à la compilation de `nnue.rs` : de 1 à 32 seaux de sortie, une
 # position ayant 32 pièces au plus.
 MAX_SORTIES = 32
-COUCHES = re.compile(r"(?m)^    layers: (?:None|Some\(Layers \{ l1: (\d+), l2: (\d+) \}\)),$")
+COUCHES = re.compile(r"(?m)^    layers: (?:None|Some\(Layers \{ l1: (\d+), l2: (\d+), dual: (true|false) \}\)),$")
 MAX_COUCHE = re.compile(r"(?m)^(?:pub )?const MAX_(L1|L2): usize = (\d+);$")
 
 
@@ -99,15 +100,19 @@ def bloc_arch(s):
 
 
 def ecrire_couches(couches):
-    """`aucune`, ou `L1xL2`, comme l'option les écrit."""
-    return "aucune" if couches is None else f"{couches[0]}x{couches[1]}"
+    """`aucune`, ou `L1xL2[+carres]`, comme l'option les écrit."""
+    if couches is None:
+        return "aucune"
+    l1, l2, doubles = couches
+    return f"{l1}x{l2}" + ("+carres" if doubles else "")
 
 
 def ligne_couches(couches):
     """La ligne `layers` du bloc `ARCH` pour ces couches."""
     if couches is None:
         return "    layers: None,"
-    return f"    layers: Some(Layers {{ l1: {couches[0]}, l2: {couches[1]} }}),"
+    l1, l2, doubles = couches
+    return f"    layers: Some(Layers {{ l1: {l1}, l2: {l2}, dual: {'true' if doubles else 'false'} }}),"
 
 
 def table_du_test(s, base):
@@ -144,8 +149,9 @@ def architecture(s):
     couches = COUCHES.findall(s, a, b)
     if len(couches) != 1:
         echec(f"{len(couches)} lignes `layers:` lisibles dans le bloc ARCH, il en faut une")
-    l1, l2 = couches[0]
-    return int(largeurs[0]), (nombre or ligne), int(sorties[0]), ((int(l1), int(l2)) if l1 else None)
+    l1, l2, doubles = couches[0]
+    couches = (int(l1), int(l2), doubles == "true") if l1 else None
+    return int(largeurs[0]), (nombre or ligne), int(sorties[0]), couches
 
 
 def bornes_couches(s):
@@ -194,11 +200,11 @@ def main(arguments):
         if valeur == "aucune":
             nouvelles_couches = None
         else:
-            m = re.fullmatch(r"([1-9][0-9]*)x([1-9][0-9]*)", valeur)
+            m = re.fullmatch(r"([1-9][0-9]*)x([1-9][0-9]*)(\+carres)?", valeur)
             if not m:
-                echec(f"couches « {valeur} » : `L1xL2`, deux entiers positifs sans zéro en tête, ou `aucune`")
+                echec(f"couches « {valeur} » : `L1xL2` ou `L1xL2+carres`, deux entiers positifs sans zéro en tête, ou `aucune`")
             max_l1, max_l2 = bornes_couches(s)
-            nouvelles_couches = (int(m.group(1)), int(m.group(2)))
+            nouvelles_couches = (int(m.group(1)), int(m.group(2)), m.group(3) is not None)
             if nouvelles_couches[0] > max_l1 or nouvelles_couches[1] > max_l2:
                 echec(f"couches « {valeur} » : le moteur évalue au plus {max_l1}x{max_l2}")
     else:

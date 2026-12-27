@@ -90,12 +90,18 @@ fn ligne_seaux(nom: Option<&str>) -> String {
 }
 
 /// Les couches de n10r16h512l, le premier réseau multicouche candidat.
-const COUCHES_C5: Layers = Layers { l1: 16, l2: 32 };
+const COUCHES_C5: Layers = Layers {
+    l1: 16,
+    l2: 32,
+    dual: false,
+};
 
-/// L'option `couches=` pour ces couches : `L1xL2`, ou `aucune`.
+/// L'option `couches=` pour ces couches : `L1xL2`, `L1xL2+carres`, ou `aucune`.
 fn option_couches(couches: Option<Layers>) -> String {
     match couches {
-        Some(Layers { l1, l2 }) => format!("couches={l1}x{l2}"),
+        Some(Layers { l1, l2, dual }) => {
+            format!("couches={l1}x{l2}{}", if dual { "+carres" } else { "" })
+        }
         None => "couches=aucune".to_string(),
     }
 }
@@ -103,7 +109,9 @@ fn option_couches(couches: Option<Layers>) -> String {
 /// La ligne `layers` du bloc `ARCH` pour ces couches.
 fn ligne_couches(couches: Option<Layers>) -> String {
     match couches {
-        Some(Layers { l1, l2 }) => format!("    layers: Some(Layers {{ l1: {l1}, l2: {l2} }}),"),
+        Some(Layers { l1, l2, dual }) => {
+            format!("    layers: Some(Layers {{ l1: {l1}, l2: {l2}, dual: {dual} }}),")
+        }
         None => "    layers: None,".to_string(),
     }
 }
@@ -430,11 +438,30 @@ fn les_couches_partent_de_l_architecture_en_place() {
     let bornes = Some(Layers {
         l1: MAX_L1,
         l2: MAX_L2,
+        dual: false,
     });
     let grandes = Copie::new("couches-bornes").accepte(&[option_couches(bornes)]);
     assert!(
         grandes.lines().any(|l| l == ligne_couches(bornes)),
         "les couches {MAX_L1}x{MAX_L2} absentes"
+    );
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn la_double_activation_se_pose_avec_les_couches() {
+    let doubles = Some(Layers {
+        dual: true,
+        ..COUCHES_C5
+    });
+    let apres = Copie::new("couches-carres").accepte(&[option_couches(doubles)]);
+    assert_eq!(ligne_couches(doubles).matches("dual: true").count(), 1);
+    assert_eq!(
+        apres
+            .lines()
+            .filter(|&l| l == ligne_couches(doubles))
+            .count(),
+        1
     );
 }
 
@@ -451,6 +478,8 @@ fn des_couches_mal_ecrites_ou_trop_grandes_echouent_avant_toute_ecriture() {
         options(&["couches=16x0"]),
         options(&["couches=016x32"]),
         options(&["couches=16X32"]),
+        options(&["couches=16x32+"]),
+        options(&["couches=16x32+carre"]),
         options(&["couches=16x32x8"]),
         options(&["couches=-16x32"]),
         options(&["couches=Aucune"]),

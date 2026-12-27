@@ -157,8 +157,8 @@ pub struct Arch {
 /// `examples/progression/4_multi_layer.rs` au commit `10e7e82`. Chaque
 /// accumulateur passe par `CReLU`, et ses deux moitiés se multiplient terme
 /// à terme — `HIDDEN / 2` produits par camp, le camp au trait d'abord ;
-/// puis `HIDDEN → l1`, `SCReLU`, `l1 → l2`, `SCReLU`, `l2 → 1`, chaque
-/// couche avec un jeu de poids par seau de sortie. La première est
+/// puis `HIDDEN → l1`, l'activation que dit `dual`, `→ l2`, `SCReLU`,
+/// `l2 → 1`, chaque couche avec un jeu de poids par seau de sortie. La première est
 /// quantifiée en `i16` par [`QL1`], les deux suivantes restent en
 /// flottants, comme bullet les écrit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,6 +167,21 @@ pub struct Layers {
     pub l1: usize,
     /// Les sorties de la deuxième, par seau.
     pub l2: usize,
+    /// Ce que la deuxième couche lit de chaque sortie `x` de la première.
+    /// `false` : son `SCReLU`, comme l'exemple. `true` : `x` puis `x²`, bornés
+    /// chacun à `[0, 1]`, comme `examples/advanced/main.rs` du même commit —
+    /// toutes les sorties d'abord, puis tous leurs carrés. Une sortie négative
+    /// partout y garde un gradient, quand `SCReLU` la laisse mourir : 47 des
+    /// 128 de n10r16h512l (ADR-0059).
+    pub dual: bool,
+}
+
+impl Layers {
+    /// Les entrées de la deuxième couche, par seau.
+    #[must_use]
+    pub const fn second_inputs(&self) -> usize {
+        if self.dual { 2 * self.l1 } else { self.l1 }
+    }
 }
 
 /// Quantification des poids de la première couche dense d'un réseau
@@ -188,6 +203,10 @@ const MAX_L1_WEIGHT: i32 = 2 * QL1;
 pub const MAX_L1: usize = 64;
 /// La plus grande deuxième couche dense, comme [`MAX_L1`].
 pub const MAX_L2: usize = 64;
+
+/// Les entrées de la plus grande deuxième couche : chaque sortie de la première,
+/// et son carré.
+const MAX_SECOND_INPUTS: usize = 2 * MAX_L1;
 
 impl Arch {
     /// Le nombre de blocs de [`INPUTS`] entrées : un par seau de roi.
@@ -238,7 +257,7 @@ impl Arch {
         };
         let buckets = self.output_buckets;
         let floats = buckets * layers.l1
-            + buckets * layers.l2 * layers.l1
+            + buckets * layers.l2 * layers.second_inputs()
             + buckets * layers.l2
             + buckets * layers.l2
             + buckets;
@@ -1146,7 +1165,13 @@ mod avx2 {
 
     /// La fin du passage avant, [`super::Dense::byte_tail_scalar`] en AVX2, ou
     /// `None` si le processeur ne l'a pas.
-    pub(super) fn byte_tail(sums: &[i32; BYTE_OUTPUTS], tail: &ByteTail) -> Option<f32> {
+    ///
+    /// `INPUTS` : les entrées de la deuxième couche, [`BYTE_OUTPUTS`] ou, avec
+    /// leurs carrés, le double.
+    pub(super) fn byte_tail<const INPUTS: usize>(
+        sums: &[i32; BYTE_OUTPUTS],
+        tail: &ByteTail<INPUTS>,
+    ) -> Option<f32> {
         if !std::arch::is_x86_feature_detected!("avx2") {
             return None;
         }
@@ -1156,10 +1181,16 @@ mod avx2 {
         Some(unsafe { byte_tail_avx2(sums, tail) })
     }
 
+    /// `CReLU` sur huit voies.
+    #[target_feature(enable = "avx2")]
+    fn crelu(x: __m256) -> __m256 {
+        _mm256_min_ps(_mm256_max_ps(x, _mm256_setzero_ps()), _mm256_set1_ps(1.0))
+    }
+
     /// `SCReLU` sur huit voies.
     #[target_feature(enable = "avx2")]
     fn screlu(x: __m256) -> __m256 {
-        let y = _mm256_min_ps(_mm256_max_ps(x, _mm256_setzero_ps()), _mm256_set1_ps(1.0));
+        let y = crelu(x);
         _mm256_mul_ps(y, y)
     }
 
@@ -1171,12 +1202,17 @@ mod avx2 {
     /// # Safety
     /// Le processeur doit porter AVX2.
     #[target_feature(enable = "avx2")]
-    unsafe fn byte_tail_avx2(sums: &[i32; BYTE_OUTPUTS], tail: &ByteTail) -> f32 {
+    unsafe fn byte_tail_avx2<const INPUTS: usize>(
+        sums: &[i32; BYTE_OUTPUTS],
+        tail: &ByteTail<INPUTS>,
+    ) -> f32 {
+        const { assert!(INPUTS == BYTE_OUTPUTS || INPUTS == 2 * BYTE_OUTPUTS) };
         // SAFETY : chaque lecture prend un tableau de huit `f32` ou `i32`.
         let load = |lanes: &[f32; 8]| unsafe { _mm256_loadu_ps(lanes.as_ptr()) };
-        let mut first = [0f32; BYTE_OUTPUTS];
-        let halves = first.as_chunks_mut::<8>().0.iter_mut();
-        for (half, out) in halves.enumerate() {
+        let dual = INPUTS > BYTE_OUTPUTS;
+        let mut first = [0f32; INPUTS];
+        let (values, squares) = first.split_at_mut(BYTE_OUTPUTS);
+        for (half, out) in values.as_chunks_mut::<8>().0.iter_mut().enumerate() {
             let sums = &sums.as_chunks::<8>().0[half];
             // SAFETY : comme ci-dessus.
             let sums = unsafe { _mm256_loadu_si256(sums.as_ptr().cast::<__m256i>()) };
@@ -1185,15 +1221,20 @@ mod avx2 {
                 load(&tail.scales.as_chunks::<8>().0[half]),
             );
             let value = _mm256_add_ps(scaled, load(&tail.l1_bias.as_chunks::<8>().0[half]));
+            let activated = if dual { crelu(value) } else { screlu(value) };
             // SAFETY : `out` tient un registre.
-            unsafe { _mm256_storeu_ps(out.as_mut_ptr(), screlu(value)) };
+            unsafe { _mm256_storeu_ps(out.as_mut_ptr(), activated) };
+            if let Some(out) = squares.as_chunks_mut::<8>().0.get_mut(half) {
+                // SAFETY : de même.
+                unsafe { _mm256_storeu_ps(out.as_mut_ptr(), crelu(_mm256_mul_ps(value, value))) };
+            }
         }
         let [g0, g1, g2, g3] = tail.l2_groups;
         let mut a = load(&tail.l2_bias[0]);
         let mut b = load(&tail.l2_bias[1]);
         let mut c = load(&tail.l2_bias[2]);
         let mut d = load(&tail.l2_bias[3]);
-        for input in 0..BYTE_OUTPUTS {
+        for input in 0..INPUTS {
             let x = _mm256_set1_ps(first[input]);
             a = _mm256_add_ps(a, _mm256_mul_ps(x, load(&g0[input])));
             b = _mm256_add_ps(b, _mm256_mul_ps(x, load(&g1[input])));
@@ -1346,12 +1387,12 @@ struct Dense {
     width: usize,
     /// `[seau][l1]`.
     l1_bias: Box<[f32]>,
-    /// `[seau][l2][l1]`, le format de bullet : la somme séquentielle de
+    /// `[seau][l2][entrée]`, le format de bullet : la somme séquentielle de
     /// [`Dense::second_layer_sequential`], la référence des tests.
     #[cfg(test)]
     l2_weights: Box<[f32]>,
     /// La même matrice par groupes de [`LANES`] sorties,
-    /// `[seau][groupe][l1][LANES]` : pour chaque groupe et chaque entrée, les
+    /// `[seau][groupe][entrée][LANES]` : pour chaque groupe et chaque entrée, les
     /// poids de ses sorties côte à côte, le dernier groupe complété de
     /// zéros. La deuxième couche se somme ainsi un groupe à la fois, chaque
     /// sortie dans l'ordre de la somme séquentielle ([`Dense::second_layer`]).
@@ -1381,10 +1422,10 @@ const BYTE_SECOND: usize = 32;
 /// Les poids d'un seau après la première couche à huit bits, à leurs tailles
 /// exactes : [`avx2::byte_tail`] les lit sans autre vérification.
 #[cfg(target_arch = "x86_64")]
-struct ByteTail<'a> {
+struct ByteTail<'a, const INPUTS: usize> {
     scales: &'a [f32; BYTE_OUTPUTS],
     l1_bias: &'a [f32; BYTE_OUTPUTS],
-    l2_groups: &'a [[[f32; LANES]; BYTE_OUTPUTS]; BYTE_SECOND / LANES],
+    l2_groups: &'a [[[f32; LANES]; INPUTS]; BYTE_SECOND / LANES],
     l2_bias: &'a [[f32; LANES]; BYTE_SECOND / LANES],
     l3_weights: &'a [[f32; LANES]; BYTE_SECOND / LANES],
     l3_bias: f32,
@@ -1564,15 +1605,16 @@ impl Dense {
             columns
         };
         let l1_bias = take(buckets * layers.l1)?;
-        let l2_weights = take(buckets * layers.l2 * layers.l1)?;
+        let inputs = layers.second_inputs();
+        let l2_weights = take(buckets * layers.l2 * inputs)?;
         let groups = layers.l2.div_ceil(LANES);
         let l2_groups = {
-            let mut grouped = vec![0f32; buckets * groups * layers.l1 * LANES].into_boxed_slice();
+            let mut grouped = vec![0f32; buckets * groups * inputs * LANES].into_boxed_slice();
             for (index, &weight) in l2_weights.iter().enumerate() {
-                let (row, input) = (index / layers.l1, index % layers.l1);
+                let (row, input) = (index / inputs, index % inputs);
                 let (bucket, out) = (row / layers.l2, row % layers.l2);
                 let (group, lane) = (out / LANES, out % LANES);
-                grouped[((bucket * groups + group) * layers.l1 + input) * LANES + lane] = weight;
+                grouped[((bucket * groups + group) * inputs + input) * LANES + lane] = weight;
             }
             grouped
         };
@@ -1606,13 +1648,17 @@ impl Dense {
     /// Ce que [`avx2::byte_tail`] lit du seau `bucket`, si la deuxième couche
     /// a les [`BYTE_SECOND`] sorties qu'il sait calculer.
     #[cfg(target_arch = "x86_64")]
-    fn byte_tail<'a>(&'a self, bytes: &'a ByteLayer, bucket: usize) -> Option<ByteTail<'a>> {
-        if self.layers.l2 != BYTE_SECOND {
+    fn byte_tail<'a, const INPUTS: usize>(
+        &'a self,
+        bytes: &'a ByteLayer,
+        bucket: usize,
+    ) -> Option<ByteTail<'a, INPUTS>> {
+        if self.layers.l2 != BYTE_SECOND || self.layers.second_inputs() != INPUTS {
             return None;
         }
         let groups = BYTE_SECOND / LANES;
         let (l2_groups, _) = self.l2_groups.as_chunks::<LANES>();
-        let (l2_groups, _) = l2_groups.as_chunks::<BYTE_OUTPUTS>();
+        let (l2_groups, _) = l2_groups.as_chunks::<INPUTS>();
         let (l2_groups, _) = l2_groups.as_chunks::<{ BYTE_SECOND / LANES }>();
         let (l2_bias, _) = self.l2_bias.as_chunks::<LANES>();
         let (l3_weights, _) = self.l3_weights.as_chunks::<LANES>();
@@ -1661,10 +1707,13 @@ impl Dense {
     ) -> f32 {
         let sums = bytes.sums(pieces, threats, bucket);
         #[cfg(target_arch = "x86_64")]
-        if let Some(output) = self
-            .byte_tail(bytes, bucket)
-            .and_then(|tail| avx2::byte_tail(&sums, &tail))
-        {
+        if let Some(output) = if self.layers.dual {
+            self.byte_tail::<{ 2 * BYTE_OUTPUTS }>(bytes, bucket)
+                .and_then(|tail| avx2::byte_tail(&sums, &tail))
+        } else {
+            self.byte_tail::<BYTE_OUTPUTS>(bytes, bucket)
+                .and_then(|tail| avx2::byte_tail(&sums, &tail))
+        } {
             return output;
         }
         self.byte_tail_scalar(bytes, &sums, bucket)
@@ -1679,12 +1728,12 @@ impl Dense {
         sums: &[i32; BYTE_OUTPUTS],
         bucket: usize,
     ) -> f32 {
-        let mut first = [0f32; MAX_L1];
-        for (out, value) in first[..BYTE_OUTPUTS].iter_mut().enumerate() {
+        let mut values = [0f32; MAX_L1];
+        for (out, value) in values[..BYTE_OUTPUTS].iter_mut().enumerate() {
             let bias = self.l1_bias[bucket * BYTE_OUTPUTS + out];
-            *value = screlu(sums[out] as f32 * bytes.scales[bucket][out] + bias);
+            *value = sums[out] as f32 * bytes.scales[bucket][out] + bias;
         }
-        self.output(&self.second_layer(&first, bucket), bucket)
+        self.output(&self.second_layer(&self.activate(&values), bucket), bucket)
     }
 
     /// Les sommes entières de la première couche dense, sortie par sortie,
@@ -1762,16 +1811,33 @@ impl Dense {
         self.output(&self.second_layer_sequential(&first, bucket), bucket)
     }
 
-    /// Les sorties de la première couche dense, passées par `SCReLU`.
-    fn first_activations(&self, sums: &[i64; MAX_L1], bucket: usize) -> [f32; MAX_L1] {
+    /// Les entrées de la deuxième couche, depuis les sommes de la première.
+    fn first_activations(&self, sums: &[i64; MAX_L1], bucket: usize) -> [f32; MAX_SECOND_INPUTS] {
         let l1 = self.layers.l1;
-        let mut first = [0f32; MAX_L1];
-        for ((out, &sum), &bias) in first[..l1]
+        let mut values = [0f32; MAX_L1];
+        for ((out, &sum), &bias) in values[..l1]
             .iter_mut()
             .zip(sums)
             .zip(&self.l1_bias[bucket * l1..])
         {
-            *out = screlu(sum as f32 / L1_SCALE + bias);
+            *out = sum as f32 / L1_SCALE + bias;
+        }
+        self.activate(&values)
+    }
+
+    /// Ce que la deuxième couche lit des sorties `values` de la première : leur
+    /// `SCReLU`, ou, si [`Layers::dual`], chacune puis son carré, bornés à
+    /// `[0, 1]`.
+    fn activate(&self, values: &[f32; MAX_L1]) -> [f32; MAX_SECOND_INPUTS] {
+        let Layers { l1, dual, .. } = self.layers;
+        let mut first = [0f32; MAX_SECOND_INPUTS];
+        for (unit, &x) in values[..l1].iter().enumerate() {
+            if dual {
+                first[unit] = x.clamp(0.0, 1.0);
+                first[l1 + unit] = (x * x).min(1.0);
+            } else {
+                first[unit] = screlu(x);
+            }
         }
         first
     }
@@ -1788,8 +1854,8 @@ impl Dense {
     /// le groupe tient dans un registre de 256 bits pendant toute sa somme
     /// (T-0087). Les sorties d'une colonne entière à la fois, il les gardait
     /// en scalaire sur 32 sorties.
-    fn second_layer(&self, first: &[f32; MAX_L1], bucket: usize) -> [f32; MAX_L2] {
-        let Layers { l1, l2 } = self.layers;
+    fn second_layer(&self, first: &[f32], bucket: usize) -> [f32; MAX_L2] {
+        let (inputs, l2) = (self.layers.second_inputs(), self.layers.l2);
         let groups = l2.div_ceil(LANES);
         let mut sums = [[0f32; LANES]; MAX_L2 / LANES];
         for (out, &bias) in self.l2_bias[bucket * l2..(bucket + 1) * l2]
@@ -1798,10 +1864,10 @@ impl Dense {
         {
             sums[out / LANES][out % LANES] = bias;
         }
-        let stride = l1 * LANES;
+        let stride = inputs * LANES;
         let grouped = &self.l2_groups[bucket * groups * stride..(bucket + 1) * groups * stride];
         for (group, weights) in sums.iter_mut().zip(grouped.chunks_exact(stride)) {
-            for (&x, weights) in first[..l1].iter().zip(weights.as_chunks::<LANES>().0) {
+            for (&x, weights) in first[..inputs].iter().zip(weights.as_chunks::<LANES>().0) {
                 for (sum, &w) in group.iter_mut().zip(weights) {
                     *sum += x * w;
                 }
@@ -1817,17 +1883,17 @@ impl Dense {
     /// La deuxième couche, sortie par sortie, au format de bullet : la
     /// somme séquentielle qui jouait avant T-0087, la référence des tests.
     #[cfg(test)]
-    fn second_layer_sequential(&self, first: &[f32; MAX_L1], bucket: usize) -> [f32; MAX_L2] {
-        let Layers { l1, l2 } = self.layers;
+    fn second_layer_sequential(&self, first: &[f32], bucket: usize) -> [f32; MAX_L2] {
+        let (inputs, l2) = (self.layers.second_inputs(), self.layers.l2);
         let mut second = [0f32; MAX_L2];
-        let rows = self.l2_weights.chunks_exact(l1).skip(bucket * l2);
+        let rows = self.l2_weights.chunks_exact(inputs).skip(bucket * l2);
         for ((out, row), &bias) in second[..l2]
             .iter_mut()
             .zip(rows)
             .zip(&self.l2_bias[bucket * l2..])
         {
             let mut sum = bias;
-            for (&x, &w) in first[..l1].iter().zip(row) {
+            for (&x, &w) in first[..inputs].iter().zip(row) {
                 sum += x * w;
             }
             *out = screlu(sum);
@@ -2599,9 +2665,10 @@ pub(crate) mod testing {
             let bytes = random_file_with(without, seed, hidden, output);
             return with_threat_rows(arch, bytes, seed, i8::try_from(hidden / 4).unwrap());
         }
-        let Some(Layers { l1, l2 }) = arch.layers else {
+        let Some(layers) = arch.layers else {
             return file_of_any(&random_values_with(arch, seed, hidden, output));
         };
+        let Layers { l1, l2, .. } = layers;
         let buckets = arch.output_buckets;
         let mut rng = Rng(seed | 1);
         let mut bytes: Vec<u8> = (0..INPUTS * arch.input_buckets() * HIDDEN + HIDDEN)
@@ -2614,7 +2681,7 @@ pub(crate) mod testing {
                 .collect()
         };
         let mut tail = floats(buckets * l1, 1_000);
-        tail.extend(floats(buckets * l2 * l1, 1_000));
+        tail.extend(floats(buckets * l2 * layers.second_inputs(), 1_000));
         tail.extend(floats(buckets * l2, 1_000));
         tail.extend(floats(buckets * l2 + buckets, output));
         bytes.extend(tail);
@@ -2816,7 +2883,11 @@ mod tests {
         king_buckets: None,
         output_buckets: 8,
         threats: false,
-        layers: Some(Layers { l1: 16, l2: 32 }),
+        layers: Some(Layers {
+            l1: 16,
+            l2: 32,
+            dual: false,
+        }),
     };
 
     /// Les octets d'un réseau multicouche aléatoire, tel que bullet les
@@ -2834,7 +2905,8 @@ mod tests {
             (0..arch.output_buckets * layers.l1 * HIDDEN)
                 .flat_map(|_| rng.spread(bound).to_le_bytes()),
         );
-        let floats = arch.output_buckets * (layers.l1 + layers.l2 * layers.l1 + 2 * layers.l2 + 1);
+        let second = layers.l2 * layers.second_inputs();
+        let floats = arch.output_buckets * (layers.l1 + second + 2 * layers.l2 + 1);
         bytes.extend(
             (0..floats).flat_map(|_| (f32::from(rng.spread(1_000)) / 1_000.0).to_le_bytes()),
         );
@@ -2917,7 +2989,11 @@ mod tests {
         // taille, que rien d'autre ne refuserait.
         let sized = |l1, l2| {
             let arch = Arch {
-                layers: Some(Layers { l1, l2 }),
+                layers: Some(Layers {
+                    l1,
+                    l2,
+                    dual: false,
+                }),
                 ..DENSE
             };
             Network::from_bytes_with(&vec![0; arch.file_bytes()], arch)
@@ -2933,8 +3009,8 @@ mod tests {
     /// Le calcul de référence d'un réseau multicouche : les octets relus sans
     /// [`Network`], les entrées de [`bullet_features`], le graphe de
     /// l'exemple de bullet en `f64` — `CReLU` par `QA`, produit des deux
-    /// moitiés, poids `i16` par `QL1`, `SCReLU`. Rend `sortie × SCALE`
-    /// tronqué, AVANT la borne.
+    /// moitiés, poids `i16` par `QL1`, `SCReLU` ou la double activation. Rend
+    /// `sortie × SCALE` tronqué, AVANT la borne.
     fn dense_reference(bytes: &[u8], arch: Arch, board: &Board) -> i64 {
         let layers = arch.layers.unwrap();
         let i16_at =
@@ -2973,17 +3049,25 @@ mod tests {
                 let dot: f64 = (0..HIDDEN)
                     .map(|j| input[j] * i16_at(l1_at / 2 + row + j))
                     .sum();
-                screlu(dot / f64::from(QL1) + f32_at(bucket * l1 + o))
+                dot / f64::from(QL1) + f32_at(bucket * l1 + o)
             })
             .collect();
+        let first: Vec<f64> = if layers.dual {
+            let squares = first.iter().map(|&x| (x * x).min(1.0));
+            let values = first.iter().map(|&x| x.clamp(0.0, 1.0));
+            values.chain(squares).collect()
+        } else {
+            first.iter().map(|&x| screlu(x)).collect()
+        };
+        let inputs = first.len();
         let l2w = b * l1;
-        let l2b = l2w + b * l2 * l1;
+        let l2b = l2w + b * l2 * inputs;
         let l3w = l2b + b * l2;
         let l3b = l3w + b * l2;
         let second: Vec<f64> = (0..l2)
             .map(|o| {
-                let row = l2w + (bucket * l2 + o) * l1;
-                let dot: f64 = (0..l1).map(|i| first[i] * f32_at(row + i)).sum();
+                let row = l2w + (bucket * l2 + o) * inputs;
+                let dot: f64 = (0..inputs).map(|i| first[i] * f32_at(row + i)).sum();
                 screlu(dot + f32_at(l2b + bucket * l2 + o))
             })
             .collect();
@@ -3085,11 +3169,106 @@ mod tests {
         }
     }
 
+    /// `arch`, la deuxième couche lisant chaque sortie de la première et son
+    /// carré ([`Layers::dual`]).
+    fn dual(mut arch: Arch) -> Arch {
+        arch.layers.as_mut().unwrap().dual = true;
+        arch
+    }
+
+    /// Un réseau multicouche tiré, de l'architecture `arch`.
+    fn layered(arch: Arch, seed: u64) -> Network {
+        Network::from_bytes_with(&random_dense_file(arch, seed, 120), arch).unwrap()
+    }
+
+    #[test]
+    fn un_reseau_a_double_activation_a_la_taille_calculee_a_la_main() {
+        // Comme `un_reseau_multicouche_a_la_taille_que_bullet_ecrit`, une seule
+        // sortie, mais la deuxième couche lit 32 entrées : 1 105 flottants —
+        // 16 + 32·32 + 32 + 32 + 1 —, soit 4 420 octets. Pour H = 512 :
+        // 787 456 + 16 384 + 4 420 = 808 260, 808 320 bourrés.
+        let expected = match HIDDEN {
+            128 => 205_440,
+            256 => 406_400,
+            384 => 607_360,
+            512 => 808_320,
+            768 => 1_210_240,
+            1024 => 1_612_160,
+            other => panic!("taille à calculer à la main pour {other} unités"),
+        };
+        let one = dual(Arch {
+            output_buckets: 1,
+            ..DENSE
+        });
+        assert_eq!(one.file_bytes(), expected);
+        assert_eq!(random_dense_file(one, 11, 300).len(), expected);
+        // Le fichier d'une forme se refuse à l'autre.
+        let bytes = random_dense_file(dual(DENSE), 12, 300);
+        assert!(Network::from_bytes_with(&bytes, dual(DENSE)).is_ok());
+        assert!(Network::from_bytes_with(&bytes, DENSE).is_err());
+    }
+
+    #[test]
+    fn la_double_activation_rend_chaque_sortie_puis_son_carre() {
+        // Une sortie négative s'éteint, mais pas son carré : c'est par lui que
+        // l'entraînement la ramène.
+        let network = layered(dual(DENSE), 191);
+        let dense = network.dense.as_ref().unwrap();
+        let mut values = [0f32; MAX_L1];
+        values[..6].copy_from_slice(&[-2.0, -0.5, 0.0, 0.5, 1.0, 2.0]);
+        let first = dense.activate(&values);
+        assert_eq!(first[..6], [0.0, 0.0, 0.0, 0.5, 1.0, 1.0]);
+        assert_eq!(first[16..22], [1.0, 0.25, 0.0, 0.25, 1.0, 1.0]);
+        assert!(first[32..].iter().all(|&x| x == 0.0));
+        // L'autre forme : le carré de la sortie bornée, seul.
+        let network = layered(DENSE, 191);
+        let first = network.dense.as_ref().unwrap().activate(&values);
+        assert_eq!(first[..6], [0.0, 0.0, 0.0, 0.25, 1.0, 1.0]);
+        assert!(first[16..].iter().all(|&x| x == 0.0));
+    }
+
+    #[test]
+    fn un_reseau_a_double_activation_evalue_comme_le_calcul_de_reference() {
+        // Les octets relus sans [`Network`], le graphe en `f64`, à la
+        // troncature près. Et la deuxième couche par groupes rend sa somme
+        // séquentielle au bit près. À huit bits, la forme se confronte à
+        // celle-ci dans `un_reseau_a_huit_bits_evalue_comme_en_seize…`.
+        let arch = dual(DENSE);
+        let bound = i64::from(MATE_THRESHOLD - 1);
+        let mut seen = std::collections::HashSet::new();
+        for seed in [193, 197] {
+            let bytes = random_dense_file(arch, seed, 120);
+            let network = Network::from_bytes_with(&bytes, arch).unwrap();
+            for position in positions().into_iter().step_by(2) {
+                let expected = dense_reference(&bytes, arch, &position).clamp(-bound, bound);
+                let accumulators = network.refresh(&position);
+                let got = i64::from(network.evaluate(&accumulators, &position));
+                assert!(
+                    (got - expected).abs() <= 1,
+                    "{got} et {expected}, {position}"
+                );
+                seen.insert(expected);
+                let [white, black, ..] = accumulators;
+                let dense = network.dense.as_ref().unwrap();
+                let sums = dense.first_layer(&activations(&white, &black), 3);
+                assert_eq!(
+                    dense.hidden_layers(&sums, 3).to_bits(),
+                    dense.hidden_layers_sequential(&sums, 3).to_bits()
+                );
+            }
+        }
+        assert!(seen.len() > 50, "{} évaluations distinctes", seen.len());
+    }
+
     /// Un réseau multicouche tiré, aux couches `l1` et `l2`, et ses couches
     /// denses.
     fn dense_network(seed: u64, l1: usize, l2: usize, hidden: i16) -> (Arch, Network) {
         let arch = Arch {
-            layers: Some(Layers { l1, l2 }),
+            layers: Some(Layers {
+                l1,
+                l2,
+                dual: false,
+            }),
             ..DENSE
         };
         let network =
@@ -3279,7 +3458,11 @@ mod tests {
             (157, MAX_L1, MAX_L2),
         ] {
             let arch = Arch {
-                layers: Some(Layers { l1, l2 }),
+                layers: Some(Layers {
+                    l1,
+                    l2,
+                    dual: false,
+                }),
                 ..DENSE
             };
             let bytes = random_dense_file(arch, seed, 300);
@@ -3497,23 +3680,39 @@ mod tests {
     #[test]
     #[cfg(target_arch = "x86_64")]
     fn la_fin_a_huit_bits_en_avx2_rend_la_definition_au_bit_pres() {
+        let checked = avx2_tail_matches_scalar::<BYTE_OUTPUTS>(DENSE)
+            + avx2_tail_matches_scalar::<{ 2 * BYTE_OUTPUTS }>(dual(DENSE));
+        assert_eq!(checked, 800);
+        // Les poids d'une forme ne se lisent pas comme ceux de l'autre.
+        let network = layered(DENSE, 184).in_bytes();
+        let dense = network.dense.as_ref().unwrap();
+        let bytes = dense.bytes.as_ref().unwrap();
+        assert!(dense.byte_tail::<BYTE_OUTPUTS>(bytes, 0).is_some());
+        assert!(dense.byte_tail::<{ 2 * BYTE_OUTPUTS }>(bytes, 0).is_none());
+    }
+
+    /// Confronte la fin du passage avant en AVX2 à sa définition, pour un
+    /// réseau dont la deuxième couche lit `INPUTS` entrées, et rend le nombre
+    /// de sommes comparées.
+    #[cfg(target_arch = "x86_64")]
+    fn avx2_tail_matches_scalar<const INPUTS: usize>(arch: Arch) -> usize {
         // Les deux couches flottantes en AVX2, au même arrondi que la
         // définition. Des sommes de toutes tailles, pour que chaque sortie
         // tombe sous zéro, entre zéro et un, et au-dessus.
         let available = usize::from(std::arch::is_x86_feature_detected!("avx2"));
         let mut rng = Rng(0x1821);
-        let (arch, network) = dense_network(184, BYTE_OUTPUTS, BYTE_SECOND, 120);
-        let network = network.in_bytes();
+        let network = layered(arch, 184).in_bytes();
         let dense = network.dense.as_ref().unwrap();
         let bytes = dense.bytes.as_ref().unwrap();
         let mut distinct = std::collections::BTreeSet::new();
-        for round in 0..400 {
+        let rounds = 400;
+        for round in 0..rounds {
             let bucket = round % arch.output_buckets;
             let size = [2_000, 200_000, 2_000_000][round % 3];
             let sums = std::array::from_fn(|_| i32::from(rng.spread(1_000)) * size / 1_000);
             let expected = dense.byte_tail_scalar(bytes, &sums, bucket);
             avx2::TAILS.with(|count| count.set(0));
-            let tail = dense.byte_tail(bytes, bucket).unwrap();
+            let tail = dense.byte_tail::<INPUTS>(bytes, bucket).unwrap();
             let got = avx2::byte_tail(&sums, &tail);
             assert_eq!(avx2::TAILS.with(std::cell::Cell::get), available);
             assert_eq!(got.is_some(), available == 1);
@@ -3538,10 +3737,13 @@ mod tests {
         assert_eq!(avx2::TAILS.with(std::cell::Cell::get), 2 * available);
         assert_eq!(avx2::BYTES.with(std::cell::Cell::get), 2 * available);
         // Une autre deuxième couche passe par la définition.
-        let (_, other) = dense_network(185, BYTE_OUTPUTS, 8, 120);
-        let other = other.in_bytes().dense.unwrap();
-        assert!(other.byte_tail(other.bytes.as_ref().unwrap(), 0).is_none());
+        let mut narrow = arch;
+        narrow.layers.as_mut().unwrap().l2 = 8;
+        let other = layered(narrow, 185).in_bytes().dense.unwrap();
+        let bytes = other.bytes.as_ref().unwrap();
+        assert!(other.byte_tail::<INPUTS>(bytes, 0).is_none());
         assert!(other.forward(&accumulator, &accumulator, 0).is_finite());
+        rounds
     }
 
     #[test]
@@ -3655,7 +3857,7 @@ mod tests {
         // l'évaluation en vaut des centaines. Et la dérivation coup par coup,
         // qui ne sait rien des couches, donne à celle à huit bits la même
         // évaluation que le recalcul.
-        for arch in [DENSE, layered_threats()] {
+        for arch in [DENSE, layered_threats(), dual(layered_threats())] {
             let bytes = random_file_with(arch, 187, 60, 900);
             let wide = Network::from_bytes_with(&bytes, arch).unwrap();
             let narrow = Network::from_bytes_with(&bytes, arch).unwrap().in_bytes();
@@ -3887,7 +4089,11 @@ mod tests {
             king_buckets: Some(KING_BUCKETS_16),
             output_buckets: 8,
             threats: false,
-            layers: Some(Layers { l1: 16, l2: 32 }),
+            layers: Some(Layers {
+                l1: 16,
+                l2: 32,
+                dual: false,
+            }),
         };
         let bytes = random_file_with(C5, 3, 40, 20);
         assert_eq!(bytes.len(), C5.file_bytes());
@@ -4832,7 +5038,11 @@ mod tests {
     /// Les deux architectures à menaces que les tests éprouvent : la sortie
     /// directe, et les couches denses de l'exemple de bullet.
     fn threatened() -> [Arch; 2] {
-        let layers = Some(Layers { l1: 16, l2: 32 });
+        let layers = Some(Layers {
+            l1: 16,
+            l2: 32,
+            dual: false,
+        });
         [
             THREATENED,
             Arch {
@@ -5364,7 +5574,11 @@ mod tests {
             king_buckets: Some(KING_BUCKETS_16),
             output_buckets: 8,
             threats: false,
-            layers: Some(Layers { l1: 16, l2: 32 }),
+            layers: Some(Layers {
+                l1: 16,
+                l2: 32,
+                dual: false,
+            }),
         };
         const CONFRONTATION: [(&str, i32, i32); 18] = [
             (

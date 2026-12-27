@@ -1,6 +1,6 @@
 diff --git a/tools/sonde-t0193/poids.py b/tools/sonde-t0193/poids.py
 new file mode 100644
-index 00000000..30d43347
+index 0000000..30d4334
 --- /dev/null
 +++ b/tools/sonde-t0193/poids.py
 @@ -0,0 +1,15 @@
@@ -21,7 +21,7 @@ index 00000000..30d43347
 +print('deuxième couche, sorties mortes par seau :',(np.abs(f).max(2)<1e-3).sum(1),'sur 32')
 diff --git a/tools/sonde-t0193/reduire.py b/tools/sonde-t0193/reduire.py
 new file mode 100644
-index 00000000..ddfd8508
+index 0000000..ddfd850
 --- /dev/null
 +++ b/tools/sonde-t0193/reduire.py
 @@ -0,0 +1,29 @@
@@ -56,26 +56,26 @@ index 00000000..ddfd8508
 +open(OUT,'wb').write(out); print(len(out))
 diff --git a/tools/sonde-t0193/variante.sh b/tools/sonde-t0193/variante.sh
 new file mode 100644
-index 00000000..864c6199
+index 0000000..b3ac330
 --- /dev/null
 +++ b/tools/sonde-t0193/variante.sh
 @@ -0,0 +1,21 @@
 +#!/usr/bin/env bash
-+# variante.sh <nom> <HIDDEN> <menaces true|false> <réseau> : bâtit le code de travail à une autre forme, dans sa copie.
++# variante.sh <nom> <HIDDEN> <menaces true|false> <réseau> [double activation true|false] : bâtit le code de travail à une autre forme, dans sa copie.
 +set -euo pipefail
 +S=${TRAVAIL:?un dossier hors du dépôt}; export S; depot=$(git -C "$(dirname "$0")" rev-parse --show-toplevel); nom=$1
 +[ -d $S/v-$nom ] || git -C "$depot" worktree add --detach $S/v-$nom HEAD >/dev/null 2>&1
 +cp "$depot"/engine/src/nnue.rs $S/v-$nom/engine/src/nnue.rs
 +python3 -I - "$@" <<'PY'
 +import os,re,sys
-+nom,h,m,net=sys.argv[1:5]; P=os.environ['S']+f'/v-{nom}/engine/src/nnue.rs'
++nom,h,m,net=sys.argv[1:5]; carres=(sys.argv[5:]+["false"])[0]; P=os.environ['S']+f'/v-{nom}/engine/src/nnue.rs'
 +s=open(P,encoding='utf-8').read()
 +def une(a,b):
 +    global s
 +    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
 +une('pub const HIDDEN: usize = 512;',f'pub const HIDDEN: usize = {h};')
 +i=s.index('pub const ARCH: Arch = Arch {'); j=s.index('};',i)
-+b=s[i:j].replace('threats: false',f'threats: {m}').replace('layers: None','layers: Some(Layers { l1: 16, l2: 32 })'); s=s[:i]+b+s[j:]
++b=s[i:j].replace('threats: false',f'threats: {m}').replace('layers: None','layers: Some(Layers { l1: 16, l2: 32, dual: '+carres+' })'); s=s[:i]+b+s[j:]
 +s,k=re.subn(r"(const EMBEDDED: &\[u8\] = include_bytes!\()\"[^\"]+\"", lambda m: m.group(1)+chr(34)+net+chr(34), s); assert k==1
 +open(P,'w',encoding='utf-8').write(s)
 +PY
