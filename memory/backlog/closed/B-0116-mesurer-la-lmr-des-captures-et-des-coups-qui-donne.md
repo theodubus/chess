@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0116 — Mesurer la LMR des captures et des coups qui donnent échec
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · après : B-0111
+> statut : fait · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · après : B-0111 · ref : J-2026-12-27-B
 
 Relevé de T-0063 (J-2026-12-14-J). Le moteur ne réduit jamais une
 capture ni un coup qui donne échec — un invariant écrit d'`AGENTS.md`
@@ -25,5 +25,5 @@ Stockfish 19 porte aussi ; elle touche le même invariant.
 
 ## Satisfait quand
 
-- [ ] la LMR des captures, puis celle des échecs : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
-- [ ] ce que l'écran désigne parmi la LMR des captures, puis celle des échecs : son verdict à `8+0,08`, au journal
+- [x] la LMR des captures, puis celle des échecs : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [x] ce que l'écran désigne parmi la LMR des captures, puis celle des échecs : son verdict à `8+0,08`, au journal (J-2026-12-26-O, J-2026-12-26-AB, J-2026-12-27-B)
