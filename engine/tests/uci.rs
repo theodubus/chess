@@ -282,7 +282,7 @@ fn evalfile_et_eval_de_bout_en_bout() {
     let mut octets = vec![0u8; FILE_BYTES];
     if ARCH.layers.is_some() {
         for seau in 0..ARCH.output_buckets {
-            let at = ARCH.bytes() - 4 * (ARCH.output_buckets - seau);
+            let at = ARCH.bytes_before_threats() - 4 * (ARCH.output_buckets - seau);
             octets[at..at + 4].copy_from_slice(&1.0f32.to_le_bytes());
         }
     } else {
@@ -346,4 +346,23 @@ fn evalfile_et_eval_de_bout_en_bout() {
         "{out}"
     );
     assert_eq!(evals[4], evals[0], "le retour au défaut est complet");
+}
+
+/// Le binaire qui joue ne porte pas le calcul des menaces : il refuse un réseau
+/// qui en a, au lieu de l'évaluer sans elles.
+#[test]
+fn un_reseau_a_menaces_se_refuse_sans_leur_calcul() {
+    use shallowred::nnue::{ARCH, Arch, Network, WITH_THREATS};
+    // `tools/` ne demande jamais la fonctionnalité `threats` : cargo l'unirait
+    // à tout l'espace de travail, et le moteur livré la porterait (ADR-0057).
+    assert_eq!(WITH_THREATS, ARCH.threats);
+    if WITH_THREATS {
+        return;
+    }
+    let arch = Arch {
+        threats: true,
+        ..ARCH
+    };
+    let refus = Network::from_bytes_with(&vec![0; arch.file_bytes()], arch).err();
+    assert!(refus.is_some_and(|raison| raison.contains("menaces")));
 }

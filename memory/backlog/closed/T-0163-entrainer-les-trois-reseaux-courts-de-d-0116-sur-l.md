@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0163 — Entraîner les trois réseaux courts de D-0116 sur la carte de Théo, une nuit chacun
 
-> statut : ouvert · origine : J-2026-12-25-Y · besoin : B-0022 · pour : humain · après : T-0160 · branche : reseau/b22 · lu : backlog@2aabb1f1
+> statut : fait · origine : J-2026-12-25-Y · besoin : B-0022 · pour : humain · après : T-0160 · branche : reseau/b22 · lu : backlog@2aabb1f1 · ref : J-2026-12-27-AC
 
 `pour : humain`. Trois réseaux, un par nuit, avec **la même commande chaque soir**. Théo lance quand il veut ; rien ne presse, et une nuit
 sautée ne gêne pas.
@@ -38,8 +38,8 @@ veille. Sans `veille`, il reste allumé. Au troisième, `LA SÉANCE EST FINIE`.
 commande : `main apporte une autre version de ce script`, et `le téléchargement de … a échoué`. **La branche `reseau/b22` se garde** jusqu'à la
 fin : c'est là que le script voit ce qui est fait.
 
-**Où ça en est, le 27 déc.** : la base est poussée et mesurée (J-2026-12-26-S), le large poussé le 26 au soir (`40ad2dfe`) ; la troisième, les seize sorties, lancée par Théo le 27 vers 11 h 48, finit vers 20 h 45.
+**Où ça en est, le 27 déc.** : la base est poussée et mesurée (J-2026-12-26-S), le large poussé le 26 au soir (`40ad2dfe`) ; la troisième, les seize sorties, lancée par Théo le 27 vers 11 h 48, poussée à 22 h 15 (J-2026-12-27-AC).
 
 ## Fait quand
 
-- [ ] les trois réseaux poussés sur `reseau/b22`, ou l'échec rapporté avec `resume.txt`
+- [x] les trois réseaux poussés sur `reseau/b22`, ou l'échec rapporté avec `resume.txt` — le troisième à 22 h 15 le 27 déc., `926fc22d` (J-2026-12-27-AC)

@@ -9499,10 +9499,40 @@ mod nnue_tests {
     /// Une recherche qui évalue par un réseau aléatoire, et vérifie à chaque
     /// évaluation que ses accumulateurs sont ceux d'un recalcul complet.
     fn verifiee_par_un_reseau(graine: u64) -> Search {
+        verifiee_par(crate::nnue::testing::small_network(graine))
+    }
+
+    /// La même, par un réseau donné.
+    fn verifiee_par(reseau: Network) -> Search {
         let mut s = search();
-        s.set_network(Some(Arc::new(crate::nnue::testing::small_network(graine))));
+        s.set_network(Some(Arc::new(reseau)));
         s.checked_accumulators = Some(std::cell::Cell::new(0));
         s
+    }
+
+    #[test]
+    fn les_menaces_suivent_la_recherche_a_chaque_noeud() {
+        // Le test d'à côté, sur un réseau à menaces : leurs accumulateurs
+        // vivent dans la même pile, et le coup nul, qui ne déplace rien, les
+        // passe comme ceux des pièces.
+        use crate::nnue::testing::{THREATENED, random_file_with};
+        let octets = random_file_with(THREATENED, 27, 40, 20);
+        let mut s = verifiee_par(Network::from_bytes_with(&octets, THREATENED).unwrap());
+        let limites = Limits {
+            depth: Some(8),
+            nodes: Some(1_500),
+            ..Limits::default()
+        };
+        for fen in [
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
+        ] {
+            let position = Position::from_fen(fen).unwrap();
+            let coup = s.go(&position, &limites, |_| {});
+            assert!(coup.is_some_and(|mv| position.board().is_legal(mv)));
+        }
+        let verifiees = s.checked_accumulators.as_ref().unwrap().get();
+        assert!(verifiees > 500, "évaluations vérifiées : {verifiees}");
     }
 
     #[test]

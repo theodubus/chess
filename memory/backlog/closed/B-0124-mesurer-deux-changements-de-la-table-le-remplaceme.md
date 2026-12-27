@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0124 — Mesurer deux changements de la table : le remplacement d'une même position, et la clé mêlée aux cinquante coups
 
-> statut : ouvert · origine : J-2026-12-14-P · lu : backlog@56847829
+> statut : fait · origine : J-2026-12-14-P · lu : backlog@56847829 · ref : J-2026-12-27-Z
 
 Relevé de T-0064 (J-2026-12-14-P), rang 1 du complément : les deux seules
 techniques du relevé mesurées ailleurs sur exactement ce changement, à
@@ -32,4 +32,4 @@ change, donc un match chacun.
 ## Satisfait quand
 
 - [x] le remplacement d'Obsidian, la demande sur son test tranchée : son verdict à `8+0,08`, au journal (J-2026-12-23-AX)
-- [ ] la clé mêlée aux cinquante coups : son verdict à `8+0,08`, au journal, gagnant ou non
+- [x] la clé mêlée aux cinquante coups : son verdict à `8+0,08`, au journal, gagnant ou non (J-2026-12-27-Z)

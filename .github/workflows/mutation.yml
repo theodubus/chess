@@ -87,6 +87,7 @@ jobs:
           - main.rs
           - see.rs
           - nnue.rs
+          - threats.rs
           - syzygy.rs
           - memory.rs
     steps:

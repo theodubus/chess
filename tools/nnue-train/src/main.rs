@@ -17,7 +17,8 @@
 //!    fichiers viriformat entrelacés, filtrés par le filtre par défaut de
 //!    `viriformat` ; ou sur des binpacks, filtrés comme dans
 //!    `examples/simple.rs` du même commit. L'architecture vient des
-//!    constantes du MOTEUR : les changer d'un côté les change de l'autre.
+//!    constantes du MOTEUR : les changer d'un côté les change de l'autre —
+//!    largeur, seaux, couches, et menaces ([`threats`], B-0117).
 //!    `--depuis DOSSIER` repart d'un point de sauvegarde de bullet — ré-
 //!    entraîner un réseau déjà bon, comme Stockfish sur les données de
 //!    Leela. **Au pas plein par défaut, il ré-entraîne plus qu'il n'affine**
@@ -66,22 +67,26 @@ use std::sync::mpsc;
 
 use bullet_lib::game::formats::bulletformat::ChessBoard;
 use bullet_lib::game::inputs::{Chess768, ChessBucketsMirrored, SparseInputType};
-use bullet_lib::game::outputs::MaterialCount;
-use bullet_lib::nn::optimiser::{AdamW, AdamWParams};
+use bullet_lib::game::outputs::{MaterialCount, OutputBuckets};
+use bullet_lib::nn::optimiser::{AdamW, AdamWOptimiser, AdamWParams};
 use bullet_lib::nn::{InitSettings, ModelNode, Shape};
 use bullet_lib::trainer::save::SavedFormat;
 use bullet_lib::trainer::schedule::lr::LrScheduler;
 use bullet_lib::trainer::schedule::wdl::WdlScheduler;
 use bullet_lib::trainer::schedule::{TrainingSchedule, TrainingSteps, lr, wdl};
 use bullet_lib::trainer::settings::LocalSettings;
-use bullet_lib::value::ValueTrainerBuilder;
 use bullet_lib::value::loader::sfbinpack::{MoveType, PieceType, TrainingDataEntry};
 use bullet_lib::value::loader::viribinpack::{Filter, Game};
 use bullet_lib::value::loader::{SfBinpackLoader, ViriBinpackLoader, ViriFilter};
+use bullet_lib::value::{ValueTrainer, ValueTrainerBuilder};
 use bullet_trainer::reader::DataReader;
 use cozy_chess::Board;
 use sfbinpack::{ChunkReader, read_chunk_into};
-use shallowred::nnue::{ARCH, HIDDEN, Layers, Network, QA, QB, QL1, SCALE};
+use shallowred::nnue::{ARCH, Arch, BYTE_RANGE, HIDDEN, Layers, Network, QA, QB, QL1, SCALE};
+
+mod threats;
+
+use threats::ThreatTrainer;
 
 /// Identifiant des points de sauvegarde : `<sortie>/<identifiant>-<superlot>/`.
 /// Tiré de l'architecture du MOTEUR : un réseau plus large, ou à seaux, ne
@@ -92,11 +97,14 @@ fn net_id() -> String {
         None => format!("shallowred-768x{HIDDEN}"),
         Some(_) => format!("shallowred-768x{}hm-{HIDDEN}", ARCH.input_buckets()),
     };
+    if ARCH.threats {
+        id.push_str("-menaces");
+    }
     if ARCH.output_buckets > 1 {
         id.push_str(&format!("-s{}", ARCH.output_buckets));
     }
-    if let Some(Layers { l1, l2 }) = ARCH.layers {
-        id.push_str(&format!("-l{l1}x{l2}"));
+    if let Some(Layers { l1, l2, dual }) = ARCH.layers {
+        id.push_str(&format!("-l{l1}x{l2}{}", if dual { "d" } else { "" }));
     }
     id
 }
@@ -352,7 +360,7 @@ impl LossPower {
         }
     }
 
-    fn function(self) -> for<'a> fn(ModelNode<'a>, ModelNode<'a>) -> ModelNode<'a> {
+    fn function(self) -> Loss {
         match self {
             Self::Two => squared_loss,
             Self::TwoAndHalf => power_loss_2_5,
@@ -360,6 +368,9 @@ impl LossPower {
         }
     }
 }
+
+/// Une perte : la sortie du réseau, la cible.
+type Loss = for<'a> fn(ModelNode<'a>, ModelNode<'a>) -> ModelNode<'a>;
 
 /// La perte de tous nos réseaux, le graphe de l'exemple à l'identique.
 fn squared_loss<'a>(output: ModelNode<'a>, target: ModelNode<'a>) -> ModelNode<'a> {
@@ -1052,55 +1063,168 @@ fn viri_filter(options: &Options) -> Filter {
     }
 }
 
-/// Entraîne un réseau de l'architecture du moteur sur les entrées `inputs`,
-/// puis confronte le moteur à l'entraîneur.
-fn train_and_check<I>(inputs: I, options: &Options) -> Result<(), String>
-where
-    I: SparseInputType<RequiredDataType = ChessBoard>,
-{
-    println!("== 2. Entraînement ==");
+/// Ce que l'entraîneur écrit pour un réseau aux couches données : le format
+/// que `Network::from_bytes` relit, sans les menaces ([`threats`]).
+fn saved_format(layers: Option<Layers>) -> Result<Vec<SavedFormat>, String> {
     let qa = i16::try_from(QA).map_err(|_| "QA hors d'un i16")?;
     let qb = i16::try_from(QB).map_err(|_| "QB hors d'un i16")?;
     let qab = i16::try_from(QA * QB).map_err(|_| "QA × QB hors d'un i16")?;
-    let buckets = ARCH.input_buckets();
+    let ql1 = i16::try_from(QL1).map_err(|_| "QL1 hors d'un i16")?;
     // Le factoriseur — 768 × largeur poids communs à tous les seaux de roi —
     // n'existe qu'avec des seaux : il partage entre eux ce que chacun voit
     // trop peu, et s'ajoute à chacun au moment d'écrire le fichier, si bien
     // que le moteur n'en voit rien (`examples/progression/3_input_buckets.rs`
     // au commit épinglé).
-    let feature_weights = if buckets > 1 {
-        SavedFormat::id("l0w").transform(move |store, weights| {
-            let factoriser = store.get("l0f").values.f32().repeat(buckets);
-            weights
-                .into_iter()
-                .zip(factoriser)
-                .map(|(a, b)| a + b)
-                .collect()
-        })
+    let feature_weights = SavedFormat::id("l0w").transform(|store, weights| {
+        if !store.iter().any(|(id, _)| id == "l0f") {
+            return weights;
+        }
+        let factoriser = store.get("l0f").values.f32();
+        let buckets = weights.len() / factoriser.len();
+        let factoriser = factoriser.repeat(buckets);
+        weights
+            .into_iter()
+            .zip(factoriser)
+            .map(|(a, b)| a + b)
+            .collect()
+    });
+    let mut format = vec![
+        feature_weights.round().quantise::<i16>(qa),
+        SavedFormat::id("l0b").round().quantise::<i16>(qa),
+    ];
+    format.extend(match layers {
+        // Seau de sortie par seau de sortie, `2 × HIDDEN` poids chacun : la
+        // transposée de la matrice de bullet — l'identité à un seul seau.
+        None => vec![
+            SavedFormat::id("l1w")
+                .round()
+                .quantise::<i16>(qb)
+                .transpose(),
+            SavedFormat::id("l1b").round().quantise::<i16>(qab),
+        ],
+        // Le réseau multicouche : le format de
+        // `examples/progression/4_multi_layer.rs`, sa première couche dense
+        // quantifiée en `i16` à `QL1` = 512, et non en `i8` à × 64 comme dans
+        // l'exemple, dont le pas faisait refuser n10r16h512l (ADR-0048). Le
+        // moteur la réduit lui-même à huit bits, à une échelle par sortie
+        // (ADR-0058). [`weight_limits`] borne ces poids à ±0,99, soit ±507,
+        // sous les ±1 024 que le moteur admet, et bullet refuserait ce qui ne
+        // tient pas dans un `i16`.
+        Some(_) => vec![
+            SavedFormat::id("l1w")
+                .transpose()
+                .round()
+                .quantise::<i16>(ql1),
+            SavedFormat::id("l1b"),
+            SavedFormat::id("l2w").transpose(),
+            SavedFormat::id("l2b"),
+            SavedFormat::id("l3w").transpose(),
+            SavedFormat::id("l3b"),
+        ],
+    });
+    Ok(format)
+}
+
+/// Les jeux de poids que l'entraînement borne plus bas que les ±1,98 d'AdamW,
+/// pour l'architecture `arch`, et leur borne.
+fn weight_limits(arch: Arch) -> Vec<(&'static str, f32)> {
+    let mut limits = Vec::new();
+    if arch.input_buckets() > 1 {
+        // La couche d'entrée et le factoriseur bornés chacun à ±0,99 : leur
+        // somme reste dans les ±1,98 que la borne d'accumulateur du chargeur
+        // suppose, comme l'exemple.
+        limits.extend([("l0w", 0.99), ("l0f", 0.99)]);
+    }
+    if arch.layers.is_some() {
+        // La première couche dense joue à huit bits : son pas suit le plus
+        // grand poids de chaque sortie, qu'il faut donc borner PENDANT
+        // l'entraînement — posée après coup, la même borne déplaçait
+        // l'évaluation de n10r16h512l jusqu'à 249 centièmes (ADR-0058).
+        limits.push(("l1w", BYTE_RANGE));
+    }
+    limits
+}
+
+/// Ce que l'entraînement demande à un entraîneur : celui de bullet pour nos
+/// réseaux de pièces, le nôtre pour ceux à menaces ([`ThreatTrainer`]).
+trait Trainer {
+    /// Borne un jeu de poids autrement que les autres.
+    fn limit(&mut self, id: &str, params: AdamWParams);
+    /// Repart d'un point de sauvegarde.
+    fn resume(&mut self, path: &str) -> Result<(), String>;
+    fn train(
+        &mut self,
+        schedule: &TrainingSchedule<impl LrScheduler, impl WdlScheduler>,
+        settings: &LocalSettings,
+        reader: &impl DataReader<ChessBoard>,
+    ) -> Result<(), String>;
+    /// La sortie du réseau sur une position, avant `× SCALE`.
+    fn evaluate(&mut self, fen: &str) -> Result<f32, String>;
+}
+
+impl<I, O> Trainer for ValueTrainer<AdamWOptimiser, I, O>
+where
+    I: SparseInputType<RequiredDataType = ChessBoard>,
+    O: OutputBuckets<ChessBoard>,
+{
+    fn limit(&mut self, id: &str, params: AdamWParams) {
+        self.optimiser.set_params_for_weight(id, params);
+    }
+
+    fn resume(&mut self, path: &str) -> Result<(), String> {
+        self.load_from_checkpoint(path);
+        Ok(())
+    }
+
+    fn train(
+        &mut self,
+        schedule: &TrainingSchedule<impl LrScheduler, impl WdlScheduler>,
+        settings: &LocalSettings,
+        reader: &impl DataReader<ChessBoard>,
+    ) -> Result<(), String> {
+        self.run(schedule, settings, reader);
+        Ok(())
+    }
+
+    fn evaluate(&mut self, fen: &str) -> Result<f32, String> {
+        Ok(self.eval(fen))
+    }
+}
+
+/// Ce que la deuxième couche dense lit des sorties de la première : leur
+/// `SCReLU`, ou, si `dual`, chacune puis son carré, bornés à `[0, 1]` — la
+/// double activation de `examples/advanced/main.rs`. Le carré d'une sortie
+/// négative garde un gradient, sans quoi elle meurt et la décroissance des
+/// poids l'efface (ADR-0059).
+fn activate_first(first: ModelNode<'_>, dual: bool) -> ModelNode<'_> {
+    if dual {
+        first.concat(first.abs_pow(2.0)).crelu()
     } else {
-        SavedFormat::id("l0w")
-    };
+        first.screlu()
+    }
+}
+
+/// Construit l'entraîneur de l'architecture du moteur sur les entrées de
+/// pièces `inputs`, entraîne, puis confronte le moteur à l'entraîneur.
+fn train_and_check<I>(inputs: I, options: &Options) -> Result<(), String>
+where
+    I: SparseInputType<RequiredDataType = ChessBoard>,
+{
+    println!("== 2. Entraînement ==");
+    if ARCH.threats {
+        let trainer = ThreatTrainer::new(inputs, ARCH.layers, options.loss.function())?;
+        return train(trainer, options);
+    }
+    let buckets = ARCH.input_buckets();
     let builder = ValueTrainerBuilder::default()
         .dual_perspective()
         .optimiser(AdamW)
         .inputs(inputs)
-        .output_buckets(MaterialCount::<{ ARCH.output_buckets }>);
-    let mut trainer = match ARCH.layers {
-        None => builder
-            .save_format(&[
-                feature_weights.round().quantise::<i16>(qa),
-                SavedFormat::id("l0b").round().quantise::<i16>(qa),
-                // Seau de sortie par seau de sortie, `2 × HIDDEN` poids
-                // chacun : la transposée de la matrice de bullet — l'identité
-                // à un seul seau.
-                SavedFormat::id("l1w")
-                    .round()
-                    .quantise::<i16>(qb)
-                    .transpose(),
-                SavedFormat::id("l1b").round().quantise::<i16>(qab),
-            ])
-            .loss_fn(options.loss.function())
-            .build(|builder, stm_inputs, ntm_inputs, output_buckets| {
+        .output_buckets(MaterialCount::<{ ARCH.output_buckets }>)
+        .save_format(&saved_format(ARCH.layers)?);
+    let trainer = match ARCH.layers {
+        None => builder.loss_fn(options.loss.function()).build(
+            |builder, stm_inputs, ntm_inputs, output_buckets| {
                 let mut l0 = builder.new_affine("l0", 768 * buckets, HIDDEN);
                 if buckets > 1 {
                     let l0f =
@@ -1112,69 +1236,49 @@ where
                 let ntm_hidden = l0.forward(ntm_inputs).screlu();
                 l1.forward(stm_hidden.concat(ntm_hidden))
                     .select(output_buckets)
-            }),
+            },
+        ),
         // LE RÉSEAU MULTICOUCHE (n° 23, feuille de route, point 3) : le
-        // graphe et le format de `examples/progression/4_multi_layer.rs` au
-        // commit épinglé, que `nnue::Layers` relit — l'accumulateur en
-        // `CReLU`, ses deux moitiés multipliées, puis trois couches par seau
-        // de sortie ; la première quantifiée en `i16` à `QL1` = 512, et non en
-        // `i8` à × 64 comme dans l'exemple, dont le pas faisait refuser
-        // n10r16h512l (ADR-0048) ; les deux autres en flottants. AdamW borne
-        // les poids à ±1,98 : au plus ±1 014, sous les ±1 024 que le moteur
-        // admet, et bullet refuserait ce qui ne tient pas dans un `i16`.
-        Some(Layers { l1: n1, l2: n2 }) => {
-            let ql1 = i16::try_from(QL1).map_err(|_| "QL1 hors d'un i16")?;
-            builder
-                .save_format(&[
-                    feature_weights.round().quantise::<i16>(qa),
-                    SavedFormat::id("l0b").round().quantise::<i16>(qa),
-                    SavedFormat::id("l1w")
-                        .transpose()
-                        .round()
-                        .quantise::<i16>(ql1),
-                    SavedFormat::id("l1b"),
-                    SavedFormat::id("l2w").transpose(),
-                    SavedFormat::id("l2b"),
-                    SavedFormat::id("l3w").transpose(),
-                    SavedFormat::id("l3b"),
-                ])
-                .loss_fn(options.loss.function())
-                .build(|builder, stm_inputs, ntm_inputs, output_buckets| {
-                    let mut l0 = builder.new_affine("l0", 768 * buckets, HIDDEN);
-                    l0.init_with_effective_input_size(32);
-                    if buckets > 1 {
-                        let l0f = builder.new_weights(
-                            "l0f",
-                            Shape::new(HIDDEN, 768),
-                            InitSettings::Zeroed,
-                        );
-                        l0.weights = l0.weights + l0f.repeat(buckets);
-                    }
-                    let l1 = builder.new_affine("l1", HIDDEN, ARCH.output_buckets * n1);
-                    let l2 = builder.new_affine("l2", n1, ARCH.output_buckets * n2);
-                    let l3 = builder.new_affine("l3", n2, ARCH.output_buckets);
-                    let half = HIDDEN / 2;
-                    let ft = |input, start, end| l0.slice(start, end).forward(input).crelu();
-                    let stm_hidden = ft(stm_inputs, 0, half) * ft(stm_inputs, half, HIDDEN);
-                    let ntm_hidden = ft(ntm_inputs, 0, half) * ft(ntm_inputs, half, HIDDEN);
-                    let hidden = stm_hidden.concat(ntm_hidden);
-                    let first = l1.forward(hidden).select(output_buckets).screlu();
-                    let second = l2.forward(first).select(output_buckets).screlu();
-                    l3.forward(second).select(output_buckets)
-                })
-        }
+        // graphe de `examples/progression/4_multi_layer.rs` au commit épinglé,
+        // que `nnue::Layers` relit — l'accumulateur en `CReLU`, ses deux
+        // moitiés multipliées, puis trois couches par seau de sortie.
+        Some(layers) => builder.loss_fn(options.loss.function()).build(
+            |builder, stm_inputs, ntm_inputs, output_buckets| {
+                let mut l0 = builder.new_affine("l0", 768 * buckets, HIDDEN);
+                l0.init_with_effective_input_size(32);
+                if buckets > 1 {
+                    let l0f =
+                        builder.new_weights("l0f", Shape::new(HIDDEN, 768), InitSettings::Zeroed);
+                    l0.weights = l0.weights + l0f.repeat(buckets);
+                }
+                let (inputs, outputs) = (layers.second_inputs(), ARCH.output_buckets);
+                let l1 = builder.new_affine("l1", HIDDEN, outputs * layers.l1);
+                let l2 = builder.new_affine("l2", inputs, outputs * layers.l2);
+                let l3 = builder.new_affine("l3", layers.l2, outputs);
+                let half = HIDDEN / 2;
+                let ft = |input, start, end| l0.slice(start, end).forward(input).crelu();
+                let stm_hidden = ft(stm_inputs, 0, half) * ft(stm_inputs, half, HIDDEN);
+                let ntm_hidden = ft(ntm_inputs, 0, half) * ft(ntm_inputs, half, HIDDEN);
+                let hidden = stm_hidden.concat(ntm_hidden);
+                let first = l1.forward(hidden).select(output_buckets);
+                let first = activate_first(first, layers.dual);
+                let second = l2.forward(first).select(output_buckets).screlu();
+                l3.forward(second).select(output_buckets)
+            },
+        ),
     };
-    if buckets > 1 {
-        // La couche d'entrée et le factoriseur bornés chacun à ±0,99 : leur
-        // somme reste dans les ±1,98 que la borne d'accumulateur du chargeur
-        // suppose, comme l'exemple.
+    train(trainer, options)
+}
+
+/// Borne, reprend, entraîne, puis confronte le moteur à l'entraîneur.
+fn train(mut trainer: impl Trainer, options: &Options) -> Result<(), String> {
+    for (id, bound) in weight_limits(ARCH) {
         let stricter = AdamWParams {
-            max_weight: 0.99,
-            min_weight: -0.99,
+            max_weight: bound,
+            min_weight: -bound,
             ..Default::default()
         };
-        trainer.optimiser.set_params_for_weight("l0w", stricter);
-        trainer.optimiser.set_params_for_weight("l0f", stricter);
+        trainer.limit(id, stricter);
     }
 
     if let Some(checkpoint) = &options.resume {
@@ -1188,7 +1292,7 @@ where
         }
         let path = checkpoint.to_str().ok_or("chemin non UTF-8")?;
         println!("  repart de {path}");
-        trainer.load_from_checkpoint(path);
+        trainer.resume(path)?;
     }
 
     // Imprimés pour que la sortie gardée de chaque entraînement dise sa
@@ -1228,9 +1332,9 @@ where
     macro_rules! run {
         ($loader:expr) => {
             if options.stages.is_empty() {
-                trainer.run(&schedule, &settings, $loader)
+                trainer.train(&schedule, &settings, $loader)?
             } else {
-                trainer.run(&staged, &settings, $loader)
+                trainer.train(&staged, &settings, $loader)?
             }
         };
     }
@@ -1303,7 +1407,7 @@ where
     for fen in FENS {
         let board: Board = fen.parse().map_err(|e| format!("{fen} : {e:?}"))?;
         let engine = network.evaluate(&network.refresh(&board), &board);
-        let trainer_cp = (SCALE as f32 * trainer.eval(fen)).round() as i32;
+        let trainer_cp = (SCALE as f32 * trainer.evaluate(fen)?).round() as i32;
         let gap = (engine - trainer_cp).abs();
         println!("  {engine:>6}  {trainer_cp:>6}  écart {gap:>4}   {fen}");
         gaps.push(gap);
@@ -1353,6 +1457,42 @@ mod tests {
         }
     }
 
+    /// Ce qui est borné, et à combien : sans seaux ni couches, rien ; un poids
+    /// de première couche dense à ±0,99, sans quoi le réseau s'entraînerait et
+    /// jouerait, ses huit bits deux fois plus grossiers.
+    #[test]
+    fn les_poids_bornes_suivent_l_architecture() {
+        use shallowred::nnue::KING_BUCKETS_16;
+        let plain = Arch {
+            king_buckets: None,
+            output_buckets: 8,
+            threats: false,
+            layers: None,
+        };
+        let layers = Some(Layers {
+            l1: 16,
+            l2: 32,
+            dual: true,
+        });
+        let bucketed = Arch {
+            king_buckets: Some(KING_BUCKETS_16),
+            ..plain
+        };
+        let inputs = [("l0w", 0.99), ("l0f", 0.99)];
+        let first = ("l1w", 0.99);
+        assert_eq!(weight_limits(plain), []);
+        assert_eq!(weight_limits(bucketed), inputs);
+        assert_eq!(weight_limits(Arch { layers, ..plain }), [first]);
+        for threats in [false, true] {
+            let arch = Arch {
+                layers,
+                threats,
+                ..bucketed
+            };
+            assert_eq!(weight_limits(arch), [inputs[0], inputs[1], first]);
+        }
+    }
+
     /// Les entrées et le seau de sortie du moteur, à seaux, confrontés au
     /// CODE de bullet : `ChessBucketsMirrored::map_features` et
     /// `MaterialCount::bucket` eux-mêmes, sur des positions de parties au
@@ -1374,6 +1514,7 @@ mod tests {
             let arch = Arch {
                 king_buckets: Some(layout),
                 output_buckets: 8,
+                threats: false,
                 layers: None,
             };
             let inputs = ChessBucketsMirrored::new(layout.map(usize::from));

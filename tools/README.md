@@ -638,6 +638,21 @@ sur la carte de Théo ; la CI la compile sans GPU, contre le runtime
 factice de bullet (`.github/workflows/nnue-train.yml`). Ses options se
 lisent dans `tools/nnue-train/src/main.rs`.
 
+**Un réseau à menaces** ne demande pas d'option : `ARCH.threats` à `true` dans
+`engine/src/nnue.rs`, comme la largeur, les seaux et les couches, et
+l'entraîneur change de modèle (`tools/nnue-train/src/threats.rs`, ADR-0057).
+Ses entrées sont celles du moteur. **Le graphe se vérifie sans carte** :
+`cargo test --release --locked` le calcule sur le processeur, par
+l'interpréteur de bullet, et le confronte au moteur ; la vitesse sur la carte,
+elle, ne se sait qu'à l'essai d'une séance.
+
+**Un réseau à couches** (`ARCH.layers`) joue sa première couche dense à huit
+bits : l'entraîneur en borne les poids à ±0,99 (`weight_limits`), l'écrit
+toujours en `i16`, et le moteur la réduit au chargement (ADR-0058). Avec
+`dual: true`, la deuxième lit chaque sortie et son carré, sans quoi un tiers de
+ces sorties meurt à l'entraînement (ADR-0059). La
+confrontation de fin d'entraînement juge donc le réseau tel qu'il joue.
+
 **Trois temps, chacun bloquant** — un `ÉCHEC — …` arrête tout, et son
 message suffit au diagnostic :
 1. **relire** chaque fichier jusqu'au dernier octet et confronter les
@@ -705,7 +720,7 @@ et les scripts de séance la contrôlent ligne entière.
 
 **Un réseau devient candidat** par `tools/candidat-reseau.py <dépôt>
 <base> "<doc>" [largeur=N] [seaux=N] [seaux_sortie=N]
-[couches=L1xL2|aucune] [confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
+[couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
 devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé — la doc
 commence par « Le réseau que le binaire embarque », la phrase qui le
 retrouve au passage suivant —, et la table `CONFRONTATION` du test
@@ -715,7 +730,8 @@ quelle qu'elle soit** (B-0072) : `largeur=N` remplace la valeur de
 `HIDDEN`, un entier positif ; `seaux=N` pose dans `ARCH` la disposition
 `KING_BUCKETS_N`, l'une de celles que `nnue.rs` définit ;
 `seaux_sortie=N`, le nombre de seaux de sortie, de 1 à 32 (T-0165) ;
-`couches=L1xL2` y pose les couches denses d'un réseau multicouche, de 1 à
+`couches=L1xL2` y pose les couches denses d'un réseau multicouche, `+carres`
+s'il a la double activation (ADR-0059), de 1 à
 `MAX_L1` et `MAX_L2` sorties, et `couches=aucune` les retire (T-0075) ;
 chacune change sa ligne, ou aucune si la valeur est déjà
 en place, et le script imprime ce qu'il a changé. **Un réseau requantifié
@@ -723,7 +739,9 @@ sans réentraîner** (ADR-0048), dont la sortie garde la confrontation
 refusée à l'ancien format, prend `confrontation=test` : la table vient du
 test de `nnue.rs` qui le charge déjà, ses positions et sa colonne de
 l'entraîneur confrontées ligne à ligne à la sortie, le critère recalculé
-sur elle. **Il refuse avant
+sur elle. Ce test lit le réseau en `i16`, quand un candidat à seize sorties
+joue à huit bits (ADR-0058) : la colonne du moteur s'y relève alors dans le
+message d'échec du test du réseau embarqué. **Il refuse avant
 d'écrire quoi que ce soit** une option inconnue ou donnée deux fois, une
 valeur qu'il ne sait pas écrire, une doc sans sa phrase, un `.bin`
 absent, une sortie sans ses 18 lignes ou dont le critère n'est pas tenu.
@@ -778,6 +796,7 @@ recette exacte d'une séance passée :
 | `tools/seance-b139.sh` | B-0139 (T-0083) : un réseau, `n10r16h512e` — N10r16h512, le réseau qui joue, refait à la recette en étapes de e125te ramenée à 800 superlots (36 + 36 de chauffe, 582, 146), et rien d'autre : l'arbre de `main` vérifié identique, son `ARCH` celui du réseau qui joue, les données de C4 relues dans `tools/c3-donnees.tsv` et confrontées à ses 419 jobs et à ses comptes, le lot de 16 384. Le script confronte avant tout ses étapes aux lignes de recette qu'il exigera ; l'essai court passe les quatre étapes d'un superlot chacune | `reseau/b139` |
 | `tools/seance-b148.sh` | B-0148 (T-0103) : `n10r16h512f`, n10r16h512e refait sur la tranche de B-0024 seule (`tools/b24-jobs.tsv`, 191 jobs) — l'étiqueteur pour levier ; au mode `deux`, ensuite, `n10r16h512g`, les 79 jobs de B-0023 à 1 250 nœuds en plus — le volume pour levier. Même arbre, même recette. La veille est bloquée dès le téléchargement, et un disque trop plein dit ce qui l'occupe | `reseau/b148` |
 | `tools/seance-b22.sh` | D-0116 (T-0160, B-0022) : trois réseaux courts, à 400 superlots, sur les données et à la recette de n10r16h512g — `n10r16h512g400`, la base ; `n10r16h768g400`, 768 unités ; `n10r16h512s16g400`, seize seaux de sortie —, les deux derniers contre la base. Le mode `nuit` fait le réseau suivant, un seul, si bien que la même commande sert chaque soir ; `base`, `large` et `sorties` en nomment un. Un arbre et un dossier de compilation par réseau, une ligne changée au plus, tous au commit de `main` du premier lancement, gardé d'une nuit à l'autre | `reseau/b22` |
+| `tools/seance-b169.sh` | B-0169 : un réseau, `n10r16h768lg400` — n10r16h768g400 et deux couches denses, seize puis trente-deux sorties, à double activation —, sur les données et à la recette de sa base, les couches pour seul levier : l'arbre de `main` à deux lignes changées, comptées, son architecture relue en entier, sa taille calculée à la main | `reseau/b169` |
 
 **Un script de séance s'éprouve sans carte** par
 `tools/seance-bac-a-sable.py` : de faux `cargo`, `gh`, `nvidia-smi` et

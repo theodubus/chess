@@ -1,7 +1,6 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-27T11:07:37Z · branche : claude/bold-rubin-ip3yiy · chaîne : 0
-> départ : 2026-12-27T14:45:00Z · utilisation : 50 % @ 2026-12-27T14:00:00Z, 64 % @ 2026-12-28T14:00:00Z · coût : 17 % (L-0085), 2 % (L-0088)
+> écrite : 2026-12-27T22:25:33Z · branche : claude/bold-rubin-ip3yiy · chaîne : 0
 
-Ce qui attend : La pull request de la campagne de la pendule, que cette session fusionne à CI verte ; encore ouverte, la fusionner d'abord. Puis les verdicts, skill rendre-un-verdict : T-0124 à ses douze jobs, les couches (T-0182) à 8+0,08, leur cadence longue ensuite, le θ (T-0179) en fin de journée. Le troisième réseau finit vers 20 h 45, heure de Paris, plus tard si Théo l'a mis en pause ; sa relève est à T-0164.
+Ce qui attend : La fusion de la pull request 497, à CI verte, que le mode de permission refuse à l'agent ; la file des matchs prend alors le contrôle long du θ puis les seize sorties. Deux demandes à Théo, D-0129 (les quinze tests du θ) et D-0130 (sa carte pour n10r16h768lg400). La perte tenue à l'écart des seize sorties (nnue-validation.yml, lancé le 27 déc. vers 23 h 25), dont l'ordre prédit s'écrit au journal avant de lire le match T-0164. Le contrôle de groupe de B-0159, seize jobs à 60+0,6, qui finit dans la nuit. La revue de cap, due avant un lot neuf. Une session neuve, celle-ci étant au bout de sa lignée.

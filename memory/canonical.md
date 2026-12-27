@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 25 déc. · date : 2026-12-25
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 27 déc. · date : 2026-12-27
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -56,7 +56,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
-| superlots | 800, soit 5,09 passes | 400 → 800 +5,43 ± 3,34, de 13 à 26 passes | +2 à +10 au doublement | 1 600 (B-0028, D-0113) |
+| superlots | 800, soit 5,09 passes | 400 → 800 +5,43 ± 3,34, puis +4,61 ± 2,65, de 13 à 26 passes | +2 à +10 au doublement | 1 600 (B-0028, D-0113) |
 | poids du résultat | 0,5, au cosinus | 0,625 −1,86, 0,75 −2,95 (± 3,3) | rien au-dessus (m) | 0,375 ; rouvert si passes ou données changent |
 | forme du pas | en étapes, 36, 36, 582, 146 sur 800 (B-0123) | contre le cosinus, +4,59 ± 3,33 à 400 superlots, +11,50 ± 2,23 à 800 | inconnue : proportions jamais variées | aucun test |
 | perte | écart au carré | exposant 2,5 +0,84 ± 3,28 | ~0 ± 3 (m) | rouvert si les données changent |
@@ -65,10 +65,10 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 24,00 G au réseau qui joue | doubler +7,38 ± 3,40 ; × 1,43 à 800 superlots, +1,7 ± 3,9 par différence | inconnue à 5 passes | après B-0028 |
 | étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
-| largeur | 512, qui joue | 384 +24,86, 512 +32,57 contre 256 (± 3,3) | 768 : × 1,098 du temps, 0 à +11 | D-0116 |
+| largeur | 512, qui joue | 768 contre 512, à 400 superlots, +9,10 ± 2,67 | 0 à +6 au pas suivant | 768 à l'entraînement suivant |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 seulement | inconnue | B-0066 |
-| couches cachées | aucune | 16x32 : −65,9 ± 4,7 ; compensé +18,7 ± 3,3 | 0 sous 0,85 n/s | B-0140 |
+| couches cachées | aucune | 16x32 à huit bits +2,03 ± 2,70, à `60+0,6` +3,42 ± 5,34, 47 sorties sur 128 mortes | 0 à +10 | T-0184 |
 | ouvertures du générateur | 8 à 11 demi-coups au hasard | jamais | inconnue | B-0059 |
 | seuil des ouvertures | 1 000 (`OPENING_MAX_SCORE`) | jamais en force ; son taux suit l'étiqueteur, 21 % sous N9w50s800 | inconnue | avec B-0059 ; jamais en cours de tranche |
 | adjudication du générateur | gain à 2 000 tenu huit demi-coups (`WIN_ADJ_SCORE`), nulle à 400 demi-coups | N10r16h512 à 1 250 nœuds : 0,16 % des adjugées finies autrement, borne haute 0,36 % ; N0 à 5 000 : 0,50 % (n° 7) | inconnue | à resonder à chaque étiqueteur ou budget neuf |
