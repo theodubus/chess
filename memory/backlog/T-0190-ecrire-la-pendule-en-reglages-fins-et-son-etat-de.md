@@ -1,0 +1,19 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0190 — Écrire la pendule en réglages fins et son état de départ, puis mener sa campagne SPSA sur la base que laisse le θ de la recherche
+
+> statut : ouvert · origine : J-2026-12-27-L · besoin : B-0167 · lu : backlog@6a96f064
+
+Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par défaut, sur le modèle de T-0179 :
+- *la pendule en place, en plus fin* : les quatre douces en pour mille, l'horizon en seizièmes de coup, la dure, son plafond, l'incrément ;
+- *des termes neufs, à zéro* : une cinquième classe de stabilité, à partir de douze itérations ; le retard à la pendule (T-0188) ; la stabilité du score, la part des nœuds du meilleur coup et la chute du score (T-0125), chacune
+  recentrée pour que zéro soit la règle du jour et que le temps moyen bouge peu.
+
+**La base** : celle que laisse le `θ` de T-0179. S'il gagne, le commit réglé le porte ; sinon, `main`. Rien ne part avant son verdict.
+
+**Sans contrôle annoncé seulement**, avec incrément : la mort subite et le contrôle de tournoi ont leurs réglages propres, mesurés à leur cadence (T-0174, T-0176).
+
+## Fait quand
+
+- [ ] les réglages écrits, la pendule de `main` à la milliseconde près à leurs défauts, leurs tests, la rustine à l'attic
+- [ ] l'état de départ, les plages contre la perturbation de départ, le budget, la règle de fin et l'attendu au journal, avant le premier job
+- [ ] la campagne lancée, relevée, et son `θ` jugé en match

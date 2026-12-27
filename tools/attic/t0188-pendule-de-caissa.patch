@@ -1,0 +1,404 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 3b58b735..fcff611d 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -4130,10 +4130,36 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
+             .div_ceil(100 * moves_to_go);
+         hard = hard.min(remaining.saturating_sub(reserve).max(1));
+     }
+-    let soft = SOFT_PERMILLE.map(|permille| (budget * permille / 1000).min(hard));
++    let theirs = match side {
++        Color::White => limits.btime,
++        Color::Black => limits.wtime,
++    };
++    // Avant un contrôle annoncé, la pendule a sa propre conduite : la règle
++    // n'y est pas mesurée, donc elle n'y joue pas.
++    let theirs = theirs.filter(|_| limits.movestogo.is_none());
++    let soft = SOFT_PERMILLE.map(|permille| {
++        let soft = budget * permille / 1000;
++        behind_soft_ms(soft, remaining, theirs, SOFT_BEHIND_PERCENT).min(hard)
++    });
+     Some(DeadlinesMs { soft, hard })
+ }
+ 
++/// La douce `soft`, raccourcie quand on est en RETARD à la pendule : fois
++/// `1 − percent % × (eux − nous) / (1 + nous + eux)`, jamais rallongée quand
++/// on est en avance (Caissa `eee9530`). Une pendule adverse inconnue, ou un
++/// réglage nul, n'y change rien. Fonction pure, pour la même raison que
++/// [`flat_budget_ms`].
++fn behind_soft_ms(soft: u64, ours: u64, theirs: Option<u64>, percent: u64) -> u64 {
++    let behind = theirs.map_or(0, |theirs| theirs.saturating_sub(ours));
++    let (behind, ours) = (u128::from(behind), u128::from(ours));
++    // Ce qui part, en 65 536ᵉˢ, puis en millisecondes : aucune pendule, si
++    // absurde soit-elle, n'y déborde. Seul ce qui part s'arrondit, vers le
++    // haut : sans retard, `soft` ressort tel quel.
++    let lost = (u128::from(percent) * behind * 65_536).div_ceil(100 * (1 + 2 * ours + behind));
++    let lost = (u128::from(soft) * lost).div_ceil(65_536);
++    soft.saturating_sub(u64::try_from(lost).unwrap_or(u64::MAX))
++}
++
+ /// À l'approche d'un contrôle annoncé, la part de sa part plate que chaque
+ /// coup restant avant le contrôle garde au moins, en pour cent — voir
+ /// [`deadlines_ms`]. Cinquante, parce que c'est ce que la dure de C25
+@@ -4212,6 +4238,13 @@ reglage! {
+     OPEN_CLOCK_PERCENT: u64 = 50
+ }
+ 
++reglage! {
++    /// Sans contrôle annoncé, ce que les douces perdent quand on est en retard
++    /// à la pendule, en pour cent de l'écart relatif — voir
++    /// [`behind_soft_ms`]. Zéro : la pendule adverse ne compte pas.
++    SOFT_BEHIND_PERCENT: u64 = 0
++}
++
+ reglage! {
+     /// Coups supposés restants quand l'interface n'annonce pas `movestogo`.
+     ///
+@@ -7968,6 +8001,65 @@ mod tests {
+         assert_eq!(dure(&pendule(Some(1_000), Some(2))), Some(45_000));
+     }
+ 
++    #[test]
++    fn la_douce_raccourcit_en_retard_et_jamais_en_avance() {
++        let douce = |ours, theirs, percent| behind_soft_ms(1_000, ours, theirs, percent);
++        // Trois secondes contre cinq : l'écart relatif vaut 2000/8001, dont
++        // les trois quarts partent.
++        assert_eq!(douce(3_000, Some(5_000), 75), 812);
++        // En avance, à égalité, ou sans pendule adverse : rien ne bouge.
++        assert_eq!(douce(5_000, Some(3_000), 75), 1_000);
++        assert_eq!(douce(5_000, Some(5_000), 75), 1_000);
++        assert_eq!(douce(5_000, None, 75), 1_000);
++        // Le réglage éteint non plus, au plus loin du retard.
++        assert_eq!(douce(1, Some(900_000), 0), 1_000);
++        // Presque à zéro contre une pendule pleine, il reste un quart.
++        assert_eq!(douce(0, Some(900_000), 75), 250);
++        // Au-delà de cent pour cent, la douce tombe à zéro sans déborder.
++        assert_eq!(douce(1, Some(900_000), 300), 0);
++        // Ni sur une pendule absurde.
++        assert_eq!(behind_soft_ms(u64::MAX, 0, Some(u64::MAX), 100), 0);
++        assert_eq!(
++            behind_soft_ms(u64::MAX, u64::MAX, Some(u64::MAX), 100),
++            u64::MAX
++        );
++    }
++
++    #[test]
++    fn le_retard_a_la_pendule_ne_touche_ni_la_dure_ni_un_controle_annonce() {
++        // Écrit par le réglage : le test vaut éteint comme allumé.
++        let pendule = |wtime, btime, movestogo| Limits {
++            wtime: Some(wtime),
++            btime: Some(btime),
++            winc: Some(80),
++            binc: Some(80),
++            movestogo,
++            ..Limits::default()
++        };
++        let lire = |l: &Limits, side| deadlines_ms(l, side).unwrap();
++        let egal = lire(&pendule(3_000, 3_000, None), Color::White);
++        let retard = lire(&pendule(3_000, 5_000, None), Color::White);
++        let avance = lire(&pendule(3_000, 1_000, None), Color::White);
++        assert_eq!(avance, egal, "l'avance ne se dépense pas");
++        assert_eq!(retard.hard, egal.hard, "la dure ne lit que notre pendule");
++        assert_eq!(
++            retard.soft,
++            egal.soft
++                .map(|soft| behind_soft_ms(soft, 3_000, Some(5_000), SOFT_BEHIND_PERCENT)),
++        );
++        // Le camp au trait est bien celui dont la pendule retarde.
++        assert_eq!(
++            lire(&pendule(5_000, 3_000, None), Color::Black),
++            retard,
++            "les noirs lisent la pendule des blancs"
++        );
++        // Avant un contrôle annoncé, la règle ne joue pas.
++        assert_eq!(
++            lire(&pendule(3_000, 5_000, Some(20)), Color::White),
++            lire(&pendule(3_000, 3_000, Some(20)), Color::White)
++        );
++    }
++
+     #[test]
+     fn les_echeances_laissent_finir_une_iteration_entamee() {
+         // C24 : la dure loin du budget, pour qu'une itération entamée ne soit
+diff --git a/tools/Cargo.toml b/tools/Cargo.toml
+index a00cd19e..8d2cd023 100644
+--- a/tools/Cargo.toml
++++ b/tools/Cargo.toml
+@@ -90,3 +90,7 @@ viriformat = "=2.0.1"
+ # Le `ChessBoard` que rend le dépliage de `viriformat` — l'étiquette même que
+ # lit bullet. La version que tire `viriformat` à la sienne.
+ bulletformat = "=1.8.0"
++
++[[bin]]
++name = "root-eval"
++path = "src/bin/root_eval.rs"
+diff --git a/tools/sonde-alloc/caissa.py b/tools/sonde-alloc/caissa.py
+new file mode 100644
+index 00000000..9de03b30
+--- /dev/null
++++ b/tools/sonde-alloc/caissa.py
+@@ -0,0 +1,108 @@
++#!/usr/bin/env python3
++"""T-0188 : les deux règles de pendule de Caissa, sur la pendule ENCHAÎNÉE du jour (T-0149).
++
++    caissa.py <trace 8+0,08> <évals> <trace 3+2> <évals> [coupes] [processus]
++
++`évals` est la sortie de `root-eval` : la partie, le demi-coup, l'évaluation statique de la racine. L'instrument, l'oracle
++et l'unité sont ceux de `facteurs_pendule.py` ; seule la douce change.
++"""
++import math, random, sys, time
++from collections import Counter
++from multiprocessing import Pool
++
++import facteurs_pendule as f
++
++# base, pente, plafond de |score − évaluation| × ln(profondeur) : `a597425`.
++ECART = {"-": None, "caissa": (0.7, 0.5, 250), "faible": (0.85, 0.25, 250), "forte": (0.5, 0.9, 250), "plafond 500": (0.7, 0.5, 500)}
++ECHELLES = (0.7, 0.8, 0.9, 0.95, 1.0, 1.05, 1.1, 1.25)
++RETARD = (0.0, 0.375, 0.75, 1.5, 3.0)
++MOTIFS = [(e, x, 0.0) for e in ECART for x in ECHELLES] + [("-", 1.0, k) for k in RETARD[1:]]
++JOUR = ("-", 1.0, 0.0)
++
++
++def ouvrir(trace, evals):
++    camps, inc = f.ouvrir(trace)
++    e = {(int(a), int(b)): int(v) for a, b, v in (l.split() for l in open(evals))}
++    for v in camps.values():
++        for c in v:
++            c["eval"] = e[c["game"], c["ply"]]
++    return camps, inc
++
++
++def jouer(coups, inc, p, autre=None):
++    """L'accord, la pendule la plus basse en incréments, le temps dépensé, et la pendule après chaque demi-coup."""
++    forme, x, k = p
++    r, acc, bas, dep, apres = coups[0]["remaining"], 0, 1e9, 0, {}
++    for c in coups:
++        ext = c["ext"]
++        g = [x * f.DOUCES[etat[0]] for etat in c["etat"]]
++        if ECART[forme]:
++            base, pente, cap = ECART[forme]
++            for i, it in enumerate(ext):
++                if it[0] >= 5 and abs(it[3]) < f.MATE:
++                    g[i] *= base + pente * min(abs(it[3] - c["eval"]) * math.log(it[0]), cap) / cap
++        if k:
++            eux = autre.get(c["ply"] - 1, r)
++            retard = 1 + k * min((r - eux) / (1 + r + eux), 0)
++            g = [max(0.0, retard) * v for v in g]
++        b = max(1, min(r / f.D + f.PART * inc, max(1, r - 50)))
++        dure = max(1, min(f.DUR * b, f.PLAFOND * r, r - 50)); last, t = None, 0
++        for i, it in enumerate(ext):
++            if last is not None and t >= min(dure, b * g[last]): break
++            if it[1] > dure: t = dure; break
++            last, t = i, it[1]
++        else:
++            if not (abs(ext[-1][3]) > f.MATE or t >= min(dure, b * g[last])): t = dure
++        acc += last is not None and ext[last][2] == ext[-1][2]
++        r -= t; dep += t; bas = min(bas, r / inc); r += inc; apres[c["ply"]] = r
++    return acc, bas, dep, apres
++
++
++TRACES = []
++def un(p):
++    out = []
++    for camps, inc, parties, horloges in TRACES:
++        out.append({g: [jouer(camps[g, c], inc, p, horloges.get((g, a), {}))[:3] for c, a in ("wb", "bw") if (g, c) in camps] for g in parties})
++    return p, out
++
++
++if __name__ == "__main__":
++    t0 = time.time()
++    for tr, ev in (sys.argv[1:3], sys.argv[3:5]):
++        camps, inc = ouvrir(tr, ev)
++        TRACES.append((camps, inc, sorted({g for g, _ in camps}), {q: jouer(v, inc, JOUR)[3] for q, v in camps.items()}))
++    coupes = int(sys.argv[5]) if len(sys.argv) > 5 else 100
++    with Pool(int(sys.argv[6]) if len(sys.argv) > 6 else 4) as pool: res = dict(pool.map(un, MOTIFS, chunksize=2))
++    n = [{g: sum(len(camps[g, c]) for c in "wb" if (g, c) in camps) for g in parties} for camps, _, parties, _ in TRACES]
++    acc = {p: [{g: sum(x[0] for x in v) for g, v in d.items()} for d in r] for p, r in res.items()}
++
++    def gain(p, ens):
++        pts = [100 * sum(acc[p][k][g] - acc[JOUR][k][g] for g in e) / sum(n[k][g] for g in e) for k, e in enumerate(ens)]
++        return sum(x / u for x, u in zip(pts, f.PAR_DOUBLEMENT)) / 2, pts
++
++    tout = [t[2] for t in TRACES]
++    rng = random.Random(20261227)
++    tirages = [[[rng.choice(e) for _ in e] for e in tout] for _ in range(400)]
++    dep0 = [sum(x[2] for v in d.values() for x in v) for d in res[JOUR]]
++    def ligne(p):
++        g, pts = gain(p, tout)
++        v = sorted(gain(p, t)[0] for t in tirages)
++        dep = [sum(x[2] for w in d.values() for x in w) / z for d, z in zip(res[p], dep0)]
++        bas = [min(x[1] for w in d.values() for x in w) for d in res[p]]
++        print(f"  {p[0]:12} × {p[1]:<5} retard {p[2]:<5} | {g:+.3f} ({v[10]:+.3f} à {v[-11]:+.3f}) | {pts[0]:+.2f} ; {pts[1]:+.2f} | × {dep[0]:.2f} ; {dep[1]:.2f} | {bas[0]:.1f} ; {bas[1]:.1f}")
++    print(f"accord du jour : {[round(100 * sum(a.values()) / sum(m.values()), 2) for a, m in zip(acc[JOUR], n)]}")
++    print("forme | doublements (IC 95 %) | points 8+0,08 ; 3+2 | temps | pendule la plus basse, en incréments")
++    for p in MOTIFS: ligne(p)
++    for nom in list(ECART)[1:] + ["toutes"]:
++        fam = [p for p in MOTIFS if not p[2] and (p[0] == nom or nom == "toutes")]
++        lus, choix = [], Counter()
++        for _ in range(coupes):
++            a, b = [], []
++            for *_, parties, _ in TRACES:
++                m = parties[:]; rng.shuffle(m); a.append(m[:len(m) // 2]); b.append(m[len(m) // 2:])
++            for app, lire in ((a, b), (b, a)):
++                p = max(fam, key=lambda q: gain(q, app)[0]); choix[p] += 1; lus.append(gain(p, lire))
++        v = sorted(x[0] for x in lus)
++        print(f"hors échantillon, {nom} : {sum(v) / len(v):+.3f} doublement ({v[len(v) // 40]:+.3f} à {v[-1 - len(v) // 40]:+.3f}), points "
++              f"{sum(x[1][0] for x in lus) / len(lus):+.2f} ; {sum(x[1][1] for x in lus) / len(lus):+.2f} ; choisies {choix.most_common(2)}")
++    print(f"{time.time() - t0:.0f} s")
+diff --git a/tools/sonde-alloc/classes.py b/tools/sonde-alloc/classes.py
+new file mode 100644
+index 00000000..6d4e4c81
+--- /dev/null
++++ b/tools/sonde-alloc/classes.py
+@@ -0,0 +1,77 @@
++#!/usr/bin/env python3
++"""T-0190 : la classe « stable depuis sept itérations et plus » se découpe-t-elle ? classes.py <trace 8+0,08> <trace 3+2> [coupes]
++
++D'abord la probabilité que le coup de l'itération i ne soit pas celui de l'oracle, par longueur de stabilité ; puis une grille
++de douces à six classes (1, 2-3, 4-6, 7-9, 10-13, 14 et plus), les trois premières tenues à la règle du jour, sur la pendule
++enchaînée de `facteurs_pendule.py`, choisies sur une moitié des parties et lues sur l'autre.
++"""
++import itertools, random, sys, time
++from collections import Counter, defaultdict
++from multiprocessing import Pool
++import facteurs_pendule as f
++
++A, B, C, E = (0.20, 0.257, 0.32, 0.40, 0.50), (0.14, 0.18, 0.22, 0.257, 0.32), (0.10, 0.14, 0.18, 0.22, 0.257), (0.8, 1.0, 1.25)
++GRILLE = [(a, b, c, e) for a, b, c, e in itertools.product(A, B, C, E) if a >= b >= c]
++JOUR = (0.257, 0.257, 0.257, 1.0)
++
++
++def classe(k):
++    return 0 if k <= 1 else 1 if k <= 3 else 2 if k <= 6 else 3 if k <= 9 else 4 if k <= 13 else 5
++
++
++def jouer(coups, inc, p):
++    d = [x * p[3] for x in f.DOUCES[:3]] + list(p[:3])
++    r, acc, bas, dep = coups[0]["remaining"], 0, 1e9, 0
++    for c in coups:
++        ext = c["ext"]; b = max(1, min(r / f.D + f.PART * inc, max(1, r - 50)))
++        dure = max(1, min(f.DUR * b, f.PLAFOND * r, r - 50)); last, t = None, 0
++        for i, it in enumerate(ext):
++            if last is not None and t >= min(dure, b * d[c["k"][last]]): break
++            if it[1] > dure: t = dure; break
++            last, t = i, it[1]
++        else:
++            if not (abs(ext[-1][3]) > f.MATE or t >= min(dure, b * d[c["k"][last]])): t = dure
++        acc += last is not None and ext[last][2] == ext[-1][2]
++        r -= t; dep += t; bas = min(bas, r / inc); r += inc
++    return acc, bas, dep
++
++
++TRACES = []
++def un(p): return p, [{g: [jouer(camps[g, c], inc, p) for c in "wb" if (g, c) in camps] for g in parties} for camps, inc, parties in TRACES]
++
++
++if __name__ == "__main__":
++    t0 = time.time()
++    for ch in sys.argv[1:3]:
++        camps, inc = f.ouvrir(ch); H = defaultdict(Counter)
++        for v in camps.values():
++            for c in v:
++                ext = c["ext"]; k, ks = 0, []
++                for i, it in enumerate(ext):
++                    k = k + 1 if i and ext[i - 1][2] == it[2] else 1; ks.append(classe(k))
++                    if i + 1 < len(ext) and it[1] >= 0.02 * c["budget"]:
++                        H[min(k, 20)]["n"] += 1; H[min(k, 20)]["chg"] += ext[i + 1][2] != it[2]; H[min(k, 20)]["faux"] += it[2] != ext[-1][2]
++                c["k"] = ks
++        print(ch.split("/")[-1], "stabilité : % change à l'itération suivante, % faux contre l'oracle, n")
++        print("  " + " | ".join(f"{k} : {100 * h['chg'] / h['n']:.1f}, {100 * h['faux'] / h['n']:.1f}, {h['n']}" for k, h in sorted(H.items())))
++        TRACES.append((camps, inc, sorted({g for g, _ in camps})))
++    with Pool(4) as pool: res = dict(pool.map(un, GRILLE, chunksize=4))
++    n = [{g: sum(len(camps[g, c]) for c in "wb" if (g, c) in camps) for g in parties} for camps, _, parties in TRACES]
++    acc = {p: [{g: sum(x[0] for x in v) for g, v in d.items()} for d in r] for p, r in res.items()}
++    def gain(p, ens):
++        pts = [100 * sum(acc[p][k][g] - acc[JOUR][k][g] for g in e) / sum(n[k][g] for g in e) for k, e in enumerate(ens)]
++        return sum(x / u for x, u in zip(pts, f.PAR_DOUBLEMENT)) / 2, pts
++    tout = [t[2] for t in TRACES]; dep0 = [sum(x[2] for v in d.values() for x in v) for d in res[JOUR]]
++    for p in sorted(GRILLE, key=lambda q: -gain(q, tout)[0])[:12] + [JOUR]:
++        g, pts = gain(p, tout); dep = [sum(x[2] for v in d.values() for x in v) / z for d, z in zip(res[p], dep0)]
++        bas = [min(x[1] for v in d.values() for x in v) for d in res[p]]
++        print(f"  {p} | {g:+.3f} | {pts[0]:+.2f} ; {pts[1]:+.2f} | × {dep[0]:.2f} ; {dep[1]:.2f} | {bas[0]:.1f} ; {bas[1]:.1f}")
++    rng, lus, choix = random.Random(20261227), [], Counter()
++    for _ in range(int(sys.argv[3]) if len(sys.argv) > 3 else 100):
++        a, b = [], []
++        for *_, parties in TRACES:
++            m = parties[:]; rng.shuffle(m); a.append(m[:len(m) // 2]); b.append(m[len(m) // 2:])
++        for app, lire in ((a, b), (b, a)):
++            p = max(GRILLE, key=lambda q: gain(q, app)[0]); choix[p] += 1; lus.append(gain(p, lire))
++    v = sorted(x[0] for x in lus)
++    print(f"hors échantillon : {sum(v) / len(v):+.3f} ({v[len(v) // 40]:+.3f} à {v[-1 - len(v) // 40]:+.3f}), points {sum(x[1][0] for x in lus) / len(lus):+.2f} ; {sum(x[1][1] for x in lus) / len(lus):+.2f} ; choisies {choix.most_common(4)} ; {time.time() - t0:.0f} s")
+diff --git a/tools/src/bin/root_eval.rs b/tools/src/bin/root_eval.rs
+new file mode 100644
+index 00000000..7e62ac4c
+--- /dev/null
++++ b/tools/src/bin/root_eval.rs
+@@ -0,0 +1,67 @@
++//! SONDE JETABLE de T-0188 : l'évaluation statique de la racine, que les
++//! traces d'`alloc-probe` ne portent pas. Chaque partie se rejoue depuis son
++//! ouverture du livre, et chaque coup joué doit y être légal : une ouverture
++//! mal identifiée se voit aussitôt.
++//!
++//! Usage : `root_eval <livre.epd> <reseau.bin|embarque> < trace.jsonl`
++//! Sortie : `partie demi-coup evaluation`, au point de vue du trait.
++use std::collections::BTreeMap;
++use std::io::BufRead as _;
++use std::sync::Arc;
++
++use shallowred::nnue::{self, Network};
++use shallowred::position::Position;
++
++fn field<'a>(line: &'a str, name: &str) -> Option<&'a str> {
++    let start = line.find(&format!("\"{name}\":"))? + name.len() + 3;
++    let rest = line.get(start..)?.trim_start();
++    let end = rest.find([',', '}'])?;
++    Some(rest.get(..end)?.trim_matches('"'))
++}
++
++fn main() -> Result<(), String> {
++    let args: Vec<String> = std::env::args().skip(1).collect();
++    let [book, network] = args.as_slice() else {
++        return Err("usage : root_eval <livre.epd> <reseau.bin|embarque> < trace.jsonl".into());
++    };
++    let lines: Vec<String> = std::fs::read_to_string(book)
++        .map_err(|e| e.to_string())?
++        .lines()
++        .filter_map(|line| {
++            let fields: Vec<&str> = line.split_whitespace().take(4).collect();
++            (fields.len() == 4).then(|| format!("{} 0 1", fields.join(" ")))
++        })
++        .collect();
++    let network = if network == "embarque" {
++        nnue::embedded()?
++    } else {
++        Arc::new(Network::from_bytes(
++            &std::fs::read(network).map_err(|e| e.to_string())?,
++        )?)
++    };
++    let mut games: BTreeMap<usize, Position> = BTreeMap::new();
++    for line in std::io::stdin().lock().lines() {
++        let line = line.map_err(|e| e.to_string())?;
++        let read = |name: &str| field(&line, name).ok_or(format!("{name} absent"));
++        let game: usize = read("game")?.parse().map_err(|_| "game illisible")?;
++        let ply = read("ply")?;
++        let position = match games.entry(game) {
++            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
++            std::collections::btree_map::Entry::Vacant(e) => {
++                let fen = lines.get(game % lines.len()).ok_or("livre vide")?;
++                e.insert(Position::from_fen(fen).map_err(|e| format!("{e:?}"))?)
++            }
++        };
++        let board = position.board();
++        println!(
++            "{game} {ply} {}",
++            network.evaluate(&network.refresh(board), board)
++        );
++        let mv = read("played")?.parse().map_err(|_| "coup illisible")?;
++        if !position.board().is_legal(mv) {
++            return Err(format!("partie {game}, demi-coup {ply} : {mv} illégal"));
++        }
++        position.play(mv);
++    }
++    Ok(())
++}
