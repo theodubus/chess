@@ -513,3 +513,11 @@ reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
 regards = 2
 abandon = true
 reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=1623"
+
+[[match]]
+nom = "T-0188 retard à la pendule"
+candidat = "953e6caeaa7d7e7a245cf13f7db5bb41f2421cc9"
+reference = "953e6caeaa7d7e7a245cf13f7db5bb41f2421cc9"
+regards = 2
+abandon = true
+reglages = "SR_SOFT_BEHIND_PERCENT=75"
