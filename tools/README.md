@@ -646,6 +646,11 @@ Ses entrées sont celles du moteur. **Le graphe se vérifie sans carte** :
 l'interpréteur de bullet, et le confronte au moteur ; la vitesse sur la carte,
 elle, ne se sait qu'à l'essai d'une séance.
 
+**Un réseau à couches** (`ARCH.layers`) joue sa première couche dense à huit
+bits : l'entraîneur en borne les poids à ±0,99 (`weight_limits`), l'écrit
+toujours en `i16`, et le moteur la réduit au chargement (ADR-0058). La
+confrontation de fin d'entraînement juge donc le réseau tel qu'il joue.
+
 **Trois temps, chacun bloquant** — un `ÉCHEC — …` arrête tout, et son
 message suffit au diagnostic :
 1. **relire** chaque fichier jusqu'au dernier octet et confronter les

@@ -1,0 +1,83 @@
+diff --git a/tools/sonde-t0193/poids.py b/tools/sonde-t0193/poids.py
+new file mode 100644
+index 00000000..30d43347
+--- /dev/null
++++ b/tools/sonde-t0193/poids.py
+@@ -0,0 +1,15 @@
++"""poids.py <réseau.bin> : la première couche dense d'un réseau à couches 16 et 32, 512 unités, seize seaux de roi, huit de sortie —
++ses plus grands poids, l'écart efficace d'un poids à son arrondi sous quatre formats à huit bits, et ses sorties mortes, seau par seau."""
++import sys, numpy as np
++H=512;B=8;L=16;INP=768*16
++raw=open(sys.argv[1],'rb').read(); acc=2*(INP*H+H); n=B*L*H
++W=np.frombuffer(raw[acc:acc+2*n],'<i2').reshape(B,L,H)/512.
++a=np.abs(W); m=a.max(2); vives=m>0
++for b in (0.25,0.5,0.99,1.5): print(f'borne {b} : {(a>b).sum()} poids au-delà sur {a.size}, {(m>b).sum()} sorties sur {m.size}')
++borne=np.clip(W,-0.99,0.99)
++def par_sortie(R): g=np.abs(R).max(2,keepdims=True); g=np.where(g==0,1,g); return np.round(R*127/g)*g/127
++for nom,Q,R in (('× 64, non borné',np.round(W*64)/64,W),('par sortie, non borné',par_sortie(W),W),('× 128, borné',np.round(borne*128)/128,borne),('par sortie, borné',par_sortie(borne),borne)):
++    print('%-22s écart efficace par poids, sorties vivantes : %.5f'%(nom,((Q-R)**2).mean(2)[vives].mean()**.5))
++print('première couche, sorties mortes par seau :',(~vives).sum(1),'sur',L,'; en tout',(~vives).sum())
++f=np.frombuffer(raw[acc+2*n:acc+2*n+4*(B*L+B*32*L)],'<f4')[B*L:].reshape(B,32,L)
++print('deuxième couche, sorties mortes par seau :',(np.abs(f).max(2)<1e-3).sum(1),'sur 32')
+diff --git a/tools/sonde-t0193/reduire.py b/tools/sonde-t0193/reduire.py
+new file mode 100644
+index 00000000..ddfd8508
+--- /dev/null
++++ b/tools/sonde-t0193/reduire.py
+@@ -0,0 +1,29 @@
++"""reduire.py <H> <sortie> [menaces], lancé où vivent `lo.bin`, `appris.act` et `lus.act` (`activations.rs` de t0182-huit-bits.patch) : n10r16h512lo ramené à H unités, les couples d'unités qui pèsent le plus gardés par groupes de quatre, la première couche
++réajustée par moindres carrés sur de vraies activations. Un réseau de CHRONOMÉTRAGE, pas un réseau qui joue ; ses menaces, des lignes nulles."""
++import numpy as np, sys
++H2=int(sys.argv[1]); OUT=sys.argv[2]; menaces=59808 if len(sys.argv)>3 else 0
++S='./'; H=512;B=8;L1=16;INP=768*16
++raw=open(S+'lo.bin','rb').read(); acc=2*(INP*H+H); n=B*L1*H
++F=np.frombuffer(raw[:acc],'<i2').reshape(-1,H); W=np.frombuffer(raw[acc:acc+2*n],'<i2').reshape(B,L1,H).astype(np.float64)
++reste=raw[acc+2*n:acc+2*n+4*(B*L1+B*32*L1+B*32+B*32+B)]
++def lire(f): a=np.fromfile(S+f,'<u2').reshape(-1,H+1); return a[:,0].astype(int),a[:,1:].astype(np.float64)
++bt,At=lire('appris.act'); bv,Av=lire('lus.act')
++# le poids d'un groupe : l'écart type de ce qu'il ajoute aux seize sommes, sur les deux camps et tous les seaux
++poids=np.zeros(256)
++for b in range(B):
++    A=At[bt==b]
++    if len(A): c=(A.std(0)[None,:]*np.abs(W[b])).sum(0)*len(A)/len(At); poids+=c[:256]+c[256:]
++g=np.argsort(-poids.reshape(64,4).sum(1))[:H2//8]; g.sort()
++u=(g[:,None]*4+np.arange(4)).ravel(); demi=np.concatenate([u,u+256]) # unités de l'accumulateur, et activations
++W2=np.zeros((B,L1,H2))
++for b in range(B):
++    A=At[bt==b]; X=A[:,demi]; M=X.T@X; M[np.diag_indices(H2)]+=1e-4*max(np.trace(M)/H2,1)
++    W2[b]=np.linalg.solve(M,X.T@(A@W[b].T)).T if len(A)>H2 else W[b][:,demi]
++    V=Av[bv==b]
++    if len(V)>50:
++        y,z=V@W[b].T,V[:,demi]@W2[b].T; print('seau',b,len(V),'part expliquée %.3f'%(1-((y-z)**2).sum()/((y-y.mean(0))**2).sum()))
++w=np.clip(np.round(W2),-1024,1024).astype('<i2')
++nz=lambda X:(X.reshape(-1,X.shape[1]//4,4)>=128).any(2).mean()
++print('groupes non nuls : %.3f à 512, %.3f à %d'%(nz(Av),nz(Av[:,demi]),H2))
++out=F[:,demi].astype('<i2').tobytes()+w.tobytes()+reste+bytes(menaces*H2); out+=(b'bullet'*11)[:-len(out)%64]
++open(OUT,'wb').write(out); print(len(out))
+diff --git a/tools/sonde-t0193/variante.sh b/tools/sonde-t0193/variante.sh
+new file mode 100644
+index 00000000..864c6199
+--- /dev/null
++++ b/tools/sonde-t0193/variante.sh
+@@ -0,0 +1,21 @@
++#!/usr/bin/env bash
++# variante.sh <nom> <HIDDEN> <menaces true|false> <réseau> : bâtit le code de travail à une autre forme, dans sa copie.
++set -euo pipefail
++S=${TRAVAIL:?un dossier hors du dépôt}; export S; depot=$(git -C "$(dirname "$0")" rev-parse --show-toplevel); nom=$1
++[ -d $S/v-$nom ] || git -C "$depot" worktree add --detach $S/v-$nom HEAD >/dev/null 2>&1
++cp "$depot"/engine/src/nnue.rs $S/v-$nom/engine/src/nnue.rs
++python3 -I - "$@" <<'PY'
++import os,re,sys
++nom,h,m,net=sys.argv[1:5]; P=os.environ['S']+f'/v-{nom}/engine/src/nnue.rs'
++s=open(P,encoding='utf-8').read()
++def une(a,b):
++    global s
++    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
++une('pub const HIDDEN: usize = 512;',f'pub const HIDDEN: usize = {h};')
++i=s.index('pub const ARCH: Arch = Arch {'); j=s.index('};',i)
++b=s[i:j].replace('threats: false',f'threats: {m}').replace('layers: None','layers: Some(Layers { l1: 16, l2: 32 })'); s=s[:i]+b+s[j:]
++s,k=re.subn(r"(const EMBEDDED: &\[u8\] = include_bytes!\()\"[^\"]+\"", lambda m: m.group(1)+chr(34)+net+chr(34), s); assert k==1
++open(P,'w',encoding='utf-8').write(s)
++PY
++cd $S/v-$nom && RUSTFLAGS="-C target-cpu=x86-64-v3" CARGO_TARGET_DIR=$S/t-$nom CARGO_BUILD_JOBS=2 cargo build --release -p shallowred 2>&1 | tail -1
++cp $S/t-$nom/release/shallowred $S/m-$nom; echo "$nom $($S/m-$nom bench 5 2>&1 | grep nodes)"

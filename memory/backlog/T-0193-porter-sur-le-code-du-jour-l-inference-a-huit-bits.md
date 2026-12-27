@@ -10,6 +10,6 @@ Le candidat de T-0182, `tools/attic/t0182-huit-bits.patch`, commit `e7ed62c4`, t
 
 ## Fait quand
 
-- [ ] le moteur lit un réseau à couches à huit bits, avec et sans menaces, l'AVX2 confronté au scalaire au bit près
-- [ ] le graphe de l'entraîneur, calculé sur le processeur, confronté au moteur dans ce format (`tools/nnue-train/src/threats.rs` en donne la méthode)
-- [ ] le temps par nœud des formes de T-0184 contre `main` : les couches à 512, les menaces et les couches à 256 et 384 unités
+- [x] le moteur lit un réseau à couches à huit bits, avec et sans menaces, l'AVX2 confronté au scalaire au bit près (ADR-0058)
+- [x] le graphe de l'entraîneur, calculé sur le processeur, confronté au moteur dans ce format (`tools/nnue-train/src/threats.rs` en donne la méthode)
+- [x] le temps par nœud des formes de T-0184 contre `main` : les couches à 512, les menaces et les couches à 256 et 384 unités (J-2026-12-27-Y)

@@ -179,7 +179,9 @@ l'histoire de certaines sont au journal (J-2026-11-17-W).
   (`Arch::layers`) calcule sa première couche dense en entiers exacts —
   ses poids en `i16` à × 512, refusés au chargement au-delà de ±1 024,
   sommés par tranches de 32 termes, qu'une assertion à la compilation
-  garde de même (ADR-0048) —, et les deux suivantes en `f32` dans
+  garde de même (ADR-0048), réduits à huit bits au chargement, une
+  échelle par sortie, quand elle en a seize (ADR-0058) —, et les deux
+  suivantes en `f32` dans
   l'ordre fixe qu'écrit le code (ADR-0049) — jamais de `mul_add` ni
   d'ordre laissé au compilateur, sans quoi deux binaires ne
   chercheraient plus le même arbre. Un flottant non fini est refusé au

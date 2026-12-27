@@ -3,9 +3,9 @@
 
 > statut : ouvert · origine : J-2026-12-27-C · besoin : B-0160 · lu : backlog@0708ea9d
 
-Le deuxième groupe des gagnants (skill `passer-a-l-ecran`, point 5). Ses membres sûrs : `capp`, +3,10 ± 2,56 (J-2026-12-26-AB), et T-0135, +3,23 ± 2,54 (J-2026-12-27-C). S'y joint T-0124 s'il gagne, et tout gagnant de la file rendu d'ici là.
+Le deuxième groupe des gagnants (skill `passer-a-l-ecran`, point 5). Ses membres sûrs : `capp`, +3,10 ± 2,56 (J-2026-12-26-AB), et T-0135, +3,23 ± 2,54 (J-2026-12-27-C). T-0124 a perdu (J-2026-12-27-Z). S'y joint tout gagnant de la file rendu d'ici là.
 
-**Pas avant deux verdicts** : le `θ` de T-0179, qui déplace la réduction que les deux membres touchent, et T-0124.
+**Pas avant un verdict** : le `θ` de T-0179, qui déplace la réduction que les deux membres touchent.
 
 **À vérifier en le composant** : le décalage de 750 de T-0135 a été calé à réduction moyenne tenue sur une base plus ancienne (J-2026-12-24-AC), il se recale sur celle du jour ; `capp` ne passe plus telle quelle
 sur `main` ; T-0135 change la profondeur de cinq tests, que D-0108 valide s'il gagne. **S'il entre** : l'invariant d'`AGENTS.md` sur les captures jamais réduites se récrit par une ADR.

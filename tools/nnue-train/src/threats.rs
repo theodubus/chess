@@ -538,6 +538,57 @@ mod tests {
         }
     }
 
+    /// La même confrontation, la première couche dense réduite à huit bits,
+    /// comme elle joue : avec menaces, puis dans le fichier du même réseau sans
+    /// elles. Ce qui sépare le moteur du graphe est alors l'arrondi des
+    /// activations et des poids ; une échelle, un groupe ou une sortie mal
+    /// rangés donneraient des centaines de centièmes.
+    #[test]
+    fn le_moteur_a_huit_bits_evalue_les_couches_comme_l_entraineur() {
+        let layers = LAYERS[1];
+        let definition = definition(&pieces(), layers, LossPower::Two.function());
+        let forward = definition.lower_forward(1).unwrap();
+        let trained = weights(&definition, 0x8B17, layers);
+        let mut without = trained.clone();
+        assert!(without.set("l0t", TValue::F32(vec![0.0; HIDDEN * THREATS])));
+        let pieces_only = Arch {
+            threats: false,
+            ..arch(layers)
+        };
+        let cases = [
+            (&trained, threat_format(layers), arch(layers)),
+            (&without, saved_format(layers), pieces_only),
+        ];
+        let mut seen = Vec::new();
+        for (weights, format, arch) in cases {
+            let bytes = weights.to_quantised_buffer(&format.unwrap(), true).unwrap();
+            let network = Network::from_bytes_with(&bytes, arch).unwrap().in_bytes();
+            let (mut gaps, mut sizes) = (Vec::new(), Vec::new());
+            for fen in FENS {
+                let board: Board = fen.parse().unwrap();
+                let engine = network.evaluate(&network.refresh(&board), &board);
+                let inputs = batch(&[position(fen, 0, "0.0")]);
+                let outputs = compute(&definition, &forward, weights, &inputs);
+                let trainer = SCALE as f32 * outputs[&0].f32()[0];
+                gaps.push((engine as f32 - trainer).abs());
+                sizes.push(trainer.abs());
+            }
+            gaps.sort_unstable_by(f32::total_cmp);
+            sizes.sort_unstable_by(f32::total_cmp);
+            seen.push((
+                gaps[gaps.len() / 2],
+                gaps[gaps.len() - 1],
+                sizes[sizes.len() / 2],
+            ));
+        }
+        println!("écart médian, écart maximal, évaluation médiane : {seen:?}");
+        for (median, max, size) in seen {
+            // Le tiers du critère qui juge un vrai réseau ; mal rangé, l'écart
+            // serait de l'ordre de l'évaluation elle-même.
+            assert!(median <= 5.0 && max <= 16.0 && size > 30.0);
+        }
+    }
+
     /// La passe arrière se compile et apprend : quelques pas de descente sur
     /// les SEULS poids des menaces, calculés sur le processeur, font baisser
     /// la perte d'un petit lot.
