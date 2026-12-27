@@ -11,7 +11,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **L-0096** : la pendule. Le retard à la pendule en fin de file (T-0188) ; sa campagne SPSA à écrire (T-0190), sa base étant ce que laisse le `θ`.
 
-**L-0092, L-0093, L-0094, L-0069, L-0072, L-0089, L-0090** : leurs verdicts, dans la file. T-0136 les attend.
+**L-0092** : les deux matchs des couches à huit bits (T-0182), en cours.
+
+**L-0097** : les verdicts de la file, neuf tâches dont le code est écrit ; six lots s'y sont fondus (J-2026-12-27-M). Aucune idée neuve tant que la file porte plus de trois jours.
 
 **À Théo** : il lance le troisième réseau court le 27 déc. (T-0163).
 
