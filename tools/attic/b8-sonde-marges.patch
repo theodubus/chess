@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 1a657342..90fc8671 100644
+index faa554ed..e1924705 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -91,6 +91,71 @@ macro_rules! reglage {
@@ -74,7 +74,7 @@ index 1a657342..90fc8671 100644
  /// Profondeur maximale de la recherche principale.
  pub const MAX_DEPTH: u32 = 64;
  
-@@ -1306,16 +1371,34 @@ impl Search {
+@@ -1401,16 +1466,34 @@ impl Search {
          let mut alpha = previous.saturating_sub(delta).max(-INFINITY);
          let mut beta = previous.saturating_add(delta).min(INFINITY);
          let mut failed_high = 0;
@@ -109,7 +109,7 @@ index 1a657342..90fc8671 100644
  
              if score <= alpha {
                  // Échec par le bas : la position est pire que prévu. On abaisse
-@@ -2512,7 +2595,23 @@ impl Search {
+@@ -2621,7 +2704,23 @@ impl Search {
          }
  
          let static_eval = *static_eval.get_or_insert_with(|| self.static_eval(board, ply));
@@ -133,8 +133,8 @@ index 1a657342..90fc8671 100644
 +        cut.then_some(static_eval)
      }
  
-     /// Vrai si les coups tranquilles restants doivent être abandonnés.
-@@ -2625,7 +2724,17 @@ impl Search {
+     /// Le score à rendre si ProbCut coupe ici, sinon `None` (T-0154, B-0029).
+@@ -2846,7 +2945,17 @@ impl Search {
              return false;
          };
          let gain = self.params.mg_value[victim as usize].max(self.params.eg_value[victim as usize]);
