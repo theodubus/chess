@@ -448,6 +448,34 @@ fn les_couches_partent_de_l_architecture_en_place() {
 }
 
 #[test]
+#[ignore = "lance python3 et rustfmt : critère d'acceptation, hors du balayage par mutation"]
+fn l_architecture_a_couches_se_relit_apres_la_mise_en_forme() {
+    // `cargo fmt` suit toujours le script, et le passage suivant repart de ce
+    // qu'il a laissé : coupée en plusieurs lignes, celle des couches ne se
+    // relirait plus, et tout commit qui embarque un réseau à couches serait
+    // rouge.
+    let doubles = Some(Layers {
+        dual: true,
+        ..COUCHES_C5
+    });
+    let copie = Copie::new("couches-mise-en-forme");
+    copie.accepte(&[option_couches(doubles)]);
+    let forme = std::process::Command::new("rustfmt")
+        .args(["--edition", "2024"])
+        .arg(copie.dossier.join("engine/src/nnue.rs"))
+        .output()
+        .unwrap();
+    assert!(
+        forme.status.success(),
+        "{}",
+        String::from_utf8_lossy(&forme.stderr)
+    );
+    assert!(copie.nnue().lines().any(|l| l == ligne_couches(doubles)));
+    let apres = copie.accepte(&[option_couches(None)]);
+    assert!(apres.lines().any(|l| l == ligne_couches(None)));
+}
+
+#[test]
 #[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
 fn la_double_activation_se_pose_avec_les_couches() {
     let doubles = Some(Layers {

@@ -739,7 +739,9 @@ sans réentraîner** (ADR-0048), dont la sortie garde la confrontation
 refusée à l'ancien format, prend `confrontation=test` : la table vient du
 test de `nnue.rs` qui le charge déjà, ses positions et sa colonne de
 l'entraîneur confrontées ligne à ligne à la sortie, le critère recalculé
-sur elle. **Il refuse avant
+sur elle. Ce test lit le réseau en `i16`, quand un candidat à seize sorties
+joue à huit bits (ADR-0058) : la colonne du moteur s'y relève alors dans le
+message d'échec du test du réseau embarqué. **Il refuse avant
 d'écrire quoi que ce soit** une option inconnue ou donnée deux fois, une
 valeur qu'il ne sait pas écrire, une doc sans sa phrase, un `.bin`
 absent, une sortie sans ses 18 lignes ou dont le critère n'est pas tenu.

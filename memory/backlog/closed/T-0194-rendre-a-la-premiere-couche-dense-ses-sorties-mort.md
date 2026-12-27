@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0194 — Rendre à la première couche dense ses sorties mortes, 47 sur 128 dans n10r16h512l, par une double activation, avant d'entraîner un réseau à couches
 
-> statut : ouvert · origine : J-2026-12-27-Y · besoin : B-0165 · lu : backlog@9462cb17
+> statut : fait · origine : J-2026-12-27-Y · besoin : B-0165 · lu : backlog@9462cb17 · ref : ce commit
 
 Une sortie de la première couche dense sous zéro partout ne reçoit plus de gradient par `SCReLU`, et la décroissance des poids l'efface : n10r16h512l en a perdu 47 sur 128, jusqu'à onze sur seize, et 29 sur 256 à la deuxième couche. **Le réseau à couches du match joue donc
 avec un tiers de couche en moins**, et le suivant le ferait aussi.

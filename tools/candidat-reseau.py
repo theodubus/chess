@@ -35,7 +35,10 @@ doivent retomber ligne à ligne sur la section 3 de la sortie, que la
 requantification ne change pas, l'entraîneur évaluant en flottants ; le
 critère se recalcule sur la table, comme le test le calcule (médian
 `écarts[n / 2]`, maximal le plus grand). `confrontation=sortie`, le
-défaut, lit la table de la sortie.
+défaut, lit la table de la sortie. **Avec une première couche de seize
+sorties, le candidat joue à huit bits (ADR-0058) quand ce test lit le réseau
+en `i16`** : la colonne du moteur est alors à relever dans le message d'échec
+du test du réseau embarqué, celle de l'entraîneur restant bonne.
 
 Tout se vérifie avant la seule écriture, celle de `nnue.rs` : une option
 inconnue ou donnée deux fois, une valeur que le script ne sait pas écrire,

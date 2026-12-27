@@ -372,6 +372,9 @@ pub const KING_BUCKETS_4: [u8; 32] = [
 
 /// L'architecture des réseaux de ce binaire, l'embarqué comme ceux
 /// qu'`EvalFile` charge : N6r4, quatre seaux de roi en miroir, huit seaux de sortie.
+///
+/// Un champ par ligne, même long : `tools/candidat-reseau.py` les relit ainsi.
+#[rustfmt::skip]
 pub const ARCH: Arch = Arch {
     king_buckets: Some(KING_BUCKETS_16),
     output_buckets: 8,

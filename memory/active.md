@@ -11,7 +11,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **L-0096** : la pendule. T-0188 en fin de file ; sa campagne SPSA attend le `θ` (T-0190, J-2026-12-27-O).
 
-**L-0099** : le moteur joue les couches à huit bits, l'entraîneur sait leur format (T-0193, ADR-0058). Puis T-0194, leurs sorties mortes, avant de proposer un réseau ; la carte de Théo se libère ce soir.
+**Le réseau à couches est prêt à s'entraîner** : huit bits et double activation, avec ou sans menaces (ADR-0058, ADR-0059). Reste à le proposer, si le match long de T-0182 le permet.
 
 **L-0092** : les couches à huit bits, +2,03 ± 2,70 en court ; le long en cours (T-0182).
 
@@ -21,7 +21,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. **T-0194**, puis T-0184 : proposer à Théo le prochain réseau.
-2. Les verdicts ensemble : le long de T-0182 (règle en J-2026-12-26-AL), le `θ`. S'il gagne, huit jobs à `60+0,6` (D-0126), une demande pour ses seize tests, puis T-0190.
-3. Le large, puis les seize sorties (T-0164) ; T-0189, le `θ` jugé.
-4. Le balayage du 29 déc., contre J-2026-12-24-AO ; il mesure aussi `threats.rs`.
+1. Fusionner la pull request 497, refusée par le mode de permission de la session du 27 déc.
+2. Le `θ`, vers 18 h 10. S'il gagne, huit jobs à `60+0,6` (D-0126), une demande pour ses seize tests, puis T-0190.
+3. Le long de T-0182 (règle en J-2026-12-26-AL), vers 22 h 30, puis T-0184 : proposer à Théo le prochain réseau.
+4. Le large, puis les seize sorties (T-0164) ; T-0189, le `θ` jugé.
+5. Le balayage du 29 déc., contre J-2026-12-24-AO ; il mesure aussi `threats.rs` et les huit bits.
