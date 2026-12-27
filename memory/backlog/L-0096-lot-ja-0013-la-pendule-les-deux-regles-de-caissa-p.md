@@ -6,3 +6,11 @@
 Les deux touchent la pendule, `deadlines_ms` et les douces d'`engine/src/search.rs`, dans des commits révoqués aussitôt :
 - **T-0188** : l'écart à la racine se ferme sans match ; le retard à la pendule a le sien, en fin de file ;
 - **T-0190** : la pendule en réglages fins, puis une campagne SPSA, une fois jugé le `θ` de T-0179, qui fait sa base.
+
+## Revues
+
+### Passe 1 — 2026-12-27
+
+Commits : bb3ad49c..f211fa8a + arbre de travail 21a7590505a5
+
+- Ouvre : rien. Aucun bloquant ; huit constats écartés, dont trois notés : les pertes au temps à lire à chaque manche (J-2026-12-27-O), le test du câblage et les seuils en centièmes si le `θ` entre (T-0190).

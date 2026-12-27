@@ -12,8 +12,12 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 **Sans contrôle annoncé seulement**, avec incrément : la mort subite et le contrôle de tournoi ont leurs réglages propres, mesurés à leur cadence (T-0174, T-0176).
 
+**Écrit le 27 déc.** (J-2026-12-27-O) : le commit `f211fa8a308afefb286ff32f82eb10d3a149d944`, révoqué aussitôt, la rustine `tools/attic/t0190-campagne-de-la-pendule.patch`, l'état `tools/spsa/pendule.txt` qu'elle porte.
+
+**Si son `θ` entre** : un test du câblage des trois signaux dans `iterate`, que la forme neutre laisse sans garde ; et, si le score ou sa chute y ont une pente, leurs deux seuils en centièmes se remesurent au réseau suivant.
+
 ## Fait quand
 
-- [ ] les réglages écrits, la pendule de `main` à la milliseconde près à leurs défauts, leurs tests, la rustine à l'attic
-- [ ] l'état de départ, les plages contre la perturbation de départ, le budget, la règle de fin et l'attendu au journal, avant le premier job
+- [x] les réglages écrits, la pendule de `main` à la milliseconde près à leurs défauts, leurs tests, la rustine à l'attic
+- [x] l'état de départ, les plages contre la perturbation de départ, le budget, la règle de fin et l'attendu au journal, avant le premier job
 - [ ] la campagne lancée, relevée, et son `θ` jugé en match
