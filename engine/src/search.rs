@@ -4130,8 +4130,34 @@ fn deadlines_ms(limits: &Limits, side: Color) -> Option<DeadlinesMs> {
             .div_ceil(100 * moves_to_go);
         hard = hard.min(remaining.saturating_sub(reserve).max(1));
     }
-    let soft = SOFT_PERMILLE.map(|permille| (budget * permille / 1000).min(hard));
+    let theirs = match side {
+        Color::White => limits.btime,
+        Color::Black => limits.wtime,
+    };
+    // Avant un contrôle annoncé, la pendule a sa propre conduite : la règle
+    // n'y est pas mesurée, donc elle n'y joue pas.
+    let theirs = theirs.filter(|_| limits.movestogo.is_none());
+    let soft = SOFT_PERMILLE.map(|permille| {
+        let soft = budget * permille / 1000;
+        behind_soft_ms(soft, remaining, theirs, SOFT_BEHIND_PERCENT).min(hard)
+    });
     Some(DeadlinesMs { soft, hard })
+}
+
+/// La douce `soft`, raccourcie quand on est en RETARD à la pendule : fois
+/// `1 − percent % × (eux − nous) / (1 + nous + eux)`, jamais rallongée quand
+/// on est en avance (Caissa `eee9530`). Une pendule adverse inconnue, ou un
+/// réglage nul, n'y change rien. Fonction pure, pour la même raison que
+/// [`flat_budget_ms`].
+fn behind_soft_ms(soft: u64, ours: u64, theirs: Option<u64>, percent: u64) -> u64 {
+    let behind = theirs.map_or(0, |theirs| theirs.saturating_sub(ours));
+    let (behind, ours) = (u128::from(behind), u128::from(ours));
+    // Ce qui part, en 65 536ᵉˢ, puis en millisecondes : aucune pendule, si
+    // absurde soit-elle, n'y déborde. Seul ce qui part s'arrondit, vers le
+    // haut : sans retard, `soft` ressort tel quel.
+    let lost = (u128::from(percent) * behind * 65_536).div_ceil(100 * (1 + 2 * ours + behind));
+    let lost = (u128::from(soft) * lost).div_ceil(65_536);
+    soft.saturating_sub(u64::try_from(lost).unwrap_or(u64::MAX))
 }
 
 /// À l'approche d'un contrôle annoncé, la part de sa part plate que chaque
@@ -4210,6 +4236,13 @@ reglage! {
     /// seule. Une dure à quatre budgets la demande, sans quoi une pendule de
     /// deux ou trois incréments se viderait d'un coup.
     OPEN_CLOCK_PERCENT: u64 = 50
+}
+
+reglage! {
+    /// Sans contrôle annoncé, ce que les douces perdent quand on est en retard
+    /// à la pendule, en pour cent de l'écart relatif — voir
+    /// [`behind_soft_ms`]. Zéro : la pendule adverse ne compte pas.
+    SOFT_BEHIND_PERCENT: u64 = 0
 }
 
 reglage! {
@@ -7966,6 +7999,65 @@ mod tests {
         // À deux coups du contrôle, la réserve prime quelle que soit la dure :
         // la moitié de la part plate du dernier coup, un quart de la pendule.
         assert_eq!(dure(&pendule(Some(1_000), Some(2))), Some(45_000));
+    }
+
+    #[test]
+    fn la_douce_raccourcit_en_retard_et_jamais_en_avance() {
+        let douce = |ours, theirs, percent| behind_soft_ms(1_000, ours, theirs, percent);
+        // Trois secondes contre cinq : l'écart relatif vaut 2000/8001, dont
+        // les trois quarts partent.
+        assert_eq!(douce(3_000, Some(5_000), 75), 812);
+        // En avance, à égalité, ou sans pendule adverse : rien ne bouge.
+        assert_eq!(douce(5_000, Some(3_000), 75), 1_000);
+        assert_eq!(douce(5_000, Some(5_000), 75), 1_000);
+        assert_eq!(douce(5_000, None, 75), 1_000);
+        // Le réglage éteint non plus, au plus loin du retard.
+        assert_eq!(douce(1, Some(900_000), 0), 1_000);
+        // Presque à zéro contre une pendule pleine, il reste un quart.
+        assert_eq!(douce(0, Some(900_000), 75), 250);
+        // Au-delà de cent pour cent, la douce tombe à zéro sans déborder.
+        assert_eq!(douce(1, Some(900_000), 300), 0);
+        // Ni sur une pendule absurde.
+        assert_eq!(behind_soft_ms(u64::MAX, 0, Some(u64::MAX), 100), 0);
+        assert_eq!(
+            behind_soft_ms(u64::MAX, u64::MAX, Some(u64::MAX), 100),
+            u64::MAX
+        );
+    }
+
+    #[test]
+    fn le_retard_a_la_pendule_ne_touche_ni_la_dure_ni_un_controle_annonce() {
+        // Écrit par le réglage : le test vaut éteint comme allumé.
+        let pendule = |wtime, btime, movestogo| Limits {
+            wtime: Some(wtime),
+            btime: Some(btime),
+            winc: Some(80),
+            binc: Some(80),
+            movestogo,
+            ..Limits::default()
+        };
+        let lire = |l: &Limits, side| deadlines_ms(l, side).unwrap();
+        let egal = lire(&pendule(3_000, 3_000, None), Color::White);
+        let retard = lire(&pendule(3_000, 5_000, None), Color::White);
+        let avance = lire(&pendule(3_000, 1_000, None), Color::White);
+        assert_eq!(avance, egal, "l'avance ne se dépense pas");
+        assert_eq!(retard.hard, egal.hard, "la dure ne lit que notre pendule");
+        assert_eq!(
+            retard.soft,
+            egal.soft
+                .map(|soft| behind_soft_ms(soft, 3_000, Some(5_000), SOFT_BEHIND_PERCENT)),
+        );
+        // Le camp au trait est bien celui dont la pendule retarde.
+        assert_eq!(
+            lire(&pendule(5_000, 3_000, None), Color::Black),
+            retard,
+            "les noirs lisent la pendule des blancs"
+        );
+        // Avant un contrôle annoncé, la règle ne joue pas.
+        assert_eq!(
+            lire(&pendule(3_000, 5_000, Some(20)), Color::White),
+            lire(&pendule(3_000, 3_000, Some(20)), Color::White)
+        );
     }
 
     #[test]
