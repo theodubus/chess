@@ -1946,11 +1946,15 @@ impl Search {
         // futilité inverse, celle des nœuds frontières (C39) et la garde du
         // coup nul (C33) la lisent, et le drapeau `improving` la compare à
         // celle de notre nœud précédent sur le chemin (voir `is_improving`).
-        let raw = board
-            .checkers()
-            .is_empty()
-            .then(|| self.known_eval(board, ply, hit));
-        let mut static_eval = raw.map(|raw| corrected(raw, self.correction(board, ply)));
+        // La correction se lit AVANT que le réseau évalue : ses tables manquent
+        // souvent au cache, et leurs lectures se recouvrent alors avec
+        // l'évaluation au lieu de la suivre. Même arbre, moins de temps (T-0187).
+        let calm = board.checkers().is_empty();
+        let correction = calm.then(|| self.correction(board, ply));
+        let raw = calm.then(|| self.known_eval(board, ply, hit));
+        let mut static_eval = raw
+            .zip(correction)
+            .map(|(raw, correction)| corrected(raw, correction));
         if let Some(slot) = self.evals.get_mut(ply) {
             *slot = static_eval;
         }
@@ -2485,9 +2489,11 @@ impl Search {
             // un mat, qu'une évaluation n'annonce pas. L'élagage delta garde
             // l'évaluation : il majore le gain d'une capture depuis la
             // position telle qu'elle est.
+            // La correction d'abord, comme dans `search_node` (T-0187).
+            let correction = self.correction(board, ply);
             let known = self.known_eval(board, ply, hit);
             raw = Some(known);
-            stand_pat = corrected(known, self.correction(board, ply));
+            stand_pat = corrected(known, correction);
             let stand = refined_stand_pat(hit, stand_pat);
             if stand >= beta {
                 return stand;

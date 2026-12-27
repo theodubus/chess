@@ -9,7 +9,7 @@ Le plan, les attendus et ce que chaque réseau décide : J-2026-12-25-M ; la per
 **À savoir** : `nnue-validation.yml` lit seize sorties, mais ne charge que la largeur du binaire. Le large demande le sien, au même jeu tenu
 à l'écart.
 
-**La base est relevée** et mesurée, −4,61 ± 2,65 contre n10r16h512g (J-2026-12-26-S) ; restent le large et les sorties, dès que Théo les pousse.
+**La base est relevée** et mesurée, −4,61 ± 2,65 contre n10r16h512g (J-2026-12-26-S) ; le large est relevé, sa perte et ses marges mesurées (J-2026-12-27-F, J-2026-12-27-I), son match contre la base dans la file ; les sorties, dès que Théo les pousse.
 
 **Les matchs**, douze jobs de 1 400 parties : la base contre n10r16h512g, le large contre la base, les sorties contre la base.
 

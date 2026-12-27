@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0111 — Mesurer les rattrapages de la LMR de Stockfish 19
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
+> statut : fait · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · ref : J-2026-12-27-C
 
 Relevé de T-0063 (J-2026-12-14-J), rang 4. La réduction du moteur vient
 de sa table, de deux plis aux nœuds de coupure (C63) et de la note du
@@ -50,5 +50,5 @@ tenue, l'arbre grossit de 3 à 14 %. Le pli de moins de la re-recherche (1) n'en
 
 ## Satisfait quand
 
-- [ ] chacun des huit rattrapages de la LMR : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
-- [ ] ce que l'écran désigne parmi chacun des huit rattrapages de la LMR : son verdict à `8+0,08`, au journal
+- [x] chacun des huit rattrapages de la LMR : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant
+- [x] ce que l'écran désigne parmi chacun des huit rattrapages de la LMR : son verdict à `8+0,08`, au journal (J-2026-12-23-AI, J-2026-12-23-AV, J-2026-12-27-C ; le pli de plus de la re-recherche joue avec T-0180)

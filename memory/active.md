@@ -5,25 +5,22 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**L-0091** : la campagne SPSA élargie (T-0179), vingt manches de ~46 min, une chaîne de runs, sur `65d8d42a`.
+**L-0091** : le `θ` de la campagne élargie (T-0179) en match, vingt-quatre jobs, derrière T-0124 (J-2026-12-27-D).
 
-**L-0092** : les deux matchs des couches à huit bits (T-0182), dans la file.
+**L-0095** : le réseau large contre sa base, dans la file derrière le `θ` (T-0164, J-2026-12-27-I), puis le deuxième groupe des gagnants, `capp` et T-0135 (T-0189), qui attend le `θ` et T-0124.
 
-**L-0093** : T-0137 dans la file, son verdict à venir ; T-0185 close.
+**L-0094** : les vingt-quatre formes de T-0186 dans la file ; T-0187 entrée, × 0,992 du temps (J-2026-12-27-H).
 
-**L-0094** : vingt-quatre formes de six moteurs dans la file (T-0186, J-2026-12-26-BF), leurs verdicts à venir ; T-0187 : la correction lue avant l'évaluation rend × 0,976 au conteneur (J-2026-12-26-BG), aux runners de le dire.
+**L-0092, L-0093, L-0069, L-0072, L-0089, L-0090** : leurs verdicts, dans la file. T-0136 les attend.
 
-**La file**, B-0160 : quatre places pendant la campagne ; soixante-quatre matchs, elle tient jusque vers le 31 déc.
-
-**À Théo** : le large tourne ; le troisième réseau court ensuite (T-0163).
-
-**L-0069, L-0071, L-0072, L-0089, L-0090** : les verdicts. T-0136 les attend.
+**À Théo** : il lance le troisième réseau court le 27 déc. (T-0163).
 
 ## Prochaines étapes
 
-1. **T-0187** : la correction avant l'évaluation, récrite sans réglage, puis `rejeu.yml` dès que la campagne rend ses places. T-0188 attend T-0125.
-2. La campagne : relever ses vingt manches (~9 h 30 le 27 déc.), puis le `θ` en match ; à sa fin, retirer `places` de la file.
-3. `plein` (T-0134) et T-0135 à douze jobs, T-0124 à six ; `capp` et les gagnants font le groupe suivant.
+D'abord, la pull request 494 à fusionner à CI verte : le `θ` et le large n'entrent dans la file qu'avec elle.
+
+1. Le `θ` : s'il gagne, huit jobs à `60+0,6` (D-0126), puis une demande pour ses seize tests.
+2. Le large : son match ; les seize sorties, dès qu'elles sont poussées.
+3. T-0189, une fois le `θ` et T-0124 jugés.
 4. T-0182 : ses deux matchs, puis T-0184, la forme du prochain entraînement. Le contrôle de groupe à `60+0,6` ensuite (B-0159).
-5. T-0164 : le large et les sorties, dès qu'ils sont poussés.
-6. Le balayage du 29 déc., contre J-2026-12-24-AO ; il couvre aussi le groupe de T-0177.
+5. Le balayage du 29 déc., contre J-2026-12-24-AO ; il couvre aussi le groupe de T-0177.

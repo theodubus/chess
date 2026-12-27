@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0135 — Rejouer à réductions tenues la profondeur abaissée de deux plis après un relèvement d'alpha, puis la mesurer si elle passe
 
-> statut : ouvert · origine : J-2026-12-23-AV · besoin : B-0111 · lu : backlog@cec533ff
+> statut : fait · origine : J-2026-12-23-AV · besoin : B-0111 · lu : backlog@cec533ff · ref : J-2026-12-27-C
 
 `amoins`, la dernière forme de la LMR que le premier écran commun a passée sans match
 (J-2026-12-22-AK) : la profondeur des coups suivants abaissée dès qu'un coup relève `alpha`, à
@@ -20,4 +20,4 @@ commit, et la garde s'il gagne.
 ## Fait quand
 
 - [x] son arbre à réductions tenues, au journal, contre un attendu écrit avant (J-2026-12-23-BB)
-- [ ] son verdict à `8+0,08` si elle passe, ou sa fermeture par la règle
+- [x] son verdict à `8+0,08` si elle passe, ou sa fermeture par la règle (+3,23 ± 2,54, J-2026-12-27-C ; elle entre par le groupe de T-0189)

@@ -11,31 +11,27 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Douze des seize places vont à la campagne SPSA de T-0179 : vingt manches, ~17 h
-# depuis le 26 déc. vers 15 h 35 UTC. Passé l'heure, la file reprend ses seize seule.
-places = 4
-places_jusqu_a = 2026-12-27T09:30:00Z
-
-[[match]]
-nom = "T-0134 plein"
-candidat = "261f485f37922f18722ca62cc82c9bb726a5051f"
-reference = "64f210570ecebb7a279d4eab2982a6538182e4ca"
-regards = 2
-abandon = true
-
-[[match]]
-nom = "T-0135 profondeur abaissée de deux plis"
-candidat = "304c008dca9decf542645b00fae71901060f6ec7"
-reference = "4bf98db2a6d14fd6e9e5d2e35fdfbb8e6f08406b"
-regards = 2
-abandon = true
-
 [[match]]
 nom = "T-0124 clé des cinquante coups"
 candidat = "04a1809f5e99c6f1bef47f5197a1c8ee8a49b027"
 reference = "9a11f008fb86076950c4eb9a0e25dedd9e868c5c"
 regards = 2
 abandon = true
+
+# Vingt-quatre jobs, un seul regard : l'attendu est à +5, au-dessus de ce qu'ADR-0054
+# mesure en deux temps (J-2026-12-27-D).
+[[match]]
+nom = "T-0179 θ de la campagne élargie"
+candidat = "e4f07b47f6d3c84b2d93e6bd0ad2516795c83b7c"
+reference = "5a8277dfc42ba202c75f338745099f3a8b9d972a"
+reglages = "SR_ELARGIE_THETA=1"
+jobs = 24
+
+[[match]]
+nom = "T-0164 réseau large contre sa base"
+candidat = "c4108235d333f1720e28d931c7afab2a89b9527d"
+reference = "0a685c1889f8b26eeba9354ae913819ae7e86540"
+jobs = 12
 
 [[match]]
 nom = "T-0182 couches à huit bits"
