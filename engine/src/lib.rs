@@ -30,5 +30,6 @@ pub mod position;
 pub mod search;
 pub mod see;
 pub mod syzygy;
+pub mod threats;
 pub mod tt;
 pub mod uci;

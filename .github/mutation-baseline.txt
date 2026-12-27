@@ -32,6 +32,7 @@ perft.rs 1
 bench.rs 2
 see.rs 2
 nnue.rs 3
+threats.rs 0
 search.rs 48
 eval.rs 67
 syzygy.rs 0

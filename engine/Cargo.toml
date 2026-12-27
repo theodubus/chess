@@ -18,6 +18,14 @@ path = "src/lib.rs"
 name = "shallowred"
 path = "src/main.rs"
 
+[features]
+# Le calcul des entrées de menaces (`src/threats.rs`), pour qui en a besoin
+# sans que le réseau embarqué en ait : l'entraîneur, `tools/nnue-train`. Le
+# binaire qui joue ne la demande pas, et n'en porte alors rien. **Jamais
+# demandée par `tools/`**, du même espace de travail : cargo unit les
+# fonctionnalités d'un `cargo build`, et le moteur livré la porterait.
+threats = []
+
 [dependencies]
 cozy-chess = "0.3.4"
 # Le sondage des tables de finales Syzygy (ADR-0047). Version EXACTE : le

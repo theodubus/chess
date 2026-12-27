@@ -129,6 +129,7 @@ fn parse_candidate(spec: &str) -> Result<Candidate, String> {
     let arch = Arch {
         king_buckets,
         output_buckets,
+        threats: false,
         layers: None,
     };
     let bytes = std::fs::read(path).map_err(|error| format!("{path} : {error}"))?;
@@ -738,6 +739,7 @@ mod tests {
         let arch = Arch {
             king_buckets: Some(KING_BUCKETS_16),
             output_buckets: 8,
+            threats: false,
             layers: None,
         };
         let path = std::env::temp_dir().join(format!(

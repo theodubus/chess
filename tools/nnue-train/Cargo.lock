@@ -556,6 +556,7 @@ dependencies = [
 name = "shallowred-nnue-train"
 version = "0.1.0"
 dependencies = [
+ "bullet-compiler",
  "bullet-trainer",
  "bullet_lib",
  "cozy-chess",

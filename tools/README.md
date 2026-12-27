@@ -638,6 +638,14 @@ sur la carte de Théo ; la CI la compile sans GPU, contre le runtime
 factice de bullet (`.github/workflows/nnue-train.yml`). Ses options se
 lisent dans `tools/nnue-train/src/main.rs`.
 
+**Un réseau à menaces** ne demande pas d'option : `ARCH.threats` à `true` dans
+`engine/src/nnue.rs`, comme la largeur, les seaux et les couches, et
+l'entraîneur change de modèle (`tools/nnue-train/src/threats.rs`, ADR-0057).
+Ses entrées sont celles du moteur. **Le graphe se vérifie sans carte** :
+`cargo test --release --locked` le calcule sur le processeur, par
+l'interpréteur de bullet, et le confronte au moteur ; la vitesse sur la carte,
+elle, ne se sait qu'à l'essai d'une séance.
+
 **Trois temps, chacun bloquant** — un `ÉCHEC — …` arrête tout, et son
 message suffit au diagnostic :
 1. **relire** chaque fichier jusqu'au dernier octet et confronter les

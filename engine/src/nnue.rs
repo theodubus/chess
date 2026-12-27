@@ -41,6 +41,11 @@
 //!   bornée à `[0, QA]` puis élevée au carré —, produit scalaire, division par
 //!   `QA`, biais, × `SCALE`, division par `QA × QB`. Les mêmes étapes et les
 //!   mêmes troncatures ici.
+//! - **Les menaces** (B-0117 ; [`crate::threats`]), si l'architecture en a :
+//!   59 808 entrées de plus, à côté de celles des pièces, dans le même
+//!   accumulateur pour l'entraîneur. Leurs poids sont en `i8`, quantifiés par
+//!   `QA` aussi, une ligne de `HIDDEN` octets par menace, au bout du fichier
+//!   avant le bourrage. Aucun réseau embarqué n'en a encore.
 //!
 //! # Ce qu'un réseau chargé ne peut pas faire
 //!
@@ -68,6 +73,11 @@
 //! entière ne dépend pas de l'ordre de ses termes, donc le même arbre que le
 //! produit dense, que les tests gardent pour le lui confronter (T-0071).
 //!
+//! Les menaces ont leur accumulateur à elles, qui ne peut pas déborder, quels
+//! que soient ses poids : au plus 240 menaces de 127 au plus, 30 480. Les
+//! deux se somment à l'évaluation, par une addition qui sature : bornée
+//! ensuite à `[0, QA]`, une somme saturée rend la valeur exacte (ADR-0057).
+//!
 //! **Sortir de la plage des scores ordinaires** : la sortie est bornée à
 //! `MATE_THRESHOLD - 1`, sans quoi un réseau exotique annoncerait un mat.
 //!
@@ -88,6 +98,7 @@ use cozy_chess::{BitBoard, Board, Color, File, Move, Piece, Square};
 
 use crate::eval::MATE_THRESHOLD;
 use crate::position::piece_at;
+use crate::threats::{self, Changed, Pieces, THREATS, View};
 
 /// Nombre d'entrées : 2 camps relatifs × 6 pièces × 64 cases.
 pub const INPUTS: usize = 768;
@@ -125,6 +136,10 @@ pub struct Arch {
     /// Le nombre de seaux de sortie, de 1 à 32 : un jeu de poids de sortie
     /// par tranche du nombre de pièces sur l'échiquier.
     pub output_buckets: usize,
+    /// Les entrées de menaces ([`crate::threats`]) à côté de celles des
+    /// pièces. Un binaire qui n'en porte pas le calcul — [`WITH_THREATS`] —
+    /// refuse un réseau qui en a.
+    pub threats: bool,
     /// Les couches denses après l'accumulateur. `None` : la sortie lit
     /// directement les deux accumulateurs activés, comme tous les réseaux
     /// embarqués jusqu'ici.
@@ -198,9 +213,20 @@ impl Arch {
     /// les `i16` de [`Arch::values`]. Avec : l'accumulateur en `i16`, la
     /// première couche dense en `i16`, ses biais et les deux couches
     /// suivantes en `f32` — `l1w`, `l1b`, `l2w`, `l2b`, `l3w`, `l3b`, dans
-    /// l'ordre de `SavedFormat`.
+    /// l'ordre de `SavedFormat`. Les lignes de menaces viennent en dernier.
     #[must_use]
     pub const fn bytes(&self) -> usize {
+        self.bytes_before_threats() + self.threat_bytes()
+    }
+
+    /// Les octets des lignes de menaces, à la fin du fichier : un par poids.
+    const fn threat_bytes(&self) -> usize {
+        if self.threats { THREATS * HIDDEN } else { 0 }
+    }
+
+    /// Ceux de tout le reste : le fichier d'un réseau sans menaces.
+    #[must_use]
+    pub const fn bytes_before_threats(&self) -> usize {
         let Some(layers) = self.layers else {
             return 2 * self.values();
         };
@@ -324,8 +350,15 @@ pub const KING_BUCKETS_4: [u8; 32] = [
 pub const ARCH: Arch = Arch {
     king_buckets: Some(KING_BUCKETS_16),
     output_buckets: 8,
+    threats: false,
     layers: None,
 };
+
+/// Si ce binaire sait calculer des menaces : l'architecture qu'il embarque en
+/// a, ou les tests, ou l'entraîneur le demandent par la fonctionnalité
+/// `threats`. Une constante : le binaire qui joue sans menaces ne porte ni
+/// leurs accumulateurs, ni une branche pour elles.
+pub const WITH_THREATS: bool = ARCH.threats || cfg!(test) || cfg!(feature = "threats");
 
 // Une couche dense multiplie les deux moitiés d'un accumulateur : il en
 // faut deux.
@@ -379,6 +412,13 @@ thread_local! {
     static CACHED_ROWS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+// Les recalculs des menaces d'un camp dans `apply_move`, comptés comme
+// `REFRESHES` et pour la même raison.
+#[cfg(test)]
+thread_local! {
+    static THREAT_REFRESHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 // Les mises à jour fondues en un seul passage ([`Network::update_side`]),
 // comptées par fil pour les tests : le chemin général rend le même
 // accumulateur, plus lentement, et seul ce compte distingue l'un de l'autre.
@@ -406,6 +446,55 @@ fn rows<const N: usize>(weights: &[i16]) -> Box<[Row<N>]> {
     rows.into_boxed_slice()
 }
 
+/// Une ligne de poids de menaces, au début d'une ligne de cache comme
+/// [`Row`]. **Ses octets ne sont pas dans l'ordre des unités** : par blocs de
+/// [`THREAT_BLOCK`], dans celui que rend l'entrelacement d'AVX2
+/// ([`BLOCK_ORDER`]), qui n'a alors rien à remettre en place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(align(64))]
+struct ThreatRow([i8; HIDDEN]);
+
+/// La ligne qui ne change rien : de quoi remplir les places vides.
+static NOTHING: ThreatRow = ThreatRow([0; HIDDEN]);
+
+/// Les octets d'un bloc de [`ThreatRow`] : un registre AVX2.
+const THREAT_BLOCK: usize = 32;
+
+// Toute la ligne se lit par blocs, et les tuiles d'AVX2 en font huit registres
+// de seize sommes.
+const _: () = assert!(!WITH_THREATS || HIDDEN.is_multiple_of(4 * THREAT_BLOCK));
+
+/// Où va chaque groupe de huit octets d'un bloc : `vpunpcklbw` et
+/// `vpunpckhbw` entrelacent deux lignes moitié par moitié de registre, si bien
+/// que le premier rend les octets 0 à 7 et 16 à 23, le second les autres.
+const BLOCK_ORDER: [usize; 4] = [0, 16, 8, 24];
+
+/// Les lignes de menaces d'un fichier, prêtes pour le calcul : chaque bloc
+/// dans l'ordre de [`BLOCK_ORDER`], et chaque ligne que l'entraîneur n'apprend
+/// pas remplie de celle qui porte ses poids ([`threats::twins`]).
+fn threat_rows(weights: &[i8]) -> Box<[ThreatRow]> {
+    let mut rows = crate::memory::vec_with_capacity(THREATS);
+    rows.extend(weights.as_chunks::<HIDDEN>().0.iter().map(|weights| {
+        let mut row = ThreatRow([0; HIDDEN]);
+        for (packed, units) in row
+            .0
+            .as_chunks_mut::<THREAT_BLOCK>()
+            .0
+            .iter_mut()
+            .zip(weights.as_chunks::<THREAT_BLOCK>().0)
+        {
+            for (eight, &first) in packed.as_chunks_mut::<8>().0.iter_mut().zip(&BLOCK_ORDER) {
+                eight.copy_from_slice(&units[first..first + 8]);
+            }
+        }
+        row
+    }));
+    for (empty, source) in threats::twins() {
+        rows[empty] = rows[source];
+    }
+    rows.into_boxed_slice()
+}
+
 /// Une moitié de la couche cachée : ce que voit un camp, avant activation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(align(64))]
@@ -428,6 +517,18 @@ impl Accumulator {
         }
     }
 
+    /// Sa somme avec l'accumulateur des menaces du même camp, SATURÉE : aucun
+    /// des deux ne déborde, mais leur somme le pourrait. L'activation borne
+    /// ensuite à `[0, QA]`, loin des deux bornes d'un `i16` : une valeur
+    /// saturée et la valeur exacte y donnent le même résultat.
+    fn with_threats(&self, threats: &Self) -> Self {
+        let mut sum = *self;
+        for (value, &threat) in sum.0.iter_mut().zip(&threats.0) {
+            *value = value.saturating_add(threat);
+        }
+        sum
+    }
+
     /// Retire une ligne de poids, l'inverse exact de [`Accumulator::add`].
     fn sub(&mut self, row: &[i16; HIDDEN]) {
         for (value, &weight) in self.0.iter_mut().zip(row) {
@@ -439,8 +540,18 @@ impl Accumulator {
 /// Les deux moitiés d'une position, indexées par camp : `[Blancs, Noirs]`.
 ///
 /// Rangées par camp et non par trait : un coup nul change le trait sans
-/// déplacer une pièce, et les laisse donc telles quelles.
-pub type Accumulators = [Accumulator; 2];
+/// déplacer une pièce, et les laisse donc telles quelles. Un binaire qui sait
+/// les menaces ([`WITH_THREATS`]) y garde aussi les deux accumulateurs des
+/// menaces, `[Blancs, Noirs]`, à partir de [`THREAT_SIDES`].
+pub type Accumulators = [Accumulator; if WITH_THREATS { 4 } else { 2 }];
+
+/// Où commencent les accumulateurs des menaces dans [`Accumulators`].
+const THREAT_SIDES: usize = 2;
+
+// L'accumulateur des menaces ne déborde JAMAIS, quels que soient ses poids :
+// il n'y a rien à refuser au chargement. Et ses retraits non plus, chaque
+// valeur intermédiaire étant modulaire.
+const _: () = assert!(threats::MAX_ACTIVE * 128 <= i16::MAX as usize);
 
 /// Le cache des recalculs — la « finny table » des moteurs à seaux de roi :
 /// pour chaque camp et chaque bloc de roi, seau et retournement compris, le
@@ -618,6 +729,18 @@ fn dot(values: &[i16], weights: &[i16]) -> i64 {
     dot_scalar(values, weights)
 }
 
+/// [`dot`] sur la somme de l'accumulateur des pièces et de celui des menaces,
+/// [`Accumulator::with_threats`] : en AVX2, les deux se somment registre par
+/// registre dans le produit même. Une passe à part, écrite puis relue, coûtait
+/// 2 à 3 % du temps d'un nœud à 256 unités.
+fn dot_with_threats(pieces: &Accumulator, threats: &Accumulator, weights: &[i16]) -> i64 {
+    #[cfg(target_arch = "x86_64")]
+    if let Some(sum) = avx2::dot_with_threats(&pieces.0, &threats.0, weights) {
+        return sum;
+    }
+    dot_scalar(&pieces.with_threats(threats).0, weights)
+}
+
 /// Le produit scalaire de [`dot`] en Rust ordinaire : la définition, que le
 /// chemin AVX2 doit rendre au bit près, et le calcul de tout processeur qui
 /// n'a pas AVX2.
@@ -659,14 +782,15 @@ fn dot_scalar(values: &[i16], weights: &[i16]) -> i64 {
 #[allow(unsafe_code)]
 mod avx2 {
     use std::arch::x86_64::{
-        __m128i, __m256i, _mm_loadu_si128, _mm256_add_epi32, _mm256_add_epi64,
-        _mm256_castsi256_si128, _mm256_cvtepi16_epi32, _mm256_cvtepi32_epi64,
-        _mm256_extracti128_si256, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_max_epi16,
-        _mm256_min_epi16, _mm256_mullo_epi16, _mm256_mullo_epi32, _mm256_set1_epi16,
-        _mm256_set1_epi32, _mm256_setzero_si256, _mm256_storeu_si256,
+        __m128i, __m256i, _mm_loadu_si128, _mm256_add_epi16, _mm256_add_epi32, _mm256_add_epi64,
+        _mm256_adds_epi16, _mm256_castsi256_si128, _mm256_cvtepi16_epi32, _mm256_cvtepi32_epi64,
+        _mm256_extracti128_si256, _mm256_loadu_si256, _mm256_madd_epi16, _mm256_maddubs_epi16,
+        _mm256_max_epi16, _mm256_min_epi16, _mm256_mullo_epi16, _mm256_mullo_epi32,
+        _mm256_set1_epi8, _mm256_set1_epi16, _mm256_set1_epi32, _mm256_setzero_si256,
+        _mm256_storeu_si256, _mm256_sub_epi16, _mm256_unpackhi_epi8, _mm256_unpacklo_epi8,
     };
 
-    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, QA_I16};
+    use super::{DOT_CHUNK, HIDDEN, L1_CHUNK, MAX_L1, NOTHING, QA_I16, THREAT_BLOCK, ThreatRow};
 
     /// Les termes d'un registre AVX2 : seize `i16`.
     const LANES: usize = 16;
@@ -680,6 +804,7 @@ mod avx2 {
         pub(super) static DOTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         pub(super) static TAIL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         pub(super) static SPARSE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+        pub(super) static THREATS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     }
 
     /// Le produit scalaire de [`super::dot_scalar`] en AVX2, ou `None` si le
@@ -738,6 +863,158 @@ mod avx2 {
             start = end;
         }
         total
+    }
+
+    /// [`dot`] sur la somme saturée de deux accumulateurs, ou `None` si le
+    /// processeur n'a pas AVX2.
+    pub(super) fn dot_with_threats(
+        pieces: &[i16; HIDDEN],
+        threats: &[i16; HIDDEN],
+        weights: &[i16],
+    ) -> Option<i64> {
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return None;
+        }
+        #[cfg(test)]
+        DOTS.with(|count| count.set(count.get() + 1));
+        // SAFETY : AVX2 vient d'être détecté sur le processeur qui exécute.
+        Some(unsafe { dot_with_threats_avx2(pieces, threats, weights) })
+    }
+
+    /// Le produit de [`dot_avx2`], sur des registres pleins : la largeur est un
+    /// multiple de 128.
+    ///
+    /// # Safety
+    /// Le processeur doit porter AVX2.
+    #[target_feature(enable = "avx2")]
+    unsafe fn dot_with_threats_avx2(
+        pieces: &[i16; HIDDEN],
+        threats: &[i16; HIDDEN],
+        weights: &[i16],
+    ) -> i64 {
+        let zero = _mm256_setzero_si256();
+        let qa = _mm256_set1_epi16(QA_I16);
+        let chunks = pieces
+            .chunks(DOT_CHUNK)
+            .zip(threats.chunks(DOT_CHUNK))
+            .zip(weights.chunks(DOT_CHUNK));
+        let mut total = 0_i64;
+        for ((pieces, threats), weights) in chunks {
+            let mut lanes = zero;
+            let registers = pieces
+                .as_chunks::<LANES>()
+                .0
+                .iter()
+                .zip(threats.as_chunks::<LANES>().0)
+                .zip(weights.as_chunks::<LANES>().0);
+            for ((pieces, threats), weights) in registers {
+                // SAFETY : chacun tient exactement un registre de 256 bits.
+                let (pieces, threats, weights) = unsafe {
+                    (
+                        _mm256_loadu_si256(pieces.as_ptr().cast::<__m256i>()),
+                        _mm256_loadu_si256(threats.as_ptr().cast::<__m256i>()),
+                        _mm256_loadu_si256(weights.as_ptr().cast::<__m256i>()),
+                    )
+                };
+                let value = _mm256_adds_epi16(pieces, threats);
+                let clipped = _mm256_min_epi16(_mm256_max_epi16(value, zero), qa);
+                let products = _mm256_mullo_epi16(clipped, weights);
+                lanes = _mm256_add_epi32(lanes, _mm256_madd_epi16(products, clipped));
+            }
+            let mut sums = [0_i32; 8];
+            // SAFETY : `sums` tient exactement un registre de 256 bits.
+            unsafe { _mm256_storeu_si256(sums.as_mut_ptr().cast::<__m256i>(), lanes) };
+            total += i64::from(sums.iter().sum::<i32>());
+        }
+        total
+    }
+
+    /// Les registres d'une tuile de [`apply_threats_avx2`] : la moitié des
+    /// seize du jeu d'instructions, le reste aux lignes et à leurs sommes.
+    const TILE: usize = 8;
+
+    /// Les unités d'une tuile.
+    const TILE_UNITS: usize = TILE * LANES;
+
+    /// [`super::apply_threats_scalar`] en AVX2, ou `false`, rien d'écrit, si
+    /// le processeur ne l'a pas.
+    pub(super) fn apply_threats(
+        source: &[i16; HIDDEN],
+        target: &mut [i16; HIDDEN],
+        removed: &[&ThreatRow],
+        added: &[&ThreatRow],
+    ) -> bool {
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return false;
+        }
+        #[cfg(test)]
+        THREATS.with(|count| count.set(count.get() + 1));
+        // SAFETY : AVX2 vient d'être détecté sur le processeur qui exécute.
+        unsafe { apply_threats_avx2(source, target, removed, added) };
+        true
+    }
+
+    /// Par tuiles de [`TILE`] registres : chacune lit la source une fois,
+    /// passe toutes les lignes, et s'écrit une fois. Deux lignes d'octets
+    /// s'entrelacent et se somment par paires (`vpunpck`, `vpmaddubsw`) : la
+    /// moitié des extensions de signe, et l'ordre rendu est celui dans lequel
+    /// [`ThreatRow`] range ses octets.
+    ///
+    /// # Safety
+    /// Le processeur doit porter AVX2.
+    #[target_feature(enable = "avx2")]
+    unsafe fn apply_threats_avx2(
+        source: &[i16; HIDDEN],
+        target: &mut [i16; HIDDEN],
+        removed: &[&ThreatRow],
+        added: &[&ThreatRow],
+    ) {
+        let ones = _mm256_set1_epi8(1);
+        let sources = source.as_chunks::<TILE_UNITS>().0;
+        let targets = target.as_chunks_mut::<TILE_UNITS>().0;
+        for (index, (source, target)) in sources.iter().zip(targets).enumerate() {
+            let mut tile = [_mm256_setzero_si256(); TILE];
+            for (lanes, units) in tile.iter_mut().zip(source.as_chunks::<LANES>().0) {
+                // SAFETY : `units` tient exactement un registre de 256 bits.
+                *lanes = unsafe { _mm256_loadu_si256(units.as_ptr().cast::<__m256i>()) };
+            }
+            for (rows, minus) in [(removed, true), (added, false)] {
+                for pair in rows.chunks(2) {
+                    let two = pair.get(1).copied().unwrap_or(&NOTHING);
+                    let one = &pair[0].0.as_chunks::<TILE_UNITS>().0[index];
+                    let two = &two.0.as_chunks::<TILE_UNITS>().0[index];
+                    for ((lanes, one), two) in tile
+                        .as_chunks_mut::<2>()
+                        .0
+                        .iter_mut()
+                        .zip(one.as_chunks::<THREAT_BLOCK>().0)
+                        .zip(two.as_chunks::<THREAT_BLOCK>().0)
+                    {
+                        // SAFETY : chaque bloc tient exactement un registre de
+                        // 256 bits ; ces lectures n'exigent pas d'alignement.
+                        let (one, two) = unsafe {
+                            (
+                                _mm256_loadu_si256(one.as_ptr().cast::<__m256i>()),
+                                _mm256_loadu_si256(two.as_ptr().cast::<__m256i>()),
+                            )
+                        };
+                        let low = _mm256_maddubs_epi16(ones, _mm256_unpacklo_epi8(one, two));
+                        let high = _mm256_maddubs_epi16(ones, _mm256_unpackhi_epi8(one, two));
+                        if minus {
+                            lanes[0] = _mm256_sub_epi16(lanes[0], low);
+                            lanes[1] = _mm256_sub_epi16(lanes[1], high);
+                        } else {
+                            lanes[0] = _mm256_add_epi16(lanes[0], low);
+                            lanes[1] = _mm256_add_epi16(lanes[1], high);
+                        }
+                    }
+                }
+            }
+            for (lanes, units) in tile.iter().zip(target.as_chunks_mut::<LANES>().0) {
+                // SAFETY : `units` tient exactement un registre de 256 bits.
+                unsafe { _mm256_storeu_si256(units.as_mut_ptr().cast::<__m256i>(), *lanes) };
+            }
+        }
     }
 
     /// Les registres de sommes d'une colonne, au plus : `W` = 32.
@@ -848,6 +1125,9 @@ pub struct Network {
     /// Les couches denses d'un réseau multicouche ; `None`, la sortie lit
     /// les accumulateurs.
     dense: Option<Dense>,
+    /// Une ligne de `HIDDEN` poids `i8` par menace, quantifiés par `QA` ;
+    /// `None` si l'architecture n'en a pas.
+    threat_weights: Option<Box<[ThreatRow]>>,
 }
 
 /// Les poids des couches denses, seau par seau, chaque matrice rangée pour
@@ -1337,15 +1617,27 @@ impl Network {
     /// # Errors
     /// Ceux de [`Network::from_bytes`].
     pub fn from_bytes_with(bytes: &[u8], arch: Arch) -> Result<Self, String> {
+        if arch.threats && !WITH_THREATS {
+            return Err("un réseau à menaces, que ce binaire ne sait pas calculer".to_owned());
+        }
         let expected = arch.file_bytes();
         if bytes.len() != expected {
             return Err(format!(
-                "réseau de {} octets : l'architecture (768 × {} → {HIDDEN}) × 2 → {} en attend {expected}",
+                "réseau de {} octets : l'architecture (768 × {}{} → {HIDDEN}) × 2 → {} en attend {expected}",
                 bytes.len(),
                 arch.input_buckets(),
+                if arch.threats { " + menaces" } else { "" },
                 arch.output_buckets,
             ));
         }
+        let (bytes, tail) = bytes.split_at(arch.bytes_before_threats());
+        let threat_weights = arch.threats.then(|| {
+            let weights: Vec<i8> = tail[..arch.threat_bytes()]
+                .iter()
+                .map(|&byte| i8::from_le_bytes([byte]))
+                .collect();
+            threat_rows(&weights)
+        });
         let accumulator_values = INPUTS * arch.input_buckets() * HIDDEN + HIDDEN;
         let (accumulator_bytes, dense_bytes) = match arch.layers {
             None => (bytes, &bytes[..0]),
@@ -1385,6 +1677,7 @@ impl Network {
             output_weights: rows(output),
             output_bias: Box::from(output_bias),
             dense,
+            threat_weights,
         };
         network.check_bounds()?;
         Ok(network)
@@ -1444,13 +1737,19 @@ impl Network {
         }
     }
 
-    /// Les deux accumulateurs d'une position, recalculés de zéro.
+    /// Les deux accumulateurs d'une position, recalculés de zéro, et ceux de
+    /// ses menaces si le réseau en a.
     #[must_use]
     pub fn refresh(&self, board: &Board) -> Accumulators {
-        [
-            self.refresh_side(board, Color::White),
-            self.refresh_side(board, Color::Black),
-        ]
+        let mut accumulators = Accumulators::default();
+        for perspective in Color::ALL {
+            let side = perspective as usize;
+            accumulators[side] = self.refresh_side(board, perspective);
+            if WITH_THREATS && let Some(table) = &self.threat_weights {
+                accumulators[THREAT_SIDES + side] = refresh_threats(table, board, perspective);
+            }
+        }
+        accumulators
     }
 
     /// L'accumulateur d'un camp, recalculé de zéro dans le bloc que choisit
@@ -1523,6 +1822,9 @@ impl Network {
         let mut buffer = [BLANK; 4];
         let count = changes(board, mv, &mut buffer);
         let changes = &buffer[..count];
+        if WITH_THREATS && let Some(table) = &self.threat_weights {
+            update_threats(table, before, after, board, mv, changes);
+        }
         if self.arch.king_buckets.is_none() {
             // Sans seaux de roi, un seul bloc et pas de retournement : le
             // chemin d'avant le n° 17, sans rien chercher du roi — mesuré,
@@ -1634,19 +1936,31 @@ impl Network {
     pub fn evaluate(&self, accumulators: &Accumulators, board: &Board) -> i32 {
         let side_to_move = board.side_to_move();
         let bucket = self.output_buckets[board.occupied().len() as usize];
+        let (us, them) = (side_to_move as usize, !side_to_move as usize);
+        let threats = WITH_THREATS && self.threat_weights.is_some();
         if let Some(dense) = &self.dense {
-            let output = dense.forward(
-                &accumulators[side_to_move as usize],
-                &accumulators[!side_to_move as usize],
-                bucket,
-            ) * SCALE as f32;
+            let output = if threats {
+                let sum = |side: usize| {
+                    accumulators[side].with_threats(&accumulators[THREAT_SIDES + side])
+                };
+                dense.forward(&sum(us), &sum(them), bucket)
+            } else {
+                dense.forward(&accumulators[us], &accumulators[them], bucket)
+            } * SCALE as f32;
             let bound = (MATE_THRESHOLD - 1) as f32;
             return output.clamp(-bound, bound) as i32;
         }
         let weights = &self.output_weights[bucket].0;
         let (ours, theirs) = weights.split_at(HIDDEN);
-        let sum = dot(&accumulators[side_to_move as usize].0, ours)
-            + dot(&accumulators[!side_to_move as usize].0, theirs);
+        let sum = if threats {
+            let side = |side: usize, weights| {
+                let threats = &accumulators[THREAT_SIDES + side];
+                dot_with_threats(&accumulators[side], threats, weights)
+            };
+            side(us, ours) + side(them, theirs)
+        } else {
+            dot(&accumulators[us].0, ours) + dot(&accumulators[them].0, theirs)
+        };
         // Les étapes et les troncatures de l'inférence de bullet, en `i64` :
         // `× SCALE` sortirait d'un `i32` bien avant que le produit scalaire ne
         // le fasse.
@@ -1654,6 +1968,120 @@ impl Network {
             / i64::from(QA * QB);
         let bound = i64::from(MATE_THRESHOLD - 1);
         i32::try_from(output.clamp(-bound, bound)).unwrap_or(0)
+    }
+}
+
+/// L'accumulateur des menaces d'un camp, recalculé de zéro : sans biais, que
+/// porte celui des pièces.
+fn refresh_threats(table: &[ThreatRow], board: &Board, perspective: Color) -> Accumulator {
+    let view = View::new(perspective, board.king(perspective));
+    let mut rows = [&NOTHING; threats::MAX_ACTIVE];
+    let mut count = 0;
+    threats::active(&Pieces::of(board), |threat| {
+        rows[count] = &table[threat.row(view)];
+        count += 1;
+    });
+    let mut accumulator = Accumulator::default();
+    apply_threats(
+        &Accumulator::default(),
+        &mut accumulator,
+        &[],
+        &rows[..count],
+    );
+    accumulator
+}
+
+/// Les accumulateurs des menaces d'après `mv`, dérivés de ceux d'avant. Un
+/// camp se recalcule quand son roi passe d'une aile à l'autre, ce qui met
+/// toutes ses menaces en miroir ; les deux, pour un roque, une prise en
+/// passant, ou un coup qui change plus de menaces que la dérivation n'en
+/// garde.
+#[inline(always)]
+fn update_threats(
+    table: &[ThreatRow],
+    before: &Accumulators,
+    after: &mut Accumulators,
+    board: &Board,
+    mv: Move,
+    changes: &[Change],
+) {
+    let (mut removed, mut added) = (Changed::new(), Changed::new());
+    let derived = threats::changed(&Pieces::of(board), changes, &mut removed, &mut added);
+    let us = board.side_to_move();
+    let king_to = changes
+        .iter()
+        .find(|change| change.added && change.piece == Piece::King)
+        .map_or(board.king(us), |change| change.square);
+    for perspective in Color::ALL {
+        let side = THREAT_SIDES + perspective as usize;
+        let view = View::new(perspective, board.king(perspective));
+        let turned = perspective == us && View::new(us, king_to) != view;
+        let (true, false, Some(removed), Some(added)) =
+            (derived, turned, removed.get(), added.get())
+        else {
+            let mut child = board.clone();
+            child.play_unchecked(mv);
+            after[side] = refresh_threats(table, &child, perspective);
+            #[cfg(test)]
+            THREAT_REFRESHES.with(|count| count.set(count.get() + 1));
+            continue;
+        };
+        let mut rows = [[&NOTHING; threats::MAX_CHANGED]; 2];
+        for (rows, threats) in rows.iter_mut().zip([removed, added]) {
+            for (row, threat) in rows.iter_mut().zip(threats) {
+                *row = &table[threat.row(view)];
+            }
+        }
+        apply_threats(
+            &before[side],
+            &mut after[side],
+            &rows[0][..removed.len()],
+            &rows[1][..added.len()],
+        );
+    }
+}
+
+/// `target = source − removed + added`, chaque ligne de huit bits étendue à
+/// seize. En AVX2 si le processeur l'a, aux mêmes conditions que [`dot`].
+fn apply_threats(
+    source: &Accumulator,
+    target: &mut Accumulator,
+    removed: &[&ThreatRow],
+    added: &[&ThreatRow],
+) {
+    #[cfg(target_arch = "x86_64")]
+    if avx2::apply_threats(&source.0, &mut target.0, removed, added) {
+        return;
+    }
+    apply_threats_scalar(source, target, removed, added);
+}
+
+/// [`apply_threats`] en Rust ordinaire : la définition, que le chemin AVX2
+/// doit rendre au bit près.
+fn apply_threats_scalar(
+    source: &Accumulator,
+    target: &mut Accumulator,
+    removed: &[&ThreatRow],
+    added: &[&ThreatRow],
+) {
+    *target = *source;
+    for (rows, sign) in [(removed, -1), (added, 1)] {
+        for row in rows {
+            let blocks = row.0.as_chunks::<THREAT_BLOCK>().0;
+            for (units, block) in target
+                .0
+                .as_chunks_mut::<THREAT_BLOCK>()
+                .0
+                .iter_mut()
+                .zip(blocks)
+            {
+                for (eight, &first) in block.as_chunks::<8>().0.iter().zip(&BLOCK_ORDER) {
+                    for (value, &weight) in units[first..first + 8].iter_mut().zip(eight) {
+                        *value = value.wrapping_add(sign * i16::from(weight));
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1739,6 +2167,14 @@ pub(crate) mod testing {
     /// reste sous `(l2 + 1) × output / 1000 × SCALE` — quelques centaines de
     /// centièmes pour `output` = 20, comme sans couches.
     pub(crate) fn random_file_with(arch: Arch, seed: u64, hidden: i16, output: i16) -> Vec<u8> {
+        if arch.threats {
+            let without = Arch {
+                threats: false,
+                ..arch
+            };
+            let bytes = random_file_with(without, seed, hidden, output);
+            return with_threat_rows(arch, bytes, seed, i8::try_from(hidden / 4).unwrap());
+        }
         let Some(Layers { l1, l2 }) = arch.layers else {
             return file_of_any(&random_values_with(arch, seed, hidden, output));
         };
@@ -1767,6 +2203,25 @@ pub(crate) mod testing {
         bytes
     }
 
+    /// Le fichier d'un réseau à menaces, depuis celui du même réseau sans
+    /// elles : leurs lignes tirées dans `[-bound, bound]`, à la place du
+    /// bourrage, puis le bourrage.
+    pub(crate) fn with_threat_rows(arch: Arch, mut file: Vec<u8>, seed: u64, bound: i8) -> Vec<u8> {
+        let mut rng = Rng(seed ^ 0xB117 | 1);
+        file.truncate(arch.bytes_before_threats());
+        file.extend((0..THREATS * HIDDEN).map(|_| {
+            let [weight, _] = rng.spread(i16::from(bound)).to_le_bytes();
+            weight
+        }));
+        file.extend(
+            b"bullet"
+                .iter()
+                .cycle()
+                .take(arch.file_bytes() - file.len()),
+        );
+        file
+    }
+
     /// Les valeurs d'un réseau aléatoire sans couches denses d'une
     /// architecture donnée, dans l'ordre du fichier : couche cachée dans
     /// `[-hidden, hidden]`, sortie dans `[-output, output]`, biais de sortie
@@ -1790,6 +2245,7 @@ pub(crate) mod testing {
     pub(crate) const PLAIN: Arch = Arch {
         king_buckets: None,
         output_buckets: 1,
+        threats: false,
         layers: None,
     };
 
@@ -1798,7 +2254,14 @@ pub(crate) mod testing {
     pub(crate) const BUCKETED: Arch = Arch {
         king_buckets: Some(KING_BUCKETS_10),
         output_buckets: 8,
+        threats: false,
         layers: None,
+    };
+
+    /// [`BUCKETED`], et ses menaces.
+    pub(crate) const THREATENED: Arch = Arch {
+        threats: true,
+        ..BUCKETED
     };
 
     /// Un réseau aléatoire aux poids d'un réseau entraîné — bornés comme
@@ -1928,6 +2391,7 @@ mod tests {
     const DENSE: Arch = Arch {
         king_buckets: None,
         output_buckets: 8,
+        threats: false,
         layers: Some(Layers { l1: 16, l2: 32 }),
     };
 
@@ -2239,10 +2703,10 @@ mod tests {
         ] {
             let (arch, network) = dense_network(seed, l1, l2, hidden);
             let layers = network.dense.as_ref().unwrap();
-            let refreshed = positions()
-                .into_iter()
-                .step_by(4)
-                .map(|position| network.refresh(&position));
+            let refreshed = positions().into_iter().step_by(4).map(|position| {
+                let [white, black, ..] = network.refresh(&position);
+                [white, black]
+            });
             for (sample, accumulators) in refreshed.chain(drawn.iter().copied()).enumerate() {
                 let [white, black] = &accumulators;
                 for (us, them) in [(white, black), (black, white)] {
@@ -2574,7 +3038,7 @@ mod tests {
         // Un réseau à couches de seize sorties y passe à chaque évaluation.
         let (arch, network) = dense_network(73, 16, 32, 300);
         let layers = network.dense.as_ref().unwrap();
-        let [white, black] = network.refresh(&positions()[0]);
+        let [white, black, ..] = network.refresh(&positions()[0]);
         avx2::SPARSE.with(|passes| passes.set(0));
         for bucket in 0..arch.output_buckets {
             layers.forward(&white, &black, bucket);
@@ -2696,6 +3160,7 @@ mod tests {
         const C5: Arch = Arch {
             king_buckets: Some(KING_BUCKETS_16),
             output_buckets: 8,
+            threats: false,
             layers: Some(Layers { l1: 16, l2: 32 }),
         };
         let bytes = random_file_with(C5, 3, 40, 20);
@@ -3263,6 +3728,7 @@ mod tests {
         let plain = Arch {
             king_buckets: None,
             output_buckets: 1,
+            threats: false,
             layers: None,
         };
         for king in Square::ALL {
@@ -3278,6 +3744,7 @@ mod tests {
     const SIXTEEN: Arch = Arch {
         king_buckets: Some(KING_BUCKETS_16),
         output_buckets: 8,
+        threats: false,
         layers: None,
     };
 
@@ -3422,6 +3889,7 @@ mod tests {
         let arch = |output_buckets| Arch {
             king_buckets: None,
             output_buckets,
+            threats: false,
             layers: None,
         };
         for pieces in 2..=32 {
@@ -3609,12 +4077,266 @@ mod tests {
     }
 
     #[test]
+    fn un_reseau_a_menaces_a_la_taille_calculee_a_la_main() {
+        // 59 808 lignes de H octets au bout du fichier d'avant, le bourrage
+        // refait. Pour H = 256, seize seaux de roi, huit de sortie :
+        // 2 × (768·16·H + H + 8·(2H + 1)) = 6 300 176 octets, puis 15 310 848,
+        // soit 21 611 024, bourrés à 21 611 072.
+        let arch = Arch {
+            threats: true,
+            ..SIXTEEN
+        };
+        let expected = match HIDDEN {
+            256 => 21_611_072,
+            384 => 32_416_576,
+            512 => 43_222_080,
+            768 => 64_833_088,
+            other => panic!("taille à calculer à la main pour {other} unités"),
+        };
+        assert_eq!(arch.file_bytes(), expected);
+        let bytes = with_threat_rows(arch, random_file_with(SIXTEEN, 3, 40, 20), 3, 10);
+        assert_eq!(bytes.len(), expected);
+        assert!(Network::from_bytes_with(&bytes, arch).is_ok());
+        // Le même fichier n'est pas celui du réseau sans menaces, ni l'inverse.
+        assert!(Network::from_bytes_with(&bytes, SIXTEEN).is_err());
+        let without = &bytes[..SIXTEEN.file_bytes()];
+        assert!(Network::from_bytes_with(without, arch).is_err());
+    }
+
+    /// Les deux architectures à menaces que les tests éprouvent : la sortie
+    /// directe, et les couches denses de l'exemple de bullet.
+    fn threatened() -> [Arch; 2] {
+        let layers = Some(Layers { l1: 16, l2: 32 });
+        [
+            THREATENED,
+            Arch {
+                layers,
+                ..THREATENED
+            },
+        ]
+    }
+
+    #[test]
+    fn les_accumulateurs_d_un_reseau_a_menaces_sont_ceux_de_la_definition() {
+        // Relus dans le fichier, dans l'ordre où l'entraîneur l'écrit : la
+        // somme des lignes de pièces, puis, par menace, la ligne de SON entrée
+        // d'entraînement. Ni l'ordre des octets en mémoire, ni les lignes
+        // recopiées au chargement n'y paraissent.
+        let bytes = random_file_with(THREATENED, 11, 300, 127);
+        let tail = &bytes[THREATENED.bytes_before_threats()..];
+        let network = Network::from_bytes_with(&bytes, THREATENED).unwrap();
+        let mut found = 0;
+        for position in positions() {
+            let accumulators = network.refresh(&position);
+            for perspective in Color::ALL {
+                let mut expected = [0i32; HIDDEN];
+                let view = View::new(perspective, position.king(perspective));
+                threats::active(&Pieces::of(&position), |threat| {
+                    let row = &tail[threat.feature(view) * HIDDEN..][..HIDDEN];
+                    for (value, &weight) in expected.iter_mut().zip(row) {
+                        *value += i32::from(i8::from_le_bytes([weight]));
+                    }
+                    found += 1;
+                });
+                let got = accumulators[THREAT_SIDES + perspective as usize].0;
+                assert_eq!(got.map(i32::from), expected, "{position}");
+            }
+        }
+        assert!(found > 2_000, "{found} menaces");
+    }
+
+    #[test]
+    fn l_evaluation_d_un_reseau_a_menaces_lit_la_somme_des_deux_accumulateurs() {
+        // Le même réseau sans ses menaces, à qui l'on donne la somme faite à
+        // la main, rend la même évaluation : tout ce qui suit l'accumulateur
+        // est celui des autres réseaux, que leurs tests éprouvent.
+        for arch in threatened() {
+            let bytes = random_file_with(arch, 13, 80, 20);
+            let network = Network::from_bytes_with(&bytes, arch).unwrap();
+            let without = Arch {
+                threats: false,
+                ..arch
+            };
+            let mut plain = bytes[..arch.bytes_before_threats()].to_vec();
+            plain.resize(without.file_bytes(), 0);
+            let plain = Network::from_bytes_with(&plain, without).unwrap();
+            let (mut moved, mut inside) = (0, 0);
+            for position in positions() {
+                let accumulators = network.refresh(&position);
+                let mut summed = Accumulators::default();
+                for side in 0..THREAT_SIDES {
+                    let pairs = accumulators[side]
+                        .0
+                        .iter()
+                        .zip(&accumulators[THREAT_SIDES + side].0);
+                    for (sum, (&pieces, &threats)) in summed[side].0.iter_mut().zip(pairs) {
+                        *sum = pieces + threats;
+                    }
+                }
+                let got = network.evaluate(&accumulators, &position);
+                assert_eq!(got, plain.evaluate(&summed, &position), "{position}");
+                moved += usize::from(got != plain.evaluate(&accumulators, &position));
+                inside += usize::from(got.abs() < MATE_THRESHOLD - 1);
+            }
+            assert!(
+                moved > 50 && inside > 50,
+                "{moved} évaluations déplacées, {inside} non bornées"
+            );
+        }
+    }
+
+    #[test]
+    fn la_somme_saturee_des_accumulateurs_s_active_comme_la_somme_exacte() {
+        let extremes = [i16::MIN, -30_720, -1, 0, 1, 100, 255, 256, 30_480, i16::MAX];
+        for pieces in extremes {
+            for threats in extremes {
+                let sum =
+                    Accumulator([pieces; HIDDEN]).with_threats(&Accumulator([threats; HIDDEN]));
+                let exact = (i32::from(pieces) + i32::from(threats)).clamp(0, QA);
+                assert!(
+                    sum.0
+                        .iter()
+                        .all(|&value| i32::from(value.clamp(0, QA_I16)) == exact),
+                    "{pieces} + {threats}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn le_produit_avec_les_menaces_est_celui_de_la_somme() {
+        // La définition : la somme saturée, puis le produit scalaire. Aux
+        // extrêmes d'un accumulateur et d'un poids admis compris.
+        let mut rng = Rng(0xD07);
+        #[cfg(target_arch = "x86_64")]
+        avx2::DOTS.with(|count| count.set(0));
+        for round in 0..200 {
+            let mut draw = |bound: i16| -> [i16; HIDDEN] {
+                std::array::from_fn(|_| match round {
+                    0 => bound,
+                    1 => -bound,
+                    _ => rng.spread(bound),
+                })
+            };
+            let bound = if round % 2 == 0 { i16::MAX } else { 300 };
+            let (pieces, threats) = (Accumulator(draw(bound)), Accumulator(draw(bound)));
+            let weights = draw(i16::try_from(MAX_OUTPUT_WEIGHT).unwrap());
+            assert_eq!(
+                dot_with_threats(&pieces, &threats, &weights),
+                dot_scalar(&pieces.with_threats(&threats).0, &weights)
+            );
+        }
+        #[cfg(target_arch = "x86_64")]
+        if std::arch::is_x86_feature_detected!("avx2") {
+            assert_eq!(avx2::DOTS.with(std::cell::Cell::get), 200);
+        }
+    }
+
+    #[test]
+    fn l_increment_d_un_reseau_a_menaces_egale_le_recalcul() {
+        // Des parties entières au hasard, l'accumulateur dérivé de coup en
+        // coup sans être recalculé, comme la pile de la recherche.
+        let network =
+            Network::from_bytes_with(&random_file_with(THREATENED, 17, 150, 127), THREATENED)
+                .unwrap();
+        let mut cache = network.refresh_cache();
+        let mut rng = Rng(0x7117);
+        let (mut plies, mut crossings, mut whole) = (0, 0, 0);
+        THREAT_REFRESHES.with(|count| count.set(0));
+        for _ in 0..60 {
+            let mut position = Board::default();
+            let mut accumulators = network.refresh(&position);
+            for _ in 0..200 {
+                let moves = moves_of(&position);
+                if moves.is_empty() {
+                    break;
+                }
+                let us = position.side_to_move();
+                let mv = moves[usize::try_from(rng.next() % moves.len() as u64).unwrap()];
+                let mut after = accumulators;
+                network.apply_move(&accumulators, &mut after, &position, mv, &mut cache);
+                let mut child = position.clone();
+                child.play_unchecked(mv);
+                assert_eq!(after, network.refresh(&child), "{mv} sur {position}");
+                let mut buffer = [BLANK; 4];
+                let count = changes(&position, mv, &mut buffer);
+                let passant = count == 3 && buffer[1].square != buffer[2].square;
+                if count == 4 || passant {
+                    whole += 1;
+                } else if View::new(us, position.king(us)) != View::new(us, child.king(us)) {
+                    crossings += 1;
+                }
+                accumulators = after;
+                position = child;
+                plies += 1;
+            }
+        }
+        assert!(
+            plies > 5_000 && crossings > 100 && whole > 5,
+            "{plies} demi-coups, {crossings} rois d'une aile à l'autre, {whole} roques ou prises en passant"
+        );
+        // Un camp par roi qui passe d'une aile à l'autre, les deux pour un
+        // roque ou une prise en passant, et rien d'autre : recalculer partout
+        // rendrait les mêmes accumulateurs.
+        assert_eq!(
+            THREAT_REFRESHES.with(std::cell::Cell::get),
+            crossings + 2 * whole
+        );
+    }
+
+    #[test]
+    fn les_lignes_de_menaces_en_avx2_sont_celles_du_calcul_scalaire() {
+        // Les poids aux deux bornes d'un `i8` compris, où deux lignes sommées
+        // par paires atteignent −256 ; des comptes pairs et impairs, dont zéro.
+        let mut rng = Rng(0xA5A5);
+        let table: Vec<ThreatRow> = (0..64)
+            .map(|index| {
+                ThreatRow(std::array::from_fn(|_| match index {
+                    0 | 1 => i8::MIN,
+                    2 | 3 => i8::MAX,
+                    _ => i8::try_from(rng.spread(127)).unwrap(),
+                }))
+            })
+            .collect();
+        #[cfg(target_arch = "x86_64")]
+        avx2::THREATS.with(|passes| passes.set(0));
+        for removed in 0..6 {
+            for added in 0..6 {
+                let mut draw = |count: usize| -> Vec<usize> {
+                    (0..count)
+                        .map(|_| usize::try_from(rng.next() % 64).unwrap())
+                        .collect()
+                };
+                let (removed, added) = match (removed, added) {
+                    (2, 2) => (vec![0, 1], vec![2, 3]),
+                    (3, 3) => (vec![2, 3, 2], vec![0, 1, 0]),
+                    _ => (draw(removed), draw(added)),
+                };
+                let rows = |indices: &[usize]| -> Vec<&ThreatRow> {
+                    indices.iter().map(|&index| &table[index]).collect()
+                };
+                let (minus, plus) = (rows(&removed), rows(&added));
+                let source = Accumulator(std::array::from_fn(|_| rng.spread(i16::MAX)));
+                let (mut got, mut expected) = (Accumulator::default(), Accumulator::default());
+                apply_threats(&source, &mut got, &minus, &plus);
+                apply_threats_scalar(&source, &mut expected, &minus, &plus);
+                assert_eq!(got, expected, "−{removed:?} +{added:?}");
+            }
+        }
+        #[cfg(target_arch = "x86_64")]
+        if std::arch::is_x86_feature_detected!("avx2") {
+            assert_eq!(avx2::THREATS.with(std::cell::Cell::get), 36);
+        }
+    }
+
+    #[test]
     fn sans_seaux_un_coup_ne_recalcule_jamais() {
         // L'architecture de N4 : un seul bloc, pas de retournement — aucun
         // coup de roi ne franchit rien.
         let plain = Arch {
             king_buckets: None,
             output_buckets: 1,
+            threats: false,
             layers: None,
         };
         let network = Network::from_bytes_with(
@@ -3915,6 +4637,7 @@ mod tests {
         const LAYERED: Arch = Arch {
             king_buckets: Some(KING_BUCKETS_16),
             output_buckets: 8,
+            threats: false,
             layers: Some(Layers { l1: 16, l2: 32 }),
         };
         const CONFRONTATION: [(&str, i32, i32); 18] = [

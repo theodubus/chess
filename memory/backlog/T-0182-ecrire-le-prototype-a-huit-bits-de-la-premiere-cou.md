@@ -14,4 +14,4 @@ Le SIMD à la main ne sort pas de l'exception d'ADR-0039 : confronté à la vers
 - [x] le produit `u8` × `i8` par quatre, l'entrée creuse par groupes de quatre, confrontés à leur version scalaire (J-2026-12-26-AK)
 - [x] la permutation des neurones, et la part de groupes nuls avant et après (J-2026-12-26-AK)
 - [x] le rapport de vitesse au réseau qui joue, levier par levier, au journal, et la suite qu'il décide : × 0,88, le match (J-2026-12-26-AK, J-2026-12-26-AL)
-- [ ] ses deux matchs contre n10r16h512 relevés, et la règle de J-2026-12-26-AL appliquée
+- [ ] ses deux matchs contre n10r16h512 relevés, et la règle de J-2026-12-26-AL appliquée — à `8+0,08`, +2,03 ± 2,70 (J-2026-12-27-T) ; le long en cours

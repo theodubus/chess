@@ -12,6 +12,7 @@ on:
     branches: ["**"]
     paths:
       - "engine/src/nnue.rs"
+      - "engine/src/threats.rs"
       - "engine/Cargo.toml"
       - "tools/nnue-train/**"
       - "rust-toolchain.toml"
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - "engine/src/nnue.rs"
+      - "engine/src/threats.rs"
       - "engine/Cargo.toml"
       - "tools/nnue-train/**"
       - "rust-toolchain.toml"
