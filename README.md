@@ -2,6 +2,10 @@
 
 Un moteur d'échecs UCI écrit en Rust, et l'interface qui va avec.
 
+**[Jouer contre ShallowRed dans le navigateur](https://theodubus.github.io/chess/)**,
+sur ordinateur ou téléphone, sans rien installer. C'est le même moteur, compilé en
+WebAssembly ; il y calcule moins vite que le binaire natif.
+
 Le nom est un contrepied de Deep Blue, doublé de la couleur de la rouille et
 d'un aveu sur la profondeur de recherche.
 
