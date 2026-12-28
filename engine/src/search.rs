@@ -27,7 +27,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use cozy_chess::{BitBoard, Board, Color, Move, Piece, PieceMoves, Rank, Square};
+use cozy_chess::{
+    BitBoard, Board, Color, Move, Piece, PieceMoves, Rank, Square, get_bishop_moves,
+    get_knight_moves, get_pawn_attacks, get_rook_moves,
+};
 
 use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
 use crate::memory::Histories;
@@ -75,7 +78,7 @@ const fn reglage_lu(texte: &str) -> i64 {
 macro_rules! reglage {
     ($(#[$doc:meta])* $nom:ident: $type:ty = $defaut:expr) => {
         $(#[$doc])*
-        const $nom: $type = match option_env!(concat!("SR_", stringify!($nom))) {
+        pub(crate) const $nom: $type = match option_env!(concat!("SR_", stringify!($nom))) {
             Some(texte) => {
                 let valeur = reglage_lu(texte);
                 // Par `i128` : un aller-retour par `i64` laisserait passer un
@@ -197,6 +200,174 @@ reglage! {
     /// d'être sautée, en valeurs de pièces — voir [`quiescence_see_prunable`]
     /// (T-0179).
     SEE_QS_MARGIN: i32 = -20
+}
+
+reglage! {
+    /// À un, une pièce clouée ne reprend, dans l'échange statique, que sur la
+    /// ligne de son clouage, tant que son cloueur est là (T-0186).
+    SEE_PINS: i32 = 0
+}
+
+reglage! {
+    /// À un, un nœud dont l'évaluation atteint bêta vaut « s'améliore » pour
+    /// l'élagage par compte (T-0186).
+    LMP_ABOVE_BETA: i32 = 0
+}
+
+reglage! {
+    /// À un, la recherche singulière n'est jamais un nœud de coupure (T-0186).
+    SINGULAR_NOT_CUT: i32 = 0
+}
+
+reglage! {
+    /// La réduction itérative interne aussi quand l'entrée de la table a plus
+    /// de tant de plis de retard sur le nœud ; zéro : jamais (T-0186).
+    IIR_TABLE_GAP: i32 = 0
+}
+
+reglage! {
+    /// À un, la correction apprend aussi d'un meilleur coup qui perd à
+    /// l'échange (T-0186).
+    CORRECT_LOSING_CAPTURE: i32 = 0
+}
+
+reglage! {
+    /// À un, la quiescence qui coupe au stand pat écrit sa borne et son
+    /// évaluation, si la table ne sait rien de la position (T-0186).
+    QS_STORE_STAND: i32 = 0
+}
+
+reglage! {
+    /// Les plis que le coup de la table garde au moins en variante principale,
+    /// dès l'itération [`PV_TABLE_MOVE_ITERATION`] ; zéro : il tombe en
+    /// quiescence comme un autre (T-0186).
+    PV_TABLE_MOVE_DEPTH: i32 = 0
+}
+
+/// La première itération où [`PV_TABLE_MOVE_DEPTH`] agit.
+const PV_TABLE_MOVE_ITERATION: u32 = 9;
+
+/// La profondeur qu'une entrée de la table doit avoir pour que
+/// [`PV_TABLE_MOVE_DEPTH`] croie son coup.
+const PV_TABLE_MOVE_ENTRY: i32 = 2;
+
+reglage! {
+    /// La note qui déplace d'un coup le seuil de l'élagage par compte ; zéro :
+    /// le seuil ne dépend pas du coup (T-0186).
+    LMP_NOTE: i32 = 0
+}
+
+reglage! {
+    /// Ce que le coup nul exige au-dessus de bêta à la profondeur zéro, trente
+    /// de moins par pli, en unités du réseau ; zéro : rien (T-0186).
+    NULL_MARGIN: i32 = 0
+}
+
+reglage! {
+    /// Ce que la futilité inverse demande de plus quand l'adversaire a une
+    /// prise facile ([`faces_easy_capture`]) ; zéro : rien (T-0186).
+    RFP_EASY_CAPTURE: i32 = 0
+}
+
+reglage! {
+    /// Ce que la futilité inverse demande de moins, par pli, quand la table ne
+    /// sait rien du nœud ; zéro : rien (T-0186).
+    RFP_NO_ENTRY: i32 = 0
+}
+
+reglage! {
+    /// À un, une parade qui perd à l'échange se saute en quiescence dès qu'un
+    /// coup évite le mat (T-0186).
+    QS_EVASION_SEE: i32 = 0
+}
+
+reglage! {
+    /// À plus de tant sous alpha, la quiescence saute tout échange qui ne gagne
+    /// rien, en unités du réseau ; zéro : jamais (T-0186).
+    QS_EVEN_TRADE: i32 = 0
+}
+
+reglage! {
+    /// À un, la quiescence cherche d'abord le coup tranquille de la table, hors
+    /// variante principale, s'il n'a pas échoué par le bas (T-0186). Un seul par
+    /// ligne de quiescence : elle ne voit pas les répétitions (F-0013), et deux
+    /// tranquilles qui se répondent y tournaient jusqu'à [`MAX_PLY`], à chaque
+    /// étage un sous-arbre de captures.
+    QS_TABLE_QUIET: i32 = 0
+}
+
+reglage! {
+    /// Sous la profondeur des singulières, le coup de la table d'un nœud évalué
+    /// de tant sous alpha, sa borne basse, gagne un pli ; zéro : jamais
+    /// (T-0186).
+    LOW_SINGULAR_MARGIN: i32 = 0
+}
+
+reglage! {
+    /// Un coup nul qui échoue à moins de tant de bêta ôte un pli au nœud ;
+    /// zéro : jamais (T-0186).
+    NULL_NEAR_MISS: i32 = 0
+}
+
+reglage! {
+    /// À un, une capture que ProbCut a vue sous bêta attend avec les perdantes
+    /// (T-0186).
+    PROBCUT_DEMOTES: i32 = 0
+}
+
+/// Les captures d'un nœud que [`PROBCUT_DEMOTES`] retient, au plus.
+const DEMOTED: usize = 8;
+
+reglage! {
+    /// Les killers essayés à chaque ply, deux au plus (T-0186).
+    KILLER_SLOTS: usize = 2
+}
+
+reglage! {
+    /// À un, un tranquille se réduit d'un pli de moins quand l'entrée de la
+    /// table est aussi profonde que le nœud (T-0186).
+    LMR_TABLE_DEPTH: i32 = 0
+}
+
+reglage! {
+    /// À un, un échec par le haut de l'aspiration remonte aussi alpha
+    /// (T-0186).
+    ASPIRATION_RAISE: i32 = 0
+}
+
+reglage! {
+    /// Ce que le papillon garde d'un coup joué à l'autre, en 1/1024 ; 1 024 :
+    /// tout (T-0186).
+    BUTTERFLY_KEEP: i32 = 1_024
+}
+
+reglage! {
+    /// À un, la gravité de la continuation amortit la somme de ses notes et la
+    /// moitié du papillon, pas chaque note sur elle-même (T-0186).
+    CONTINUATION_BASE: i32 = 0
+}
+
+reglage! {
+    /// La note que chaque entrée du papillon porte à sa naissance (T-0186).
+    BUTTERFLY_BIRTH: i16 = 0
+}
+
+reglage! {
+    /// La note que chaque entrée de la continuation porte à sa naissance
+    /// (T-0186).
+    CONTINUATION_BIRTH: i16 = 0
+}
+
+reglage! {
+    /// Le malus d'un tranquille décroît avec son rang parmi ceux qui ont échoué
+    /// — voir [`decayed_malus`] ; zéro : le même pour tous (T-0186).
+    MALUS_DECAY: i32 = 0
+}
+
+reglage! {
+    /// À un, le bonus d'une coupure hors variante principale croît avec les
+    /// coups cherchés avant elle (T-0186).
+    BONUS_FAILED: i32 = 0
 }
 
 /// Profondeur minimale pour tenter un coup nul.
@@ -688,6 +859,15 @@ pub struct Search {
     /// Un coup qui réfute une variante à un ply donné en réfute souvent
     /// d'autres au même ply : l'essayer tôt coûte un test et rapporte beaucoup.
     killers: Vec<[u16; 2]>,
+    /// Par ply, les captures que ProbCut vient de voir sous bêta — voir
+    /// [`PROBCUT_DEMOTES`]. Le nœud les recopie avant de chercher : une
+    /// recherche singulière récrit cette ligne.
+    demoted: Vec<[u16; DEMOTED]>,
+    /// L'itération en cours de l'approfondissement ; zéro hors de lui.
+    iteration: u32,
+    /// Vrai sous un tranquille que la quiescence tient de la table — voir
+    /// [`QS_TABLE_QUIET`].
+    under_table_quiet: bool,
     /// Ce que les recherches ont appris : le papillon, la continuation et
     /// l'historique de correction, en un seul bloc — voir [`Histories`].
     histories: Box<Histories>,
@@ -818,7 +998,10 @@ impl Search {
             published: 0,
             is_helper: false,
             killers: vec![[0; 2]; MAX_PLY],
-            histories: Histories::new(),
+            demoted: vec![[0; DEMOTED]; MAX_PLY],
+            iteration: 0,
+            under_table_quiet: false,
+            histories: newborn_histories(),
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
@@ -1152,11 +1335,11 @@ impl Search {
     pub fn clear_table(&mut self) {
         self.tt.clear();
         self.killers.fill([0; 2]);
-        self.histories.butterfly.fill(0);
-        self.histories.continuation.fill(0);
+        self.histories.butterfly.fill(BUTTERFLY_BIRTH);
+        self.histories.continuation.fill(CONTINUATION_BIRTH);
         self.clear_correction();
         for helper in &mut self.helpers {
-            helper.histories.continuation.fill(0);
+            helper.histories.continuation.fill(CONTINUATION_BIRTH);
             helper.clear_correction();
         }
     }
@@ -1252,6 +1435,7 @@ impl Search {
         self.killers.fill([0; 2]);
         // Le papillon passe d'un coup à l'autre, comme la continuation : la
         // gravité oublie ce qui ne sert plus (n° 23). `ucinewgame` le vide.
+        self.age_butterfly();
         self.node_limit = limits.nodes;
         self.set_deadlines(limits, position.board().side_to_move());
 
@@ -1409,6 +1593,7 @@ impl Search {
         self.root_best = None;
         self.path = history.to_vec();
         self.killers.fill([0; 2]);
+        self.age_butterfly();
         // Pas de reprise d'une ardoise perdue, contrairement à `go` : un
         // auxiliaire qui panique emporte toute la recherche avec lui.
         let mut scratch = std::mem::take(&mut self.scratch);
@@ -1449,6 +1634,7 @@ impl Search {
         previous: i32,
         scratch: &mut [Slate],
     ) -> i32 {
+        self.iteration = iteration;
         if iteration <= ASPIRATION_MIN_DEPTH || previous.abs() > MATE_THRESHOLD {
             return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
         }
@@ -1475,6 +1661,9 @@ impl Search {
                 beta = alpha.midpoint(beta);
                 alpha = score.saturating_sub(delta).max(-INFINITY);
             } else if score >= beta {
+                if ASPIRATION_RAISE != 0 {
+                    alpha = alpha.max(beta.saturating_sub(delta));
+                }
                 beta = score.saturating_add(delta).min(INFINITY);
             } else {
                 return score;
@@ -1577,6 +1766,22 @@ impl Search {
             || eval::is_insufficient_material(board)
     }
 
+    /// Use le papillon entre deux coups joués, à [`BUTTERFLY_KEEP`].
+    fn age_butterfly(&mut self) {
+        if BUTTERFLY_KEEP != 1_024 {
+            for note in &mut self.histories.butterfly {
+                *note = aged(*note, BUTTERFLY_KEEP);
+            }
+        }
+    }
+
+    /// Ce que la gravité de la continuation amortit pour `mv` quand
+    /// [`CONTINUATION_BASE`] le dit : la somme de ses notes de contexte, et la
+    /// moitié de celle du papillon (Stormphrax `06d5691`, Integral `917f00c`).
+    fn continuation_base(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
+        weigh_quiet(self.quiet_notes(mv, target, context), [64, 128, 128])
+    }
+
     /// Retient un coup tranquille qui vient de provoquer une coupure bêta,
     /// joué depuis `board`, les deux coups qui précèdent le nœud étant
     /// `context`.
@@ -1591,15 +1796,27 @@ impl Search {
         depth: i32,
         context: [Option<usize>; 2],
     ) {
-        let bonus = history_bonus(depth);
+        self.reward_quiet(board, mv, ply, history_bonus(depth), context);
+    }
+
+    /// [`Search::remember_quiet`], son bonus déjà fixé.
+    fn reward_quiet(
+        &mut self,
+        board: &Board,
+        mv: Move,
+        ply: usize,
+        bonus: i16,
+        context: [Option<usize>; 2],
+    ) {
         let target = piece_to(board, mv);
+        let base = (CONTINUATION_BASE != 0).then(|| self.continuation_base(mv, target, context));
         for previous in context.into_iter().flatten() {
             if let Some(value) = self
                 .histories
                 .continuation
                 .get_mut(previous * PIECE_TO + target)
             {
-                learn(value, bonus, CONTINUATION_CAP);
+                learn_continuation(value, bonus, base);
             }
         }
 
@@ -1621,6 +1838,15 @@ impl Search {
         }
     }
 
+    /// Les killers du ply `ply` que [`KILLER_SLOTS`] laisse essayer, zéro à la
+    /// place des autres.
+    fn killers_at(&self, ply: usize) -> [u16; 2] {
+        tried_killers(
+            self.killers.get(ply).copied().unwrap_or([0; 2]),
+            KILLER_SLOTS,
+        )
+    }
+
     /// Note un coup pour l'ordonnancement.
     ///
     /// Un bon ordre ne change pas le résultat de la recherche, seulement le
@@ -1636,13 +1862,12 @@ impl Search {
         }
 
         let packed = pack_move(mv);
-        if let Some(slot) = self.killers.get(ply) {
-            if slot[0] == packed {
-                return SCORE_KILLER_1;
-            }
-            if slot[1] == packed {
-                return SCORE_KILLER_2;
-            }
+        let killers = self.killers_at(ply);
+        if killers[0] == packed {
+            return SCORE_KILLER_1;
+        }
+        if killers[1] == packed {
+            return SCORE_KILLER_2;
         }
         self.history_score(mv)
     }
@@ -1660,9 +1885,12 @@ impl Search {
         depth: i32,
         context: [Option<usize>; 2],
     ) {
-        let malus = history_malus(depth, MALUS_PERCENT);
-        for &mv in tried {
+        let full = history_malus(depth, MALUS_PERCENT);
+        for (rank, &mv) in tried.iter().enumerate() {
+            let malus = decayed_malus(full, rank, MALUS_DECAY);
             let target = piece_to(board, mv);
+            let base =
+                (CONTINUATION_BASE != 0).then(|| self.continuation_base(mv, target, context));
             if let Some(value) = self
                 .histories
                 .butterfly
@@ -1676,7 +1904,7 @@ impl Search {
                     .continuation
                     .get_mut(previous * PIECE_TO + target)
                 {
-                    learn(value, -malus, CONTINUATION_CAP);
+                    learn_continuation(value, -malus, base);
                 }
             }
         }
@@ -1695,6 +1923,12 @@ impl Search {
     /// papillon, plus la continuation sachant chacun des deux coups qui
     /// précèdent. `target` est l'index [`piece_to`] du coup.
     fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
+        weigh_quiet(self.quiet_notes(mv, target, context), QUIET_WEIGHTS)
+    }
+
+    /// Les trois notes que pèse [`Search::quiet_score`] : le papillon, puis la
+    /// continuation sachant chacun des deux coups qui précèdent.
+    fn quiet_notes(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> [i32; 3] {
         let [reply, follow] = context.map(|previous| {
             previous
                 .and_then(|previous| {
@@ -1705,7 +1939,7 @@ impl Search {
                 })
                 .map_or(0, i32::from)
         });
-        weigh_quiet([self.history_score(mv), reply, follow], QUIET_WEIGHTS)
+        [self.history_score(mv), reply, follow]
     }
 
     /// Les trois lignes dont la somme, à la case d'arrivée, vaut
@@ -2030,14 +2264,22 @@ impl Search {
         // La valeur de la table à la place de l'évaluation, quand sa borne la
         // dit plus juste (B-0112) : pour cette coupure seulement.
         let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
-        let relief = if improving { RFP_IMPROVING * depth } else { 0 };
+        let unknown = if excluded.is_none() && beta.abs() < MATE_THRESHOLD {
+            rfp_relief(depth, hit.is_some(), RFP_NO_ENTRY)
+        } else {
+            0
+        };
+        let relief = unknown + if improving { RFP_IMPROVING * depth } else { 0 };
         if let Some(score) = self.reverse_futility_cut(
             board,
             depth,
             ply,
             beta.saturating_sub(relief),
             &mut futility_eval,
-        ) {
+        ) && (RFP_EASY_CAPTURE == 0
+            || score - RFP_MARGIN * depth + relief >= beta + RFP_EASY_CAPTURE
+            || !faces_easy_capture(board))
+        {
             return score;
         }
 
@@ -2057,6 +2299,7 @@ impl Search {
         // - **sous bêta à l'évaluation statique**, l'hypothèse « ma position
         //   est déjà assez bonne » n'a presque aucune chance — voir
         //   `null_move_worth_trying` (C33).
+        let mut near_miss = 0;
         if ply > 0
             && excluded.is_none()
             && depth >= NULL_MOVE_MIN_DEPTH
@@ -2065,7 +2308,7 @@ impl Search {
             && has_non_pawn_material(board)
             && null_move_worth_trying(
                 *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
-                beta,
+                beta + self.network_margin(null_margin(depth, NULL_MARGIN)),
             )
             && let Some(passed) = board.null_move()
         {
@@ -2102,6 +2345,9 @@ impl Search {
                     score
                 };
             }
+            if NULL_NEAR_MISS != 0 && score > beta - self.network_margin(NULL_NEAR_MISS) {
+                near_miss = 1;
+            }
         }
 
         // GÉNÉRATION PAR ÉTAPES (A18). Les coups sortent un par un, et chaque
@@ -2112,9 +2358,14 @@ impl Search {
         // nœuds ne cherchaient aucun coup tranquille.
         // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
         // racine : l'approfondissement itératif y garde toujours un coup.
+        let depth = depth - near_miss;
         let depth = if ply > 0 {
             // Une recherche singulière a son coup de la table : exclu.
-            iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
+            iir_depth(
+                depth,
+                excluded.is_some()
+                    || has_search_move(hit, tt_move) && !lags_behind(hit, depth, IIR_TABLE_GAP),
+            )
         } else {
             depth
         };
@@ -2131,11 +2382,16 @@ impl Search {
             tt_move,
             excluded,
         };
+        if PROBCUT_DEMOTES != 0
+            && let Some(slot) = self.demoted.get_mut(ply)
+        {
+            *slot = [0; DEMOTED];
+        }
         if let Some(score) = self.prob_cut(board, &node, &mut slate.moves, rest) {
             return score;
         }
 
-        let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
+        let killers = self.killers_at(ply);
         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
         // nôtre avant lui. La continuation note chaque tranquille sachant
         // l'un et l'autre.
@@ -2145,6 +2401,11 @@ impl Search {
                 .and_then(|p| self.moved.get(p).copied().flatten()),
         ];
         let mut picker = MovePicker::new(slate, tt_move, killers, context);
+        if PROBCUT_DEMOTES != 0
+            && let Some(&demoted) = self.demoted.get(ply)
+        {
+            picker.demoted = demoted;
+        }
 
         let original_alpha = alpha;
         let mut best = -INFINITY;
@@ -2162,8 +2423,11 @@ impl Search {
         // Les tranquilles réellement cherchés, que punira une coupure (C49).
         let mut tried = [NO_MOVE; MALUS_QUIETS];
         let mut tried_count = 0usize;
+        // Tous les coups cherchés sans coupure, captures comprises.
+        let mut failed = 0i32;
         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
-        let prune_threshold = lmp_threshold(depth, improving);
+        let above = LMP_ABOVE_BETA != 0 && static_eval.is_some_and(|eval| eval >= beta);
+        let prune_threshold = lmp_threshold(depth, improving || above);
         let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
 
         while let Some(mv) = picker.next_move(self, board) {
@@ -2211,7 +2475,7 @@ impl Search {
                     ply,
                     sbeta - 1,
                     sbeta,
-                    cut_node,
+                    cut_node && SINGULAR_NOT_CUT == 0,
                     rest,
                 );
                 if let Some(slot) = self.excluded.get_mut(ply) {
@@ -2230,6 +2494,20 @@ impl Search {
                 {
                     self.negative_extended |= extension < 0;
                 }
+            } else if LOW_SINGULAR_MARGIN != 0
+                && ply > 0
+                && ply < 2 * self.iteration as usize
+                && excluded.is_none()
+                && depth < SINGULAR_MIN_DEPTH
+                && Some(mv) == tt_move
+                && low_singular(
+                    static_eval,
+                    hit,
+                    alpha,
+                    self.network_margin(LOW_SINGULAR_MARGIN),
+                )
+            {
+                extension = 1;
             }
 
             // L'échange statique dans la recherche principale (C38) — voir
@@ -2254,7 +2532,16 @@ impl Search {
             // perdantes, et le compte ne se déclenche pas si tôt : trois
             // tranquilles vus au moins, la table et un killer n'en font que
             // deux.
-            if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, prune_threshold) {
+            // Un killer sort avant d'être noté : il garde le seuil nu.
+            let threshold = if LMP_NOTE != 0 && quiet && !killers.contains(&pack_move(mv)) {
+                prune_threshold.map(|bare| {
+                    let note = self.quiet_score(mv, piece_to(board, mv), context);
+                    noted_threshold(bare, note, LMP_NOTE)
+                })
+            } else {
+                prune_threshold
+            };
+            if self.late_move_prune(quiet, in_check, ply, best, quiets_seen, threshold) {
                 #[cfg(test)]
                 assert!(
                     !picker.pending_tactical(),
@@ -2301,7 +2588,15 @@ impl Search {
             // Le seau de l'enfant, préchargé avant la dérivation de son
             // accumulateur (T-0089) : `search_node` comme la quiescence le
             // sonderont (B-0108).
-            let new_depth = depth - 1 + extension;
+            let mut new_depth = depth - 1 + extension;
+            if PV_TABLE_MOVE_DEPTH != 0
+                && pv_node
+                && Some(mv) == tt_move
+                && self.iteration >= PV_TABLE_MOVE_ITERATION
+                && hit.is_some_and(|hit| i32::from(hit.depth) >= PV_TABLE_MOVE_ENTRY)
+            {
+                new_depth = new_depth.max(PV_TABLE_MOVE_DEPTH);
+            }
             self.tt.prefetch(child.hash());
             if let Some(slot) = self.moved.get_mut(ply + 1) {
                 *slot = Some(piece_to(board, mv));
@@ -2334,17 +2629,23 @@ impl Search {
                 // gravité, qui a désormais une échelle.
                 let note = self.quiet_score(mv, piece_to(board, mv), context);
                 let note = self.lmr_note(note + LMR_NOTE_OFFSET);
+                // Dans une recherche singulière, l'entrée parle du nœud entier.
+                let known = LMR_TABLE_DEPTH != 0
+                    && excluded.is_none()
+                    && hit.is_some_and(|hit| i32::from(hit.depth) >= depth);
                 if LMR_FINE != 0 {
                     let fine = self.fine_reduction(depth, index)
                         + i32::from(cut_node) * LMR_CUT_FINE
                         + i32::from(!improving) * LMR_WORSENING
                         + i32::from(tt_capture) * LMR_TT_CAPTURE
                         - i32::from(pv_node) * LMR_PV
+                        - i32::from(known) * PLY_FRACTION
                         - correction.abs().min(1_024) * LMR_CORRECTION / 16;
                     fine_modulated_reduction(fine, note, depth)
                 } else {
                     modulated_reduction(
-                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE
+                            - i32::from(known),
                         note,
                         depth,
                     )
@@ -2424,13 +2725,19 @@ impl Search {
                         if quiet && is_trivial_cut(tried_count, depth) {
                             self.remember_killer(mv, ply);
                         } else if quiet {
-                            self.remember_quiet(board, mv, ply, depth, context);
+                            if BONUS_FAILED != 0 && !pv_node {
+                                let bonus = scaled_bonus(history_bonus(depth), failed);
+                                self.reward_quiet(board, mv, ply, bonus, context);
+                            } else {
+                                self.remember_quiet(board, mv, ply, depth, context);
+                            }
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
                         }
                         break;
                     }
                 }
             }
+            failed += 1;
             // Au-delà de `MALUS_QUIETS` tranquilles, les suivants ne sont plus
             // retenus : `get_mut` tient la borne sans comparaison qu'aucun
             // test n'atteindrait.
@@ -2480,7 +2787,7 @@ impl Search {
         // quand le meilleur coup capture — l'écart y tient au matériel
         // pris, pas à la position (Stockfish 17.1).
         if let Some(estimate) = static_eval
-            && !best_move.is_some_and(|mv| captured_piece(board, mv).is_some())
+            && !best_move.is_some_and(|mv| hides_correction(board, mv, CORRECT_LOSING_CAPTURE != 0))
             && informs_correction(best, estimate, beta, best_move.is_some())
         {
             self.update_correction(board, ply, correction_bonus(best, estimate, depth));
@@ -2581,6 +2888,10 @@ impl Search {
             stand_pat = corrected(known, correction);
             let stand = refined_stand_pat(hit, stand_pat);
             if stand >= beta {
+                if QS_STORE_STAND != 0 && hit.is_none() {
+                    self.tt
+                        .store_eval(key, None, stand, QS_DEPTH, Bound::Lower, ply_i32, raw);
+                }
                 return stand;
             }
             if stand > alpha {
@@ -2588,11 +2899,24 @@ impl Search {
             }
         }
 
-        let count = if in_check {
+        let mut count = if in_check {
             self.ordered_moves(board, ply, buffer)
         } else {
             tactical_moves(board, None, buffer)
         };
+        let mut table_quiet = None;
+        if QS_TABLE_QUIET != 0
+            && !in_check
+            && !pv_node
+            && !self.under_table_quiet
+            && let Some(mv) = promised_quiet(board, hit)
+            && let Some(slot) = buffer.get_mut(count)
+        {
+            // Le coup de la table passe en tête plus bas, où qu'il soit.
+            *slot = (mv, 0);
+            count += 1;
+            table_quiet = Some(mv);
+        }
         if count == 0 {
             if in_check {
                 return -MATE + ply_i32;
@@ -2642,6 +2966,21 @@ impl Search {
             if quiescence_see_prunable(board, mv, in_check) {
                 continue;
             }
+            if QS_EVASION_SEE != 0
+                && in_check
+                && best > -MATE_THRESHOLD
+                && loses_exchange(board, mv)
+            {
+                continue;
+            }
+            if QS_EVEN_TRADE != 0
+                && !in_check
+                && alpha.abs() < MATE_THRESHOLD
+                && stand_pat + self.network_margin(QS_EVEN_TRADE) <= alpha
+                && gains_nothing(board, mv)
+            {
+                continue;
+            }
 
             // Le coup qui mène à l'enfant, que lit la continuation de la
             // correction de son évaluation.
@@ -2655,7 +2994,13 @@ impl Search {
             self.tt.prefetch(child.hash());
             self.push_move(board, mv, ply);
 
+            if QS_TABLE_QUIET != 0 && Some(mv) == table_quiet {
+                self.under_table_quiet = true;
+            }
             let score = -self.quiescence(&child, -beta, -alpha, ply + 1, rest);
+            if QS_TABLE_QUIET != 0 && Some(mv) == table_quiet {
+                self.under_table_quiet = false;
+            }
 
             if self.aborted {
                 return 0;
@@ -2822,6 +3167,14 @@ impl Search {
                 if score.abs() < MATE_THRESHOLD {
                     return Some(score - (raised - beta));
                 }
+            } else if PROBCUT_DEMOTES != 0
+                && score < beta
+                && let Some(slot) = self
+                    .demoted
+                    .get_mut(ply)
+                    .and_then(|row| row.iter_mut().find(|slot| **slot == 0))
+            {
+                *slot = pack_move(mv);
             }
         }
         None
@@ -3025,6 +3378,9 @@ struct MovePicker<'b> {
     losing: usize,
     /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
     context: [Option<usize>; 2],
+    /// Les captures que ProbCut a vues sous bêta, à ranger avec les perdantes
+    /// — voir [`PROBCUT_DEMOTES`].
+    demoted: [u16; DEMOTED],
 }
 
 impl<'b> MovePicker<'b> {
@@ -3047,6 +3403,7 @@ impl<'b> MovePicker<'b> {
             last: i32::MAX,
             losing: 0,
             context,
+            demoted: [0; DEMOTED],
         }
     }
 
@@ -3066,7 +3423,10 @@ impl<'b> MovePicker<'b> {
                 let (mv, score) = self.slate.moves[self.next];
                 self.next += 1;
                 // Les tactiques sortent, l'étage suivant déjà posé.
-                if self.stage == Stage::Killers && see_prunable(board, mv, false) {
+                if self.stage == Stage::Killers
+                    && (see_prunable(board, mv, false)
+                        || PROBCUT_DEMOTES != 0 && self.demoted.contains(&pack_move(mv)))
+                {
                     // Jamais de chevauchement : 218 coups légaux au plus, dont
                     // chacun n'est ici qu'une fois, et le tampon en tient 256.
                     self.losing += 1;
@@ -3505,6 +3865,106 @@ fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
     if score >= beta { before + 1 } else { 0 }
 }
 
+/// Les deux killers d'un ply, zéro à la place de ceux au-delà de `slots`.
+fn tried_killers(killers: [u16; 2], slots: usize) -> [u16; 2] {
+    std::array::from_fn(|k| if k < slots { killers[k] } else { 0 })
+}
+
+/// Ce que la futilité inverse demande de moins à la profondeur `depth` :
+/// `per_ply` par pli si la table ne sait rien du nœud, rien sinon.
+fn rfp_relief(depth: i32, known: bool, per_ply: i32) -> i32 {
+    if known { 0 } else { per_ply * depth }
+}
+
+/// Ce que le coup nul exige au-dessus de bêta à la profondeur `depth` : `base`
+/// moins trente par pli, jamais moins que bêta.
+fn null_margin(depth: i32, base: i32) -> i32 {
+    (base - 30 * depth).max(0)
+}
+
+/// Vrai si l'entrée de la table a plus de `gap` plis de retard sur le nœud, de
+/// profondeur `depth` ; jamais à zéro.
+fn lags_behind(hit: Option<Hit>, depth: i32, gap: i32) -> bool {
+    gap != 0 && hit.is_some_and(|hit| i32::from(hit.depth) + gap < depth)
+}
+
+/// Le seuil de l'élagage par compte d'un coup de note `note` : `bare`, un coup
+/// de plus ou de moins par `step` de note.
+fn noted_threshold(bare: usize, note: i32, step: i32) -> usize {
+    bare.saturating_add_signed((note / step) as isize)
+}
+
+/// Vrai si le coup de la table d'un nœud peu profond passe pour seul à tenir :
+/// il atteint sa borne basse là où l'évaluation reste `margin` sous alpha.
+fn low_singular(static_eval: Option<i32>, hit: Option<Hit>, alpha: i32, margin: i32) -> bool {
+    static_eval.is_some_and(|eval| eval <= alpha - margin)
+        && hit.is_some_and(|hit| hit.bound == Bound::Lower)
+}
+
+/// Vrai si le meilleur coup `mv` empêche la correction d'apprendre : une
+/// capture, dont l'écart tient au matériel pris. Avec `losing`, sauf celle qui
+/// perd à l'échange.
+fn hides_correction(board: &Board, mv: Move, losing: bool) -> bool {
+    captured_piece(board, mv).is_some() && !(losing && see_prunable(board, mv, false))
+}
+
+/// Le coup tranquille que la table promet à la quiescence : le sien, légal,
+/// si son entrée n'est pas une borne supérieure.
+fn promised_quiet(board: &Board, hit: Option<Hit>) -> Option<Move> {
+    hit.filter(|hit| hit.bound != Bound::Upper)
+        .and_then(|hit| hit.mv)
+        .filter(|&mv| {
+            mv.promotion.is_none() && captured_piece(board, mv).is_none() && board.is_legal(mv)
+        })
+}
+
+/// Vrai si `mv`, capture ou tranquille, perd du matériel à l'échange ; jamais
+/// une promotion.
+fn loses_exchange(board: &Board, mv: Move) -> bool {
+    see_prunable(board, mv, false)
+        || mv.promotion.is_none()
+            && captured_piece(board, mv).is_none()
+            && see::see_quiet(board, mv) < 0
+}
+
+/// Vrai si la capture `mv` ne gagne rien à l'échange. Une victime plus chère
+/// que l'agresseur, ou prise par le roi, gagne toujours : l'échange ne s'y
+/// calcule pas.
+fn gains_nothing(board: &Board, mv: Move) -> bool {
+    let (Some(victim), Some(attacker)) = (captured_piece(board, mv), piece_at(board, mv.from))
+    else {
+        return false;
+    };
+    mv.promotion.is_none()
+        && attacker != Piece::King
+        && see::piece_value(victim) <= see::piece_value(attacker)
+        && see::see(board, mv) <= 0
+}
+
+/// Vrai si l'adversaire du camp au trait a une prise facile : une de nos
+/// pièces attaquée par moindre qu'elle — un pion contre une figure, une
+/// mineure contre une tour ou la dame, une tour contre la dame (T-0129).
+#[must_use]
+pub fn faces_easy_capture(board: &Board) -> bool {
+    let us = board.side_to_move();
+    let occupied = board.occupied();
+    let ours = |piece| board.colored_pieces(us, piece);
+    let attacks = |piece, reach: &dyn Fn(Square) -> BitBoard| {
+        board
+            .colored_pieces(!us, piece)
+            .into_iter()
+            .fold(BitBoard::EMPTY, |set, from| set | reach(from))
+    };
+    let queens = ours(Piece::Queen);
+    let majors = ours(Piece::Rook) | queens;
+    let figures = ours(Piece::Knight) | ours(Piece::Bishop) | majors;
+    let by_pawn = attacks(Piece::Pawn, &|from| get_pawn_attacks(from, !us));
+    let by_minor = attacks(Piece::Knight, &|from| get_knight_moves(from))
+        | attacks(Piece::Bishop, &|from| get_bishop_moves(from, occupied));
+    let by_rook = attacks(Piece::Rook, &|from| get_rook_moves(from, occupied));
+    !((by_pawn & figures) | (by_minor & majors) | (by_rook & queens)).is_empty()
+}
+
 /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
 /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
 /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
@@ -3850,11 +4310,13 @@ reglage! {
     LMR_CORRECTION: i32 = 40
 }
 
-/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
-/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
-/// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
-/// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
-const LMR_NOTE_OFFSET: i32 = 2_050;
+reglage! {
+    /// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus
+    /// des coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
+    /// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
+    /// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
+    LMR_NOTE_OFFSET: i32 = 2_050
+}
 
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
@@ -4116,6 +4578,51 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
     let mut value = i32::from(*note);
     gravity(&mut value, i32::from(delta), i32::from(cap));
     *note = value as i16;
+}
+
+/// [`learn`] sur une note de continuation, dont la gravité amortit `base`
+/// quand elle en reçoit une : la note elle-même sinon. Une somme de notes passe
+/// le plafond d'une seule, la note se borne donc à lui.
+fn learn_continuation(note: &mut i16, delta: i16, base: Option<i32>) {
+    let Some(base) = base else {
+        learn(note, delta, CONTINUATION_CAP);
+        return;
+    };
+    let cap = i32::from(CONTINUATION_CAP);
+    let delta = i32::from(delta);
+    let decay = i64::from(base) * i64::from(delta.abs()) / i64::from(cap);
+    let value = i32::from(*note) + delta - decay as i32;
+    *note = value.clamp(-cap, cap) as i16;
+}
+
+/// Une note du papillon après un coup joué : `keep` 1/1024 de ce qu'elle était.
+fn aged(note: i16, keep: i32) -> i16 {
+    (i32::from(note) * keep / 1_024) as i16
+}
+
+/// Le malus du tranquille de rang `rank` parmi ceux qui ont échoué : divisé par
+/// `(1 + rang × decay / 1024)²` (Integral `29456bb`, à 45).
+fn decayed_malus(malus: i16, rank: usize, decay: i32) -> i16 {
+    let denominator = 1_024 + i64::from(decay) * rank as i64;
+    (i64::from(malus) * 1_024 * 1_024 / (denominator * denominator)) as i16
+}
+
+/// Le bonus d'une coupure après `failed` coups cherchés en vain : 1/256 de plus
+/// par coup (Stormphrax `7ab17a8`).
+fn scaled_bonus(bonus: i16, failed: i32) -> i16 {
+    (i32::from(bonus) * (256 + failed) / 256) as i16
+}
+
+/// Des historiques neufs, chaque note à celle de sa naissance.
+fn newborn_histories() -> Box<Histories> {
+    let mut histories = Histories::new();
+    if BUTTERFLY_BIRTH != 0 {
+        histories.butterfly.fill(BUTTERFLY_BIRTH);
+    }
+    if CONTINUATION_BIRTH != 0 {
+        histories.continuation.fill(CONTINUATION_BIRTH);
+    }
+    histories
 }
 
 /// Les tranquilles cherchés avant une coupure que le malus d'historique
@@ -4829,6 +5336,202 @@ mod tests {
         assert!(frontier_futile(-100, 160, 60));
         assert!(!frontier_futile(0, 160, 159));
         assert!(!frontier_futile(1, 160, 160));
+    }
+
+    /// Une entrée de la table, pour les règles qui la lisent (T-0186).
+    fn entree(depth: i8, bound: Bound, mv: Option<Move>) -> Option<Hit> {
+        Some(Hit {
+            mv,
+            score: 0,
+            depth,
+            bound,
+            eval: None,
+        })
+    }
+
+    #[test]
+    fn un_killer_au_dela_des_places_ne_s_essaie_pas() {
+        assert_eq!(tried_killers([7, 9], 2), [7, 9]);
+        assert_eq!(tried_killers([7, 9], 1), [7, 0]);
+        assert_eq!(tried_killers([7, 9], 0), [0, 0]);
+    }
+
+    #[test]
+    fn la_futilite_inverse_se_relache_par_pli_sans_entree() {
+        assert_eq!(rfp_relief(5, false, 26), 130);
+        assert_eq!(rfp_relief(5, true, 26), 0, "la table sait quelque chose");
+        assert_eq!(rfp_relief(5, false, 0), 0, "éteinte");
+    }
+
+    #[test]
+    fn la_marge_du_coup_nul_decroit_avec_la_profondeur() {
+        assert_eq!(null_margin(3, 170), 80);
+        assert_eq!(null_margin(5, 170), 20);
+        assert_eq!(null_margin(6, 170), 0, "jamais sous bêta");
+        assert_eq!(null_margin(3, 0), 0, "éteinte");
+    }
+
+    #[test]
+    fn une_entree_en_retard_de_plus_de_quatre_plis_ne_retient_pas_la_reduction() {
+        let hit = entree(5, Bound::Lower, None);
+        assert!(!lags_behind(hit, 9, 4), "quatre plis exactement");
+        assert!(lags_behind(hit, 10, 4));
+        assert!(!lags_behind(None, 10, 4), "sans entrée");
+        assert!(!lags_behind(hit, 40, 0), "éteinte");
+    }
+
+    #[test]
+    fn la_note_deplace_le_seuil_du_compte_sans_passer_sous_zero() {
+        assert_eq!(noted_threshold(6, 8_191, 8_192), 6);
+        assert_eq!(noted_threshold(6, 8_192, 8_192), 7);
+        assert_eq!(noted_threshold(6, -16_384, 8_192), 4);
+        assert_eq!(noted_threshold(1, -60_000, 8_192), 0);
+    }
+
+    #[test]
+    fn un_coup_de_table_peu_profond_est_seul_sous_alpha_et_sa_borne_basse() {
+        let basse = entree(2, Bound::Lower, None);
+        assert!(low_singular(Some(78), basse, 100, 22));
+        assert!(!low_singular(Some(79), basse, 100, 22), "un de trop");
+        assert!(!low_singular(None, basse, 100, 22), "en échec");
+        assert!(!low_singular(
+            Some(0),
+            entree(2, Bound::Exact, None),
+            100,
+            22
+        ));
+        assert!(!low_singular(
+            Some(0),
+            entree(2, Bound::Upper, None),
+            100,
+            22
+        ));
+        assert!(!low_singular(Some(0), None, 100, 22));
+    }
+
+    #[test]
+    fn la_correction_n_apprend_que_d_une_capture_perdante() {
+        // La tour e4 prend le pion e5, que f6 reprend : elle perd. Le pion e4
+        // prend d5, que personne ne défend : elle gagne.
+        let perd = board("4k3/8/5p2/4p3/4R3/8/8/4K3 w - - 0 1");
+        let gagne = board("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1");
+        let e5 = cozy_chess::util::parse_uci_move(&perd, "e4e5").unwrap();
+        let d5 = cozy_chess::util::parse_uci_move(&gagne, "e4d5").unwrap();
+        let tranquille = cozy_chess::util::parse_uci_move(&perd, "e4e3").unwrap();
+        for (b, mv, sans, avec, cas) in [
+            (&perd, e5, true, false, "la capture qui perd"),
+            (&gagne, d5, true, true, "la capture qui gagne"),
+            (&perd, tranquille, false, false, "le tranquille"),
+        ] {
+            assert_eq!(hides_correction(b, mv, false), sans, "{cas}");
+            assert_eq!(hides_correction(b, mv, true), avec, "{cas}");
+        }
+    }
+
+    #[test]
+    fn la_table_ne_promet_a_la_quiescence_qu_un_tranquille_legal() {
+        let b = board("4k3/8/5p2/4p3/4R3/8/8/4K3 w - - 0 1");
+        let mv = |uci: &str| uci.parse::<Move>().unwrap();
+        let tranquille = mv("e4a4");
+        for bound in [Bound::Lower, Bound::Exact] {
+            let promis = promised_quiet(&b, entree(3, bound, Some(tranquille)));
+            assert_eq!(promis, Some(tranquille));
+        }
+        for (hit, cas) in [
+            (
+                entree(3, Bound::Upper, Some(tranquille)),
+                "échec par le bas",
+            ),
+            (entree(3, Bound::Lower, Some(mv("e4e5"))), "une capture"),
+            (entree(3, Bound::Lower, Some(mv("a1a2"))), "un coup illégal"),
+            (entree(3, Bound::Lower, None), "sans coup"),
+            (None, "sans entrée"),
+        ] {
+            assert_eq!(promised_quiet(&b, hit), None, "{cas}");
+        }
+    }
+
+    #[test]
+    fn un_echange_se_juge_perdant_ou_sans_gain() {
+        // Valeurs de `see` : e4e5 perd (100 − 500) ; e4d4 se pose sous le pion
+        // e5, −500 ; e4e3 ne risque rien.
+        let b = board("4k3/8/5p2/4p3/4R3/8/8/4K3 w - - 0 1");
+        let mv = |b: &Board, uci: &str| cozy_chess::util::parse_uci_move(b, uci).unwrap();
+        assert!(loses_exchange(&b, mv(&b, "e4e5")));
+        assert!(loses_exchange(&b, mv(&b, "e4d4")));
+        assert!(!loses_exchange(&b, mv(&b, "e4e3")));
+        assert!(gains_nothing(&b, mv(&b, "e4e5")), "elle perd");
+        assert!(!gains_nothing(&b, mv(&b, "e4e3")), "pas une capture");
+        // Un pion prend un pion : repris par c6, l'échange est égal ; sans
+        // défense, il gagne un pion.
+        let egal = board("4k3/8/2p5/3p4/4P3/8/8/4K3 w - - 0 1");
+        let gain = board("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1");
+        assert!(gains_nothing(&egal, mv(&egal, "e4d5")));
+        assert!(!gains_nothing(&gain, mv(&gain, "e4d5")));
+        assert!(!loses_exchange(&egal, mv(&egal, "e4d5")));
+        // Le roi ne prend que ce que rien ne défend.
+        let roi = board("4k3/8/8/8/8/8/3p4/4K3 w - - 0 1");
+        assert!(!gains_nothing(&roi, mv(&roi, "e1d2")));
+        // Une promotion ne perd ni n'égalise jamais, même reprise.
+        let promo = board("r2k4/1P6/8/8/8/8/8/4K3 w - - 0 1");
+        for uci in ["b7b8q", "b7a8q"] {
+            assert!(!loses_exchange(&promo, mv(&promo, uci)), "{uci}");
+            assert!(!gains_nothing(&promo, mv(&promo, uci)), "{uci}");
+        }
+    }
+
+    #[test]
+    fn une_prise_facile_est_une_piece_attaquee_par_moindre_qu_elle() {
+        for (fen, attendu, cas) in [
+            // Aux Blancs de jouer : les Noirs attaquent.
+            (
+                "4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1",
+                true,
+                "un pion, un cavalier",
+            ),
+            (
+                "4k3/8/8/8/3p4/2P5/8/4K3 w - - 0 1",
+                false,
+                "un pion, un pion",
+            ),
+            (
+                "4k3/8/8/4n3/8/3R4/8/4K3 w - - 0 1",
+                true,
+                "un cavalier, une tour",
+            ),
+            (
+                "4k3/8/8/4n3/8/3B4/8/4K3 w - - 0 1",
+                false,
+                "un cavalier, un fou",
+            ),
+            ("7k/8/8/6b1/8/4R3/8/4K3 w - - 0 1", true, "un fou, une tour"),
+            ("7k/8/8/6b1/5P2/4R3/8/4K3 w - - 0 1", false, "un fou barré"),
+            (
+                "3rk3/8/8/8/8/3Q4/8/4K3 w - - 0 1",
+                true,
+                "une tour, la dame",
+            ),
+            (
+                "3rk3/8/8/8/8/3R4/8/4K3 w - - 0 1",
+                false,
+                "une tour, une tour",
+            ),
+            (
+                "3qk3/8/8/8/8/3Q4/8/4K3 w - - 0 1",
+                false,
+                "la dame, la dame",
+            ),
+            // Aux Noirs de jouer, les mêmes attaques ne sont plus subies ; et
+            // un pion blanc attaque vers le haut.
+            (
+                "4k3/8/8/8/3p4/2N5/8/4K3 b - - 0 1",
+                false,
+                "au camp qui attaque",
+            ),
+            ("4k3/8/3n4/4P3/8/8/8/4K3 b - - 0 1", true, "un pion blanc"),
+        ] {
+            assert_eq!(faces_easy_capture(&board(fen)), attendu, "{cas}");
+        }
     }
 
     /// Un nœud au ply 1, hors échec, comme `search_node` le tend à ProbCut.
@@ -6761,6 +7464,87 @@ mod tests {
         // Jamais sous zéro, ni au point de vider la recherche.
         assert_eq!(fine_modulated_reduction(fine, 60_000, 10), 0);
         assert_eq!(fine_modulated_reduction(9 * PLY_FRACTION, 0, 5), 3);
+    }
+
+    #[test]
+    fn la_continuation_amortit_la_base_qu_on_lui_donne() {
+        let cap = i32::from(CONTINUATION_CAP);
+        // Sans base, la gravité d'une note sur elle-même.
+        let (mut a, mut b) = (9_000i16, 9_000i16);
+        learn_continuation(&mut a, 1_000, None);
+        learn(&mut b, 1_000, CONTINUATION_CAP);
+        assert_eq!(a, b);
+        // Sa propre note pour base rend la même.
+        let mut c = 9_000i16;
+        learn_continuation(&mut c, 1_000, Some(9_000));
+        assert_eq!(c, b);
+        // Une somme deux fois plus grande amortit deux fois plus, dans les deux
+        // sens du bonus.
+        let mut d = 9_000i16;
+        learn_continuation(&mut d, 1_000, Some(18_000));
+        assert_eq!(i32::from(d), 9_000 + 1_000 - 18_000 * 1_000 / cap);
+        let mut e = 9_000i16;
+        learn_continuation(&mut e, -1_000, Some(18_000));
+        assert_eq!(i32::from(e), 9_000 - 1_000 - 18_000 * 1_000 / cap);
+        // Une base de l'autre signe pousse la note : elle s'arrête au plafond.
+        let mut f = CONTINUATION_CAP;
+        learn_continuation(&mut f, 1_000, Some(-60_000));
+        assert_eq!(f, CONTINUATION_CAP);
+        let mut g = -CONTINUATION_CAP;
+        learn_continuation(&mut g, -1_000, Some(60_000));
+        assert_eq!(g, -CONTINUATION_CAP);
+    }
+
+    #[test]
+    fn la_base_de_la_continuation_compte_la_moitie_du_papillon() {
+        let b = board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        let e4: Move = "e2e4".parse().unwrap();
+        let target = piece_to(&b, e4);
+        let mut s = search();
+        s.histories.butterfly[e4.from as usize * 64 + e4.to as usize] = 600;
+        s.histories.continuation[7 * PIECE_TO + target] = 5_000;
+        s.histories.continuation[8 * PIECE_TO + target] = -1_000;
+        assert_eq!(s.continuation_base(e4, target, [Some(7), Some(8)]), 4_300);
+        assert_eq!(s.continuation_base(e4, target, NO_CONTEXT), 300);
+    }
+
+    #[test]
+    fn le_papillon_s_use_sans_changer_de_signe() {
+        assert_eq!(aged(1_000, 768), 750);
+        assert_eq!(aged(-1_000, 768), -750);
+        assert_eq!(aged(1, 768), 0);
+        assert_eq!(aged(BUTTERFLY_CAP, 1_024), BUTTERFLY_CAP);
+    }
+
+    #[test]
+    fn le_malus_decroit_avec_le_rang() {
+        assert_eq!(decayed_malus(1_000, 0, 45), 1_000);
+        // 1024² / (1024 + 450)² = 0,4826.
+        assert_eq!(decayed_malus(1_000, 10, 45), 482);
+        assert_eq!(decayed_malus(1_000, 63, 0), 1_000, "éteint");
+        assert!(decayed_malus(1_000, 20, 45) < decayed_malus(1_000, 19, 45));
+    }
+
+    #[test]
+    fn le_bonus_croit_avec_les_coups_echoues() {
+        assert_eq!(scaled_bonus(1_024, 0), 1_024);
+        assert_eq!(scaled_bonus(1_024, 64), 1_280);
+        // Au plus de coups légaux, il tient encore sous le plafond.
+        let most = scaled_bonus(HISTORY_BONUS_MAX as i16, 218);
+        assert!(most > HISTORY_BONUS_MAX as i16 && most <= BUTTERFLY_CAP);
+    }
+
+    #[test]
+    fn un_bonus_donne_s_ecrit_comme_celui_de_sa_profondeur() {
+        let b = board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        let e4: Move = "e2e4".parse().unwrap();
+        let (mut s, mut t) = (search(), search());
+        s.remember_quiet(&b, e4, 3, 6, [Some(40), None]);
+        t.reward_quiet(&b, e4, 3, history_bonus(6), [Some(40), None]);
+        let note = |s: &Search| s.quiet_score(e4, piece_to(&b, e4), [Some(40), None]);
+        assert!(note(&s) > 0);
+        assert_eq!(note(&s), note(&t));
+        assert_eq!(s.killers[3], t.killers[3]);
     }
 
     #[test]
