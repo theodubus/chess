@@ -1,0 +1,26 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0201 — Entraîner n10r16h384mg400, le premier réseau à menaces, sur la carte de Théo, une vingtaine d'heures
+
+> statut : ouvert · origine : J-2026-12-28-AB · besoin : B-0117 · pour : humain · branche : reseau/b117 · lu : backlog@b924d1fd
+
+**Ce que c'est** : un seul réseau, le premier qui voie quelle pièce en attaque quelle autre, comme ceux des moteurs les plus forts. Il se mesure ensuite contre n10r16h512g400, son jumeau sans menaces, et dit si l'entraînement long doit en porter. J'en attends entre −35 et +30 Elo, vers zéro : il ralentit le moteur, et rien n'a encore mesuré chez nous ce qu'il rend (J-2026-12-28-W).
+
+**Quand** : quand Théo le veut, une fois n10r16h768lg400 fini et poussé (T-0196). Son verdict n'est pas à attendre.
+
+**Combien** : une vingtaine d'heures, de 12 à 30, jamais mesuré. L'essai du début le dit en un quart d'heure ; au-delà de trente heures annoncées, le script s'arrête sans rien lancer.
+
+**Avant** : le portable sur secteur, capot ouvert ; `donnees/b24` et `donnees/b23` toujours là, et 22 Go libres.
+
+```sh
+cd ~/shallowred/chess
+git switch main && git pull --ff-only
+bash tools/seance-b117.sh nuit veille
+```
+
+Attendre la ligne `lance   n10r16h384mg400` avant de s'éloigner. À la fin, `LA SÉANCE EST FINIE`, et le portable se met en veille ; sans `veille`, il reste allumé. **Pour une pause** : `Ctrl+Z` fige, `fg` reprend sans rien perdre ; un arrêt franc fait repartir de zéro.
+
+**Une ligne `ÉCHEC` ou `ARRÊT`** : envoyer `~/shallowred/seances/b117/resume.txt` à l'agent.
+
+## Fait quand
+
+- [ ] le réseau poussé sur `reseau/b117`, ou l'échec rapporté avec `resume.txt`

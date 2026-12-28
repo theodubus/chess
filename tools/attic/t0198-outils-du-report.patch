@@ -1,6 +1,6 @@
 diff --git a/tools/sonde-t0198/LISEZMOI.md b/tools/sonde-t0198/LISEZMOI.md
 new file mode 100644
-index 00000000..d1a677bc
+index 00000000..67321fa0
 --- /dev/null
 +++ b/tools/sonde-t0198/LISEZMOI.md
 @@ -0,0 +1,13 @@
@@ -14,7 +14,7 @@ index 00000000..d1a677bc
 +4. `essai.sh <lots>` (clippy, tests debug du moteur) et `verif2.sh <lots>` (format, tous les tests optimisés, acceptation) ; `rustines_attic` y tombe, attendu : la rustine du lot est appliquée.
 +5. `recaler.sh s.loin s.init s.vieil7 s.malusd s.cbase` : la réduction moyenne à la profondeur 16 ; un décalage corrigé s'écrit dans `decalages.json`, `{"loin": …}`.
 +6. `cand.sh <lot> "<titre>"`, commit ; `rev.sh <lot> "<quoi>"`, commit ; `SESSION` est l'identifiant de la session. Une paire par lot, un commit par commande, un seul push pour toutes.
-+7. `rang.py > rang.txt`, puis `ENTREE=<J-…> FINIS="<noms lus>" ranger.py --ecrire` : la file, d'après `shas.txt` ; `partis.txt`, les titres des runs de `match.yml`, garde sur leur base les matchs déjà commencés. `tableau.py` en rend le tableau pour le journal.
++7. `rang.py > rang.txt`, puis `ENTREE=<J-…> FINIS="<noms lus>" ranger.py --ecrire > rangee.txt` : la file, d'après `shas.txt` ; `partis.txt`, les titres des runs de `match.yml`, garde sur leur base les matchs déjà commencés. `tableau.py <sa sortie>` en rend le tableau pour le journal.
 +
 +`prolonge.py` calcule le θ prolongé (T-0197), depuis le dossier de `revue7-gradient-spsa.patch` et ses journaux.
 diff --git a/tools/sonde-t0198/batir.sh b/tools/sonde-t0198/batir.sh
@@ -56,7 +56,7 @@ index 00000000..cd0fa326
 +for n in "$@"; do cd $W/$n; ( cargo clippy --all-targets --all-features -- -D warnings; echo "clippy=$?"; cargo test -p shallowred --lib; echo "lib=$?" ) > $W/$n.essai 2>&1; echo "$n $(grep '^clippy=\|^lib=\|^test result' $W/$n.essai | tr '\n' ' ')"; done
 diff --git a/tools/sonde-t0198/formes.tsv b/tools/sonde-t0198/formes.tsv
 new file mode 100644
-index 00000000..3dffac86
+index 00000000..404a72a8
 --- /dev/null
 +++ b/tools/sonde-t0198/formes.tsv
 @@ -0,0 +1,70 @@
@@ -82,7 +82,7 @@ index 00000000..3dffac86
 +t0172	t0172.1	SR_BEYOND_BETA_MARGIN=150	T-0172 bonus au-delà de bêta
 +t0172	t0172.2	SR_BUTTERFLY_SIDES=1	T-0172 papillon par camp
 +t0172	t0172.3	SR_PAWN_HISTORY_WEIGHT=2	T-0172 historique de pions
-+t0172	t0172.4	SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835	T-0172 continuation lointaine
++t0172	t0172.4	SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=2745	T-0172 continuation lointaine
 +t0178	t0178.0		t0178 éteint
 +t0178	t0178.1	SR_EXT_ONLY_REPLY=1	T-0178 parade unique
 +t0178	t0178.2	SR_EXT_PAWN_SEVENTH=1	T-0178 pion en septième
@@ -112,7 +112,7 @@ index 00000000..3dffac86
 +t0186	t0186.21	SR_ASPIRATION_RAISE=1	T-0186 aspiration, alpha remonté
 +t0186	t0186.22	SR_QS_TABLE_QUIET=1	T-0186 tranquille de la table en quiescence
 +t0186	t0186.23	SR_PROBCUT_DEMOTES=1	T-0186 ProbCut range avec les perdantes
-+t0186	t0186.24	SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=1623	T-0186 continuation amortie sur sa somme
++t0186	t0186.24	SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375	T-0186 continuation amortie sur sa somme
 +t0186	t0186.3	SR_IIR_TABLE_GAP=4	T-0186 réduction interne, entrée en retard
 +t0186	t0186.4	SR_SEE_PINS=1	T-0186 clouages dans l'échange statique
 +t0186	t0186.5	SR_CORRECT_LOSING_CAPTURE=1	T-0186 correction, meilleur coup perdant
@@ -123,11 +123,11 @@ index 00000000..3dffac86
 +t0188	t0188.0		t0188 éteint
 +t0188	t0188.1	SR_SOFT_BEHIND_PERCENT=75	T-0188 retard à la pendule
 +mains	s.main	SR_X=1	témoin
-+t0172s	s.loin	SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835	loin
++t0172s	s.loin	SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=2745	loin
 +t0186s	s.init	SR_BUTTERFLY_BIRTH=153 SR_CONTINUATION_BIRTH=1309 SR_LMR_NOTE_OFFSET=518	init
 +t0186s	s.vieil7	SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402	vieil7
 +t0186s	s.malusd	SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132	malusd
-+t0186s	s.cbase	SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=1623	cbase
++t0186s	s.cbase	SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375	cbase
 +t0197	t0197.0		T-0197 éteint
 +t0197	t0197.1	SR_THETA_PROLONGE=1	T-0197 θ prolongé
 diff --git a/tools/sonde-t0198/meme.py b/tools/sonde-t0198/meme.py
@@ -327,26 +327,26 @@ index 00000000..fb4b89bb
 +printf 'Révoque %s, %s, le temps de ses matchs\n\nDispense-doc: révocation d'"'"'un commit de mesure\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/'"${SESSION:?}"'\n' "$2" "${c:0:8}" > $B/msg.txt
 diff --git a/tools/sonde-t0198/tableau.py b/tools/sonde-t0198/tableau.py
 new file mode 100644
-index 00000000..eedabba3
+index 00000000..b4d65e73
 --- /dev/null
 +++ b/tools/sonde-t0198/tableau.py
 @@ -0,0 +1,21 @@
-+"""tableau.py : le tableau de la file rangée, pour le journal — rang, match, attendu écrit, gain attendu pour cent jobs."""
-+import re,subprocess,sys,os
++"""tableau.py <ce que ranger.py --ecrire a imprimé> : le tableau de la file rangée, pour le journal — rang, match, attendu écrit, gain attendu pour cent jobs."""
++import re,sys
 +src=open('rang.py').read(); F={l.split('|')[0]:l.split('|')[1:] for l in re.search(r"'''(.*?)'''",src,re.S)[1].split('\n')}
-+out=subprocess.run([sys.executable,'ranger.py'],capture_output=True,text=True,check=True).stdout
-+g={}; exec(src.split("def match")[0],{}) if 0 else None
++out=open(sys.argv[1]).read()
 +rt=open('ranger.py').read(); cles=eval(re.search(r'^cles=(\{.*\})$',rt,re.M)[1])
 +R={}
 +for l in open('rang.txt'): x,j,n=re.match(r'([\d.]+) Elo.*jobs +([\d.]+)  (.*)',l.strip()).groups(); R[n]=(x,j)
 +import tomllib
 +d=tomllib.loads(open('/home/user/chess/tools/file-des-matchs.toml').read()); J=open('/home/user/chess/memory/journal/2026-12-28.md').read()
 +code={m[2]:m[1] for m in re.finditer(r'^\| \d+ \| `(\w+)`, `([^`]+)` \|',J,re.M)}
++code={k.split()[0]:v for k,v in code.items()}  # le décalage recalé change la fin des réglages
 +nom={'T-0197 θ prolongé':'T-0197 θ prolongé'}
 +for m in d['match']:
 +    r=m.get('reglages',''); lot=m['nom'][:6]
 +    if lot in('T-0189','T-0190','T-0148','T-0197') or (lot!='T-0137' and lot!='T-0186' and r.split('=')[0] not in cles): continue
-+    nom[m['nom']]='T-0137 remplacement' if lot=='T-0137' else 'T-0186 '+code[r] if lot=='T-0186' else cles[r.split('=')[0]]
++    nom[m['nom']]='T-0137 remplacement' if lot=='T-0137' else 'T-0186 '+code[r.split()[0]] if lot=='T-0186' else cles[r.split('=')[0]]
 +f=lambda x:('+' if float(x)>0 else '')+x.replace('.',',').replace('-','−')
 +print('| rang | match | attendu, à 80 % | jobs attendus | Elo pour cent jobs |\n|---|---|---|---|---|')
 +for l in out.strip().split('\n'):

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0199 — Préparer la séance d'un réseau à menaces sans couches, 384 ou 256 unités, 400 superlots, contre n10r16h512g400, et la proposer à Théo
 
-> statut : ouvert · origine : J-2026-12-28-U · besoin : B-0117 · lu : backlog@f53b9c42
+> statut : fait · origine : J-2026-12-28-U · besoin : B-0117 · lu : backlog@f53b9c42 · ref : J-2026-12-28-AB
 
 Retenu par Théo (D-0133) : la carte aurait ainsi toujours une séance d'avance. Un seul levier, les menaces, contre une base déjà entraînée, n10r16h512g400. Leur temps par nœud est mesuré, × 1,21 à 256 unités et × 1,38 à 384 (J-2026-12-26-AN) ; le moteur (T-0191) et l'entraîneur (T-0192) les savent.
 
@@ -11,7 +11,7 @@ Le skill `preparer-une-seance`. La séance part quand Théo le veut.
 
 ## Fait quand
 
-- [ ] le script de la séance éprouvé sans carte, la forme, l'attendu et ses suites au journal
-- [ ] la séance proposée à Théo, avec sa commande
+- [x] le script de la séance éprouvé sans carte, la forme, l'attendu et ses suites au journal
+- [x] la séance proposée à Théo, avec sa commande
 
-**Écrit le 28 déc.** (J-2026-12-28-W) : `tools/seance-b117.sh`, 384 unités, ses huit scénarios au banc ; restent les tests de l'entraîneur et du moteur à cette forme, puis la proposition.
+**Écrit le 28 déc.** (J-2026-12-28-W) : `tools/seance-b117.sh`, 384 unités, ses huit scénarios au banc ; les tests de l'entraîneur et du moteur à cette forme, puis la proposition à Théo, T-0201 (J-2026-12-28-AB).

@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0198 — Porter la file des matchs sur la base du θ et la ranger par gain attendu par job, les formes de T-0152 derrière
 
-> statut : en cours · origine : J-2026-12-28-U · besoin : B-0160 · lu : backlog@f53b9c42
+> statut : fait · origine : J-2026-12-28-U · besoin : B-0160 · lu : backlog@f53b9c42 · ref : J-2026-12-28-AA
 
 Retenu par Théo (D-0133), à mener en premier. Les 54 matchs pas commencés de la file jouent contre un moteur d'avant le `θ`, entré le 28 déc. : ~584 jobs, près de quatre jours à seize places, dont une vingtaine modulent une grandeur que le `θ` a déplacée d'un pas ou plus.
 
@@ -15,6 +15,6 @@ Retenu par Théo (D-0133), à mener en premier. Les 54 matchs pas commencés de 
 
 ## Fait quand
 
-- [ ] chaque match pas commencé pointe un commit qui porte le `θ`, ou sa raison d'y échapper est au journal
-- [ ] éteinte, chaque forme rend `main` au nœud près ; allumée, un autre arbre ; les cinq décalages recalés
-- [ ] la file rangée par gain attendu par job, le tableau au journal
+- [x] chaque match pas commencé pointe un commit qui porte le `θ`, ou sa raison d'y échapper est au journal
+- [x] éteinte, chaque forme rend `main` au nœud près ; allumée, un autre arbre ; les cinq décalages recalés (J-2026-12-28-AA)
+- [x] la file rangée par gain attendu par job, le tableau au journal
