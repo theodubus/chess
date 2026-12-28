@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0164 — Relever les trois réseaux de D-0116, annoncer l'ordre que prédit leur perte tenue à l'écart, puis les mesurer contre leur base
 
-> statut : ouvert · origine : J-2026-12-25-Y · besoin : B-0022 · après : T-0163 · lu : backlog@2aabb1f1
+> statut : fait · origine : J-2026-12-25-Y · besoin : B-0022 · après : T-0163 · lu : backlog@2aabb1f1 · ref : J-2026-12-28-B
 
 Le plan, les attendus et ce que chaque réseau décide : J-2026-12-25-M ; la perte attendue : J-2026-12-25-Y. Les skills `preparer-une-seance`
 (point 4), `embarquer-un-reseau`, `sonder-les-marges`, `lancer-un-match`. Un réseau se relève dès qu'il est poussé, sans attendre les autres.
@@ -15,6 +15,6 @@ Le plan, les attendus et ce que chaque réseau décide : J-2026-12-25-M ; la per
 
 ## Fait quand
 
-- [ ] chaque réseau relevé contre ses attendus, au journal
-- [ ] l'ordre que prédit la perte tenue à l'écart écrit avant leurs matchs (B-0071), puis confronté à leurs verdicts
-- [ ] les trois verdicts rendus, et la forme de l'entraînement long (B-0028) qu'ils désignent
+- [x] chaque réseau relevé contre ses attendus, au journal (J-2026-12-26-E, J-2026-12-27-F, J-2026-12-27-AC)
+- [x] l'ordre que prédit la perte tenue à l'écart écrit avant leurs matchs (B-0071), puis confronté à leurs verdicts
+- [x] les trois verdicts rendus, et la forme de l'entraînement long (B-0028) qu'ils désignent : 768 unités, seize seaux de roi, huit de sortie (J-2026-12-28-B)

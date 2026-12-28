@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0195 — Supprimer la branche reseau/b22, une fois la pull request 497 fusionnée
 
-> statut : ouvert · origine : J-2026-12-27-AC · besoin : B-0022 · pour : humain · branche : reseau/b22 · lu : backlog@3e16ab3c
+> statut : fait · origine : J-2026-12-27-AC · besoin : B-0022 · pour : humain · branche : reseau/b22 · lu : backlog@3e16ab3c · ref : J-2026-12-28-B
 
 **La 497 est fusionnée** : la voie est libre. Sur [la page des branches](https://github.com/theodubus/chess/branches), la corbeille à droite de `reseau/b22`.
 
@@ -10,4 +10,4 @@
 ## Fait quand
 
 - [x] les neuf fichiers confrontés objet par objet, `git rev-parse origin/reseau/b22:<chemin>` contre `origin/main:<chemin>` (l'agent) — identiques (J-2026-12-27-AI)
-- [ ] la branche absente de `git ls-remote --heads origin reseau/b22`
+- [x] la branche absente de `git ls-remote --heads origin reseau/b22` (28 déc., 10 h 20)

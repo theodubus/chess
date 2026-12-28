@@ -22,6 +22,8 @@ test démontre un gain ailleurs partent en match ; les autres se ferment, la rai
 **Les quatre sans test sont tranchées** (J-2026-12-25-AZ) : `qsoft` part en match par T-0152 ; `nul2` et `fin` se ferment ; `etc` coûte plus de temps
 qu'elle n'épargne de nœuds, à rouvrir si son sondage lit la clé de l'enfant par différence, comme T-0144.
 
+**Les verdicts** : l'historique des premiers plis, −0,74 ± 3,65, abandonné à six jobs (J-2026-12-28-C) ; la petite ProbCut et la correction à quatre plis continuent vers douze, la nulle oscillante et la table au bord des cinquante coups vers six.
+
 ## Fait quand
 
 - [ ] les formes qui partent, choisies sur les cinq premiers verdicts et sur T-0136, au journal, avec la raison de celles qui se ferment
