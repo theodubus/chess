@@ -35,17 +35,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-SCRIPT = "seance-b169.sh"
-# La sortie du réseau qui joue, celle dont ce réseau reprend les données ; et
-# celle de n10r16h768g400, sa base, dont il reprend les étapes.
+SCRIPT = "seance-b117.sh"
+# La sortie du réseau qui joue, dont le faux entraîneur reprend les lignes ; et
+# celle de n10r16h512g400, sa base, dont ce réseau reprend données et étapes.
 MODELE, ID_MODELE, TAILLE_MODELE = "n10r16h512g", "768x16hm-512-s8-800", 12600384
 REFERENCE = RACINE / f"reseaux/{MODELE}-{ID_MODELE}.sortie.txt"
-ETAPES_DE = RACINE / "reseaux/n10r16h768g400-768x16hm-768-s8-400.sortie.txt"
-BRANCHE = "reseau/b169"
-R = "n10r16h768lg400"
+ETAPES_DE = RACINE / "reseaux/n10r16h512g400-768x16hm-512-s8-400.sortie.txt"
+BRANCHE = "reseau/b117"
+R = "n10r16h384mg400"
 # Le réseau, son identifiant et sa taille, écrits ici à la main et non calculés
 # comme dans le faux entraîneur.
-RESEAUX = {R: ("768x16hm-768-s8-l16x32d-400", 19107904)}
+RESEAUX = {R: ("768x16hm-384-menaces-s8-400", 32416576)}
 FAUX = ["cargo", "gh", "nvidia-smi", "df", "systemd-inhibit", "systemctl", "busctl", "rustup", "sleep"]
 
 
@@ -119,7 +119,8 @@ def faux_cargo(bac, pannes, args):
     sorties = int(re.search(r"^    output_buckets: (\d+),$", arch, re.M).group(1))
     largeur = int(re.search(r"^pub const HIDDEN: usize = (\d+);$", moteur, re.M).group(1))
     couches = re.search(r"^    layers: Some\(Layers \{ l1: (\d+), l2: (\d+), dual: (true|false) \}\),$", arch, re.M)
-    ident = f"768x{seaux}hm-{largeur}-s{sorties}"
+    menaces = re.search(r"^    threats: (true|false),$", arch, re.M)[1] == "true"
+    ident = f"768x{seaux}hm-{largeur}{'-menaces' * menaces}-s{sorties}"
     octets = 2 * (768 * seaux * largeur + largeur)
     if couches:
         l1, l2, carres = int(couches[1]), int(couches[2]), couches[3] == "true"
@@ -127,6 +128,7 @@ def faux_cargo(bac, pannes, args):
         ident += f"-l{l1}x{l2}" + "d" * carres
     else:
         octets += 2 * sorties * (2 * largeur + 1)
+    octets += 59_808 * largeur * menaces
     octets = (octets + 63) // 64 * 64
     # Un dossier de compilation par arbre : le binaire d'un autre servirait le
     # réseau d'un autre.
@@ -171,6 +173,9 @@ def faux_cargo(bac, pannes, args):
         elif ligne.startswith("  étape 1 "):
             dire(*recette[1:])
     fin = next(l for l in vraie[premier:] if "| time " in l)
+    if pannes.get("lente"):
+        fin, n = re.subn(r"(\| time \x1b\[36m)\d+", rf"\g<1>{pannes['lente']}", fin)
+        assert n == 1, fin
     base = Path(sortie)
     for lot in range(1, total + 1):
         dire(fin.replace("superbatch \x1b[36m1\x1b", f"superbatch \x1b[36m{lot}\x1b"))
@@ -320,7 +325,7 @@ class Bac:
         self.sain()
 
     def base(self):
-        return (self.racine / "seances/b169/base.txt").read_text().strip()
+        return (self.racine / "seances/b117/base.txt").read_text().strip()
 
     def appel(self, nom):
         return next(a for a in self.appels if a[0] == "cargo" and a[a.index("--sortie") + 1] == nom)
@@ -352,7 +357,7 @@ def nominal(modele):
     b.exige(b.compte("gh", "run") == 270 and f"ok      {R} : 1080 fichiers .vf" in b.texte, "270 jobs, 1080 fichiers")
     b.exige(b.entraines() == [f"essai-{R}"] and not b.pousses(), "l'essai, rien d'autre")
     b.exige(b.compte("systemd-inhibit") == 1 and not b.compte("systemctl"), "la veille bloquée, jamais demandée")
-    b.exige(f"un premier superlot en 88 s : {R} en ~8 h 30 min (~15 h 30 attendues" in b.texte, "la durée annoncée")
+    b.exige(f"un premier superlot en 88 s : {R} en ~8 h 30 min (~20 h attendues" in b.texte, "la durée annoncée")
     depart = sh("git", "rev-parse", "main", cwd=b.origine)
     b.exige(b.base() == depart, "le commit de la séance gardé")
     etapes = re.findall(r"--etape '?([^' ]+)'?", ETAPES_DE.read_text(encoding="utf-8").split("\n")[1])
@@ -361,7 +366,7 @@ def nominal(modele):
                 if jobs[r][0] == g and jobs[r][3]["role"] == "appris" and jobs[r][3].get("noeuds", "1250") == "1250"]
     # Les dossiers dans l'ordre de la base, relu dans sa sortie réelle.
     reels = re.findall(r"donnees/(b2[34]/\d+)", ETAPES_DE.read_text(encoding="utf-8").split("\n")[1])
-    b.exige([d.split("donnees/")[1] for d in dossiers] == reels, "l'ordre de n10r16h768g400")
+    b.exige([d.split("donnees/")[1] for d in dossiers] == reels, "l'ordre de n10r16h512g400")
     # `main` avance, et l'entraîneur avec : le vrai n'en sait rien.
     b.sur_main("tools/nnue-train/src/main.rs", "Entraîne le réseau", "Entraîne le réseau,")
     b.lancer("nuit", "veille").fin("LA SÉANCE EST FINIE")
@@ -370,7 +375,7 @@ def nominal(modele):
     vrai = b.appel(R)
     b.exige(len(etapes) == 4 and [vrai[j + 1] for j, x in enumerate(vrai) if x == "--etape"] == etapes, "les étapes de sa base")
     b.exige(vrai[vrai.index("--sortie") + 2:] == dossiers, "les 270 dossiers, dans l'ordre")
-    arbre = b.racine / f"seances/b169/arbre-{R}"
+    arbre = b.racine / f"seances/b117/arbre-{R}"
     b.exige(sh("git", "rev-parse", "HEAD", cwd=arbre) == depart, "l'arbre au commit de la séance")
     b.lancer("nuit", "veille").fin("rien à refaire")
     b.exige(not b.entraines() and not b.compte("gh", "run") and not b.compte("systemctl"), "la relance ne fait rien")
@@ -426,6 +431,18 @@ def refus(modele):
     b.exige(b.pousses() == [R], "refait et poussé")
 
 
+def lente(modele):
+    """L'essai annonce plus de trente heures : rien ne se lance ; à vingt-neuf, le réseau part."""
+    b = Bac(modele, ("b23", "b24"))
+    b.pannes(lente=320)
+    b.lancer("nuit", "veille").fin("aucun réseau n'a été lancé", 1)
+    b.exige(f"ÉCHEC essai-{R} : plus de 30 h annoncées" in b.texte and b.entraines() == [f"essai-{R}"], "refusé")
+    b.exige(not b.compte("systemctl") and not b.pousses(), "ni veille ni push")
+    b.pannes(lente=300)
+    b.lancer("nuit").fin("LA SÉANCE EST FINIE")
+    b.exige("en ~29 h 0 min" in b.texte and b.pousses() == [R], "vingt-neuf heures, lancé")
+
+
 def push(modele):
     """L'origine refuse la branche : commitée en local ; la relance la pousse sans réentraîner."""
     b = Bac(modele, ("b23", "b24"))
@@ -465,7 +482,7 @@ def avant(modele):
     shutil.move(b.d / "ailleurs", b.d / "cuda-13.2")
     # Un commit de séance qui n'est pas dans `main` se refuse ; effacé, la
     # séance repart du `main` du jour, dont une autre architecture se refuse.
-    epingle = b.racine / "seances/b169/base.txt"
+    epingle = b.racine / "seances/b117/base.txt"
     epingle.write_text("0" * 40 + "\n")
     rien_lance(b.lancer("nuit"))
     b.fin("ÉCHEC   le commit de la séance", 1)
@@ -487,7 +504,7 @@ def avant(modele):
     b.fin("ÉCHEC   la recette du script", 1)
 
 
-SCENARIOS = [nominal, panne, coupure, telechargement, refus, push, avant]
+SCENARIOS = [nominal, panne, coupure, telechargement, refus, lente, push, avant]
 
 
 def main():

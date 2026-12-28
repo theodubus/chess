@@ -1,9 +1,9 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 880a5529..3f788dcc 100644
+index e08b79d4..41eeff84 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -182,6 +182,48 @@ reglage! {
-     FP_PER_DEPTH: i32 = 19
+@@ -199,6 +199,48 @@ reglage! {
+     SEE_QS_MARGIN: i32 = -20
  }
  
 +reglage! {
@@ -51,7 +51,7 @@ index 880a5529..3f788dcc 100644
  /// Profondeur minimale pour tenter un coup nul.
  ///
  /// En dessous, la recherche réduite serait si courte que l'élagage ne
-@@ -1547,6 +1589,20 @@ impl Search {
+@@ -1610,6 +1652,20 @@ impl Search {
          }
      }
  
@@ -72,7 +72,7 @@ index 880a5529..3f788dcc 100644
      /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
      fn remember_killer(&mut self, mv: Move, ply: usize) {
          let packed = pack_move(mv);
-@@ -1990,7 +2046,10 @@ impl Search {
+@@ -2064,7 +2120,10 @@ impl Search {
              && beta.abs() < MATE_THRESHOLD
              && has_non_pawn_material(board)
              && null_move_worth_trying(
@@ -84,7 +84,7 @@ index 880a5529..3f788dcc 100644
                  beta,
              )
              && let Some(passed) = board.null_move()
-@@ -2188,6 +2247,21 @@ impl Search {
+@@ -2266,6 +2325,21 @@ impl Search {
                  quiets_seen += 1;
              }
  
@@ -106,7 +106,7 @@ index 880a5529..3f788dcc 100644
              let mut child = board.clone();
              child.play_unchecked(mv);
  
-@@ -2213,7 +2287,15 @@ impl Search {
+@@ -2291,7 +2365,15 @@ impl Search {
                  && self.frontier_futility_on()
                  && frontier_futile(
                      *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
@@ -123,7 +123,7 @@ index 880a5529..3f788dcc 100644
                      alpha,
                  )
              {
-@@ -2307,7 +2389,11 @@ impl Search {
+@@ -2396,7 +2478,11 @@ impl Search {
                  rest,
              );
              if reduction > 0 && !self.aborted && score > alpha {
@@ -136,7 +136,7 @@ index 880a5529..3f788dcc 100644
              }
              if !first && !self.aborted && score > alpha && score < beta {
                  score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
-@@ -2541,7 +2627,19 @@ impl Search {
+@@ -2632,7 +2718,19 @@ impl Search {
  
          let mut best = if in_check { -INFINITY } else { alpha };
          let mut best_move = None;
@@ -156,8 +156,8 @@ index 880a5529..3f788dcc 100644
              if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
                  // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
                  // victime, celle de l'agresseur et la promotion, donc une
-@@ -3271,6 +3369,24 @@ fn singular_beta(hit: crate::tt::Hit, depth: i32, margin: i32) -> Option<i32> {
-         .then(|| hit.score - margin)
+@@ -3383,6 +3481,24 @@ fn singular_margin(depth: i32) -> i32 {
+     (SINGULAR_MARGIN * 16 + SINGULAR_SIXTEENTHS) * depth / 16
  }
  
 +/// Vrai si un tranquille de note `note` se saute à la profondeur `depth`, au
@@ -181,8 +181,8 @@ index 880a5529..3f788dcc 100644
  /// Le coup de la table est-il seul à tenir ? Oui si la recherche qui
  /// l'exclut, sous la fenêtre nulle `(sbeta − 1, sbeta)`, échoue par le bas.
  ///
-@@ -6391,6 +6507,49 @@ mod tests {
-         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+@@ -6763,6 +6879,50 @@ mod tests {
+         assert_eq!(fine_modulated_reduction(9 * PLY_FRACTION, 0, 5), 3);
      }
  
 +    #[test]
@@ -224,7 +224,8 @@ index 880a5529..3f788dcc 100644
 +        s.learn_reply(&b, e4, 6, [Some(40), None]);
 +        assert_eq!(s.history_score(e4), 0, "le papillon n'apprend rien");
 +        let note = s.quiet_score(e4, piece_to(&b, e4), [Some(40), None]);
-+        assert_eq!(note, i32::from(history_bonus(6)));
++        let bonus = i32::from(history_bonus(6));
++        assert_eq!(note, weigh_quiet([0, bonus, 0], QUIET_WEIGHTS));
 +        assert_eq!(s.killers[3], [0; 2]);
 +    }
 +

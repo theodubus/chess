@@ -1,0 +1,106 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index e08b79d4..fb3bf189 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -86,11 +86,100 @@ macro_rules! reglage {
+                 );
+                 valeur as $type
+             }
+-            None => $defaut,
++            None => valeur_au_theta(stringify!($nom), $defaut as i64) as $type,
+         };
+     };
+ }
+ 
++reglage! {
++    /// À un, chaque réglage de [`THETA_PROLONGE_VALEURS`] prend la valeur du `θ`
++    /// de la campagne élargie prolongé dans sa direction (T-0197), au lieu de
++    /// son défaut : un seul nom pour trente-six réglages, dont le titre d'un
++    /// match ne tiendrait pas la liste (ADR-0043). Une variable `SR_<NOM>` prime
++    /// sur lui.
++    THETA_PROLONGE: i32 = 0
++}
++
++// Zéro ou un, rien d'autre : `valeur_au_theta` lit la variable, et toute autre
++// valeur laisserait les défauts en silence.
++const _: () = assert!(THETA_PROLONGE == 0 || THETA_PROLONGE == 1);
++
++/// Le `θ` de la campagne élargie, plus ce que ses dix premières manches avaient
++/// déplacé, arrondi à l'entier et borné aux plages de la campagne.
++const THETA_PROLONGE_VALEURS: [(&str, i64); 36] = [
++    ("RFP_MARGIN", 100),
++    ("RFP_IMPROVING", 6),
++    ("FP_BASE", 148),
++    ("FP_PER_DEPTH", 22),
++    ("SEE_PRUNE_MARGIN", 64),
++    ("SEE_QS_MARGIN", -36),
++    ("SINGULAR_SIXTEENTHS", -48),
++    ("ASPIRATION_DELTA", 5),
++    ("ASPIRATION_GROWTH", 62),
++    ("DELTA_MARGIN", 206),
++    ("LMR_BASE", 88),
++    ("LMR_DIVISEUR", 235),
++    ("LMR_CUT_FINE", 2117),
++    ("LMR_WORSENING", -25),
++    ("LMR_TT_CAPTURE", 83),
++    ("LMR_PV", 293),
++    ("LMR_CORRECTION", 64),
++    ("LMR_HISTORY_DIVISOR", 5888),
++    ("LMP_SIXTEENTHS", 7),
++    ("LMP_SLOPE", 11),
++    ("NULL_MOVE_BASE", 3409),
++    ("NULL_MOVE_SLOPE", 396),
++    ("NULL_MOVE_EVAL", -115),
++    ("HISTORY_SLOPE", 381),
++    ("HISTORY_OFFSET", 485),
++    ("HISTORY_MAX", 1577),
++    ("MALUS_PERCENT", 59),
++    ("BUTTERFLY_WEIGHT", 155),
++    ("REPLY_WEIGHT", 121),
++    ("FOLLOW_WEIGHT", 122),
++    ("CORRECTION_PAWN", 6791),
++    ("CORRECTION_MINOR", 6829),
++    ("CORRECTION_NON_PAWN", 8743),
++    ("CORRECTION_CONTINUATION", 5245),
++    ("PROBCUT_MARGIN", 177),
++    ("PROBCUT_IMPROVING", 58),
++];
++
++/// La valeur d'un réglage sans variable à lui : son défaut, ou celle du `θ` quand
++/// `SR_THETA_PROLONGE` vaut un. `THETA_PROLONGE` lui-même passe par ici : la variable
++/// se lit, pas la constante.
++const fn valeur_au_theta(nom: &str, defaut: i64) -> i64 {
++    match option_env!("SR_THETA_PROLONGE") {
++        Some(texte) if reglage_lu(texte) == 1 => {}
++        _ => return defaut,
++    }
++    let mut i = 0;
++    while i < THETA_PROLONGE_VALEURS.len() {
++        let (candidat, valeur) = THETA_PROLONGE_VALEURS[i];
++        if meme_texte(nom, candidat) {
++            return valeur;
++        }
++        i += 1;
++    }
++    defaut
++}
++
++/// L'égalité de deux textes à la compilation, que `==` ne sait pas faire.
++const fn meme_texte(a: &str, b: &str) -> bool {
++    let (a, b) = (a.as_bytes(), b.as_bytes());
++    if a.len() != b.len() {
++        return false;
++    }
++    let mut i = 0;
++    while i < a.len() {
++        if a[i] != b[i] {
++            return false;
++        }
++        i += 1;
++    }
++    true
++}
++
+ /// Profondeur maximale de la recherche principale.
+ pub const MAX_DEPTH: u32 = 64;
+ 

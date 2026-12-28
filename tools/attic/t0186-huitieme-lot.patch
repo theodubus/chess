@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index faa554ed..41cd17cd 100644
+index e08b79d4..76a3ebf2 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -27,7 +27,10 @@ use std::sync::Arc;
@@ -23,8 +23,8 @@ index faa554ed..41cd17cd 100644
              Some(texte) => {
                  let valeur = reglage_lu(texte);
                  // Par `i128` : un aller-retour par `i64` laisserait passer un
-@@ -182,6 +185,174 @@ reglage! {
-     FP_PER_DEPTH: i32 = 19
+@@ -199,6 +202,174 @@ reglage! {
+     SEE_QS_MARGIN: i32 = -20
  }
  
 +reglage! {
@@ -198,7 +198,7 @@ index faa554ed..41cd17cd 100644
  /// Profondeur minimale pour tenter un coup nul.
  ///
  /// En dessous, la recherche réduite serait si courte que l'élagage ne
-@@ -633,6 +804,15 @@ pub struct Search {
+@@ -688,6 +859,15 @@ pub struct Search {
      /// Un coup qui réfute une variante à un ply donné en réfute souvent
      /// d'autres au même ply : l'essayer tôt coûte un test et rapporte beaucoup.
      killers: Vec<[u16; 2]>,
@@ -214,7 +214,7 @@ index faa554ed..41cd17cd 100644
      /// Ce que les recherches ont appris : le papillon, la continuation et
      /// l'historique de correction, en un seul bloc — voir [`Histories`].
      histories: Box<Histories>,
-@@ -762,7 +942,10 @@ impl Search {
+@@ -818,7 +998,10 @@ impl Search {
              published: 0,
              is_helper: false,
              killers: vec![[0; 2]; MAX_PLY],
@@ -226,7 +226,7 @@ index faa554ed..41cd17cd 100644
              lmr: build_lmr_table(),
              moved: vec![None; MAX_PLY + 1],
              evals: vec![None; MAX_PLY + 1],
-@@ -1096,11 +1279,11 @@ impl Search {
+@@ -1152,11 +1335,11 @@ impl Search {
      pub fn clear_table(&mut self) {
          self.tt.clear();
          self.killers.fill([0; 2]);
@@ -241,7 +241,7 @@ index faa554ed..41cd17cd 100644
              helper.clear_correction();
          }
      }
-@@ -1196,6 +1379,7 @@ impl Search {
+@@ -1252,6 +1435,7 @@ impl Search {
          self.killers.fill([0; 2]);
          // Le papillon passe d'un coup à l'autre, comme la continuation : la
          // gravité oublie ce qui ne sert plus (n° 23). `ucinewgame` le vide.
@@ -249,7 +249,7 @@ index faa554ed..41cd17cd 100644
          self.node_limit = limits.nodes;
          self.set_deadlines(limits, position.board().side_to_move());
  
-@@ -1353,6 +1537,7 @@ impl Search {
+@@ -1409,6 +1593,7 @@ impl Search {
          self.root_best = None;
          self.path = history.to_vec();
          self.killers.fill([0; 2]);
@@ -257,7 +257,7 @@ index faa554ed..41cd17cd 100644
          // Pas de reprise d'une ardoise perdue, contrairement à `go` : un
          // auxiliaire qui panique emporte toute la recherche avec lui.
          let mut scratch = std::mem::take(&mut self.scratch);
-@@ -1393,6 +1578,7 @@ impl Search {
+@@ -1449,6 +1634,7 @@ impl Search {
          previous: i32,
          scratch: &mut [Slate],
      ) -> i32 {
@@ -265,7 +265,7 @@ index faa554ed..41cd17cd 100644
          if iteration <= ASPIRATION_MIN_DEPTH || previous.abs() > MATE_THRESHOLD {
              return self.negamax(board, depth, 0, -INFINITY, INFINITY, scratch);
          }
-@@ -1419,6 +1605,9 @@ impl Search {
+@@ -1475,6 +1661,9 @@ impl Search {
                  beta = alpha.midpoint(beta);
                  alpha = score.saturating_sub(delta).max(-INFINITY);
              } else if score >= beta {
@@ -275,7 +275,7 @@ index faa554ed..41cd17cd 100644
                  beta = score.saturating_add(delta).min(INFINITY);
              } else {
                  return score;
-@@ -1514,6 +1703,22 @@ impl Search {
+@@ -1577,6 +1766,22 @@ impl Search {
              || eval::is_insufficient_material(board)
      }
  
@@ -292,13 +292,13 @@ index faa554ed..41cd17cd 100644
 +    /// [`CONTINUATION_BASE`] le dit : la somme de ses notes de contexte, et la
 +    /// moitié de celle du papillon (Stormphrax `06d5691`, Integral `917f00c`).
 +    fn continuation_base(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
-+        self.quiet_score(mv, target, context) - self.history_score(mv) / 2
++        weigh_quiet(self.quiet_notes(mv, target, context), [64, 128, 128])
 +    }
 +
      /// Retient un coup tranquille qui vient de provoquer une coupure bêta,
      /// joué depuis `board`, les deux coups qui précèdent le nœud étant
      /// `context`.
-@@ -1528,15 +1733,27 @@ impl Search {
+@@ -1591,15 +1796,27 @@ impl Search {
          depth: i32,
          context: [Option<usize>; 2],
      ) {
@@ -328,7 +328,7 @@ index faa554ed..41cd17cd 100644
              }
          }
  
-@@ -1558,6 +1775,15 @@ impl Search {
+@@ -1621,6 +1838,15 @@ impl Search {
          }
      }
  
@@ -344,7 +344,7 @@ index faa554ed..41cd17cd 100644
      /// Note un coup pour l'ordonnancement.
      ///
      /// Un bon ordre ne change pas le résultat de la recherche, seulement le
-@@ -1573,13 +1799,12 @@ impl Search {
+@@ -1636,13 +1862,12 @@ impl Search {
          }
  
          let packed = pack_move(mv);
@@ -364,13 +364,13 @@ index faa554ed..41cd17cd 100644
          }
          self.history_score(mv)
      }
-@@ -1597,9 +1822,12 @@ impl Search {
+@@ -1660,9 +1885,12 @@ impl Search {
          depth: i32,
          context: [Option<usize>; 2],
      ) {
--        let malus = history_bonus(depth);
+-        let malus = history_malus(depth, MALUS_PERCENT);
 -        for &mv in tried {
-+        let full = history_bonus(depth);
++        let full = history_malus(depth, MALUS_PERCENT);
 +        for (rank, &mv) in tried.iter().enumerate() {
 +            let malus = decayed_malus(full, rank, MALUS_DECAY);
              let target = piece_to(board, mv);
@@ -379,7 +379,7 @@ index faa554ed..41cd17cd 100644
              if let Some(value) = self
                  .histories
                  .butterfly
-@@ -1613,7 +1841,7 @@ impl Search {
+@@ -1676,7 +1904,7 @@ impl Search {
                      .continuation
                      .get_mut(previous * PIECE_TO + target)
                  {
@@ -388,25 +388,54 @@ index faa554ed..41cd17cd 100644
                  }
              }
          }
-@@ -1962,7 +2190,16 @@ impl Search {
+@@ -1695,6 +1923,12 @@ impl Search {
+     /// papillon, plus la continuation sachant chacun des deux coups qui
+     /// précèdent. `target` est l'index [`piece_to`] du coup.
+     fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
++        weigh_quiet(self.quiet_notes(mv, target, context), QUIET_WEIGHTS)
++    }
++
++    /// Les trois notes que pèse [`Search::quiet_score`] : le papillon, puis la
++    /// continuation sachant chacun des deux coups qui précèdent.
++    fn quiet_notes(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> [i32; 3] {
+         let [reply, follow] = context.map(|previous| {
+             previous
+                 .and_then(|previous| {
+@@ -1705,7 +1939,7 @@ impl Search {
+                 })
+                 .map_or(0, i32::from)
+         });
+-        weigh_quiet([self.history_score(mv), reply, follow], QUIET_WEIGHTS)
++        [self.history_score(mv), reply, follow]
+     }
+ 
+     /// Les trois lignes dont la somme, à la case d'arrivée, vaut
+@@ -2030,14 +2264,22 @@ impl Search {
          // La valeur de la table à la place de l'évaluation, quand sa borne la
          // dit plus juste (B-0112) : pour cette coupure seulement.
          let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
--        if let Some(score) = self.reverse_futility_cut(board, depth, ply, beta, &mut futility_eval)
-+        let relief = if excluded.is_none() && beta.abs() < MATE_THRESHOLD {
+-        let relief = if improving { RFP_IMPROVING * depth } else { 0 };
++        let unknown = if excluded.is_none() && beta.abs() < MATE_THRESHOLD {
 +            rfp_relief(depth, hit.is_some(), RFP_NO_ENTRY)
 +        } else {
 +            0
 +        };
-+        if let Some(score) =
-+            self.reverse_futility_cut(board, depth, ply, beta - relief, &mut futility_eval)
-+            && (RFP_EASY_CAPTURE == 0
-+                || score - RFP_MARGIN * depth + relief >= beta + RFP_EASY_CAPTURE
-+                || !faces_easy_capture(board))
-         {
++        let relief = unknown + if improving { RFP_IMPROVING * depth } else { 0 };
+         if let Some(score) = self.reverse_futility_cut(
+             board,
+             depth,
+             ply,
+             beta.saturating_sub(relief),
+             &mut futility_eval,
+-        ) {
++        ) && (RFP_EASY_CAPTURE == 0
++            || score - RFP_MARGIN * depth + relief >= beta + RFP_EASY_CAPTURE
++            || !faces_easy_capture(board))
++        {
              return score;
          }
-@@ -1983,6 +2220,7 @@ impl Search {
+ 
+@@ -2057,6 +2299,7 @@ impl Search {
          // - **sous bêta à l'évaluation statique**, l'hypothèse « ma position
          //   est déjà assez bonne » n'a presque aucune chance — voir
          //   `null_move_worth_trying` (C33).
@@ -414,7 +443,7 @@ index faa554ed..41cd17cd 100644
          if ply > 0
              && excluded.is_none()
              && depth >= NULL_MOVE_MIN_DEPTH
-@@ -1991,7 +2229,7 @@ impl Search {
+@@ -2065,7 +2308,7 @@ impl Search {
              && has_non_pawn_material(board)
              && null_move_worth_trying(
                  *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
@@ -423,7 +452,7 @@ index faa554ed..41cd17cd 100644
              )
              && let Some(passed) = board.null_move()
          {
-@@ -2025,6 +2263,9 @@ impl Search {
+@@ -2102,6 +2345,9 @@ impl Search {
                      score
                  };
              }
@@ -433,7 +462,7 @@ index faa554ed..41cd17cd 100644
          }
  
          // GÉNÉRATION PAR ÉTAPES (A18). Les coups sortent un par un, et chaque
-@@ -2035,9 +2276,14 @@ impl Search {
+@@ -2112,9 +2358,14 @@ impl Search {
          // nœuds ne cherchaient aucun coup tranquille.
          // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
          // racine : l'approfondissement itératif y garde toujours un coup.
@@ -449,7 +478,7 @@ index faa554ed..41cd17cd 100644
          } else {
              depth
          };
-@@ -2054,11 +2300,16 @@ impl Search {
+@@ -2131,11 +2382,16 @@ impl Search {
              tt_move,
              excluded,
          };
@@ -467,7 +496,7 @@ index faa554ed..41cd17cd 100644
          // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
          // nôtre avant lui. La continuation note chaque tranquille sachant
          // l'un et l'autre.
-@@ -2068,6 +2319,11 @@ impl Search {
+@@ -2145,6 +2401,11 @@ impl Search {
                  .and_then(|p| self.moved.get(p).copied().flatten()),
          ];
          let mut picker = MovePicker::new(slate, tt_move, killers, context);
@@ -479,7 +508,7 @@ index faa554ed..41cd17cd 100644
  
          let original_alpha = alpha;
          let mut best = -INFINITY;
-@@ -2085,8 +2341,11 @@ impl Search {
+@@ -2162,8 +2423,11 @@ impl Search {
          // Les tranquilles réellement cherchés, que punira une coupure (C49).
          let mut tried = [NO_MOVE; MALUS_QUIETS];
          let mut tried_count = 0usize;
@@ -489,10 +518,10 @@ index faa554ed..41cd17cd 100644
 -        let prune_threshold = lmp_threshold(depth, improving);
 +        let above = LMP_ABOVE_BETA != 0 && static_eval.is_some_and(|eval| eval >= beta);
 +        let prune_threshold = lmp_threshold(depth, improving || above);
+         let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
  
          while let Some(mv) = picker.next_move(self, board) {
-             // Compté AVANT toute coupure : `moves` dit après la boucle s'il
-@@ -2133,7 +2392,7 @@ impl Search {
+@@ -2211,7 +2475,7 @@ impl Search {
                      ply,
                      sbeta - 1,
                      sbeta,
@@ -501,7 +530,7 @@ index faa554ed..41cd17cd 100644
                      rest,
                  );
                  if let Some(slot) = self.excluded.get_mut(ply) {
-@@ -2152,6 +2411,20 @@ impl Search {
+@@ -2230,6 +2494,20 @@ impl Search {
                  {
                      self.negative_extended |= extension < 0;
                  }
@@ -522,7 +551,7 @@ index faa554ed..41cd17cd 100644
              }
  
              // L'échange statique dans la recherche principale (C38) — voir
-@@ -2176,7 +2449,16 @@ impl Search {
+@@ -2254,7 +2532,16 @@ impl Search {
              // perdantes, et le compte ne se déclenche pas si tôt : trois
              // tranquilles vus au moins, la table et un killer n'en font que
              // deux.
@@ -540,7 +569,7 @@ index faa554ed..41cd17cd 100644
                  #[cfg(test)]
                  assert!(
                      !picker.pending_tactical(),
-@@ -2223,7 +2505,15 @@ impl Search {
+@@ -2301,7 +2588,15 @@ impl Search {
              // Le seau de l'enfant, préchargé avant la dérivation de son
              // accumulateur (T-0089) : `search_node` comme la quiescence le
              // sonderont (B-0108).
@@ -557,22 +586,32 @@ index faa554ed..41cd17cd 100644
              self.tt.prefetch(child.hash());
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = Some(piece_to(board, mv));
-@@ -2255,8 +2545,13 @@ impl Search {
-                 // moins, un mal noté davantage — la note bornée par la
+@@ -2334,17 +2629,23 @@ impl Search {
                  // gravité, qui a désormais une échelle.
                  let note = self.quiet_score(mv, piece_to(board, mv), context);
+                 let note = self.lmr_note(note + LMR_NOTE_OFFSET);
 +                // Dans une recherche singulière, l'entrée parle du nœud entier.
 +                let known = LMR_TABLE_DEPTH != 0
 +                    && excluded.is_none()
 +                    && hit.is_some_and(|hit| i32::from(hit.depth) >= depth);
-                 modulated_reduction(
--                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-+                    self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE
-+                        - i32::from(known),
-                     self.lmr_note(note + LMR_NOTE_OFFSET),
-                     depth,
-                 )
-@@ -2335,13 +2630,19 @@ impl Search {
+                 if LMR_FINE != 0 {
+                     let fine = self.fine_reduction(depth, index)
+                         + i32::from(cut_node) * LMR_CUT_FINE
+                         + i32::from(!improving) * LMR_WORSENING
+                         + i32::from(tt_capture) * LMR_TT_CAPTURE
+                         - i32::from(pv_node) * LMR_PV
++                        - i32::from(known) * PLY_FRACTION
+                         - correction.abs().min(1_024) * LMR_CORRECTION / 16;
+                     fine_modulated_reduction(fine, note, depth)
+                 } else {
+                     modulated_reduction(
+-                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
++                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE
++                            - i32::from(known),
+                         note,
+                         depth,
+                     )
+@@ -2424,13 +2725,19 @@ impl Search {
                          if quiet && is_trivial_cut(tried_count, depth) {
                              self.remember_killer(mv, ply);
                          } else if quiet {
@@ -593,7 +632,7 @@ index faa554ed..41cd17cd 100644
              // Au-delà de `MALUS_QUIETS` tranquilles, les suivants ne sont plus
              // retenus : `get_mut` tient la borne sans comparaison qu'aucun
              // test n'atteindrait.
-@@ -2391,7 +2692,7 @@ impl Search {
+@@ -2480,7 +2787,7 @@ impl Search {
          // quand le meilleur coup capture — l'écart y tient au matériel
          // pris, pas à la position (Stockfish 17.1).
          if let Some(estimate) = static_eval
@@ -602,8 +641,8 @@ index faa554ed..41cd17cd 100644
              && informs_correction(best, estimate, beta, best_move.is_some())
          {
              self.update_correction(board, ply, correction_bonus(best, estimate, depth));
-@@ -2490,6 +2791,10 @@ impl Search {
-             stand_pat = corrected(known, self.correction(board, ply));
+@@ -2581,6 +2888,10 @@ impl Search {
+             stand_pat = corrected(known, correction);
              let stand = refined_stand_pat(hit, stand_pat);
              if stand >= beta {
 +                if QS_STORE_STAND != 0 && hit.is_none() {
@@ -613,7 +652,7 @@ index faa554ed..41cd17cd 100644
                  return stand;
              }
              if stand > alpha {
-@@ -2497,11 +2802,24 @@ impl Search {
+@@ -2588,11 +2899,24 @@ impl Search {
              }
          }
  
@@ -639,8 +678,8 @@ index faa554ed..41cd17cd 100644
          if count == 0 {
              if in_check {
                  return -MATE + ply_i32;
-@@ -2551,6 +2869,21 @@ impl Search {
-             if see_prunable(board, mv, in_check) {
+@@ -2642,6 +2966,21 @@ impl Search {
+             if quiescence_see_prunable(board, mv, in_check) {
                  continue;
              }
 +            if QS_EVASION_SEE != 0
@@ -661,7 +700,7 @@ index faa554ed..41cd17cd 100644
  
              // Le coup qui mène à l'enfant, que lit la continuation de la
              // correction de son évaluation.
-@@ -2564,7 +2897,13 @@ impl Search {
+@@ -2655,7 +2994,13 @@ impl Search {
              self.tt.prefetch(child.hash());
              self.push_move(board, mv, ply);
  
@@ -675,7 +714,7 @@ index faa554ed..41cd17cd 100644
  
              if self.aborted {
                  return 0;
-@@ -2731,6 +3070,14 @@ impl Search {
+@@ -2822,6 +3167,14 @@ impl Search {
                  if score.abs() < MATE_THRESHOLD {
                      return Some(score - (raised - beta));
                  }
@@ -690,7 +729,7 @@ index faa554ed..41cd17cd 100644
              }
          }
          None
-@@ -2934,6 +3281,9 @@ struct MovePicker<'b> {
+@@ -3025,6 +3378,9 @@ struct MovePicker<'b> {
      losing: usize,
      /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
      context: [Option<usize>; 2],
@@ -700,7 +739,7 @@ index faa554ed..41cd17cd 100644
  }
  
  impl<'b> MovePicker<'b> {
-@@ -2956,6 +3306,7 @@ impl<'b> MovePicker<'b> {
+@@ -3047,6 +3403,7 @@ impl<'b> MovePicker<'b> {
              last: i32::MAX,
              losing: 0,
              context,
@@ -708,7 +747,7 @@ index faa554ed..41cd17cd 100644
          }
      }
  
-@@ -2975,7 +3326,10 @@ impl<'b> MovePicker<'b> {
+@@ -3066,7 +3423,10 @@ impl<'b> MovePicker<'b> {
                  let (mv, score) = self.slate.moves[self.next];
                  self.next += 1;
                  // Les tactiques sortent, l'étage suivant déjà posé.
@@ -720,7 +759,7 @@ index faa554ed..41cd17cd 100644
                      // Jamais de chevauchement : 218 coups légaux au plus, dont
                      // chacun n'est ici qu'une fois, et le tampon en tient 256.
                      self.losing += 1;
-@@ -3389,6 +3743,106 @@ fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
+@@ -3505,6 +3865,106 @@ fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
      if score >= beta { before + 1 } else { 0 }
  }
  
@@ -827,9 +866,9 @@ index faa554ed..41cd17cd 100644
  /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
  /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
  /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
-@@ -3688,11 +4142,13 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
- /// Stockfish 16 en ajoute deux).
- const LMR_CUT_NODE: i32 = 2;
+@@ -3850,11 +4310,13 @@ reglage! {
+     LMR_CORRECTION: i32 = 40
+ }
  
 -/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
 -/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
@@ -846,7 +885,7 @@ index faa554ed..41cd17cd 100644
  
  /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
  /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
-@@ -3863,6 +4319,51 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
+@@ -4118,6 +4580,51 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
      *note = value as i16;
  }
  
@@ -898,7 +937,7 @@ index faa554ed..41cd17cd 100644
  /// Les tranquilles cherchés avant une coupure que le malus d'historique
  /// retient, au plus (C49). Au-delà, rare, les suivants ne sont pas punis.
  const MALUS_QUIETS: usize = 64;
-@@ -4576,6 +5077,202 @@ mod tests {
+@@ -4831,6 +5338,202 @@ mod tests {
          assert!(!frontier_futile(1, 160, 160));
      }
  
@@ -1101,8 +1140,8 @@ index faa554ed..41cd17cd 100644
      /// Un nœud au ply 1, hors échec, comme `search_node` le tend à ProbCut.
      fn prob_cut_node(s: &Search, b: &Board, depth: i32, beta: i32) -> ProbCutNode {
          ProbCutNode {
-@@ -6425,6 +7122,87 @@ mod tests {
-         assert_ne!(avec, sans, "la note ne change aucune réduction du banc");
+@@ -6763,6 +7466,87 @@ mod tests {
+         assert_eq!(fine_modulated_reduction(9 * PLY_FRACTION, 0, 5), 3);
      }
  
 +    #[test]

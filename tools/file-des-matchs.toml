@@ -30,13 +30,6 @@ abandon = true
 reglages = "SR_INC_SOFT_CHANGED=1829 SR_INC_SOFT_RECENT=896 SR_INC_SOFT_SETTLED=499 SR_INC_SOFT_STABLE=266 SR_INC_SOFT_LONG=276 SR_INC_HORIZON_SIXTEENTHS=3 SR_INC_HARD_PERCENT=406 SR_INC_CLOCK_PERCENT=49 SR_INC_BEHIND_PERCENT=10 SR_INC_SCORE_SLOPE=7 SR_INC_EFFORT_SLOPE=18 SR_INC_DROP_SLOPE=20"
 
 [[match]]
-nom = "T-0148 correction à quatre plis"
-candidat = "3c928a96d5f0619f9c55f9efd4ba2db314fbff00"
-reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
-regards = 2
-abandon = true
-
-[[match]]
 nom = "T-0148 nulle oscillante"
 candidat = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
 reference = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
@@ -59,427 +52,437 @@ regards = 2
 abandon = true
 reglages = "SR_ETC_MIN_DEPTH=7"
 
+# Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
+# Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
+[[match]]
+nom = "T-0186 réduction interne, entrée en retard"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_IIR_TABLE_GAP=4"
+
+[[match]]
+nom = "T-0186 coup nul raté de peu"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_NULL_NEAR_MISS=60"
+
+[[match]]
+nom = "T-0180 élagage par l'historique"
+candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+regards = 2
+abandon = true
+reglages = "SR_HISTORY_PRUNE=5000"
+
+[[match]]
+nom = "T-0197 θ prolongé"
+candidat = "4fc1b76ef5058c4fba64d407d79733bc06c48321"
+reference = "4fc1b76ef5058c4fba64d407d79733bc06c48321"
+regards = 2
+abandon = true
+reglages = "SR_THETA_PROLONGE=1"
+
+[[match]]
+nom = "T-0186 futilité inverse sans entrée"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_RFP_NO_ENTRY=26"
+
+[[match]]
+nom = "T-0178 triple extension singulière"
+candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+regards = 2
+abandon = true
+reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
+
+[[match]]
+nom = "T-0125 part des nœuds du meilleur coup"
+candidat = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
+reference = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
+regards = 2
+abandon = true
+reglages = "SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460"
+
 [[match]]
 nom = "T-0171 multi-cut"
-candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
-reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
+reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
 regards = 2
 abandon = true
 reglages = "SR_MULTI_CUT=1"
 
 [[match]]
+nom = "T-0186 clouages dans l'échange statique"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_SEE_PINS=1"
+
+[[match]]
+nom = "T-0186 compte de coups selon la note"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_LMP_NOTE=8192"
+
+[[match]]
+nom = "T-0172 historique de pions"
+candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
+reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
+regards = 2
+abandon = true
+reglages = "SR_PAWN_HISTORY_WEIGHT=2"
+
+[[match]]
+nom = "T-0188 retard à la pendule"
+candidat = "a7185bfb056b53b51ff32cea087d97915188fca9"
+reference = "a7185bfb056b53b51ff32cea087d97915188fca9"
+regards = 2
+abandon = true
+reglages = "SR_SOFT_BEHIND_PERCENT=75"
+
+[[match]]
 nom = "T-0171 papillon par cases attaquées"
-candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
-reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
+reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
 regards = 2
 abandon = true
 reglages = "SR_BUTTERFLY_THREATS=1"
 
 [[match]]
 nom = "T-0171 fuite dans l'ordre des tranquilles"
-candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
-reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
+reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
 regards = 2
 abandon = true
 reglages = "SR_ESCAPE_WEIGHT=20"
 
 [[match]]
-nom = "T-0171 échec dans l'ordre des tranquilles"
-candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
-reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
+nom = "T-0178 échelle matérielle"
+candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
 regards = 2
 abandon = true
-reglages = "SR_CHECK_BONUS=16384"
+reglages = "SR_EVAL_MATERIAL_BASE=230"
+
+[[match]]
+nom = "T-0178 reprise en variante principale"
+candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+regards = 2
+abandon = true
+reglages = "SR_EXT_RECAPTURE=1"
 
 [[match]]
 nom = "T-0172 bonus au-delà de bêta"
-candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
-reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
+reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
 regards = 2
 abandon = true
 reglages = "SR_BEYOND_BETA_MARGIN=150"
 
 [[match]]
+nom = "T-0172 continuation lointaine"
+candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
+reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
+regards = 2
+abandon = true
+reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=2745"
+
+[[match]]
+nom = "T-0186 malus décroissant avec le rang"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132"
+
+[[match]]
+nom = "T-0137 remplacement en table et son coup"
+candidat = "82baf298d49b1c63f4d6598384459d812c6587c3"
+reference = "7ff842702191864880b399a4d287e067ac76b59e"
+regards = 2
+abandon = true
+
+[[match]]
+nom = "T-0186 continuation amortie sur sa somme"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375"
+
+[[match]]
 nom = "T-0172 papillon par camp"
-candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
-reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
+reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
 regards = 2
 abandon = true
 reglages = "SR_BUTTERFLY_SIDES=1"
 
 [[match]]
-nom = "T-0172 historique de pions"
-candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
-reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+nom = "T-0186 échange égal en quiescence"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
-reglages = "SR_PAWN_HISTORY_WEIGHT=2"
+reglages = "SR_QS_EVEN_TRADE=142"
 
 [[match]]
-nom = "T-0172 continuation lointaine"
-candidat = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
-reference = "b56dfd837ab1cfbecbcdd25b552778b7a015ee20"
+nom = "T-0186 papillon gardé aux sept huitièmes"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
-reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=3835"
-
-[[match]]
-nom = "T-0180 élagage par l'historique"
-candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-regards = 2
-abandon = true
-reglages = "SR_HISTORY_PRUNE=5000"
+reglages = "SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402"
 
 [[match]]
 nom = "T-0180 futilité selon la note"
-candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
 regards = 2
 abandon = true
 reglages = "SR_FP_HISTORY=40"
 
 [[match]]
 nom = "T-0180 revérification plus profonde"
-candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
+candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
 regards = 2
 abandon = true
 reglages = "SR_LMR_DEEPER=60"
 
 [[match]]
-nom = "T-0180 deux parades tranquilles en quiescence"
-candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-regards = 2
-abandon = true
-reglages = "SR_QS_EVASIONS=2"
-
-[[match]]
-nom = "T-0180 coup nul sur l'évaluation de la table"
-candidat = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-reference = "42c1c5ba2bb38cbbcf2a4dbb4d214565e3b02c9d"
-regards = 2
-abandon = true
-reglages = "SR_NULL_MOVE_TABLE_EVAL=1"
-
-[[match]]
-nom = "T-0137 remplacement en table et son coup"
-candidat = "2f2be6672e92353e6f729343d2872f63d3be3bf0"
-reference = "53288a30ec8de2115939b46fc8d46693755eaa32"
-regards = 2
-abandon = true
-
-[[match]]
-nom = "T-0186 nœud au-dessus de bêta, élagage par compte"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_LMP_ABOVE_BETA=1"
-
-[[match]]
 nom = "T-0186 recherche singulière hors nœud de coupure"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_SINGULAR_NOT_CUT=1"
 
 [[match]]
-nom = "T-0186 réduction interne, entrée en retard"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+nom = "T-0186 nœud au-dessus de bêta, élagage par compte"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
-reglages = "SR_IIR_TABLE_GAP=4"
+reglages = "SR_LMP_ABOVE_BETA=1"
 
 [[match]]
-nom = "T-0186 clouages dans l'échange statique"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+nom = "T-0171 échec dans l'ordre des tranquilles"
+candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
+reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
 regards = 2
 abandon = true
-reglages = "SR_SEE_PINS=1"
-
-[[match]]
-nom = "T-0186 correction, meilleur coup perdant"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_CORRECT_LOSING_CAPTURE=1"
-
-[[match]]
-nom = "T-0186 coup nul, marge au-dessus de bêta"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_NULL_MARGIN=170"
-
-[[match]]
-nom = "T-0186 stand pat écrit dans la table"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_QS_STORE_STAND=1"
-
-[[match]]
-nom = "T-0186 parades perdantes de la quiescence"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_QS_EVASION_SEE=1"
-
-[[match]]
-nom = "T-0186 réduction moindre, entrée profonde"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_LMR_TABLE_DEPTH=1"
-
-[[match]]
-nom = "T-0186 historiques nés au-dessus de zéro"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_BUTTERFLY_BIRTH=153 SR_CONTINUATION_BIRTH=1309 SR_LMR_NOTE_OFFSET=518"
-
-[[match]]
-nom = "T-0186 futilité inverse sans entrée"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_RFP_NO_ENTRY=26"
-
-[[match]]
-nom = "T-0186 papillon gardé aux sept huitièmes"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402"
+reglages = "SR_CHECK_BONUS=16384"
 
 [[match]]
 nom = "T-0186 coup de table gardé en variante principale"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_PV_TABLE_MOVE_DEPTH=1"
 
 [[match]]
-nom = "T-0125 part des nœuds du meilleur coup"
-candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
-reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
-regards = 2
-abandon = true
-reglages = "SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460"
-
-[[match]]
 nom = "T-0125 stabilité du score"
-candidat = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
-reference = "6e7c81b0f2b12104f4156790bf02d6b86ebc6273"
+candidat = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
+reference = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
 regards = 2
 abandon = true
 reglages = "SR_SOFT_SCALE=11000 SR_SOFT_SCORE_HIGH=12664 SR_SOFT_SCORE_SLOPE=416 SR_SOFT_SCORE_LOW=8642"
 
 [[match]]
-nom = "T-0178 parade unique"
-candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-regards = 2
-abandon = true
-reglages = "SR_EXT_ONLY_REPLY=1"
-
-[[match]]
-nom = "T-0178 pion en septième"
-candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-regards = 2
-abandon = true
-reglages = "SR_EXT_PAWN_SEVENTH=1"
-
-[[match]]
-nom = "T-0178 reprise en variante principale"
-candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-regards = 2
-abandon = true
-reglages = "SR_EXT_RECAPTURE=1"
-
-[[match]]
-nom = "T-0178 triple extension singulière"
-candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-regards = 2
-abandon = true
-reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
-
-[[match]]
-nom = "T-0178 échelle matérielle"
-candidat = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-reference = "2a0e2f1fca22ccd337e5e55b1be7fc4a077780d8"
-regards = 2
-abandon = true
-reglages = "SR_EVAL_MATERIAL_BASE=230"
-
-[[match]]
-nom = "T-0186 coup nul raté de peu"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_NULL_NEAR_MISS=60"
-
-[[match]]
-nom = "T-0186 compte de coups selon la note"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_LMP_NOTE=8192"
-
-[[match]]
-nom = "T-0186 échange égal en quiescence"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_QS_EVEN_TRADE=142"
-
-[[match]]
-nom = "T-0186 un seul killer"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_KILLER_SLOTS=1"
-
-[[match]]
-nom = "T-0186 bonus selon les coups échoués"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_BONUS_FAILED=1"
-
-[[match]]
-nom = "T-0186 malus décroissant avec le rang"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-regards = 2
-abandon = true
-reglages = "SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132"
-
-[[match]]
 nom = "T-0186 futilité inverse, prise facile"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_RFP_EASY_CAPTURE=58"
 
 [[match]]
-nom = "T-0186 aspiration, alpha remonté"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+nom = "T-0186 réduction moindre, entrée profonde"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
-reglages = "SR_ASPIRATION_RAISE=1"
+reglages = "SR_LMR_TABLE_DEPTH=1"
 
 [[match]]
 nom = "T-0186 tranquille de la table en quiescence"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_QS_TABLE_QUIET=1"
 
 [[match]]
+nom = "T-0186 historiques nés au-dessus de zéro"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_BUTTERFLY_BIRTH=153 SR_CONTINUATION_BIRTH=1309 SR_LMR_NOTE_OFFSET=518"
+
+[[match]]
 nom = "T-0186 ProbCut range avec les perdantes"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_PROBCUT_DEMOTES=1"
 
 [[match]]
-nom = "T-0186 continuation amortie sur sa somme"
-candidat = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
-reference = "14b56b66b4cd2ee8633913fee93b55b9c483eae4"
+nom = "T-0178 pion en septième"
+candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
 regards = 2
 abandon = true
-reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=1623"
+reglages = "SR_EXT_PAWN_SEVENTH=1"
 
 [[match]]
-nom = "T-0188 retard à la pendule"
-candidat = "953e6caeaa7d7e7a245cf13f7db5bb41f2421cc9"
-reference = "953e6caeaa7d7e7a245cf13f7db5bb41f2421cc9"
+nom = "T-0186 coup nul, marge au-dessus de bêta"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
-reglages = "SR_SOFT_BEHIND_PERCENT=75"
+reglages = "SR_NULL_MARGIN=170"
+
+[[match]]
+nom = "T-0186 correction, meilleur coup perdant"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_CORRECT_LOSING_CAPTURE=1"
+
+[[match]]
+nom = "T-0186 un seul killer"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_KILLER_SLOTS=1"
+
+[[match]]
+nom = "T-0178 parade unique"
+candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+regards = 2
+abandon = true
+reglages = "SR_EXT_ONLY_REPLY=1"
+
+[[match]]
+nom = "T-0186 parades perdantes de la quiescence"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_QS_EVASION_SEE=1"
+
+[[match]]
+nom = "T-0186 aspiration, alpha remonté"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_ASPIRATION_RAISE=1"
+
+[[match]]
+nom = "T-0180 coup nul sur l'évaluation de la table"
+candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+regards = 2
+abandon = true
+reglages = "SR_NULL_MOVE_TABLE_EVAL=1"
+
+[[match]]
+nom = "T-0186 stand pat écrit dans la table"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_QS_STORE_STAND=1"
+
+[[match]]
+nom = "T-0180 deux parades tranquilles en quiescence"
+candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
+regards = 2
+abandon = true
+reglages = "SR_QS_EVASIONS=2"
+
+[[match]]
+nom = "T-0186 bonus selon les coups échoués"
+candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
+regards = 2
+abandon = true
+reglages = "SR_BONUS_FAILED=1"
 
 # Les formes gardées en queue : derrière toute la file, à la demande de Théo
-# (D-0114, T-0152). Un match neuf s'écrit au-dessus de ce bloc.
+# (D-0114, T-0152).
 [[match]]
 nom = "T-0152 coup nul réduit selon l'écart"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
 reglages = "SR_NULL_MOVE_EVAL_STEP=256"
 
 [[match]]
 nom = "T-0152 coupure par la table selon le nœud"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
 reglages = "SR_TT_CUT_NODE_TYPE_DEPTH=4"
 
 [[match]]
 nom = "T-0152 quiescence au vrai score"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
 reglages = "SR_QS_FAIL_SOFT=1"
 
 [[match]]
 nom = "T-0152 futilité inverse élargie"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
 reglages = "SR_RFP_WORSENING=40"
 
 [[match]]
-nom = "T-0152 futilité inverse, coup de table tranquille"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+nom = "T-0152 futilité inverse amortie"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
-reglages = "SR_RFP_TT_CAPTURE=1"
+reglages = "SR_RFP_SCORE_WEIGHT=363"
 
 [[match]]
 nom = "T-0152 quiescence amortie"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
 reglages = "SR_QS_STAND_WEIGHT=441 SR_QS_BEST_WEIGHT=462"
 
 [[match]]
-nom = "T-0152 futilité inverse amortie"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+nom = "T-0152 futilité inverse, coup de table tranquille"
+candidat = "985b289bfe126514e930d712ba5a1f19e30121e1"
+reference = "985b289bfe126514e930d712ba5a1f19e30121e1"
 regards = 2
 abandon = true
-reglages = "SR_RFP_SCORE_WEIGHT=363"
+reglages = "SR_RFP_TT_CAPTURE=1"

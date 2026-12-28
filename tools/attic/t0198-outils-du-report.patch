@@ -1,0 +1,366 @@
+diff --git a/tools/sonde-t0198/LISEZMOI.md b/tools/sonde-t0198/LISEZMOI.md
+new file mode 100644
+index 00000000..67321fa0
+--- /dev/null
++++ b/tools/sonde-t0198/LISEZMOI.md
+@@ -0,0 +1,13 @@
++# Porter la file des matchs sur la base du θ (T-0198, J-2026-12-28-V)
++
++Le dossier de travail est `B`, hors du dépôt ; chaque script le lit dans l'environnement.
++
++1. `wt/<lot>` : un `git worktree` détaché par lot, sa rustine appliquée — t0171, t0172, t0180, t0186, t0178, t0125, t0188, t0137, t0152 (`t0170-formes-en-reglages.patch`), t0197. `mains`, `t0172s` et `t0186s` portent en plus `t0186-sonde-compteurs.patch`, par `patch -p1`.
++2. `batir.sh <copie> <part> <parts>` : un binaire par ligne de `formes.tsv`, sans LTO, dans `bin/` ; `bin/main` se bâtit de même sur `main`, `--profile mutants`, `x86-64-v3`.
++3. `meme.py 2 9 <nom>…` : éteinte (`<lot>.0`), zéro écart avec `main` ; allumée, des écarts. Le corpus et `rejouer.py` sortent de `t0134-sonde-reductions.patch`, `rejeu.py` et `lire.py` de `t0186-huitieme-lot.patch`, dans `sonde/`.
++4. `essai.sh <lots>` (clippy, tests debug du moteur) et `verif2.sh <lots>` (format, tous les tests optimisés, acceptation) ; `rustines_attic` y tombe, attendu : la rustine du lot est appliquée.
++5. `recaler.sh s.loin s.init s.vieil7 s.malusd s.cbase` : la réduction moyenne à la profondeur 16 ; un décalage corrigé s'écrit dans `decalages.json`, `{"loin": …}`.
++6. `cand.sh <lot> "<titre>"`, commit ; `rev.sh <lot> "<quoi>"`, commit ; `SESSION` est l'identifiant de la session. Une paire par lot, un commit par commande, un seul push pour toutes.
++7. `rang.py > rang.txt`, puis `ENTREE=<J-…> FINIS="<noms lus>" ranger.py --ecrire > rangee.txt` : la file, d'après `shas.txt` ; `partis.txt`, les titres des runs de `match.yml`, garde sur leur base les matchs déjà commencés. `tableau.py <sa sortie>` en rend le tableau pour le journal.
++
++`prolonge.py` calcule le θ prolongé (T-0197), depuis le dossier de `revue7-gradient-spsa.patch` et ses journaux.
+diff --git a/tools/sonde-t0198/batir.sh b/tools/sonde-t0198/batir.sh
+new file mode 100755
+index 00000000..d1c700f3
+--- /dev/null
++++ b/tools/sonde-t0198/batir.sh
+@@ -0,0 +1,9 @@
++#!/usr/bin/env bash
++# batir.sh <copie> <part> <parts> : un binaire AVX2 par forme de formes.tsv de cette copie, sans LTO (même arbre), dans bin/.
++mkdir -p $B/bin; cd $B/wt/$1 || exit 9
++export RUSTFLAGS="-C target-cpu=x86-64-v3" CARGO_TARGET_DIR=$B/cible/$1.$2 CARGO_BUILD_JOBS=2
++awk -F'\t' -v w=$1 -v k=$2 -v n=$3 '$1==w && (c++)%n==k' $B/formes.tsv | while IFS=$'\t' read -r _ n v _; do
++  # Un champ vide se tasse dans `read` : l'éteinte rend son nom pour réglage.
++  case "$v" in SR_*) ;; *) v="";; esac
++  if env ${v:-X=1} cargo build --profile mutants -q --bin shallowred 2> $B/bin/$n.err; then cp $CARGO_TARGET_DIR/mutants/shallowred $B/bin/$n; else echo "ÉCHEC $n"; fi
++done; echo "$1.$2 fini"
+diff --git a/tools/sonde-t0198/cand.sh b/tools/sonde-t0198/cand.sh
+new file mode 100755
+index 00000000..0d064a4d
+--- /dev/null
++++ b/tools/sonde-t0198/cand.sh
+@@ -0,0 +1,6 @@
++#!/usr/bin/env bash
++# cand.sh <lot> <titre> : pose le candidat du lot dans le dépôt, prêt à commiter, son message dans msg.txt et sa rustine dans rustines/.
++set -e; mkdir -p $B/rustines
++cd $B/wt/$1; git add -A engine tools; git diff --cached --binary HEAD -- engine tools > $B/rustines/$1.patch; git reset -q
++cd /home/user/chess; [ -z "$(git status --porcelain --untracked-files=no)" ]; git apply --index $B/rustines/$1.patch
++printf '%s\n\nDispense-doc: commit de mesure, révoqué au commit suivant\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/'"${SESSION:?}"'\n' "$2" > $B/msg.txt
+diff --git a/tools/sonde-t0198/essai.sh b/tools/sonde-t0198/essai.sh
+new file mode 100755
+index 00000000..cd0fa326
+--- /dev/null
++++ b/tools/sonde-t0198/essai.sh
+@@ -0,0 +1,4 @@
++#!/usr/bin/env bash
++# essai.sh <copies…> : clippy puis tests debug de la crate du moteur, l'une après l'autre.
++W=${B:?}/wt
++for n in "$@"; do cd $W/$n; ( cargo clippy --all-targets --all-features -- -D warnings; echo "clippy=$?"; cargo test -p shallowred --lib; echo "lib=$?" ) > $W/$n.essai 2>&1; echo "$n $(grep '^clippy=\|^lib=\|^test result' $W/$n.essai | tr '\n' ' ')"; done
+diff --git a/tools/sonde-t0198/formes.tsv b/tools/sonde-t0198/formes.tsv
+new file mode 100644
+index 00000000..404a72a8
+--- /dev/null
++++ b/tools/sonde-t0198/formes.tsv
+@@ -0,0 +1,70 @@
++t0125	t0125.0		t0125 éteint
++t0125	t0125.1	SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460	T-0125 part des nœuds du meilleur coup
++t0125	t0125.2	SR_SOFT_SCALE=11000 SR_SOFT_SCORE_HIGH=12664 SR_SOFT_SCORE_SLOPE=416 SR_SOFT_SCORE_LOW=8642	T-0125 stabilité du score
++t0137	t0137.0		t0137 éteint
++t0152	t0152.0		t0152 éteint
++t0152	t0152.1	SR_NULL_MOVE_EVAL_STEP=256	T-0152 coup nul réduit selon l'écart
++t0152	t0152.2	SR_TT_CUT_NODE_TYPE_DEPTH=4	T-0152 coupure par la table selon le nœud
++t0152	t0152.3	SR_QS_FAIL_SOFT=1	T-0152 quiescence au vrai score
++t0152	t0152.4	SR_RFP_WORSENING=40	T-0152 futilité inverse élargie
++t0152	t0152.5	SR_RFP_TT_CAPTURE=1	T-0152 futilité inverse, coup de table tranquille
++t0152	t0152.6	SR_QS_STAND_WEIGHT=441 SR_QS_BEST_WEIGHT=462	T-0152 quiescence amortie
++t0152	t0152.7	SR_RFP_SCORE_WEIGHT=363	T-0152 futilité inverse amortie
++t0171	t0171.0		t0171 éteint
++t0171	t0171.1	SR_ETC_MIN_DEPTH=7	T-0171 enfant qui réfute, sondé par clés
++t0171	t0171.2	SR_MULTI_CUT=1	T-0171 multi-cut
++t0171	t0171.3	SR_BUTTERFLY_THREATS=1	T-0171 papillon par cases attaquées
++t0171	t0171.4	SR_ESCAPE_WEIGHT=20	T-0171 fuite dans l'ordre des tranquilles
++t0171	t0171.5	SR_CHECK_BONUS=16384	T-0171 échec dans l'ordre des tranquilles
++t0172	t0172.0		t0172 éteint
++t0172	t0172.1	SR_BEYOND_BETA_MARGIN=150	T-0172 bonus au-delà de bêta
++t0172	t0172.2	SR_BUTTERFLY_SIDES=1	T-0172 papillon par camp
++t0172	t0172.3	SR_PAWN_HISTORY_WEIGHT=2	T-0172 historique de pions
++t0172	t0172.4	SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=2745	T-0172 continuation lointaine
++t0178	t0178.0		t0178 éteint
++t0178	t0178.1	SR_EXT_ONLY_REPLY=1	T-0178 parade unique
++t0178	t0178.2	SR_EXT_PAWN_SEVENTH=1	T-0178 pion en septième
++t0178	t0178.3	SR_EXT_RECAPTURE=1	T-0178 reprise en variante principale
++t0178	t0178.4	SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100	T-0178 triple extension singulière
++t0178	t0178.5	SR_EVAL_MATERIAL_BASE=230	T-0178 échelle matérielle
++t0180	t0180.0		t0180 éteint
++t0180	t0180.1	SR_HISTORY_PRUNE=5000	T-0180 élagage par l'historique
++t0180	t0180.2	SR_FP_HISTORY=40	T-0180 futilité selon la note
++t0180	t0180.3	SR_LMR_DEEPER=60	T-0180 revérification plus profonde
++t0180	t0180.4	SR_QS_EVASIONS=2	T-0180 deux parades tranquilles en quiescence
++t0180	t0180.5	SR_NULL_MOVE_TABLE_EVAL=1	T-0180 coup nul sur l'évaluation de la table
++t0186	t0186.0		t0186 éteint
++t0186	t0186.1	SR_LMP_ABOVE_BETA=1	T-0186 nœud au-dessus de bêta, élagage par compte
++t0186	t0186.10	SR_BUTTERFLY_BIRTH=153 SR_CONTINUATION_BIRTH=1309 SR_LMR_NOTE_OFFSET=518	T-0186 historiques nés au-dessus de zéro
++t0186	t0186.11	SR_RFP_NO_ENTRY=26	T-0186 futilité inverse sans entrée
++t0186	t0186.12	SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402	T-0186 papillon gardé aux sept huitièmes
++t0186	t0186.13	SR_PV_TABLE_MOVE_DEPTH=1	T-0186 coup de table gardé en variante principale
++t0186	t0186.14	SR_NULL_NEAR_MISS=60	T-0186 coup nul raté de peu
++t0186	t0186.15	SR_LMP_NOTE=8192	T-0186 compte de coups selon la note
++t0186	t0186.16	SR_QS_EVEN_TRADE=142	T-0186 échange égal en quiescence
++t0186	t0186.17	SR_KILLER_SLOTS=1	T-0186 un seul killer
++t0186	t0186.18	SR_BONUS_FAILED=1	T-0186 bonus selon les coups échoués
++t0186	t0186.19	SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132	T-0186 malus décroissant avec le rang
++t0186	t0186.2	SR_SINGULAR_NOT_CUT=1	T-0186 recherche singulière hors nœud de coupure
++t0186	t0186.20	SR_RFP_EASY_CAPTURE=58	T-0186 futilité inverse, prise facile
++t0186	t0186.21	SR_ASPIRATION_RAISE=1	T-0186 aspiration, alpha remonté
++t0186	t0186.22	SR_QS_TABLE_QUIET=1	T-0186 tranquille de la table en quiescence
++t0186	t0186.23	SR_PROBCUT_DEMOTES=1	T-0186 ProbCut range avec les perdantes
++t0186	t0186.24	SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375	T-0186 continuation amortie sur sa somme
++t0186	t0186.3	SR_IIR_TABLE_GAP=4	T-0186 réduction interne, entrée en retard
++t0186	t0186.4	SR_SEE_PINS=1	T-0186 clouages dans l'échange statique
++t0186	t0186.5	SR_CORRECT_LOSING_CAPTURE=1	T-0186 correction, meilleur coup perdant
++t0186	t0186.6	SR_NULL_MARGIN=170	T-0186 coup nul, marge au-dessus de bêta
++t0186	t0186.7	SR_QS_STORE_STAND=1	T-0186 stand pat écrit dans la table
++t0186	t0186.8	SR_QS_EVASION_SEE=1	T-0186 parades perdantes de la quiescence
++t0186	t0186.9	SR_LMR_TABLE_DEPTH=1	T-0186 réduction moindre, entrée profonde
++t0188	t0188.0		t0188 éteint
++t0188	t0188.1	SR_SOFT_BEHIND_PERCENT=75	T-0188 retard à la pendule
++mains	s.main	SR_X=1	témoin
++t0172s	s.loin	SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=2745	loin
++t0186s	s.init	SR_BUTTERFLY_BIRTH=153 SR_CONTINUATION_BIRTH=1309 SR_LMR_NOTE_OFFSET=518	init
++t0186s	s.vieil7	SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402	vieil7
++t0186s	s.malusd	SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132	malusd
++t0186s	s.cbase	SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375	cbase
++t0197	t0197.0		T-0197 éteint
++t0197	t0197.1	SR_THETA_PROLONGE=1	T-0197 θ prolongé
+diff --git a/tools/sonde-t0198/meme.py b/tools/sonde-t0198/meme.py
+new file mode 100644
+index 00000000..d3a85ce5
+--- /dev/null
++++ b/tools/sonde-t0198/meme.py
+@@ -0,0 +1,18 @@
++"""meme.py <parties> <profondeur> <nom>… : chaque binaire rejoue les premières parties du corpus, réseau embarqué, et se compare à main, nœuds et coups."""
++import json,os,subprocess,sys,hashlib,re
++from concurrent.futures import ThreadPoolExecutor
++B=os.environ['B']; n,prof,*noms=sys.argv[1:]; n=int(n); d=f'{B}/rejeux'; os.makedirs(d,exist_ok=True)
++blocs=re.split(r'\n(?=\[Event )',open(f'{B}/sonde/corpus-t0134.pgn').read())[:n]; c=f'{d}/c{n}.pgn'
++if not os.path.exists(c): open(c,'w').write('\n'.join(blocs))
++def jouer(nom):
++    s=f'{d}/{nom}.{n}.{prof}.jsonl'
++    if not os.path.exists(s):
++        subprocess.run([sys.executable,'-I',f'{B}/sonde/rejouer.py',c,prof,s+'.part',f'{B}/bin/{nom}'],check=True); os.rename(s+'.part',s)
++    return [json.loads(l) for l in open(s)]
++f=[x.split('\t') for x in open(f'{B}/formes.tsv').read().strip().split('\n')]; titre={x[1]:x[3] for x in f}
++with ThreadPoolExecutor(int(os.environ.get('P','4'))) as p:
++    m=p.submit(jouer,'main'); R=[(x,p.submit(jouer,x)) for x in noms]; m=m.result(); t=sum(x['noeuds'] for x in m)
++    print('main',len(m),'positions',t,'nœuds')
++    for nom,r in R:
++        r=r.result(); e=sum((a['noeuds'],a['coup'])!=(b['noeuds'],b['coup']) for a,b in zip(m,r))
++        print(f"{nom:9} {e:5} écarts, × {sum(x['noeuds'] for x in r)/t:.4f}  {titre.get(nom,'')}",flush=True)
+diff --git a/tools/sonde-t0198/prolonge.py b/tools/sonde-t0198/prolonge.py
+new file mode 100644
+index 00000000..ccce401f
+--- /dev/null
++++ b/tools/sonde-t0198/prolonge.py
+@@ -0,0 +1,15 @@
++import re,subprocess
++S=lambda p:subprocess.run(['git','-C','/home/user/chess','show',p],capture_output=True,text=True).stdout
++P={l.split()[1]:list(map(float,l.split('#')[0].split()[2:6])) for l in S('65d8d42a:tools/spsa/elargie.txt').splitlines() if l.startswith('param')}
++runs=[l.split('\t')[0] for l in open('spsa_all.tsv')]; i=runs.index('51971905331'); R=runs[i:i+20]
++D={n:[] for n in P}
++for r in R:
++    for l in open(f'agg/{r}.log'):
++        x=re.search(r'Z\s+([A-Z_0-9]+)\s+(-?[\d.]+) →\s+(-?[\d.]+)\s+\(',l)
++        if x and x[1] in P: D[x[1]].append((float(x[2]),float(x[3])))
++T=dict(re.findall(r'\("([A-Z_]+)", (-?\d+)\)',S('e4f07b47:engine/src/search.rs')))
++print('| grandeur | départ | à mi-campagne | θ | prolongée | en pas | 1re, 2de moitié en pas |')
++for n,(v,a,b,c) in P.items():
++    d=D[n]; assert len(d)==20,(n,len(d)); mi=d[9][1]; fin=d[19][1]; dep=mi-v; new=round(min(b,max(a,int(T[n])+dep)))
++    s='  CONTREDIT' if (mi-v)*(fin-mi)<0 and abs(fin-mi)/c>.3 else ''
++    print(f'{n:24} {v:7g} {mi:9.2f} {T[n]:>6} {new:6} {(new-int(T[n]))/c:+.2f}  {(mi-v)/c:+.2f} {(fin-mi)/c:+.2f}{s}')
+diff --git a/tools/sonde-t0198/rang.py b/tools/sonde-t0198/rang.py
+new file mode 100644
+index 00000000..3df143b8
+--- /dev/null
++++ b/tools/sonde-t0198/rang.py
+@@ -0,0 +1,76 @@
++"""Gain attendu par job, sous ADR-0054 et ADR-0056 : a priori normal (point, plage à 80 %), jobs simulés à ± 4,13 et écart propre 1,87."""
++import random,math
++random.seed(1); S=math.hypot(4.13,1.87)
++F=[l.split('|') for l in '''T-0171 enfant qui réfute|3|0|6
++T-0171 multi-cut|1.5|-2|5
++T-0171 papillon par cases attaquées|-0.5|-6|4
++T-0171 fuite|-2|-8|4
++T-0171 échec|-3|-9|4
++T-0172 bonus au-delà de bêta|1|-2|4
++T-0172 papillon par camp|0.5|-3|4
++T-0172 historique de pions|0.5|-4|5
++T-0172 continuation lointaine|-1|-6|4
++T-0180 élagage par l'historique|2|-4|7
++T-0180 futilité selon la note|0.5|-3|4
++T-0180 revérification plus profonde|0.5|-3|4
++T-0180 deux parades|0|-3|3
++T-0180 coup nul table|0|-3|3
++T-0197 θ prolongé|3|0|7
++T-0137 remplacement|1|-2|4
++T-0186 bsup|0|-4|4
++T-0186 singtout|0.5|-3|4
++T-0186 iirp|2|-5|8
++T-0186 clou|1|-3|5
++T-0186 corrcap|-0.5|-4|3
++T-0186 nulmarge|-0.5|-4|3
++T-0186 standpat|0.5|-2|3
++T-0186 qsechec|0|-3|3
++T-0186 lmrtt|-4|-10|3
++T-0186 init|-1|-5|3
++T-0186 rfptt|1|-5|6
++T-0186 vieil7|0.5|-3|4
++T-0186 pvtt|-2|-8|3
++T-0186 nulproche|-8|-25|8
++T-0186 lmphist|0.5|-4|5
++T-0186 qsegal|0.5|-3|4
++T-0186 killer1|-0.5|-4|3
++T-0186 bonusn|0.5|-2|3
++T-0186 malusd|0.5|-3|4
++T-0186 rfpprise|0|-3|4
++T-0186 alphahaut|0|-3|3
++T-0186 qstranq|-1.5|-6|3
++T-0186 probmauv|-1|-5|3
++T-0186 cbase|-1|-6|4
++T-0125 part des nœuds|1.5|-3|5
++T-0125 stabilité|-1|-5|4
++T-0178 uniq|0|-3|3
++T-0178 pion7|-0.5|-4|3
++T-0178 repv|-4|-12|3
++T-0178 triple|-7|-20|5
++T-0178 matériel|-1|-6|4
++T-0188 retard|0.5|-3|5
++T-0152 nulr|2|-2|6
++T-0152 ttn|-1|-7|4
++T-0152 qsoft|0.5|-3|4
++T-0152 rfpdeg|0|-4|4
++T-0152 rfpcap|-1|-6|3
++T-0152 qsmi|-4|-11|3
++T-0152 rfpmi|-9|-20|2'''.split('\n')]
++def match(v):
++    x=[random.gauss(v,S) for _ in range(6)]
++    if sum(x)<=0: return 6,0
++    x+=[random.gauss(v,S) for _ in range(6)]; H=1.96*S/math.sqrt(12); m=sum(x)/12
++    if m>=1.112*H: return 12,v
++    if m<=.383*H: return 12,0
++    x+=[random.gauss(v,S) for _ in range(12)]; H=1.96*S/math.sqrt(24)
++    return 24,(v if sum(x)/24>=1.112*H else 0)
++def rang(F,n=20000):
++    R=[]
++    for nom,p,a,b in F:
++        p,a,b=map(float,(p,a,b)); sd=(b-a)/2/1.2816; J=G=0
++        for _ in range(n):
++            j,g=match(random.gauss(p,sd)); J+=j; G+=g
++        R.append((100*G/J,G/n,J/n,nom))
++    return sorted(R,reverse=True)
++if __name__=='__main__':
++    for r in rang([f for f in F if f[1]!='A']): print('%6.2f Elo/100 jobs  gain %5.2f  jobs %4.1f  %s'%r)
+diff --git a/tools/sonde-t0198/ranger.py b/tools/sonde-t0198/ranger.py
+new file mode 100644
+index 00000000..2df49497
+--- /dev/null
++++ b/tools/sonde-t0198/ranger.py
+@@ -0,0 +1,42 @@
++"""ranger.py [--ecrire] : la file rangée par gain attendu par job ; shas.txt, que rev.sh écrit, donne le commit de chaque lot et son parent, decalages.json les LMR_NOTE_OFFSET recalés."""
++import json,os,re,sys,tomllib
++R='/home/user/chess/'; f=R+'tools/file-des-matchs.toml'; t=open(f).read(); d=tomllib.loads(t)
++J=open(R+'memory/journal/2026-12-28.md').read()
++code={m[2]:m[1] for m in re.finditer(r'^\| \d+ \| `(\w+)`, `([^`]+)` \|',J,re.M)}
++rang=[l.strip() for l in open('rang.txt')]; note={}
++for l in rang: x,nom=re.match(r'([\d.]+) Elo.*jobs +[\d.]+  (.*)',l).groups(); note[nom]=float(x)
++cles={'SR_ETC_MIN_DEPTH':'T-0171 enfant qui réfute','SR_MULTI_CUT':'T-0171 multi-cut','SR_BUTTERFLY_THREATS':'T-0171 papillon par cases attaquées','SR_ESCAPE_WEIGHT':'T-0171 fuite','SR_CHECK_BONUS':'T-0171 échec','SR_BEYOND_BETA_MARGIN':'T-0172 bonus au-delà de bêta','SR_BUTTERFLY_SIDES':'T-0172 papillon par camp','SR_PAWN_HISTORY_WEIGHT':'T-0172 historique de pions','SR_FAR_CONTINUATION':'T-0172 continuation lointaine','SR_HISTORY_PRUNE':"T-0180 élagage par l'historique",'SR_FP_HISTORY':'T-0180 futilité selon la note','SR_LMR_DEEPER':'T-0180 revérification plus profonde','SR_QS_EVASIONS':'T-0180 deux parades','SR_NULL_MOVE_TABLE_EVAL':'T-0180 coup nul table','SR_SOFT_EFFORT_HIGH':'T-0125 part des nœuds','SR_SOFT_SCALE':'T-0125 stabilité','SR_EXT_ONLY_REPLY':'T-0178 uniq','SR_EXT_PAWN_SEVENTH':'T-0178 pion7','SR_EXT_RECAPTURE':'T-0178 repv','SR_SINGULAR_DOUBLE_MARGIN':'T-0178 triple','SR_EVAL_MATERIAL_BASE':'T-0178 matériel','SR_SOFT_BEHIND_PERCENT':'T-0188 retard','SR_NULL_MOVE_EVAL_STEP':'T-0152 nulr','SR_TT_CUT_NODE_TYPE_DEPTH':'T-0152 ttn','SR_QS_FAIL_SOFT':'T-0152 qsoft','SR_RFP_WORSENING':'T-0152 rfpdeg','SR_RFP_TT_CAPTURE':'T-0152 rfpcap','SR_QS_STAND_WEIGHT':'T-0152 qsmi','SR_RFP_SCORE_WEIGHT':'T-0152 rfpmi','SR_THETA_PROLONGE':'T-0197 θ prolongé'}
++S={}
++for l in (open('shas.txt') if os.path.exists('shas.txt') else ()):
++    lot,c,parent=l.split(); S['T-'+lot[1:]]=[c,parent] if lot=='t0137' else c
++O=json.load(open('decalages.json')) if os.path.exists('decalages.json') else {}
++# partis.txt : les titres des runs de match.yml ; un match déjà commencé finit sur sa base. FINIS : les noms lus, séparés par « ; ».
++PARTIS=open('partis.txt').read() if os.path.exists('partis.txt') else ''; FINIS=os.environ.get('FINIS','').split(';')
++garde=[];L=[]
++P=re.split(r'(?m)^\[\[match\]\]\n',t); B=[]
++for i in range(1,len(P)):
++    m=re.search(r'\n((?:#.*\n)+)$',P[i-1]); c=m[1] if m else ''
++    if m: P[i-1]=P[i-1][:m.start(1)]
++    B.append(c+'[[match]]\n'+P[i])
++for i in range(len(B)):
++    m=re.search(r'\n((?:#.*\n)+)$',B[i]); B[i]=B[i][:m.start(1)] if m else B[i]
++tete=P[0]; assert len(B)==len(d['match'])
++for b,m in zip(B,d['match']):
++    lot=m['nom'][:6]; r=m.get('reglages','')
++    if m['nom'] in FINIS: continue
++    if lot in ('T-0189','T-0190','T-0148') or f"Match {m['candidat']} contre {m['reference']}" in PARTIS and any(x.startswith(f"Match {m['candidat']} contre {m['reference']}") and x.endswith(r) for x in PARTIS.split('\n')): garde.append(b.rstrip('\n')+'\n'); continue
++    n='T-0137 remplacement' if lot=='T-0137' else 'T-0186 '+code[r] if lot=='T-0186' else cles[r.split('=')[0]]
++    L.append((lot=='T-0152',-note[n],m['nom'],r,lot,n))
++L.append((False,-note['T-0197 θ prolongé'],'T-0197 θ prolongé','SR_THETA_PROLONGE=1','T-0197','T-0197 θ prolongé')); L.sort()
++if '--ecrire' in sys.argv:
++    mis=set()
++    out=tete.rstrip('\n')+'\n\n'+'\n'.join(garde)+'\n# Sur la base du θ, par gain attendu par job (T-0198, le tableau : ENTREE).\n# Un match neuf s\'y range à sa place, au-dessus du bloc de T-0152.\n'; q=False
++    for der,x,nom,r,lot,n in L:
++        if der and not q: q=True; out+='# Les formes gardées en queue : derrière toute la file, à la demande de Théo\n# (D-0114, T-0152).\n'
++        c=S[lot]; c,ref=c if isinstance(c,list) else (c,c)
++        cle='loin' if n=='T-0172 continuation lointaine' else n.split()[1]
++        if cle in O: r,k=re.subn(r'SR_LMR_NOTE_OFFSET=-?\d+',f'SR_LMR_NOTE_OFFSET={O[cle]}',r); assert k==1; mis.add(cle)
++        out+=f'[[match]]\nnom = "{nom}"\ncandidat = "{c}"\nreference = "{ref}"\nregards = 2\nabandon = true\n'+(f'reglages = "{r}"\n' if r else '')+'\n'
++    assert mis==set(O),(mis,set(O))
++    open(f,'w').write(out.replace('ENTREE',os.environ['ENTREE']).rstrip('\n')+'\n')
++for i,(der,x,nom,r,lot,n) in enumerate(L,1): print(i,f'{-x:.1f}',nom)
+diff --git a/tools/sonde-t0198/recaler.sh b/tools/sonde-t0198/recaler.sh
+new file mode 100755
+index 00000000..9a08008b
+--- /dev/null
++++ b/tools/sonde-t0198/recaler.sh
+@@ -0,0 +1,3 @@
++#!/usr/bin/env bash
++# recaler.sh <nom>… : trente parties à la profondeur 16, quatre de front, puis arbre et réduction moyenne contre le témoin.
++python3 $B/sonde/rejeu.py $B/sonde $B/bin 16 $B/rejeux16 s.main "$@" && cd $B/rejeux16 && python3 $B/sonde/lire.py s.main.jsonl $(printf '%s.jsonl ' "$@")
+diff --git a/tools/sonde-t0198/rev.sh b/tools/sonde-t0198/rev.sh
+new file mode 100755
+index 00000000..fb4b89bb
+--- /dev/null
++++ b/tools/sonde-t0198/rev.sh
+@@ -0,0 +1,5 @@
++#!/usr/bin/env bash
++# rev.sh <lot> <quoi> : note le SHA du candidat, prépare sa révocation et son message.
++set -e; cd /home/user/chess; c=$(git rev-parse HEAD); echo "$1 $c $(git rev-parse HEAD^)" >> $B/shas.txt
++git revert --no-commit HEAD; git revert --quit 2>/dev/null || true
++printf 'Révoque %s, %s, le temps de ses matchs\n\nDispense-doc: révocation d'"'"'un commit de mesure\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/'"${SESSION:?}"'\n' "$2" "${c:0:8}" > $B/msg.txt
+diff --git a/tools/sonde-t0198/tableau.py b/tools/sonde-t0198/tableau.py
+new file mode 100644
+index 00000000..b4d65e73
+--- /dev/null
++++ b/tools/sonde-t0198/tableau.py
+@@ -0,0 +1,21 @@
++"""tableau.py <ce que ranger.py --ecrire a imprimé> : le tableau de la file rangée, pour le journal — rang, match, attendu écrit, gain attendu pour cent jobs."""
++import re,sys
++src=open('rang.py').read(); F={l.split('|')[0]:l.split('|')[1:] for l in re.search(r"'''(.*?)'''",src,re.S)[1].split('\n')}
++out=open(sys.argv[1]).read()
++rt=open('ranger.py').read(); cles=eval(re.search(r'^cles=(\{.*\})$',rt,re.M)[1])
++R={}
++for l in open('rang.txt'): x,j,n=re.match(r'([\d.]+) Elo.*jobs +([\d.]+)  (.*)',l.strip()).groups(); R[n]=(x,j)
++import tomllib
++d=tomllib.loads(open('/home/user/chess/tools/file-des-matchs.toml').read()); J=open('/home/user/chess/memory/journal/2026-12-28.md').read()
++code={m[2]:m[1] for m in re.finditer(r'^\| \d+ \| `(\w+)`, `([^`]+)` \|',J,re.M)}
++code={k.split()[0]:v for k,v in code.items()}  # le décalage recalé change la fin des réglages
++nom={'T-0197 θ prolongé':'T-0197 θ prolongé'}
++for m in d['match']:
++    r=m.get('reglages',''); lot=m['nom'][:6]
++    if lot in('T-0189','T-0190','T-0148','T-0197') or (lot!='T-0137' and lot!='T-0186' and r.split('=')[0] not in cles): continue
++    nom[m['nom']]='T-0137 remplacement' if lot=='T-0137' else 'T-0186 '+code[r.split()[0]] if lot=='T-0186' else cles[r.split('=')[0]]
++f=lambda x:('+' if float(x)>0 else '')+x.replace('.',',').replace('-','−')
++print('| rang | match | attendu, à 80 % | jobs attendus | Elo pour cent jobs |\n|---|---|---|---|---|')
++for l in out.strip().split('\n'):
++    i,_,n=l.split(' ',2); p,a,b=F[nom[n]]; x,j=R[nom[n]]
++    print(f"| {i} | {n} | {f(p)}, de {f(a)} à {f(b)} | {j.replace('.',',')} | {f'{float(x):.1f}'.replace('.',',')} |")
+diff --git a/tools/sonde-t0198/verif2.sh b/tools/sonde-t0198/verif2.sh
+new file mode 100755
+index 00000000..30aa14a2
+--- /dev/null
++++ b/tools/sonde-t0198/verif2.sh
+@@ -0,0 +1,6 @@
++#!/usr/bin/env bash
++# verif2.sh <copies…> : format, puis tous les tests de l'espace de travail, critères d'acceptation compris, optimisés sans LTO.
++export RUSTFLAGS="-C target-cpu=x86-64-v3" CARGO_BUILD_JOBS=2
++for n in "$@"; do cd $B/wt/$n || exit 9; export CARGO_TARGET_DIR=$B/cible/$n.0; L=$B/wt/$n.verif
++( cargo fmt --all -- --check; echo "fmt=$?"; cargo test --workspace --profile mutants --no-fail-fast; echo "tests=$?"; cargo test --workspace --profile mutants --no-fail-fast -- --ignored; echo "acceptation=$?" ) > $L 2>&1
++echo "$n $(grep -E '^(fmt|tests|acceptation)=' $L | tr '\n' ' ') $(grep -cE '^test .*ok$' $L) ok ; $(grep -E '^test .*FAILED' $L | tr '\n' ' ')"; done

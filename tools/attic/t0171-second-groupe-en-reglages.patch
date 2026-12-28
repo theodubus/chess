@@ -1,5 +1,5 @@
 diff --git a/engine/src/memory.rs b/engine/src/memory.rs
-index 27d7eb11..4d44eaf6 100644
+index 726a91e4..896d58a5 100644
 --- a/engine/src/memory.rs
 +++ b/engine/src/memory.rs
 @@ -15,7 +15,7 @@
@@ -15,26 +15,26 @@ index 27d7eb11..4d44eaf6 100644
  #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
  pub(crate) struct Histories {
      /// Table butterfly indexée par case de départ puis d'arrivée.
--    pub(crate) butterfly: [i32; 64 * 64],
-+    pub(crate) butterfly: [i32; BUTTERFLY_SIZE],
+-    pub(crate) butterfly: [i16; 64 * 64],
++    pub(crate) butterfly: [i16; BUTTERFLY_SIZE],
      /// Historique de continuation (A20) : la note d'un coup tranquille
      /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
      /// avant lui —, indexée par la pièce et la case d'arrivée du coup
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index d4fb2f06..3521e17b 100644
+index e08b79d4..27362420 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -27,7 +27,7 @@ use std::sync::Arc;
  use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
  use std::time::{Duration, Instant};
  
--use cozy_chess::{BitBoard, Board, Color, Move, Piece, Rank, Square};
-+use cozy_chess::{BitBoard, Board, BoardBuilder, Color, Move, Piece, Rank, Square};
+-use cozy_chess::{BitBoard, Board, Color, Move, Piece, PieceMoves, Rank, Square};
++use cozy_chess::{BitBoard, Board, BoardBuilder, Color, Move, Piece, PieceMoves, Rank, Square};
  
  use crate::eval::{self, DRAW, INFINITY, MATE, MATE_THRESHOLD};
  use crate::memory::Histories;
-@@ -161,6 +161,40 @@ reglage! {
-     FP_PER_DEPTH: i32 = 19
+@@ -199,6 +199,40 @@ reglage! {
+     SEE_QS_MARGIN: i32 = -20
  }
  
 +reglage! {
@@ -74,16 +74,28 @@ index d4fb2f06..3521e17b 100644
  /// Profondeur minimale pour tenter un coup nul.
  ///
  /// En dessous, la recherche réduite serait si courte que l'élagage ne
-@@ -1446,7 +1480,7 @@ impl Search {
+@@ -379,9 +413,9 @@ const NO_KEY: i32 = 0;
+ 
+ /// Ce qui rend positive la note d'un tranquille, somme de trois historiques en
+ /// `i16` : les bornes se vérifient à la compilation.
+-const QUIET_NOTE_BIAS: i32 = 1 << 17;
++const QUIET_NOTE_BIAS: i32 = 1 << 18;
+ const _: () = assert!(3 * (i16::MIN as i32) + QUIET_NOTE_BIAS > 0);
+-const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 18);
++const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 19);
+ 
+ /// Un coup tranquille en une clé de 32 bits : sa note au-dessus, ses cases
+ /// au-dessous.
+@@ -1604,7 +1638,7 @@ impl Search {
          }
  
          self.remember_killer(mv, ply);
 -        let index = mv.from as usize * 64 + mv.to as usize;
 +        let index = butterfly_index(board.side_to_move(), node_threats(board), mv);
          if let Some(value) = self.histories.butterfly.get_mut(index) {
-             gravity(value, bonus, BUTTERFLY_CAP);
+             learn(value, bonus, BUTTERFLY_CAP);
          }
-@@ -1486,7 +1520,11 @@ impl Search {
+@@ -1644,7 +1678,11 @@ impl Search {
                  return SCORE_KILLER_2;
              }
          }
@@ -96,10 +108,10 @@ index d4fb2f06..3521e17b 100644
      }
  
      /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
-@@ -1503,12 +1541,14 @@ impl Search {
+@@ -1661,12 +1699,14 @@ impl Search {
          context: [Option<usize>; 2],
      ) {
-         let malus = history_bonus(depth);
+         let malus = history_malus(depth, MALUS_PERCENT);
 +        let side = board.side_to_move();
 +        let threats = node_threats(board);
          for &mv in tried {
@@ -110,76 +122,88 @@ index d4fb2f06..3521e17b 100644
 -                .get_mut(mv.from as usize * 64 + mv.to as usize)
 +                .get_mut(butterfly_index(side, threats, mv))
              {
-                 gravity(value, -malus, BUTTERFLY_CAP);
+                 learn(value, -malus, BUTTERFLY_CAP);
              }
-@@ -1524,20 +1564,17 @@ impl Search {
+@@ -1682,19 +1722,20 @@ impl Search {
          }
      }
  
 -    /// La note d'historique d'un coup tranquille.
 -    fn history_score(&self, mv: Move) -> i32 {
--        self.histories
--            .butterfly
--            .get(mv.from as usize * 64 + mv.to as usize)
--            .copied()
--            .unwrap_or(0)
 +    /// La note d'historique d'un coup tranquille, à son [`butterfly_index`].
 +    fn history_score(&self, index: usize) -> i32 {
-+        self.histories.butterfly.get(index).copied().unwrap_or(0)
+         self.histories
+             .butterfly
+-            .get(mv.from as usize * 64 + mv.to as usize)
++            .get(index)
+             .copied()
+             .map_or(0, i32::from)
      }
  
      /// La note d'un coup tranquille dans l'étage des tranquilles : le
      /// papillon, plus la continuation sachant chacun des deux coups qui
 -    /// précèdent. `target` est l'index [`piece_to`] du coup.
 -    fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
--        self.history_score(mv)
 +    /// précèdent. `butterfly` est l'index [`butterfly_index`] du coup, `target`
 +    /// son index [`piece_to`].
 +    fn quiet_score(&self, butterfly: usize, target: usize, context: [Option<usize>; 2]) -> i32 {
-+        self.history_score(butterfly)
-             + context
-                 .into_iter()
-                 .flatten()
-@@ -1586,6 +1623,13 @@ impl Search {
-             pawn_targets |= square.bitboard();
-         }
-         let promotion_rank = Rank::Seventh.relative_to(side);
-+        let threats = if tactical {
-+            BitBoard::EMPTY
-+        } else {
-+            node_threats(board)
-+        };
-+        let lesser = (ESCAPE_WEIGHT != 0 && !tactical).then(|| lesser_attacks(board));
-+        let checks = (CHECK_BONUS != 0 && !tactical).then(|| Checks::of(board));
+         let [reply, follow] = context.map(|previous| {
+             previous
+                 .and_then(|previous| {
+@@ -1705,7 +1746,10 @@ impl Search {
+                 })
+                 .map_or(0, i32::from)
+         });
+-        weigh_quiet([self.history_score(mv), reply, follow], QUIET_WEIGHTS)
++        weigh_quiet(
++            [self.history_score(butterfly), reply, follow],
++            QUIET_WEIGHTS,
++        )
+     }
  
+     /// Les trois lignes dont la somme, à la case d'arrivée, vaut
+@@ -1750,6 +1794,9 @@ impl Search {
+     ) -> usize {
+         let side = board.side_to_move();
+         let material = material_targets(board);
++        let threats = node_threats(board);
++        let lesser = (ESCAPE_WEIGHT != 0).then(|| lesser_attacks(board));
++        let checks = (CHECK_BONUS != 0).then(|| Checks::of(board));
          let mut count = 0;
-         board.generate_moves(|mut piece_moves| {
-@@ -1614,8 +1658,22 @@ impl Search {
-                     let score = if tactical {
-                         tactical_score(board, mv)
-                     } else {
--                        let target = piece_to_index(side, piece_moves.piece, mv.to);
--                        self.quiet_score(mv, target, context)
-+                        let piece = piece_moves.piece;
-+                        let mut note = self.quiet_score(
-+                            butterfly_index(side, threats, mv),
-+                            piece_to_index(side, piece, mv.to),
-+                            context,
-+                        );
-+                        if let Some(lesser) = &lesser {
-+                            note += ESCAPE_WEIGHT * escape(lesser[piece as usize], piece, mv);
-+                        }
-+                        if let Some(checks) = &checks
-+                            && checks.gives(board, piece, mv)
-+                            && see::see_quiet(board, mv) >= CHECK_SEE
-+                        {
-+                            note += CHECK_BONUS;
-+                        }
-+                        note
-                     };
-                     buffer[count] = (mv, score);
-                     count += 1;
-@@ -1828,6 +1886,16 @@ impl Search {
+         board.generate_moves(|piece_moves| {
+             let (piece, from) = (piece_moves.piece, piece_moves.from);
+@@ -1765,7 +1812,29 @@ impl Search {
+             for to in quiets {
+                 let index = to as usize;
+                 let notes = [butterfly[index], theirs[index], ours[index]].map(i32::from);
+-                let note = weigh_quiet(notes, QUIET_WEIGHTS);
++                let mut note = weigh_quiet(notes, QUIET_WEIGHTS);
++                let mv = Move {
++                    from,
++                    to,
++                    promotion: None,
++                };
++                if BUTTERFLY_THREATS != 0 {
++                    let notes = [
++                        self.history_score(butterfly_index(side, threats, mv)),
++                        i32::from(theirs[index]),
++                        i32::from(ours[index]),
++                    ];
++                    note = weigh_quiet(notes, QUIET_WEIGHTS);
++                }
++                if let Some(lesser) = &lesser {
++                    note += ESCAPE_WEIGHT * escape(lesser[piece as usize], piece, mv);
++                }
++                if let Some(checks) = &checks
++                    && checks.gives(board, piece, mv)
++                    && see::see_quiet(board, mv) >= CHECK_SEE
++                {
++                    note += CHECK_BONUS;
++                }
+                 // Même garde que dans `ordered_moves` : inatteignable, mais
+                 // déborder en silence perdrait des coups.
+                 debug_assert!(count < keys.len(), "tampon de coups débordé");
+@@ -1981,6 +2050,16 @@ impl Search {
              }
          }
  
@@ -196,17 +220,17 @@ index d4fb2f06..3521e17b 100644
          // Même quand son score est inutilisable, le coup stocké reste le
          // meilleur candidat connu. Le contrôle de légalité couvre le cas d'une
          // collision de clés Zobrist, astronomiquement rare mais pas impossible.
-@@ -1980,6 +2048,9 @@ impl Search {
-         let mut tried_count = 0usize;
+@@ -2165,6 +2244,9 @@ impl Search {
          // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
          let prune_threshold = lmp_threshold(depth, improving);
+         let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
 +        // Les cases attaquées du nœud, qu'aucun coup ne change : calculées au
 +        // premier tranquille réduit.
 +        let mut threats = None;
  
          while let Some(mv) = picker.next_move(self, board) {
              // Compté AVANT toute coupure : `moves` dit après la boucle s'il
-@@ -2037,6 +2108,9 @@ impl Search {
+@@ -2222,6 +2304,9 @@ impl Search {
                  if self.aborted {
                      return 0;
                  }
@@ -216,7 +240,7 @@ index d4fb2f06..3521e17b 100644
                  extension = table_move_extension(
                      is_singular(score, sbeta),
                      self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
-@@ -2147,7 +2221,12 @@ impl Search {
+@@ -2332,7 +2417,12 @@ impl Search {
                  // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
                  // moins, un mal noté davantage — la note bornée par la
                  // gravité, qui a désormais une échelle.
@@ -227,10 +251,10 @@ index d4fb2f06..3521e17b 100644
 +                    piece_to(board, mv),
 +                    context,
 +                );
-                 modulated_reduction(
-                     self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-                     self.lmr_note(note + LMR_NOTE_OFFSET),
-@@ -2486,6 +2565,34 @@ impl Search {
+                 let note = self.lmr_note(note + LMR_NOTE_OFFSET);
+                 if LMR_FINE != 0 {
+                     let fine = self.fine_reduction(depth, index)
+@@ -2686,6 +2776,34 @@ impl Search {
          best
      }
  
@@ -265,7 +289,7 @@ index d4fb2f06..3521e17b 100644
      /// Le score à rendre si la futilité inverse coupe ici, sinon `None`.
      ///
      /// Isolée en méthode pour que le commutateur de test tienne dans un seul
-@@ -3088,6 +3195,257 @@ fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
+@@ -3505,6 +3623,257 @@ fn consecutive_fail_highs(before: i32, score: i32, beta: i32) -> i32 {
      if score >= beta { before + 1 } else { 0 }
  }
  
@@ -523,8 +547,8 @@ index d4fb2f06..3521e17b 100644
  /// Vrai si un coup tranquille est futile à la frontière : l'évaluation
  /// statique du nœud, plus la marge, n'atteint pas `alpha` (C39). Le pari de
  /// la futilité inverse, côté `alpha` : un coup tranquille fait rarement
-@@ -4222,6 +4580,183 @@ mod tests {
-         assert!(!frontier_futile(1, 160, 160));
+@@ -5077,6 +5446,183 @@ mod tests {
+         assert!(s.tt.probe(b.hash(), 1).is_none());
      }
  
 +    /// Tous les coups légaux de `b`, avec la pièce qui bouge.
@@ -707,7 +731,7 @@ index d4fb2f06..3521e17b 100644
      #[test]
      fn une_marge_mesuree_au_reseau_se_ramene_a_la_faite_main() {
          let mut s = search();
-@@ -8633,7 +9168,8 @@ mod move_picker_tests {
+@@ -9653,7 +10199,8 @@ mod move_picker_tests {
                          !changes_material(b, mv),
                          "{b} : {mv} tactique après les tranquilles"
                      );
@@ -717,11 +741,21 @@ index d4fb2f06..3521e17b 100644
                      assert!(note <= precedente, "{b} : tranquilles hors d'ordre");
                      precedente = note;
                  }
+@@ -9680,7 +10227,8 @@ mod move_picker_tests {
+             let mut slate = Slate::BLANK;
+             for context in [[Some(700), Some(43)], [None, Some(512)], NO_CONTEXT] {
+                 for (mv, note) in quiets(&s, b, &mut slate.keys, context) {
+-                    let attendu = s.quiet_score(mv, piece_to(b, mv), context);
++                    let papillon = butterfly_index(b.side_to_move(), node_threats(b), mv);
++                    let attendu = s.quiet_score(papillon, piece_to(b, mv), context);
+                     assert_eq!(note, attendu, "{b} : {mv}, contexte {context:?}");
+                     notes[0] += 1;
+                 }
 diff --git a/engine/src/see.rs b/engine/src/see.rs
-index 1aa22daa..0673c82f 100644
+index d907e497..8a839570 100644
 --- a/engine/src/see.rs
 +++ b/engine/src/see.rs
-@@ -212,21 +212,48 @@ pub fn see(board: &Board, mv: Move) -> i32 {
+@@ -217,21 +217,48 @@ pub fn see(board: &Board, mv: Move) -> i32 {
      } else {
          Square::new(target.file(), mv.from.rank())
      };
@@ -778,7 +812,7 @@ index 1aa22daa..0673c82f 100644
  
      while let Some((from, piece)) = least_valuable_attacker(board, target, side, occupied) {
          depth += 1;
-@@ -292,6 +319,49 @@ mod tests {
+@@ -297,6 +324,49 @@ mod tests {
          assert_eq!(see(&b, coup(&b, "d1b1")), -880);
      }
  
