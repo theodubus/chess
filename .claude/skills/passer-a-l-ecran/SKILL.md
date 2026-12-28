@@ -35,12 +35,15 @@ journal garde les récits.
   la médiane jouée à `8+0,08` (F-0016), donc le coût et la réduction moyenne
   de la partie. La 12 s'en écarte de −19 à +7 points d'arbre, dans les deux
   sens (T-0136) ; la 10 ne sert qu'à prouver qu'un binaire rend l'arbre qu'on
-  lui prête. Les outils sont dans les rustines `t0134-sonde-reductions.patch`
+  lui prête. **Une forme qui part en match se rejoue aussi à la 12**, pour le
+  seul contrôle d'ADR-0055, qui demande si son arbre change de sens entre la
+  12 et la 16. Les outils sont dans les rustines `t0134-sonde-reductions.patch`
   (le rejoueur, son corpus), `t0186-huitieme-lot.patch`
   (`tools/sonde-t0186/` : bâtir, rejouer, lire) et
-  `t0186-sonde-compteurs.patch` (la réduction moyenne).
+  `t0186-sonde-compteurs.patch` (la réduction moyenne de la LMR seule : une
+  forme qui retire des plis ailleurs les y ajoute, J-2026-12-28-N).
 - **À aucune profondeur l'arbre ne prédit l'Elo** : sur dix-sept formes
-  mesurées, la corrélation des rangs va de −0,2 à +0,2 (T-0136).
+  mesurées, la corrélation des rangs est de +0,2 au plus (T-0136).
 - **Un binaire de `main` pour témoin se bâtit dans son propre
   `CARGO_TARGET_DIR`** : partagé, Cargo rend sans le dire le binaire d'une
   autre copie.

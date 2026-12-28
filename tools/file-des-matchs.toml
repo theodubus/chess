@@ -19,8 +19,8 @@ places_jusqu_a = 2026-12-28T16:20:00Z
 
 [[match]]
 nom = "T-0189 deuxième groupe"
-candidat = "e638137f2962bf2c7336df41c96908db12c58e78"
-reference = "703feea21357225683e4de340e02306a7b142a0b"
+candidat = "304c396446261d0325a9a53bff86ae7ecf369381"
+reference = "dd53a24313678ccad45a9bec27d8b49d3b9f1773"
 regards = 2
 abandon = true
 

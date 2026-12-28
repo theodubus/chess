@@ -12,3 +12,7 @@ Ce que les verdicts de la nuit ouvrent, pendant que L-0091 attend le match du `�
 ### Passe 1 — 2026-12-28
 
 Commits : 2c189dbd..e638137f
+
+- Bloquant : le décalage de la LMR calé par une sonde qui oublie les plis de l'abaissement ; le candidat refait à 2 800 (J-2026-12-28-N)
+- Bloquant : le skill d'écran ne faisait plus lire la profondeur 12, qu'ADR-0055 demande ; la phrase est revenue
+- Ouvre : rien

@@ -9,7 +9,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **L-0096** : la pendule. Sa campagne SPSA (T-0190), sur la base du `θ`, a rendu six manches sur huit sans une perte au temps ; la dernière finit vers 17 h, heure de Paris, le 28 déc. (J-2026-12-28-F). T-0188 en fin de file.
 
-**L-0095** : le deuxième groupe des gagnants, `capp` et T-0135, × 0,841 de l'arbre ; son match est en tête de la file, en deux temps (T-0189, J-2026-12-28-M). Les trois réseaux de D-0116 sont jugés (J-2026-12-28-B).
+**L-0095** : le deuxième groupe des gagnants, `capp` et T-0135, × 0,878 de l'arbre ; son match est en tête de la file, en deux temps (T-0189, J-2026-12-28-N). Les trois réseaux de D-0116 sont jugés (J-2026-12-28-B).
 
 **L-0097** : les verdicts de la file (J-2026-12-27-M).
 
