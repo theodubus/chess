@@ -30,11 +30,20 @@ journal garde les récits.
   choisies par une variable d'environnement, combinables ; sans elle,
   `main` au nœud près, vérifié par le banc et par le rejeu du binaire de
   `main` en témoin.
-- **Le rejeu** de chaque position du journal à la profondeur 10 et 12,
-  table et historiques conservés d'un coup à l'autre (le rejoueur des
-  rustines `n9-sonde-*` et `n12-sonde-ecran5.patch`). Les économies
-  croissent avec la profondeur : la 12 se lit d'abord, la 14 pour une
-  tendance.
+- **Le rejeu** de chaque position du journal à la profondeur 16, sur trente
+  parties, table et historiques conservés d'un coup à l'autre : un pli sous
+  la médiane jouée à `8+0,08` (F-0016), donc le coût et la réduction moyenne
+  de la partie. La 12 s'en écarte de −19 à +7 points d'arbre, dans les deux
+  sens (T-0136) ; la 10 ne sert qu'à prouver qu'un binaire rend l'arbre qu'on
+  lui prête. Les outils sont dans les rustines `t0134-sonde-reductions.patch`
+  (le rejoueur, son corpus), `t0186-huitieme-lot.patch`
+  (`tools/sonde-t0186/` : bâtir, rejouer, lire) et
+  `t0186-sonde-compteurs.patch` (la réduction moyenne).
+- **À aucune profondeur l'arbre ne prédit l'Elo** : sur dix-sept formes
+  mesurées, la corrélation des rangs va de −0,2 à +0,2 (T-0136).
+- **Un binaire de `main` pour témoin se bâtit dans son propre
+  `CARGO_TARGET_DIR`** : partagé, Cargo rend sans le dire le binaire d'une
+  autre copie.
 
 ## 3. Ce que l'écran compte
 
