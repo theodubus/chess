@@ -13,3 +13,5 @@ Le skill `preparer-une-seance`. La séance part quand Théo le veut.
 
 - [ ] le script de la séance éprouvé sans carte, la forme, l'attendu et ses suites au journal
 - [ ] la séance proposée à Théo, avec sa commande
+
+**Écrit le 28 déc.** (J-2026-12-28-W) : `tools/seance-b117.sh`, 384 unités, ses huit scénarios au banc ; restent les tests de l'entraîneur et du moteur à cette forme, puis la proposition.

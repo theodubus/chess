@@ -12,3 +12,5 @@ Le match en deux temps (ADR-0054, ADR-0056), puis huit jobs à `60+0,6` s'il gag
 - [ ] le candidat écrit, l'arbre de `main` au nœud près une fois éteint, sa rustine à l'attic
 - [ ] son match dans la file, l'attendu, le critère et la puissance au journal avant le premier job
 - [ ] son verdict, et son entrée ou sa raison de ne pas entrer
+
+**Écrit le 28 déc.** (J-2026-12-28-X) : `tools/attic/t0197-theta-prolonge.patch`, éteint au nœud près sur 186 positions ; reste son commit, avec ceux de T-0198.

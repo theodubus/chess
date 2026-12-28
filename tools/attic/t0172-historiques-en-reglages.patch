@@ -33,10 +33,22 @@ index 726a91e4..e37a6055 100644
  
  // Deux grandes pages, pas une de plus : une table qui grandirait en
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index 531621d1..0713fb43 100644
+index e08b79d4..c13aadd4 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
-@@ -546,6 +546,10 @@ pub struct Search {
+@@ -379,9 +379,9 @@ const NO_KEY: i32 = 0;
+ 
+ /// Ce qui rend positive la note d'un tranquille, somme de trois historiques en
+ /// `i16` : les bornes se vérifient à la compilation.
+-const QUIET_NOTE_BIAS: i32 = 1 << 17;
++const QUIET_NOTE_BIAS: i32 = 1 << 18;
+ const _: () = assert!(3 * (i16::MIN as i32) + QUIET_NOTE_BIAS > 0);
+-const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 18);
++const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 19);
+ 
+ /// Un coup tranquille en une clé de 32 bits : sa note au-dessus, ses cases
+ /// au-dessous.
+@@ -696,6 +696,10 @@ pub struct Search {
      /// d'être lue par l'enfant, et la racine n'est jamais écrite : aucune
      /// remise à zéro n'est nécessaire entre deux recherches.
      moved: Vec<Option<usize>>,
@@ -47,15 +59,15 @@ index 531621d1..0713fb43 100644
      /// L'évaluation statique de chaque ply du chemin, `None` quand le nœud
      /// était en échec : le point de comparaison du drapeau `improving` —
      /// voir [`is_improving`]. Écrite à chaque nœud de `negamax` avant ses
-@@ -670,6 +674,7 @@ impl Search {
+@@ -821,6 +825,7 @@ impl Search {
              histories: Histories::new(),
              lmr: build_lmr_table(),
              moved: vec![None; MAX_PLY + 1],
 +            came: vec![None; MAX_PLY + 1],
              evals: vec![None; MAX_PLY + 1],
              excluded: vec![None; MAX_PLY + 1],
-             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
-@@ -1003,9 +1008,11 @@ impl Search {
+             scratch: Slate::stack(),
+@@ -1154,9 +1159,11 @@ impl Search {
          self.killers.fill([0; 2]);
          self.histories.butterfly.fill(0);
          self.histories.continuation.fill(0);
@@ -67,7 +79,7 @@ index 531621d1..0713fb43 100644
              helper.clear_correction();
          }
      }
-@@ -1446,12 +1453,86 @@ impl Search {
+@@ -1604,12 +1611,86 @@ impl Search {
          }
  
          self.remember_killer(mv, ply);
@@ -155,7 +167,7 @@ index 531621d1..0713fb43 100644
      /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
      fn remember_killer(&mut self, mv: Move, ply: usize) {
          let packed = pack_move(mv);
-@@ -1486,7 +1567,7 @@ impl Search {
+@@ -1644,7 +1725,7 @@ impl Search {
                  return SCORE_KILLER_2;
              }
          }
@@ -164,7 +176,7 @@ index 531621d1..0713fb43 100644
      }
  
      /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
-@@ -1508,7 +1589,7 @@ impl Search {
+@@ -1666,7 +1747,7 @@ impl Search {
              if let Some(value) = self
                  .histories
                  .butterfly
@@ -173,7 +185,7 @@ index 531621d1..0713fb43 100644
              {
                  learn(value, -malus, BUTTERFLY_CAP);
              }
-@@ -1524,11 +1605,11 @@ impl Search {
+@@ -1682,11 +1763,11 @@ impl Search {
          }
      }
  
@@ -188,21 +200,28 @@ index 531621d1..0713fb43 100644
              .copied()
              .map_or(0, i32::from)
      }
-@@ -1537,7 +1618,12 @@ impl Search {
+@@ -1695,6 +1776,11 @@ impl Search {
      /// papillon, plus la continuation sachant chacun des deux coups qui
      /// précèdent. `target` est l'index [`piece_to`] du coup.
      fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
--        self.history_score(mv)
 +        let side = if target < PIECE_TO / 2 {
 +            Color::White
 +        } else {
 +            Color::Black
 +        };
-+        self.history_score(side, mv)
-             + context
-                 .into_iter()
-                 .flatten()
-@@ -1563,20 +1649,33 @@ impl Search {
+         let [reply, follow] = context.map(|previous| {
+             previous
+                 .and_then(|previous| {
+@@ -1705,7 +1791,7 @@ impl Search {
+                 })
+                 .map_or(0, i32::from)
+         });
+-        weigh_quiet([self.history_score(mv), reply, follow], QUIET_WEIGHTS)
++        weigh_quiet([self.history_score(side, mv), reply, follow], QUIET_WEIGHTS)
+     }
+ 
+     /// Les trois lignes dont la somme, à la case d'arrivée, vaut
+@@ -1720,20 +1806,33 @@ impl Search {
          from: Square,
          context: [Option<usize>; 2],
      ) -> [&[i16; 64]; 3] {
@@ -231,48 +250,44 @@ index 531621d1..0713fb43 100644
 +            .unwrap_or(NOTHING)
 +    }
 +
-+    /// [`Search::stage_ordered`] sans contexte lointain.
-+    fn stage_moves(
++    /// [`Search::ordered_quiet_keys`] sans contexte lointain.
++    #[cfg(test)]
++    fn quiet_keys(
 +        &self,
 +        board: &Board,
-+        tactical: bool,
 +        skip: &[Option<Move>],
-+        buffer: &mut [(Move, i32)],
++        keys: &mut [i32],
 +        context: [Option<usize>; 2],
 +    ) -> usize {
-+        self.stage_ordered(board, tactical, skip, buffer, context, NO_FAR)
++        self.ordered_quiet_keys(board, skip, keys, context, NO_FAR)
 +    }
 +
-     /// Écrit dans `buffer` les coups d'UN étage de la génération par étapes,
-     /// notés et triés, et rend leur nombre : les coups **tactiques** —
-     /// captures, prises en passant, promotions — ou les **tranquilles**. Les
-@@ -1597,15 +1696,24 @@ impl Search {
-     /// qu'un pion adverse puisse prendre ou non. Corrigé avec la génération
-     /// par étapes, le 24 sept. 2026, où l'écart aurait en plus rendu un
-     /// killer deux fois.
--    fn stage_moves(
+     /// Écrit dans `keys` une clé par coup TRANQUILLE du nœud ([`quiet_key`]),
+     /// dans l'ordre du générateur, complète le dernier paquet de
+     /// [`KEY_LANES`] par des [`NO_KEY`], et rend la longueur écrite. Les coups
+@@ -1741,15 +1840,20 @@ impl Search {
+     /// celle de [`Search::quiet_score`] sous `context`.
+     ///
+     /// Rien n'est trié : [`next_key`] cherche chaque coup quand on le demande.
+-    fn quiet_keys(
 +    ///
 +    /// `far` et la structure de pions n'entrent que dans l'ordre : la LMR lit
 +    /// [`Search::quiet_score`], sans eux (T-0172).
-+    fn stage_ordered(
++    fn ordered_quiet_keys(
          &self,
          board: &Board,
-         tactical: bool,
          skip: &[Option<Move>],
-         buffer: &mut [(Move, i32)],
+         keys: &mut [i32],
          context: [Option<usize>; 2],
 +        far: [Option<usize>; 3],
      ) -> usize {
          let side = board.side_to_move();
-+        let pawns = if tactical {
-+            0
-+        } else {
-+            pawn_history_start(board)
-+        };
-         let enemies = board.colors(!side);
-         let mut pawn_targets = enemies;
-         if let Some(square) = en_passant_square(board) {
-@@ -1658,10 +1766,19 @@ impl Search {
+         let material = material_targets(board);
++        let pawns = pawn_history_start(board);
+         let mut count = 0;
+         board.generate_moves(|piece_moves| {
+             let (piece, from) = (piece_moves.piece, piece_moves.from);
+@@ -1762,10 +1866,19 @@ impl Search {
                  }
              }
              let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
@@ -281,19 +296,19 @@ index 531621d1..0713fb43 100644
 +            let structure = row(&self.histories.pawn, pawns + first).unwrap_or(NOTHING);
              for to in quiets {
                  let index = to as usize;
--                let score =
-+                let mut score =
-                     i32::from(butterfly[index]) + i32::from(theirs[index]) + i32::from(ours[index]);
+                 let notes = [butterfly[index], theirs[index], ours[index]].map(i32::from);
+-                let note = weigh_quiet(notes, QUIET_WEIGHTS);
++                let mut note = weigh_quiet(notes, QUIET_WEIGHTS);
 +                if FAR_CONTINUATION != 0 {
-+                    score += far.iter().map(|row| i32::from(row[index])).sum::<i32>();
++                    note += far.iter().map(|row| i32::from(row[index])).sum::<i32>();
 +                }
 +                if PAWN_HISTORY_WEIGHT != 0 {
-+                    score += PAWN_HISTORY_WEIGHT * i32::from(structure[index]);
++                    note += PAWN_HISTORY_WEIGHT * i32::from(structure[index]);
 +                }
-                 let promotion = None;
-                 push(
-                     Move {
-@@ -1960,6 +2077,11 @@ impl Search {
+                 // Même garde que dans `ordered_moves` : inatteignable, mais
+                 // déborder en silence perdrait des coups.
+                 debug_assert!(count < keys.len(), "tampon de coups débordé");
+@@ -2074,6 +2187,11 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = None;
              }
@@ -305,17 +320,17 @@ index 531621d1..0713fb43 100644
              self.push_null(ply);
              let score = -self.search_node(
                  &passed,
-@@ -2012,6 +2134,9 @@ impl Search {
+@@ -2145,6 +2263,9 @@ impl Search {
                  .and_then(|p| self.moved.get(p).copied().flatten()),
          ];
-         let mut picker = MovePicker::new(buffer, tt_move, killers, context);
+         let mut picker = MovePicker::new(slate, tt_move, killers, context);
 +        if FAR_CONTINUATION != 0 {
 +            picker.far = self.far_context(ply);
 +        }
  
          let original_alpha = alpha;
          let mut best = -INFINITY;
-@@ -2172,6 +2297,11 @@ impl Search {
+@@ -2306,6 +2427,11 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = Some(piece_to(board, mv));
              }
@@ -327,7 +342,7 @@ index 531621d1..0713fb43 100644
              self.push_move(board, mv, ply);
  
              // Réduction des coups tardifs.
-@@ -2279,8 +2409,13 @@ impl Search {
+@@ -2424,8 +2550,13 @@ impl Search {
                          if quiet && is_trivial_cut(tried_count, depth) {
                              self.remember_killer(mv, ply);
                          } else if quiet {
@@ -342,7 +357,7 @@ index 531621d1..0713fb43 100644
                          }
                          break;
                      }
-@@ -2323,6 +2458,9 @@ impl Search {
+@@ -2468,6 +2599,9 @@ impl Search {
          } else {
              Bound::Upper
          };
@@ -352,7 +367,7 @@ index 531621d1..0713fb43 100644
          // Le résultat d'une recherche singulière n'est pas celui du nœud : il
          // y manque son meilleur coup.
          if excluded.is_none() {
-@@ -2763,6 +2901,9 @@ struct MovePicker<'b> {
+@@ -3025,6 +3159,9 @@ struct MovePicker<'b> {
      losing: usize,
      /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
      context: [Option<usize>; 2],
@@ -362,31 +377,25 @@ index 531621d1..0713fb43 100644
  }
  
  impl<'b> MovePicker<'b> {
-@@ -2783,6 +2924,7 @@ impl<'b> MovePicker<'b> {
-             len: 0,
+@@ -3047,6 +3184,7 @@ impl<'b> MovePicker<'b> {
+             last: i32::MAX,
              losing: 0,
              context,
 +            far: NO_FAR,
          }
      }
  
-@@ -2862,7 +3004,14 @@ impl<'b> MovePicker<'b> {
-                     // comme coup de la table — dans les trois cas, l'étage
+@@ -3126,7 +3264,8 @@ impl<'b> MovePicker<'b> {
                      // tranquille ne le produirait pas une seconde fois.
                      let skip = [self.tt_move, self.killers[0], self.killers[1]];
--                    self.len = search.stage_moves(board, false, &skip, self.buffer, self.context);
-+                    self.len = search.stage_ordered(
-+                        board,
-+                        false,
-+                        &skip,
-+                        self.buffer,
-+                        self.context,
-+                        self.far,
-+                    );
-                     self.stage = Stage::Done;
+                     let keys = &mut self.slate.keys;
+-                    self.quiets = search.quiet_keys(board, &skip, keys, self.context);
++                    self.quiets =
++                        search.ordered_quiet_keys(board, &skip, keys, self.context, self.far);
+                     self.stage = Stage::Keys;
                  }
-                 Stage::Done => return None,
-@@ -2871,6 +3020,14 @@ impl<'b> MovePicker<'b> {
+                 Stage::Keys => {
+@@ -3138,6 +3277,14 @@ impl<'b> MovePicker<'b> {
      }
  }
  
@@ -401,9 +410,9 @@ index 531621d1..0713fb43 100644
  /// L'index d'un coup dans l'historique de continuation : la pièce colorée
  /// qui bouge, puis sa case d'arrivée.
  fn piece_to_index(side: Color, piece: Piece, to: Square) -> usize {
-@@ -3416,11 +3573,13 @@ const _: () = assert!(LMR_HISTORY_DIVISOR > 0, "LMR_HISTORY_DIVISOR > 0");
- /// Stockfish 16 en ajoute deux).
- const LMR_CUT_NODE: i32 = 2;
+@@ -3850,11 +3997,13 @@ reglage! {
+     LMR_CORRECTION: i32 = 40
+ }
  
 -/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
 -/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
@@ -420,7 +429,7 @@ index 531621d1..0713fb43 100644
  
  /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
  /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
-@@ -3591,6 +3750,94 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
+@@ -4118,6 +4267,94 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
      *note = value as i16;
  }
  
@@ -515,7 +524,7 @@ index 531621d1..0713fb43 100644
  /// Les tranquilles cherchés avant une coupure que le malus d'historique
  /// retient, au plus (C49). Au-delà, rare, les suivants ne sont pas punis.
  const MALUS_QUIETS: usize = 64;
-@@ -5638,6 +5885,108 @@ mod tests {
+@@ -6447,6 +6684,111 @@ mod tests {
          );
      }
  
@@ -568,15 +577,18 @@ index 531621d1..0713fb43 100644
 +        let e4 = cozy_chess::util::parse_uci_move(&b, "e2e4").unwrap();
 +        let mut s = search();
 +        s.learn_order(&b, e4, &[], NO_FAR, 5);
-+        let mut buffer = ardoise();
-+        s.stage_moves(&b, false, &[], &mut buffer, NO_CONTEXT);
++        let mut slate = ardoise();
++        let keys = &mut slate[0].keys;
++        let len = s.quiet_keys(&b, &[], keys, NO_CONTEXT);
 +        let poids = PAWN_HISTORY_WEIGHT * i32::from(history_bonus(5));
-+        assert_eq!(buffer[0], (e4, poids), "le coup appris passe devant");
++        let tete = next_key(&keys[..len], i32::MAX);
++        assert_eq!(tete, quiet_key(poids, e4.from, e4.to), "il passe devant");
 +        assert_eq!(s.quiet_score(e4, piece_to(&b, e4), NO_CONTEXT), 0, "la LMR");
 +        // Le pion c4 change la structure : le même coup n'y sait plus rien.
 +        let autre = board("rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 1");
-+        s.stage_moves(&autre, false, &[], &mut buffer, NO_CONTEXT);
-+        assert_eq!(buffer[0].1, 0);
++        let len = s.quiet_keys(&autre, &[], keys, NO_CONTEXT);
++        let tete = next_key(&keys[..len], i32::MAX);
++        assert_eq!((tete >> 12) - QUIET_NOTE_BIAS, 0);
 +        s.clear_table();
 +        assert!(s.histories.pawn.iter().all(|&v| v == 0));
 +    }
@@ -624,7 +636,7 @@ index 531621d1..0713fb43 100644
      #[test]
      fn une_recherche_punit_des_tranquilles() {
          // Le branchement : sans l'appel du nœud qui coupe, aucune note ne
-@@ -8715,7 +9064,7 @@ mod move_picker_tests {
+@@ -9653,7 +9995,7 @@ mod move_picker_tests {
                          !changes_material(b, mv),
                          "{b} : {mv} tactique après les tranquilles"
                      );

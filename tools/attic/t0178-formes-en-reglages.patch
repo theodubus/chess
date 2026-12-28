@@ -1,5 +1,5 @@
 diff --git a/engine/src/search.rs b/engine/src/search.rs
-index c5107e35..81d52361 100644
+index e08b79d4..2e2facbc 100644
 --- a/engine/src/search.rs
 +++ b/engine/src/search.rs
 @@ -91,6 +91,119 @@ macro_rules! reglage {
@@ -122,7 +122,7 @@ index c5107e35..81d52361 100644
  /// Profondeur maximale de la recherche principale.
  pub const MAX_DEPTH: u32 = 64;
  
-@@ -446,6 +559,14 @@ impl PvTable {
+@@ -596,6 +709,14 @@ impl PvTable {
          self.lengths[ply] = child + 1;
      }
  
@@ -137,7 +137,7 @@ index c5107e35..81d52361 100644
      fn line(&self) -> Vec<Move> {
          (0..self.lengths[0])
              .filter_map(|index| self.moves[index])
-@@ -552,6 +673,16 @@ pub struct Search {
+@@ -702,6 +823,16 @@ pub struct Search {
      /// enfants, donc ses entrées des plis au-dessus sont toujours celles du
      /// chemin courant.
      evals: Vec<Option<i32>>,
@@ -154,7 +154,7 @@ index c5107e35..81d52361 100644
      /// Par ply, le coup EXCLU d'une recherche singulière (C41) : elle cherche
      /// le nœud sans le coup de la table, pour savoir s'il est seul à tenir.
      /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
-@@ -671,6 +802,11 @@ impl Search {
+@@ -822,6 +953,11 @@ impl Search {
              lmr: build_lmr_table(),
              moved: vec![None; MAX_PLY + 1],
              evals: vec![None; MAX_PLY + 1],
@@ -164,9 +164,9 @@ index c5107e35..81d52361 100644
 +            double_extensions: 0,
 +            optimism: [0; 2],
              excluded: vec![None; MAX_PLY + 1],
-             scratch: vec![(NO_MOVE, 0); MAX_PLY * MAX_MOVES],
+             scratch: Slate::stack(),
              params: eval::Params::DEFAULT,
-@@ -864,9 +1000,10 @@ impl Search {
+@@ -1015,9 +1151,10 @@ impl Search {
      /// au ply `ply`.
      fn correction(&self, board: &Board, ply: usize) -> i32 {
          let us = board.side_to_move() as usize;
@@ -178,7 +178,7 @@ index c5107e35..81d52361 100644
              read(
                  &self.histories.pawn_correction,
                  us * CORRECTION_SIZE + keys.pawn,
-@@ -891,6 +1028,19 @@ impl Search {
+@@ -1042,6 +1179,19 @@ impl Search {
          )
      }
  
@@ -198,7 +198,7 @@ index c5107e35..81d52361 100644
      /// L'entrée de continuation du nœud au ply `ply` : l'avant-dernier coup,
      /// puis le dernier. Aucune après un coup nul, ni à la racine.
      fn continuation_correction_index(&self, ply: usize) -> Option<usize> {
-@@ -1186,6 +1336,14 @@ impl Search {
+@@ -1337,6 +1487,14 @@ impl Search {
              *root = network.refresh(board);
          }
          for depth in 1..=max_depth {
@@ -213,7 +213,7 @@ index c5107e35..81d52361 100644
              let score = self.search_root(
                  board,
                  i32::try_from(depth).unwrap_or(1),
-@@ -1919,6 +2077,17 @@ impl Search {
+@@ -2027,6 +2185,17 @@ impl Search {
                  .and_then(|p| self.evals.get(p).copied().flatten())
          };
          let improving = is_improving(static_eval, back(2), back(4));
@@ -231,7 +231,7 @@ index c5107e35..81d52361 100644
          // La valeur de la table à la place de l'évaluation, quand sa borne la
          // dit plus juste (B-0112) : pour cette coupure seulement.
          let mut futility_eval = futility_eval(static_eval, hit, excluded.is_some());
-@@ -1960,6 +2129,9 @@ impl Search {
+@@ -2074,6 +2243,9 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = None;
              }
@@ -241,7 +241,7 @@ index c5107e35..81d52361 100644
              self.push_null(ply);
              let score = -self.search_node(
                  &passed,
-@@ -1985,6 +2157,23 @@ impl Search {
+@@ -2102,6 +2274,23 @@ impl Search {
                      score
                  };
              }
@@ -265,7 +265,7 @@ index c5107e35..81d52361 100644
          }
  
          // GÉNÉRATION PAR ÉTAPES (A18). Les coups sortent un par un, et chaque
-@@ -2001,6 +2190,14 @@ impl Search {
+@@ -2118,6 +2307,14 @@ impl Search {
          } else {
              depth
          };
@@ -278,9 +278,9 @@ index c5107e35..81d52361 100644
 +        }
 +        let depth = depth + node_extension;
  
-         let killers = self.killers.get(ply).copied().unwrap_or([0; 2]);
-         // Les deux coups qui précèdent ce nœud : celui de l'adversaire, et le
-@@ -2096,6 +2293,22 @@ impl Search {
+         let node = ProbCutNode {
+             depth,
+@@ -2230,6 +2427,22 @@ impl Search {
                  {
                      self.negative_extended |= extension < 0;
                  }
@@ -303,7 +303,7 @@ index c5107e35..81d52361 100644
              }
  
              // L'échange statique dans la recherche principale (C38) — voir
-@@ -2172,6 +2385,13 @@ impl Search {
+@@ -2306,6 +2519,13 @@ impl Search {
              if let Some(slot) = self.moved.get_mut(ply + 1) {
                  *slot = Some(piece_to(board, mv));
              }
@@ -317,7 +317,7 @@ index c5107e35..81d52361 100644
              self.push_move(board, mv, ply);
  
              // Réduction des coups tardifs.
-@@ -2208,6 +2428,8 @@ impl Search {
+@@ -2353,6 +2573,8 @@ impl Search {
                  0
              };
  
@@ -326,7 +326,7 @@ index c5107e35..81d52361 100644
              self.path.push(child.hash());
              // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
              // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
-@@ -2258,6 +2480,7 @@ impl Search {
+@@ -2403,6 +2625,7 @@ impl Search {
              }
              first = false;
              self.path.pop();
@@ -334,7 +334,7 @@ index c5107e35..81d52361 100644
  
              if self.aborted {
                  return 0;
-@@ -2687,7 +2910,12 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
+@@ -2948,7 +3171,12 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
      if eval::is_insufficient_material(board) {
          return DRAW;
      }
@@ -348,7 +348,7 @@ index c5107e35..81d52361 100644
  }
  
  /// Le nombre de fils retenu pour une demande : au moins un, au plus
-@@ -4009,6 +4237,126 @@ mod tests {
+@@ -4550,6 +4778,126 @@ mod tests {
          Search::new(Arc::new(AtomicBool::new(false)))
      }
  
