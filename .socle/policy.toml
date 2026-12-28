@@ -109,3 +109,6 @@ allowed = []
 # `--public`, et une entrée publique existante se bascule par
 # `socle private move <ID>`.
 # layers = ["canonique", "backlog", "decisions", "journal"]
+
+[handoff]
+week_ceiling = 85
