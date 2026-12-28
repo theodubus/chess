@@ -16,6 +16,8 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 **Rejoué sur la base du `θ` le 28 déc.** (J-2026-12-28-D) : le commit réglé est `0725172c933e9fc60bf5af05fd390ce3e304557b`, le même code. `f211fa8a` ne sert plus.
 
+**La campagne est jouée** (J-2026-12-28-P) : 16 000 paires, aucune perte au temps, aucune grandeur au-delà de son pas. Son `θ` est dans la file, derrière T-0189, en deux temps.
+
 **Si son `θ` entre** : un test du câblage des trois signaux dans `iterate`, que la forme neutre laisse sans garde ; et, si le score ou sa chute y ont une pente, leurs deux seuils en centièmes se remesurent au réseau suivant.
 
 ## Fait quand

@@ -13,5 +13,5 @@ prochain test. Depuis, la profondeur a monté : 83 % des coups s'arrêtent dans 
 
 ## Satisfait quand
 
-- [ ] la campagne jouée, son coût et le déplacement de chaque grandeur au journal
+- [x] la campagne jouée, son coût et le déplacement de chaque grandeur au journal
 - [ ] son `θ` mesuré en match à `8+0,08`, puis à `60+0,6` s'il gagne, l'attendu et le critère écrits avant, et ses verdicts

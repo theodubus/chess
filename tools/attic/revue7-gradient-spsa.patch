@@ -1,0 +1,260 @@
+diff --git a/tools/sonde-gradient-spsa/LISEZMOI.md b/tools/sonde-gradient-spsa/LISEZMOI.md
+new file mode 100644
+index 00000000..d8a2ab80
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/LISEZMOI.md
+@@ -0,0 +1,16 @@
++# Lire le gradient d'une campagne SPSA (revue de cap du 28 déc. 2026, J-2026-12-28-R)
++
++Le bruit d'une manche est indépendant de celui des autres : les produits croisés des
++déplacements entre manches estiment le carré du gradient sans lui.
++
++`grad.py` rend, pour cinq campagnes, le gain lu dans les manches ; `grad2.py` le gradient par
++grandeur ; `grad3.py` les sous-ensembles et le placebo ; `extra.py` ce que vaudrait de refaire
++le déplacement de la première moitié ; `simu.py` éprouve le lecteur sur des campagnes simulées.
++
++Avant de les lancer, depuis ce dossier, le journal du job « Agréger » de chaque run de
++`spsa_all.tsv` dans `agg/<run>.log` :
++
++    gh api repos/theodubus/chess/actions/runs/<run>/jobs --jq '.jobs[]|select(.name=="Agréger")|.id'
++    gh api repos/theodubus/chess/actions/jobs/<job>/logs > agg/<run>.log
++
++Le chemin du dépôt est écrit dans `grad.py`.
+diff --git a/tools/sonde-gradient-spsa/extra.py b/tools/sonde-gradient-spsa/extra.py
+new file mode 100644
+index 00000000..3f019f90
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/extra.py
+@@ -0,0 +1,20 @@
++exec(open('grad2.py').read().split("import sys")[0])
++def run(k,cut):
++    ids,cf,N=C[k];D=data(ids,cf,N);P=N//len(ids);M=len(ids)
++    a=list(range(0,cut));b=list(range(cut,M))
++    s=0;v=0;lst=[]
++    for q,x in D.items():
++        d=sum(x[m] for m in a); g,e=g_param(x,b,N,P); s+=d*g; v+=(d*e)**2; lst.append((d*g,q,d,g))
++    print(k,'coupe',cut,'gain linéaire de refaire le déplacement de la 1re part, au gradient de la 2de : %+.1f ± %.1f Elo'%(s,1.96*math.sqrt(v)))
++    return lst
++for c in (8,10,14): run('élargie, 26 déc. (+14,44)',c)
++l=sorted(run('élargie, 26 déc. (+14,44)',10),reverse=True)
++for x in l[:8]: print('  %-22s d1=%+.2f G2=%+.2f'%(x[1],x[2],x[3]))
++for k in ('1re, 2 déc. (+10,15)','2e, 12 déc. (+2,11)','3e, 22 déc. (+1,26)','pendule, 28 déc. (?)'): run(k,4)
++# SEE_PRUNE_MARGIN, quatre campagnes, unité 10
++num=den=0
++for k,(ids,cf,N) in C.items():
++    D=data(ids,cf,N)
++    if 'SEE_PRUNE_MARGIN' in D:
++        g,e=g_param(D['SEE_PRUNE_MARGIN'],range(len(ids)),N,N//len(ids)); print(k,'SEE_PRUNE G=%.2f ± %.2f'%(g,1.96*e)); num+=g/e**2;den+=1/e**2
++print('mis en commun %.2f ± %.2f Elo par 10 points'%(num/den,1.96/math.sqrt(den)))
+diff --git a/tools/sonde-gradient-spsa/grad.py b/tools/sonde-gradient-spsa/grad.py
+new file mode 100644
+index 00000000..8617680c
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/grad.py
+@@ -0,0 +1,50 @@
++# Gradient restant d'une campagne SPSA, lu sur les θ de chaque manche.
++# E[Δθ/c] par paire = 0.011513 · r · f · G, G = Elo par c_fin ; G² par produits croisés entre manches (sans biais du bruit).
++import re,math,random,subprocess
++random.seed(1)
++S=lambda ref,p:subprocess.run(['git','-C','/home/user/chess','show',f'{ref}:{p}'],capture_output=True,text=True).stdout
++def cfin(txt):
++    d={}
++    for l in txt.splitlines():
++        if l.startswith('param'):
++            _,n,v,a,b,c=l.split('#')[0].split(); d[n]=float(c)
++    return d
++runs=[l.split('\t')[0] for l in open('spsa_all.tsv')]
++def camp(first,n): i=runs.index(first); return runs[i:i+n]
++n19=cfin(S('HEAD','tools/spsa/n19.txt'))
++C={
++ '1re, 2 déc. (+10,15)':(camp('46865710405',8),n19,16000),
++ '2e, 12 déc. (+2,11)':(camp('48925910313',8),n19,16000),
++ '3e, 22 déc. (+1,26)':(camp('51010474203',8),n19,16000),
++ 'élargie, 26 déc. (+14,44)':(camp('51971905331',20),cfin(S('65d8d42a','tools/spsa/elargie.txt')),48000),
++ 'pendule, 28 déc. (?)':(camp('52267898261',8),cfin(S('0725172c','tools/spsa/pendule.txt')),16000)}
++AL,GA,R=.602,.101,.002
++def data(ids,cf,N):
++    D={}
++    for m,i in enumerate(ids):
++        t=open(f'agg/{i}.log').read()
++        for l in t.splitlines():
++            x=re.search(r'Z\s+([A-Z_0-9]+)\s+(-?[\d.]+) →\s+(-?[\d.]+)\s+\(',l)
++            if x and x[1] in cf: D.setdefault(x[1],{})[m]=(float(x[3])-float(x[2]))/cf[x[1]]
++    return D
++def est(D,ms,N,P):
++    A=N/10
++    w={m:P*0.011513*R*((A+N)/(A+m*P+1))**AL for m in ms}   # pas attendu par Elo/c_fin
++    s={m:R*((A+N)/(A+m*P+1))**AL/((N/(m*P+1))**GA)*math.sqrt(.47*P) for m in ms}
++    # moyenne pondérée des produits croisés : poids (w/s)^2
++    num=den=0;var=0
++    for n,v in D.items():
++        a=[v[m]*w[m]/s[m]**2 for m in ms]; b=[w[m]**2/s[m]**2 for m in ms]
++        sa=sum(a); num+=sa*sa-sum(x*x for x in a)
++        sb=sum(b); den+=sb*sb-sum(x*x for x in b)
++        var+=2*(sb*sb-sum(x*x for x in b))
++    g2=num/den; se=math.sqrt(var)/den
++    tot=sum(w.values())
++    return g2,se,tot
++for k,(ids,cf,N) in C.items():
++    D=data(ids,cf,N);P=N//len(ids);M=len(ids);p=len(D)
++    out=[]
++    for name,ms in (('tout',range(M)),('1re moitié',range(M//2)),('2de moitié',range(M//2,M))):
++        g2,se,tot=est(D,list(ms),N,P); out.append(f'{name} G²={g2:+.3f}±{1.96*se:.3f} gain≈{p*g2*tot:+.1f}')
++    print(k,p,'|',' | '.join(out))
++    # bruit : rms observé par manche contre calculé
+diff --git a/tools/sonde-gradient-spsa/grad2.py b/tools/sonde-gradient-spsa/grad2.py
+new file mode 100644
+index 00000000..ecb99823
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/grad2.py
+@@ -0,0 +1,20 @@
++exec(open('grad.py').read().split("for k,(ids,cf,N) in C.items():")[0])
++def g_param(v,ms,N,P):
++    A=N/10
++    w=[P*0.011513*R*((A+N)/(A+m*P+1))**AL for m in ms]
++    s=[R*((A+N)/(A+m*P+1))**AL/((N/(m*P+1))**GA)*math.sqrt(.47*P) for m in ms]
++    num=sum(v[m]*a/b**2 for m,a,b in zip(ms,w,s)); den=sum(a*a/b**2 for a,b in zip(w,s))
++    return num/den,1/math.sqrt(den)
++import sys
++for k,(ids,cf,N) in C.items():
++    D=data(ids,cf,N);P=N//len(ids);M=len(ids)
++    print('==',k)
++    chi=0;n=0
++    rows=[]
++    for q,v in D.items():
++        g,e=g_param(v,range(M),N,P);a,ea=g_param(v,range(M//2),N,P);b,eb=g_param(v,range(M//2,M),N,P)
++        rows.append((abs(g/e),q,g,a,b,sum(v.values())))
++        # bruit : résidu par manche
++    rows.sort(reverse=True)
++    print('   erreur-type tout %.2f, moitiés %.2f %.2f (Elo par c_fin)'%(e,ea,eb))
++    for r in rows[:9]: print('   %-24s G=%+.2f  1re %+.2f  2de %+.2f  Δ=%+.2f c_fin'%(r[1:]))
+diff --git a/tools/sonde-gradient-spsa/grad3.py b/tools/sonde-gradient-spsa/grad3.py
+new file mode 100644
+index 00000000..82a36287
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/grad3.py
+@@ -0,0 +1,31 @@
++exec(open('grad.py').read().split("for k,(ids,cf,N) in C.items():")[0])
++ids,cf,N=C['élargie, 26 déc. (+14,44)'];D=data(ids,cf,N);P=2400;M=20
++old='RFP_MARGIN FP_BASE FP_PER_DEPTH SEE_PRUNE_MARGIN SINGULAR_SIXTEENTHS ASPIRATION_DELTA DELTA_MARGIN LMR_BASE LMR_DIVISEUR LMP_SIXTEENTHS LMR_HISTORY_DIVISOR'.split()
++zero='RFP_IMPROVING SEE_QS_MARGIN LMR_WORSENING LMR_TT_CAPTURE LMR_PV LMR_CORRECTION NULL_MOVE_EVAL'.split()
++new=[n for n in D if n not in old and n not in zero]
++for nm,L in (('anciennes',old),('termes à zéro',zero),('neuves non nulles',new),('sans les 5 premières',[n for n in D if n not in ('SINGULAR_SIXTEENTHS','MALUS_PERCENT','BUTTERFLY_WEIGHT','ASPIRATION_DELTA','LMR_PV')]),('hors singulière',[n for n in D if n!='SINGULAR_SIXTEENTHS'])):
++    d={n:D[n] for n in L}
++    for w,ms in (('tout',range(M)),('2de',range(10,20))):
++        g2,se,tot=est(d,list(ms),N,P); print(nm,len(d),w,'G²=%+.3f±%.3f gain≈%+.1f ±%.1f'%(g2,1.96*se,len(d)*g2*tot,len(d)*1.96*se*tot))
++# controle du modele de bruit: variance residuelle par manche
++import statistics
++z=[]
++for k,(ids,cf,N) in C.items():
++    D=data(ids,cf,N);M=len(ids);P=N//M;A=N/10
++    for m in range(M):
++        s=R*((A+N)/(A+m*P+1))**AL/((N/(m*P+1))**GA)*math.sqrt(.47*P)
++        z+= [ (v[m]/s) for v in D.values()]
++    print(k,'rms observé/bruit calculé par manche %.2f'%math.sqrt(sum(x*x for x in z)/len(z))); z=[]
++# simulation : placebo, signes au hasard par manche → distribution du gain estimé
++ids,cf,N=C['élargie, 26 déc. (+14,44)'];D=data(ids,cf,N);P=2400
++g0,_,tot=est(D,list(range(20)),N,P);c=0
++for _ in range(2000):
++    F={n:{m:x*random.choice((-1,1)) for m,x in v.items()} for n,v in D.items()}
++    c+=est(F,list(range(20)),N,P)[0]>=g0
++print('placebo élargie p=',c/2000)
++ids,cf,N=C['pendule, 28 déc. (?)'];D=data(ids,cf,N);P=2000
++g0,_,tot=est(D,list(range(8)),N,P);c=0
++for _ in range(4000):
++    F={n:{m:x*random.choice((-1,1)) for m,x in v.items()} for n,v in D.items()}
++    c+=est(F,list(range(8)),N,P)[0]>=g0
++print('placebo pendule p=',c/4000)
+diff --git a/tools/sonde-gradient-spsa/simu.py b/tools/sonde-gradient-spsa/simu.py
+new file mode 100644
+index 00000000..f5bb0f43
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/simu.py
+@@ -0,0 +1,23 @@
++# Le lecteur de gradient éprouvé sur une campagne simulée dont le vrai gain est connu : 36 grandeurs, 20 manches de 12 jobs de 200 paires.
++src=open('grad.py').read().split("runs=[l.split")[0]; exec(src)
++AL,GA,R=.602,.101,.002
++exec('def est'+open('grad.py').read().split('def est')[1].split('for k,(ids,cf,N)')[0])
++import statistics as st
++def camp(G0,H,N=48000,M=20,J=12,PJ=200):
++    p=len(G0);t=[0]*p;D={i:{} for i in range(p)};A=N/10
++    elo=lambda x:sum(g*a-h*a*a/2 for g,h,a in zip(G0,H,x))
++    for m in range(M):
++        k=m*J*PJ;ck=(N/(k+1))**GA;ak=R*((A+N)/(A+k+1))**AL;u=[0]*p
++        for _ in range(J):
++            d=[random.choice((-1,1)) for _ in range(p)]
++            e=elo([a+ck*b for a,b in zip(t,d)])-elo([a-ck*b for a,b in zip(t,d)])
++            v=PJ*2*e*math.log(10)/800+random.gauss(0,math.sqrt(.47*PJ))
++            for i in range(p): u[i]+=ak/ck*v*d[i]
++        for i in range(p): t[i]+=u[i];D[i][m]=u[i]
++    return D,elo(t)
++for nm,sg,h in (('nul',0,.0),('comme élargie, sans courbure',.36,0),('comme élargie, courbure .2',.5,.2)):
++    E=[];V=[];F=[]
++    for _ in range(60):
++        G=[random.gauss(0,sg) for _ in range(36)];D,v=camp(G,[h]*36);g2,_,tot=est(D,list(range(20)),48000,2400)
++        E.append(36*g2*tot);V.append(v)
++    print(nm,'gain lu %.1f ± %.1f (écart-type), vrai gain %.1f ; écart lu − vrai %.1f, sd %.1f'%(st.mean(E),st.stdev(E),st.mean(V),st.mean(a-b for a,b in zip(E,V)),st.stdev([a-b for a,b in zip(E,V)])))
+diff --git a/tools/sonde-gradient-spsa/spsa_all.tsv b/tools/sonde-gradient-spsa/spsa_all.tsv
+new file mode 100644
+index 00000000..13b0e601
+--- /dev/null
++++ b/tools/sonde-gradient-spsa/spsa_all.tsv
+@@ -0,0 +1,58 @@
++46859589051	2026-12-02T10:17:11Z	success
++46860051705	2026-12-02T10:19:55Z	success
++46865710405	2026-12-02T10:53:24Z	success
++46873636327	2026-12-02T11:41:11Z	success
++46881528550	2026-12-02T12:29:01Z	success
++46889728523	2026-12-02T13:16:28Z	success
++46913907144	2026-12-02T15:23:07Z	success
++46923093181	2026-12-02T16:10:32Z	success
++46930152618	2026-12-02T16:57:22Z	success
++46934438786	2026-12-02T17:44:48Z	success
++48925910313	2026-12-12T03:34:55Z	success
++48930305348	2026-12-12T04:21:50Z	success
++48934727850	2026-12-12T05:10:12Z	success
++48939072998	2026-12-12T05:58:52Z	success
++48943562910	2026-12-12T06:48:50Z	success
++48947881904	2026-12-12T07:37:03Z	success
++48952193808	2026-12-12T08:25:59Z	success
++48956537678	2026-12-12T09:14:05Z	success
++51010474203	2026-12-22T08:26:16Z	success
++51019595189	2026-12-22T09:14:21Z	success
++51028901964	2026-12-22T10:01:51Z	success
++51038636349	2026-12-22T10:51:07Z	success
++51047965896	2026-12-22T11:39:08Z	success
++51057267007	2026-12-22T12:27:20Z	success
++51066961766	2026-12-22T13:15:56Z	success
++51077150197	2026-12-22T14:04:39Z	success
++51958683655	2026-12-26T14:06:20Z	success
++51959100770	2026-12-26T14:09:57Z	success
++51971905331	2026-12-26T15:59:57Z	success
++51977583461	2026-12-26T16:46:33Z	success
++51983264714	2026-12-26T17:33:39Z	success
++51988955162	2026-12-26T18:20:33Z	success
++51994702481	2026-12-26T19:08:09Z	success
++52000307745	2026-12-26T19:55:21Z	success
++52006103767	2026-12-26T20:44:20Z	success
++52011768471	2026-12-26T21:32:47Z	success
++52017339293	2026-12-26T22:21:01Z	success
++52022778296	2026-12-26T23:09:07Z	success
++52028370736	2026-12-26T23:59:25Z	success
++52033687667	2026-12-27T00:47:40Z	success
++52038989035	2026-12-27T01:36:41Z	success
++52044192474	2026-12-27T02:25:49Z	success
++52049157310	2026-12-27T03:13:45Z	success
++52054019144	2026-12-27T04:01:11Z	success
++52058935255	2026-12-27T04:49:26Z	success
++52063788175	2026-12-27T05:37:30Z	success
++52068588266	2026-12-27T06:25:01Z	success
++52073527230	2026-12-27T07:12:47Z	success
++52266348401	2026-12-28T09:29:02Z	success
++52267086335	2026-12-28T09:33:28Z	success
++52267898261	2026-12-28T09:38:24Z	success
++52275576761	2026-12-28T10:26:02Z	success
++52283370441	2026-12-28T11:15:18Z	success
++52290904204	2026-12-28T12:03:21Z	success
++52298454848	2026-12-28T12:49:38Z	success
++52306355778	2026-12-28T13:36:49Z	success
++52314896957	2026-12-28T14:25:51Z	success
++52323344030	2026-12-28T15:13:09Z	success

@@ -121,23 +121,6 @@ qu'à moins de ~100 de l'estimation. Le banc retrouve la liste (biais
 +32 ± 40) : rien de retranché. Les séries d'avant se
 comparent selon D-0053.
 
-## F-0013 — La quiescence ne teste pas la nulle après une parade tranquille : le correctif est écrit, arrêté par son critère
-
-> statut : mesuré · preuve : J-2026-11-18-AG, J-2026-11-18-BU, J-2026-12-24-AX · source : C31, deux matchs de 3 000 parties à `8+0,08`, relevés le 30 sept. 2026 · date : 2026-09-30
-
-`negamax` teste la nulle par règle à chaque nœud ; la quiescence ne la
-teste pas, et une parade tranquille, en échec, peut atteindre le centième
-demi-coup ou répéter une position du chemin : l'enfant est évalué comme
-si la partie continuait. Signature : les avertissements « PV continues
-after fifty-move rule » et « … after threefold repetition » côté
-ShallowRed, environ un pour 1 000 parties à `8+0,08`. Le correctif, trois
-tests et sept défauts injectés, est la rustine
-`tools/attic/c31-nulle-quiescence.patch` : −2,43 ± 5,36 en commun, mais la
-borne haute d'un des deux matchs à −0,27, d'où l'arrêt par le critère d'un
-correctif de règle. Il n'est pas démontré coûteux. Le remesurer demande
-un fait technique neuf, jamais une seconde chance. Les échecs tranquilles
-en quiescence (C51) ne se rouvrent qu'avec elle.
-
 ## F-0014 — La relation de budget : parties × Elo ≈ 59 256 sur dix-huit SPRT, et elle tient aux deux cadences mesurées
 
 > statut : mesuré · preuve : J-2026-11-18-AV, J-2026-12-24-AX · source : les dix-huit SPRT du projet jusqu'au 22 sept. 2026, `parties × Elo` de chacun · date : 2026-09-22

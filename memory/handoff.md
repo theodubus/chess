@@ -1,7 +1,7 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-28T14:51:37Z · branche : claude/beautiful-dijkstra-hrntxe · chaîne : 0
-> départ : 2026-12-28T16:12:00Z · utilisation : 19 % @ 2026-12-28T19:00:00Z, 3 % @ 2027-01-04T14:00:00Z · coût : 24 % (L-0098), 3 % (L-0099) · plafond-semaine : 85 %
+> écrite : 2026-12-28T16:37:38Z · branche : claude/beautiful-dijkstra-hrntxe · chaîne : 1
+> départ : 2026-12-29T04:40:00Z · utilisation : 44 % @ 2026-12-28T19:00:00Z, 6 % @ 2027-01-04T14:00:00Z · coût : 24 % (L-0098), 3 % (L-0099) · plafond-semaine : 85 %
 
-Ce qui attend : La pull request de cette branche, que la session d'avant fusionne une fois sa CI verte ; sinon, la fusionner d'abord, le match de T-0189 part de main. La campagne SPSA de la pendule (T-0190), finie vers 17 h, heure de Paris : chercher « loses on time » dans les dix journaux de chacune de ses deux dernières manches, celles qui suivent le run 52306355778, avant toute autre chose (J-2026-12-27-O) ; puis son θ arrondi au journal, et son match dans la file, dont les places se libèrent à 17 h 20. La revue de cap, due. Les verdicts de la file, la petite ProbCut d'abord, puis T-0189 (J-2026-12-28-N). Le réseau n10r16h768lg400 attendu sur reseau/b169 vers 3 h 30 le 29 (T-0196).
+Ce qui attend : La pull request 501, que la session d'avant fusionne une fois sa CI verte ; sinon, la fusionner d'abord, le match du θ de la pendule part de main. Le réseau n10r16h768lg400 sur reseau/b169, entre 2 h et 5 h 30, heure de Paris, le 29 (T-0196) : le relever d'abord, son match en tête de la file. Les verdicts de la file : la correction à quatre plis à vingt-quatre jobs, T-0189, le θ de la pendule (J-2026-12-28-P). Le balayage de mutation du 29. La réponse de Théo aux trois suggestions de la revue de cap (J-2026-12-28-R).
