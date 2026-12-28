@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0117 — Entraîner un réseau à entrées de menaces et de paires de pions
 
-> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080, D-0099, J-2026-12-22-Q · réserve : mesuré avant tout entraînement, tenir les menaces à jour coûte × 1,773 du temps au même arbre, soit +67 à +89 Elo à rendre à nœuds égaux ; T-0156 n'a trouvé aucun levier qui l'amène sous × 1,25, le mieux étant ~× 1,47 (J-2026-12-25-G) ; déclencheur : une dérivation des menaces nettement moins chère, ou l'embarquement d'un réseau à l'évaluation plus chère · trié : L-0085
+> statut : ouvert · origine : J-2026-12-14-J · après : B-0024 · lu : backlog@2ea3edd0 · ref : D-0080, D-0099, D-0133, J-2026-12-22-Q
 
 Relevé de T-0063 (J-2026-12-14-J). Le réseau qui joue lit 768 entrées
 par seau de roi (F-0007). Stockfish 19 (`sf_19`, commit `edb0d9db6731`) y ajoute deux jeux : **les menaces**
@@ -37,6 +37,8 @@ sans entraînement, à 384 puis 256 unités.
 **Son rang, le 26 déc.** (D-0125) : le second prototype, T-0183, avant la lecture de B-0164 et avant B-0028 ; sans entraînement jusque-là.
 
 **Le second prototype** (J-2026-12-26-AN) : × 1,21 du temps par nœud à 256 unités, × 1,38 à 384, sous le seuil. La proposition d'entraînement vient avec le verdict des couches (T-0184).
+
+**Sorti de la réserve par D-0133** (Théo, 28 déc.) : la séance suivante de la carte, un réseau à menaces sans couches contre n10r16h512g400, se prépare sans attendre de verdict (T-0199).
 
 ## Satisfait quand
 

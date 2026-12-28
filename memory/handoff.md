@@ -1,7 +1,7 @@
 <!-- socle: couche=passation zone=publique -->
 # Passation
 
-> écrite : 2026-12-28T16:37:38Z · branche : claude/beautiful-dijkstra-hrntxe · chaîne : 1
-> départ : 2026-12-29T04:40:00Z · utilisation : 44 % @ 2026-12-28T19:00:00Z, 6 % @ 2027-01-04T14:00:00Z · coût : 24 % (L-0098), 3 % (L-0099) · plafond-semaine : 85 %
+> écrite : 2026-12-28T17:18:11Z · branche : claude/beautiful-dijkstra-hrntxe · chaîne : 0
+> départ : 2026-12-28T17:50:00Z · utilisation : 52 % @ 2026-12-28T19:00:00Z, 7 % @ 2027-01-04T14:00:00Z · coût : 24 % (L-0098), 3 % (L-0099) · plafond-semaine : 85 %
 
-Ce qui attend : La pull request 501, que la session d'avant fusionne une fois sa CI verte ; sinon, la fusionner d'abord, le match du θ de la pendule part de main. Le réseau n10r16h768lg400 sur reseau/b169, entre 2 h et 5 h 30, heure de Paris, le 29 (T-0196) : le relever d'abord, son match en tête de la file. Les verdicts de la file : la correction à quatre plis à vingt-quatre jobs, T-0189, le θ de la pendule (J-2026-12-28-P). Le balayage de mutation du 29. La réponse de Théo aux trois suggestions de la revue de cap (J-2026-12-28-R).
+Ce qui attend : La pull request de cette branche, que la session d'avant fusionne une fois sa CI verte ; sinon, la fusionner d'abord. Rien d'autre ne retient le lot neuf, validé par Théo (D-0133) : T-0198 d'abord, la file portée sur la base du θ et rangée, puis T-0197 et T-0199 (J-2026-12-28-U). Les verdicts de la file à mesure : la correction à quatre plis vers 20 h, heure de Paris, puis T-0189. À la fin, programmer la session de 5 h 40 le 29 : le réseau n10r16h768lg400 sur reseau/b169, entre 2 h et 5 h 30 (T-0196), et le balayage de mutation.

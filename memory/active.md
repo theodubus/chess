@@ -19,8 +19,9 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
+0. Le lot neuf que Théo a validé (D-0133) : T-0198 d'abord, la file portée sur la base du `θ` ; puis T-0197 et T-0199.
 1. Le `θ` de la pendule : son verdict ; adopté, huit jobs à `60+0,6`, puis son entrée et le test du câblage (T-0190).
 2. T-0189 : son verdict ; s'il gagne, son entrée, l'ADR de l'invariant et la profondeur de test à dire à Théo.
 3. Au réseau poussé sur `reseau/b169`, le relever (B-0169).
-4. La réponse de Théo aux trois suggestions de la revue de cap (J-2026-12-28-R), avant un lot neuf ; puis, le verdict du prochain réseau rendu, la série de force absolue (D-0105).
+4. Le verdict du prochain réseau rendu, la série de force absolue (D-0105).
 5. Le balayage du 29 déc., contre J-2026-12-24-AO ; il mesure aussi le `θ`, `threats.rs` et les huit bits.
