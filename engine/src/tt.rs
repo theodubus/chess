@@ -179,17 +179,6 @@ fn pack_data(
         | (pack_eval(eval) << EVAL_SHIFT)
 }
 
-/// Les mêmes données, un autre coup.
-///
-/// Une entrée profonde qui résiste à un résultat superficiel de la même
-/// position en prend quand même le coup : elle garde son score, qui peut
-/// couper encore, et la recherche suivante essaie d'abord ce qui vient de
-/// tenir. C'est la règle de Stockfish 19 (`sf_19`, `TTEntry::save`) et
-/// d'Obsidian, qui récrivent le coup avant de juger de l'entrée (T-0137).
-fn with_move(data: u64, mv: u16) -> u64 {
-    data & !(0xFFFF << MV_SHIFT) | (u64::from(mv) << MV_SHIFT)
-}
-
 /// Opération inverse de [`pack_data`].
 fn unpack_data(data: u64) -> (i32, u16, i8, Bound, u8) {
     let score = i16::from_ne_bytes(((data & 0xFFFF) as u16).to_ne_bytes());
@@ -488,11 +477,9 @@ impl TranspositionTable {
     /// Enregistre ce que la recherche vient d'établir.
     ///
     /// **La même position** garde sa place : son entrée est remplacée si elle
-    /// vient d'une recherche antérieure ou si le nouveau résultat n'est pas
-    /// moins profond de plus de [`rewrite_margin`] plis — une entrée profonde
-    /// de la recherche courante n'est jamais écrasée par un résultat
-    /// superficiel de la même position, qui ne lui donne que son coup
-    /// ([`with_move`]).
+    /// vient d'une recherche antérieure ou si le nouveau résultat est au moins
+    /// aussi profond — une entrée profonde de la recherche courante n'est
+    /// jamais écrasée par un résultat superficiel de la même position.
     ///
     /// **Une autre position** prend toujours une place — ne pas l'écrire la
     /// condamnerait à ne rien mémoriser tant que le seau est plein —, celle
@@ -508,15 +495,14 @@ impl TranspositionTable {
         bound: Bound,
         ply: i32,
     ) {
-        self.store_eval(key, mv, score, depth, bound, ply, None, false);
+        self.store_eval(key, mv, score, depth, bound, ply, None);
     }
 
     /// [`TranspositionTable::store`], avec l'évaluation brute de la position.
     /// Elle ne dépend que de la position et de l'évaluation qui joue : relue
     /// sous la même clé, elle vaut celle qu'on recalculerait, et l'arbre ne
-    /// bouge pas. En échec, il n'y en a pas : `None`. `pv_node` : le résultat
-    /// vient d'un nœud de la variante principale.
-    #[allow(clippy::too_many_arguments)] // `store`, l'évaluation, le nœud
+    /// bouge pas. En échec, il n'y en a pas : `None`.
+    #[allow(clippy::too_many_arguments)] // `store`, plus l'évaluation
     pub fn store_eval(
         &self,
         key: u64,
@@ -526,7 +512,6 @@ impl TranspositionTable {
         bound: Bound,
         ply: i32,
         eval: Option<i32>,
-        pv_node: bool,
     ) {
         let bucket = &self.buckets[key as usize & self.mask];
         let generation = self.generation.load(Ordering::Relaxed);
@@ -553,14 +538,7 @@ impl TranspositionTable {
                 // — ce qu'aurait fait le choix d'une place, vierge d'abord.
                 // Le tester en plus donnerait une branche que rien ne peut
                 // distinguer, et qu'aucun test ne pourrait donc protéger.
-                if existing_gen == generation
-                    && i32::from(depth) + rewrite_margin(pv_node) < i32::from(existing_depth)
-                {
-                    // L'entrée résiste, mais prend le coup neuf d'une
-                    // recherche, jamais d'une quiescence (T-0137).
-                    if let Some(mv) = mv.filter(|_| i32::from(depth) > QS_DEPTH) {
-                        entry.store(key, with_move(existing_data, pack_move(mv)));
-                    }
+                if existing_gen == generation && depth < existing_depth {
                     return;
                 }
                 // Une entrée de quiescence ne récrit jamais une entrée de la
@@ -587,19 +565,6 @@ impl TranspositionTable {
         }
         victim.store(key, data(mv.map_or(0, pack_move)));
     }
-}
-
-/// De combien de plis un résultat de la recherche courante peut être moins
-/// profond que l'entrée de la même position et la récrire quand même : quatre,
-/// six sur la variante principale, la règle d'Obsidian (`tt.h`, `720614a` ;
-/// B-0124). L'entrée la plus profonde a déjà échoué à couper ce nœud, dont
-/// la recherche vient de se refaire sous une autre fenêtre : son score ne
-/// servira plus guère, et le résultat neuf dit ce que cette fenêtre demande.
-///
-/// La quiescence n'en profite pas : [`TranspositionTable::store_eval`] ne la
-/// laisse jamais récrire une entrée de la recherche.
-fn rewrite_margin(pv_node: bool) -> i32 {
-    if pv_node { 6 } else { 4 }
 }
 
 /// Normalise un score de mat avant stockage : la distance devient relative à la
@@ -746,64 +711,6 @@ mod tests {
             8,
             "la profonde doit survivre"
         );
-    }
-
-    #[test]
-    fn un_resultat_un_peu_moins_profond_recrit_la_meme_position() {
-        // B-0124 : jusqu'à quatre plis de moins, six sur la variante
-        // principale ; un pli au-delà, l'entrée profonde garde son score et
-        // sa profondeur, et ne prend que le coup neuf (T-0137).
-        for (pv_node, recrit, garde) in [(false, 4, 3), (true, 2, 1)] {
-            let tt = TranspositionTable::new(1);
-            tt.new_search();
-            let ecrire = |coup, score, depth| {
-                tt.store_eval(
-                    7,
-                    Some(mv(coup)),
-                    score,
-                    depth,
-                    Bound::Exact,
-                    0,
-                    None,
-                    pv_node,
-                );
-                let hit = tt.probe(7, 0).unwrap();
-                (hit.depth, hit.score, hit.mv)
-            };
-            assert_eq!(ecrire("e2e4", 100, 8), (8, 100, Some(mv("e2e4"))));
-            let resiste = (8, 100, Some(mv("d2d4")));
-            assert_eq!(ecrire("d2d4", 200, garde), resiste, "pv {pv_node}");
-            let neuve = (i8::try_from(recrit).unwrap(), 200, Some(mv("d2d4")));
-            assert_eq!(ecrire("d2d4", 200, recrit), neuve, "pv {pv_node}");
-        }
-    }
-
-    #[test]
-    fn une_entree_qui_resiste_ne_change_que_de_coup() {
-        let tt = TranspositionTable::new(1);
-        tt.new_search();
-        let ecrire = |coup, depth| {
-            let eval = Some(i32::from(depth > 9) * 55);
-            tt.store_eval(
-                7,
-                coup,
-                300 - 100 * i32::from(depth < 9),
-                depth,
-                Bound::Upper,
-                0,
-                eval,
-                false,
-            );
-            let hit = tt.probe(7, 0).unwrap();
-            assert_eq!((hit.depth, hit.score, hit.eval), (12, 300, Some(55)));
-            hit.mv
-        };
-        assert_eq!(ecrire(Some(mv("e2e4")), 12), Some(mv("e2e4")));
-        assert_eq!(ecrire(Some(mv("d2d4")), 3), Some(mv("d2d4")));
-        // Sans coup, ou de la quiescence, elle garde le sien.
-        assert_eq!(ecrire(None, 3), Some(mv("d2d4")));
-        assert_eq!(ecrire(Some(mv("g1f3")), QS_DEPTH), Some(mv("d2d4")));
-        assert_eq!(ecrire(Some(mv("g1f3")), 1), Some(mv("g1f3")));
     }
 
     #[test]
@@ -1224,7 +1131,7 @@ mod tests {
             for _ in 0..255 {
                 tt.new_search();
             }
-            tt.store_eval(7, Some(mv("e2e4")), -123, 9, Bound::Upper, 0, eval, false);
+            tt.store_eval(7, Some(mv("e2e4")), -123, 9, Bound::Upper, 0, eval);
             let hit = tt.probe(7, 0).unwrap();
             assert_eq!(hit.eval, eval);
             assert_eq!(hit.mv, Some(mv("e2e4")));

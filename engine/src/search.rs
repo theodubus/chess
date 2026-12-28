@@ -2472,7 +2472,7 @@ impl Search {
         // y manque son meilleur coup.
         if excluded.is_none() {
             self.tt
-                .store_eval(key, best_move, best, depth, bound, ply_i32, raw, pv_node);
+                .store_eval(key, best_move, best, depth, bound, ply_i32, raw);
         }
         // L'erreur de l'évaluation, apprise quand la recherche en dit le
         // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
@@ -2615,16 +2615,8 @@ impl Search {
                 // rare et filtré, se redécouvre pour presque rien.
                 return DRAW;
             }
-            self.tt.store_eval(
-                key,
-                None,
-                alpha,
-                QS_DEPTH,
-                Bound::Upper,
-                ply_i32,
-                raw,
-                false,
-            );
+            self.tt
+                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
             return alpha;
         }
 
@@ -2690,7 +2682,7 @@ impl Search {
             Bound::Upper
         };
         self.tt
-            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw, false);
+            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
         best
     }
 
@@ -2822,7 +2814,6 @@ impl Search {
                         Bound::Lower,
                         i32::try_from(ply).unwrap_or(0),
                         node.raw,
-                        false,
                     );
                 }
                 // Un mat trouvé à profondeur réduite n'est pas rendu, comme
