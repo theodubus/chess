@@ -5,11 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le `θ` de la campagne élargie est entré** : +14,44 ± 1,80 à `8+0,08`, +22,40 ± 5,29 à `60+0,6` (J-2026-12-28-A). C'est la base de ce qui suit.
+**La base de ce qui suit** : le `θ` de la campagne élargie (J-2026-12-28-A).
 
 **L-0096** : la pendule. Sa campagne SPSA est jouée, sans une perte au temps ; aucune grandeur n'a bougé d'un pas entier, et son `θ` est dans la file, derrière T-0189, en deux temps (T-0190, J-2026-12-28-P). T-0188 en fin de file.
 
-**L-0095** : le deuxième groupe des gagnants, `capp` et T-0135, × 0,878 de l'arbre ; son match est en tête de la file, en deux temps (T-0189, J-2026-12-28-N). Les trois réseaux de D-0116 sont jugés (J-2026-12-28-B).
+**L-0095** : le deuxième groupe des gagnants, `capp` et T-0135, × 0,878 de l'arbre ; son match est en tête de la file, en deux temps (T-0189, J-2026-12-28-N).
 
 **L-0097** : les verdicts de la file (J-2026-12-27-M).
 
@@ -22,5 +22,5 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 1. Le `θ` de la pendule : son verdict ; adopté, huit jobs à `60+0,6`, puis son entrée et le test du câblage (T-0190).
 2. T-0189 : son verdict ; s'il gagne, son entrée, l'ADR de l'invariant et la profondeur de test à dire à Théo.
 3. Au réseau poussé sur `reseau/b169`, le relever (B-0169).
-4. La revue de cap, due, avant d'annoncer un lot neuf.
+4. La réponse de Théo aux trois suggestions de la revue de cap (J-2026-12-28-R), avant un lot neuf ; puis, le verdict du prochain réseau rendu, la série de force absolue (D-0105).
 5. Le balayage du 29 déc., contre J-2026-12-24-AO ; il mesure aussi le `θ`, `threats.rs` et les huit bits.

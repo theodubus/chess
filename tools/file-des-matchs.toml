@@ -52,62 +52,6 @@ regards = 2
 abandon = true
 
 [[match]]
-nom = "T-0152 coup nul réduit selon l'écart"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_NULL_MOVE_EVAL_STEP=256"
-
-[[match]]
-nom = "T-0152 coupure par la table selon le nœud"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_TT_CUT_NODE_TYPE_DEPTH=4"
-
-[[match]]
-nom = "T-0152 quiescence au vrai score"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_QS_FAIL_SOFT=1"
-
-[[match]]
-nom = "T-0152 futilité inverse élargie"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_RFP_WORSENING=40"
-
-[[match]]
-nom = "T-0152 futilité inverse, coup de table tranquille"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_RFP_TT_CAPTURE=1"
-
-[[match]]
-nom = "T-0152 quiescence amortie"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_QS_STAND_WEIGHT=441 SR_QS_BEST_WEIGHT=462"
-
-[[match]]
-nom = "T-0152 futilité inverse amortie"
-candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
-regards = 2
-abandon = true
-reglages = "SR_RFP_SCORE_WEIGHT=363"
-
-[[match]]
 nom = "T-0171 enfant qui réfute, sondé par clés"
 candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
 reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
@@ -481,3 +425,61 @@ reference = "953e6caeaa7d7e7a245cf13f7db5bb41f2421cc9"
 regards = 2
 abandon = true
 reglages = "SR_SOFT_BEHIND_PERCENT=75"
+
+# Les formes gardées en queue : derrière toute la file, à la demande de Théo
+# (D-0114, T-0152). Un match neuf s'écrit au-dessus de ce bloc.
+[[match]]
+nom = "T-0152 coup nul réduit selon l'écart"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_NULL_MOVE_EVAL_STEP=256"
+
+[[match]]
+nom = "T-0152 coupure par la table selon le nœud"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_TT_CUT_NODE_TYPE_DEPTH=4"
+
+[[match]]
+nom = "T-0152 quiescence au vrai score"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_QS_FAIL_SOFT=1"
+
+[[match]]
+nom = "T-0152 futilité inverse élargie"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_RFP_WORSENING=40"
+
+[[match]]
+nom = "T-0152 futilité inverse, coup de table tranquille"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_RFP_TT_CAPTURE=1"
+
+[[match]]
+nom = "T-0152 quiescence amortie"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_QS_STAND_WEIGHT=441 SR_QS_BEST_WEIGHT=462"
+
+[[match]]
+nom = "T-0152 futilité inverse amortie"
+candidat = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+reference = "dff78d7ecb164d6f1c53c5f3570c275957efd9dd"
+regards = 2
+abandon = true
+reglages = "SR_RFP_SCORE_WEIGHT=363"
