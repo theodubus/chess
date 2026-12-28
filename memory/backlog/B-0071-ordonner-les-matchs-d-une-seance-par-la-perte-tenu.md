@@ -30,7 +30,9 @@ données fixées —, a tenu : +9,62 ± 3,22 à `8+0,08`. Un point, une
 chance sur deux au hasard ; la décision de la règle reste à prendre.
 
 **Deux points de plus, tenus** : n10r16h512g devant n10r16h512g400, −4,61 ± 2,65 (J-2026-12-26-S), et n10r16h768g400 devant n10r16h512g400,
-+9,10 ± 2,67 (J-2026-12-27-AE). Trois sur trois, une chance sur huit au hasard ; les seize sorties (T-0164) feront le quatrième.
++9,10 ± 2,67 (J-2026-12-27-AE). Trois sur trois.
+
+**Le quatrième, manqué** : les seize sorties prédites devant leur base d'un cheveu, −0,000022, perdent 9,68 ± 2,70 (J-2026-12-28-B). Leur premier seau n'avait rien appris, et la perte ne le voit pas : ses positions passent le même filtre que l'entraînement.
 
 ## Satisfait quand
 

@@ -14,6 +14,6 @@ De front avec JA-0009 : il occupe la carte de Théo, et ne prend aux runners que
 
 ## Fait quand
 
-- [ ] la largeur et les seaux de sortie ont chacun leur verdict, ou leur raison de ne pas en avoir
+- [x] la largeur et les seaux de sortie ont chacun leur verdict, ou leur raison de ne pas en avoir : 768 unités +9,10 ± 2,67 (J-2026-12-27-AE), seize seaux −9,68 ± 2,70 (J-2026-12-28-B)
 - [ ] un réseau à 1 600 superlots est mesuré contre le réseau embarqué
 - [ ] chaque jeu de données gardé sert un entraînement prévu

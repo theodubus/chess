@@ -11,30 +11,11 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Son contrôle long (D-0126) : il a gagné à `8+0,08` (J-2026-12-27-AD), il entre
-# sauf borne haute sous zéro.
-[[match]]
-nom = "T-0179 θ de la campagne élargie, cadence longue"
-candidat = "e4f07b47f6d3c84b2d93e6bd0ad2516795c83b7c"
-reference = "5a8277dfc42ba202c75f338745099f3a8b9d972a"
-reglages = "SR_ELARGIE_THETA=1"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-
-[[match]]
-nom = "T-0164 seize seaux de sortie contre leur base"
-candidat = "9a25230ff5a92da0501e6efb1f032a01ceec0531"
-reference = "e7f436843eb0ed4cae5b179e049f2c3e2abdfd03"
-jobs = 12
-
-[[match]]
-nom = "Contrôle de groupe d'ADR-0055 (B-0159)"
-candidat = "e30642ecf0c0c551b5143ee0b8d248643fa3df5f"
-reference = "be8d4fe39e8ce309f5e34c07e025090375d1d491"
-jobs = 16
-cadence = "60+0.6"
-parties = 330
+# Dix places vont à la campagne SPSA de la pendule (T-0190, J-2026-12-27-O),
+# attendue de ~12 h 30 à ~19 h, heure de Paris ; la file les reprend seule à
+# 20 h 30.
+places = 6
+places_jusqu_a = 2026-12-28T19:30:00Z
 
 [[match]]
 nom = "T-0148 petite ProbCut"
@@ -46,13 +27,6 @@ abandon = true
 [[match]]
 nom = "T-0148 correction à quatre plis"
 candidat = "3c928a96d5f0619f9c55f9efd4ba2db314fbff00"
-reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
-regards = 2
-abandon = true
-
-[[match]]
-nom = "T-0148 historique des premiers plis"
-candidat = "cfdcfed209b462ff75c53ec80482dc1623f5cee4"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
 abandon = true
