@@ -7,7 +7,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **Le `θ` de la campagne élargie est entré** : +14,44 ± 1,80 à `8+0,08`, +22,40 ± 5,29 à `60+0,6` (J-2026-12-28-A). C'est la base de ce qui suit.
 
-**L-0096** : la pendule. Sa campagne SPSA (T-0190), sur la base du `θ`, a rendu six manches sur huit sans une perte au temps ; la dernière finit vers 17 h, heure de Paris, le 28 déc. (J-2026-12-28-F). T-0188 en fin de file.
+**L-0096** : la pendule. Sa campagne SPSA est jouée, sans une perte au temps ; aucune grandeur n'a bougé d'un pas entier, et son `θ` est dans la file, derrière T-0189, en deux temps (T-0190, J-2026-12-28-P). T-0188 en fin de file.
 
 **L-0095** : le deuxième groupe des gagnants, `capp` et T-0135, × 0,878 de l'arbre ; son match est en tête de la file, en deux temps (T-0189, J-2026-12-28-N). Les trois réseaux de D-0116 sont jugés (J-2026-12-28-B).
 
@@ -19,7 +19,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. La campagne de la pendule finie : `loses on time` cherché dans ses deux dernières manches, son `θ` au journal, puis son match dans la file.
+1. Le `θ` de la pendule : son verdict ; adopté, huit jobs à `60+0,6`, puis son entrée et le test du câblage (T-0190).
 2. T-0189 : son verdict ; s'il gagne, son entrée, l'ADR de l'invariant et la profondeur de test à dire à Théo.
 3. Au réseau poussé sur `reseau/b169`, le relever (B-0169).
 4. La revue de cap, due, avant d'annoncer un lot neuf.

@@ -146,14 +146,17 @@ lit l'état dans le commit réglé.
 - **ADR-0043** : candidat et référence, le même SHA de `main`, dont le
   moteur est celui réglé (`git diff` vide sur `engine/`, `reseaux/`, les
   manifestes et la configuration de Cargo, sinon le dire) ;
-  `reglages_candidat` porte les treize `SR_<NOM>=<entier>` du `θ`
-  arrondi. Le banc du candidat, construit en local avec elles, se note.
-- **Le skill `lancer-un-match`** : douze jobs de 2 800 parties à
-  `8+0,08`, graine `auto` (B-0017, « Son verdict ») ; l'attendu de
-  l'étape 4, sans retouche après avoir vu le `θ` ; le critère de
-  J-2026-12-02-AA ; la puissance. Le premier job part seul, une minute
-  avant les autres : les noms acceptés, deux binaires distincts.
-- Le relevé, ses douze jobs finis : le skill `rendre-un-verdict`.
+  `reglages_candidat` porte les `SR_<NOM>=<entier>` du `θ` arrondi. Le
+  banc du candidat, construit en local avec elles, se note.
+- **La file reconnaît ses jobs à leur titre, que GitHub coupe à 512
+  octets** (J-2026-12-28-P) : retirer une grandeur dont l'arrondi rend son
+  défaut, même binaire ; au-delà, un seul réglage les pose toutes
+  (J-2026-12-27-D).
+- **Le skill `lancer-un-match`**, à `8+0,08` : en deux temps sous ~4 Elo
+  attendus (ADR-0054), un regard de vingt-quatre jobs au-dessus ;
+  l'attendu de l'étape 4, sans retouche. D'abord un essai de trente
+  parties à `1+0,01` : noms acceptés, binaires distincts, titre entier.
+- Le relevé : le skill `rendre-un-verdict`.
 
 ## 9. L'entrée dans les défauts
 

@@ -11,12 +11,6 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Dix places vont à la campagne SPSA de la pendule (T-0190, J-2026-12-27-O),
-# dont la dernière manche finit vers 17 h, heure de Paris ; la file les reprend
-# seule à 17 h 20.
-places = 6
-places_jusqu_a = 2026-12-28T16:20:00Z
-
 [[match]]
 nom = "T-0189 deuxième groupe"
 candidat = "304c396446261d0325a9a53bff86ae7ecf369381"
@@ -24,12 +18,16 @@ reference = "dd53a24313678ccad45a9bec27d8b49d3b9f1773"
 regards = 2
 abandon = true
 
+# Le θ de la campagne de la pendule (J-2026-12-28-P). INC_INCREMENT_PERCENT
+# arrondit à son défaut et n'y est pas : à treize réglages, GitHub couperait le
+# titre du run à 512 octets, et la file ne reconnaîtrait plus ses jobs.
 [[match]]
-nom = "T-0148 petite ProbCut"
-candidat = "6246c4f3037a4fa369adae75f5d96772c244742b"
-reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
+nom = "T-0190 θ de la pendule"
+candidat = "0725172c933e9fc60bf5af05fd390ce3e304557b"
+reference = "0725172c933e9fc60bf5af05fd390ce3e304557b"
 regards = 2
 abandon = true
+reglages = "SR_INC_SOFT_CHANGED=1829 SR_INC_SOFT_RECENT=896 SR_INC_SOFT_SETTLED=499 SR_INC_SOFT_STABLE=266 SR_INC_SOFT_LONG=276 SR_INC_HORIZON_SIXTEENTHS=3 SR_INC_HARD_PERCENT=406 SR_INC_CLOCK_PERCENT=49 SR_INC_BEHIND_PERCENT=10 SR_INC_SCORE_SLOPE=7 SR_INC_EFFORT_SLOPE=18 SR_INC_DROP_SLOPE=20"
 
 [[match]]
 nom = "T-0148 correction à quatre plis"
