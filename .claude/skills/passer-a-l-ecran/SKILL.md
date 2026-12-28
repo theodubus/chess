@@ -126,8 +126,8 @@ journal garde les récits.
   dont la part d'arbre tombe sous la moitié de sa part seul est absorbé :
   un match de retrait le mesure si le groupe passe.
 - **Son attendu** : les compositions du dépôt ont rendu de 80 à 91 % de la
-  somme des gains de leurs membres (n° 9, n° 12, C71) ; la somme est un
-  majorant.
+  somme des gains de leurs membres (n° 9, n° 12, C71), les deux dernières
+  ~60 % (J-2026-12-28-R) ; la somme est un majorant.
 - **Le critère du groupe**, écrit avant : borne basse commune au-dessus de
   zéro, ET son point pas démontré sous celui de son meilleur membre seul ;
   sinon, bissection par paires ou par famille, ou le meilleur entre seul.
