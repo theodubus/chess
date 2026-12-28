@@ -199,6 +199,48 @@ reglage! {
     SEE_QS_MARGIN: i32 = -20
 }
 
+reglage! {
+    /// En échec, la quiescence ne cherche au plus que tant de parades
+    /// tranquilles une fois un coup qui ne perd pas par mat ; zéro : toutes
+    /// (T-0180). Les suivantes ne sont presque jamais la bonne, et chacune ouvre
+    /// son sous-arbre.
+    QS_EVASIONS: i32 = 0
+}
+
+reglage! {
+    /// Un tranquille dont la note passe sous `-HISTORY_PRUNE` par pli de
+    /// profondeur restante se saute ; zéro : jamais (T-0180).
+    HISTORY_PRUNE: i32 = 0
+}
+
+/// Profondeur restante maximale de l'élagage par l'historique.
+const HISTORY_PRUNE_MAX_DEPTH: i32 = 4;
+
+reglage! {
+    /// À un, la garde du coup nul lit l'évaluation que la table corrige, celle
+    /// de la futilité inverse ([`futility_eval`]) (T-0180).
+    NULL_MOVE_TABLE_EVAL: i32 = 0
+}
+
+reglage! {
+    /// Un coup dont la recherche réduite dépasse le meilleur score de cette
+    /// marge, plus deux unités par pli, se revérifie un pli plus profond ;
+    /// zéro : jamais (T-0180).
+    LMR_DEEPER: i32 = 0
+}
+
+reglage! {
+    /// À un, un tranquille réduit que la recherche pleine confirme au-dessus
+    /// d'`alpha` gagne aussitôt son bonus de continuation (T-0180).
+    LMR_LEARNS: i32 = 0
+}
+
+reglage! {
+    /// Ce que la note d'un tranquille ajoute à sa marge de futilité, en unités
+    /// du réseau pour 8 192 de note ; zéro : rien (T-0180).
+    FP_HISTORY: i32 = 0
+}
+
 /// Profondeur minimale pour tenter un coup nul.
 ///
 /// En dessous, la recherche réduite serait si courte que l'élagage ne
@@ -1610,6 +1652,20 @@ impl Search {
         }
     }
 
+    /// Le bonus de continuation d'un tranquille, seul : ni killer ni papillon.
+    fn learn_reply(&mut self, board: &Board, mv: Move, depth: i32, context: [Option<usize>; 2]) {
+        let target = piece_to(board, mv);
+        for previous in context.into_iter().flatten() {
+            if let Some(value) = self
+                .histories
+                .continuation
+                .get_mut(previous * PIECE_TO + target)
+            {
+                learn(value, history_bonus(depth), CONTINUATION_CAP);
+            }
+        }
+    }
+
     /// Retient `mv` parmi les deux killers du ply, le plus récent devant.
     fn remember_killer(&mut self, mv: Move, ply: usize) {
         let packed = pack_move(mv);
@@ -2064,7 +2120,10 @@ impl Search {
             && beta.abs() < MATE_THRESHOLD
             && has_non_pawn_material(board)
             && null_move_worth_trying(
-                *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
+                match futility_eval {
+                    Some(eval) if NULL_MOVE_TABLE_EVAL != 0 => eval,
+                    _ => *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
+                },
                 beta,
             )
             && let Some(passed) = board.null_move()
@@ -2266,6 +2325,21 @@ impl Search {
                 quiets_seen += 1;
             }
 
+            if HISTORY_PRUNE != 0
+                && quiet
+                && !in_check
+                && ply > 0
+                && best > -MATE_THRESHOLD
+                && Some(mv) != tt_move
+                && history_prunable(
+                    self.quiet_score(mv, piece_to(board, mv), context),
+                    depth,
+                    HISTORY_PRUNE,
+                )
+            {
+                continue;
+            }
+
             let mut child = board.clone();
             child.play_unchecked(mv);
 
@@ -2291,7 +2365,15 @@ impl Search {
                 && self.frontier_futility_on()
                 && frontier_futile(
                     *static_eval.get_or_insert_with(|| self.static_eval(board, ply)),
-                    self.network_margin(futility_margin(depth)),
+                    self.network_margin(
+                        futility_margin(depth)
+                            + if FP_HISTORY == 0 {
+                                0
+                            } else {
+                                let note = self.quiet_score(mv, piece_to(board, mv), context);
+                                history_margin(note, FP_HISTORY)
+                            },
+                    ),
                     alpha,
                 )
             {
@@ -2396,7 +2478,11 @@ impl Search {
                 rest,
             );
             if reduction > 0 && !self.aborted && score > alpha {
-                score = -self.search_node(&child, new_depth, ply + 1, low, high, full_cut, rest);
+                let verified = new_depth + deeper_by(score, best, new_depth, LMR_DEEPER);
+                score = -self.search_node(&child, verified, ply + 1, low, high, full_cut, rest);
+                if LMR_LEARNS != 0 && !self.aborted && score > alpha {
+                    self.learn_reply(board, mv, depth, context);
+                }
             }
             if !first && !self.aborted && score > alpha && score < beta {
                 score = -self.search_node(&child, new_depth, ply + 1, -beta, -alpha, false, rest);
@@ -2632,7 +2718,19 @@ impl Search {
 
         let mut best = if in_check { -INFINITY } else { alpha };
         let mut best_move = None;
+        let mut quiet_evasions = 0;
         for &(mv, _) in &buffer[..count] {
+            if QS_EVASIONS != 0
+                && in_check
+                && best > -MATE_THRESHOLD
+                && captured_piece(board, mv).is_none()
+                && mv.promotion.is_none()
+            {
+                quiet_evasions += 1;
+                if quiet_evasions > QS_EVASIONS {
+                    continue;
+                }
+            }
             if self.delta_prunable(board, mv, in_check, stand_pat, alpha) {
                 // Sauter et non rompre : l'ordre MVV-LVA mêle la valeur de la
                 // victime, celle de l'agresseur et la promotion, donc une
@@ -3381,6 +3479,24 @@ fn singular_beta(hit: crate::tt::Hit, depth: i32, margin: i32) -> Option<i32> {
 /// réseau.
 fn singular_margin(depth: i32) -> i32 {
     (SINGULAR_MARGIN * 16 + SINGULAR_SIXTEENTHS) * depth / 16
+}
+
+/// Vrai si un tranquille de note `note` se saute à la profondeur `depth`, au
+/// seuil de `per_ply` par pli.
+fn history_prunable(note: i32, depth: i32, per_ply: i32) -> bool {
+    depth <= HISTORY_PRUNE_MAX_DEPTH && note < -per_ply * depth
+}
+
+/// Ce que la note d'un tranquille ajoute à sa marge de futilité, bornée à la
+/// moitié d'un pion du réseau dans un sens et dans l'autre.
+fn history_margin(note: i32, weight: i32) -> i32 {
+    (note * weight / 8_192).clamp(-128, 128)
+}
+
+/// Le pli de plus d'une revérification, quand la recherche réduite dépasse
+/// `best` de `margin` et de deux unités par pli.
+fn deeper_by(score: i32, best: i32, depth: i32, margin: i32) -> i32 {
+    i32::from(margin > 0 && score > best.saturating_add(margin + 2 * depth))
 }
 
 /// Le coup de la table est-il seul à tenir ? Oui si la recherche qui
@@ -6761,6 +6877,50 @@ mod tests {
         // Jamais sous zéro, ni au point de vider la recherche.
         assert_eq!(fine_modulated_reduction(fine, 60_000, 10), 0);
         assert_eq!(fine_modulated_reduction(9 * PLY_FRACTION, 0, 5), 3);
+    }
+
+    #[test]
+    fn l_elagage_par_l_historique_suit_la_profondeur() {
+        assert!(history_prunable(-3_001, 1, 3_000));
+        assert!(!history_prunable(-3_000, 1, 3_000));
+        assert!(!history_prunable(-6_000, 2, 3_000));
+        assert!(history_prunable(-12_001, 4, 3_000));
+        assert!(
+            !history_prunable(-60_000, 5, 3_000),
+            "au-delà de quatre plis"
+        );
+    }
+
+    #[test]
+    fn la_note_d_un_tranquille_deplace_sa_marge_dans_des_bornes() {
+        assert_eq!(history_margin(8_192, 40), 40);
+        assert_eq!(history_margin(-8_192, 40), -40);
+        assert_eq!(history_margin(60_000, 40), 128);
+        assert_eq!(history_margin(-60_000, 40), -128);
+        assert_eq!(history_margin(60_000, 0), 0);
+    }
+
+    #[test]
+    fn une_reduction_largement_dementie_se_verifie_plus_loin() {
+        // Marge de 40, plus deux par pli : 56 à la profondeur 8.
+        assert_eq!(deeper_by(156, 100, 8, 40), 0);
+        assert_eq!(deeper_by(157, 100, 8, 40), 1);
+        assert_eq!(deeper_by(9_000, 100, 8, 0), 0, "éteinte");
+        // Rien encore de cherché : tout score dépasse, sans déborder.
+        assert_eq!(deeper_by(0, -INFINITY, 8, 40), 1);
+    }
+
+    #[test]
+    fn une_reponse_apprise_n_ecrit_que_la_continuation() {
+        let b = board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        let e4: Move = "e2e4".parse().unwrap();
+        let mut s = search();
+        s.learn_reply(&b, e4, 6, [Some(40), None]);
+        assert_eq!(s.history_score(e4), 0, "le papillon n'apprend rien");
+        let note = s.quiet_score(e4, piece_to(&b, e4), [Some(40), None]);
+        let bonus = i32::from(history_bonus(6));
+        assert_eq!(note, weigh_quiet([0, bonus, 0], QUIET_WEIGHTS));
+        assert_eq!(s.killers[3], [0; 2]);
     }
 
     #[test]
