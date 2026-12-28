@@ -1,9 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0196 — Entraîner n10r16h768lg400, le large à couches, sur la carte de Théo, une quinzaine d'heures
 
-> statut : ouvert · origine : J-2026-12-27-AJ · besoin : B-0169 · pour : humain · branche : reseau/b169 · lu : backlog@1773fec8
+> statut : en cours · origine : J-2026-12-27-AJ · besoin : B-0169 · branche : reseau/b169 · lu : backlog@1773fec8
 
-`pour : humain`. Validé par Théo le 28 déc. (D-0130). Il lance quand il veut ; rien ne presse.
+**Lancé par Théo le 28 déc. vers 11 h 50**, heure de Paris (D-0130, J-2026-12-28-J). Son geste est fait : ne plus le lui demander. Fin attendue vers 3 h 30 le 29, de 2 h à 5 h 30 ; le script pousse alors le réseau sur `reseau/b169`, que l'agent relève.
 
 **Ce que c'est** : un seul réseau, 768 neurones et deux petites couches de plus, sur les données déjà au portable. ~15 h 30, de 14 h à 17 h 30.
 

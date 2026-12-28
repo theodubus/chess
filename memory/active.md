@@ -13,7 +13,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **L-0097** : les verdicts de la file (J-2026-12-27-M).
 
-**Le prochain réseau** : n10r16h768lg400, le large à couches (B-0169, J-2026-12-27-AH), validé (D-0130) ; Théo le lance quand il veut (T-0196).
+**Le prochain réseau** : n10r16h768lg400, le large à couches (B-0169, J-2026-12-27-AH), lancé par Théo le 28 déc. vers 11 h 50 (T-0196) ; il se pousse sur `reseau/b169` vers 3 h 30 le 29.
 
 **Ce qui revient à Théo** ne s'écrit pas ici : l'état le calcule (J-2026-12-28-E).
 
