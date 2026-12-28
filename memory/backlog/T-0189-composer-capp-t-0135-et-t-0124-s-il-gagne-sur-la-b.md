@@ -10,8 +10,10 @@ Le deuxième groupe des gagnants (skill `passer-a-l-ecran`, point 5). Ses membre
 **À vérifier en le composant** : le décalage de 750 de T-0135 a été calé à réduction moyenne tenue sur une base plus ancienne (J-2026-12-24-AC), il se recale sur celle du jour ; `capp` ne passe plus telle quelle
 sur `main` ; T-0135 change la profondeur de cinq tests, que D-0108 valide s'il gagne. **S'il entre** : l'invariant d'`AGENTS.md` sur les captures jamais réduites se récrit par une ADR.
 
+**Composé le 28 déc.** (J-2026-12-28-M, corrigé par J-2026-12-28-N) : le commit `304c396446261d0325a9a53bff86ae7ecf369381`, révoqué aussitôt, `tools/attic/t0189-deuxieme-groupe.patch`, le décalage de 750 gardé. `e638137f`, sans lui, resserrait la LMR de 0,05 pli : il ne se mesure pas.
+
 ## Fait quand
 
-- [ ] l'arbre du groupe contre le produit de ses membres, puis privé de chacun, au journal
+- [x] l'arbre du groupe contre le produit de ses membres, puis privé de chacun, au journal
 - [ ] son attendu et son critère écrits avant son match, et son verdict à `8+0,08`
 - [ ] adopté : le groupe dans `main` ; sinon ce qui entre seul, par la règle

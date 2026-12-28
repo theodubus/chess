@@ -12,10 +12,17 @@ depuis = 2026-12-24
 pause = false
 
 # Dix places vont à la campagne SPSA de la pendule (T-0190, J-2026-12-27-O),
-# attendue de ~12 h 30 à ~19 h, heure de Paris ; la file les reprend seule à
-# 20 h 30.
+# dont la dernière manche finit vers 17 h, heure de Paris ; la file les reprend
+# seule à 17 h 20.
 places = 6
-places_jusqu_a = 2026-12-28T19:30:00Z
+places_jusqu_a = 2026-12-28T16:20:00Z
+
+[[match]]
+nom = "T-0189 deuxième groupe"
+candidat = "304c396446261d0325a9a53bff86ae7ecf369381"
+reference = "dd53a24313678ccad45a9bec27d8b49d3b9f1773"
+regards = 2
+abandon = true
 
 [[match]]
 nom = "T-0148 petite ProbCut"
