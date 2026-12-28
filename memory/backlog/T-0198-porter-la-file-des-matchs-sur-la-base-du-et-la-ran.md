@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0198 — Porter la file des matchs sur la base du θ et la ranger par gain attendu par job, les formes de T-0152 derrière
 
-> statut : ouvert · origine : J-2026-12-28-U · besoin : B-0160 · lu : backlog@f53b9c42
+> statut : en cours · origine : J-2026-12-28-U · besoin : B-0160 · lu : backlog@f53b9c42
 
 Retenu par Théo (D-0133), à mener en premier. Les 54 matchs pas commencés de la file jouent contre un moteur d'avant le `θ`, entré le 28 déc. : ~584 jobs, près de quatre jours à seize places, dont une vingtaine modulent une grandeur que le `θ` a déplacée d'un pas ou plus.
 
