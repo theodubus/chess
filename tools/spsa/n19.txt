@@ -3,9 +3,10 @@
 # d'avant, au réseau N10r10h512, ses règles, sa cadence, son budget et son
 # attendu écrits avant le lancement (J-2026-12-02-I) ; son θ, adopté
 # (J-2026-12-03-B), est le départ de la deuxième, au réseau N10r16h512
-# (B-0104, J-2026-12-12-C), dont le θ, adopté (J-2026-12-12-N), est le
-# défaut d'aujourd'hui, d'où partira la suivante. Le défaut de chaque
-# paramètre est celui du moteur, ce qu'un test du pilote vérifie
+# (B-0104, J-2026-12-12-C), dont le θ, adopté (J-2026-12-12-N), a servi de
+# défaut jusqu'à celui de la campagne élargie (J-2026-12-28-A), le défaut
+# d'aujourd'hui, d'où partira la suivante. Le défaut de chaque paramètre est
+# celui du moteur, ce qu'un test du pilote vérifie
 # (`tools/src/bin/spsa.rs`) ; la plage et la perturbation de fin, celles
 # écrites avant le premier réglage, sauf deux planchers abaissés avant la
 # deuxième, chacun parce que son départ tenait à moins de la perturbation
@@ -25,7 +26,7 @@ param RFP_MARGIN 98 40 220 10               # 100 → 99 → 97, aux deux campag
 param FP_BASE 144 60 280 12                 # 140 → 135 → 137
 param FP_PER_DEPTH 20 4 50 3                # 20 → 19 → 19
 param SEE_PRUNE_MARGIN 74 40 220 10         # 100 → 94 → 90
-param SINGULAR_MARGIN 4 0 30 2              # 10 → 5 → 4 ; plancher 3 → 0, la borne de sa définition
+param SINGULAR_MARGIN 4 2 30 2              # 10 → 5 → 4 ; plancher 3 → 0 → 2 : dessous, `SINGULAR_SIXTEENTHS` à −30 rend la marge négative
 param ASPIRATION_DELTA 9 2 60 4            # 25 → 18 → 14 ; × 2,85 au réseau ; plancher 8 → 4 → 2
 param DELTA_MARGIN 200 80 400 20            # 200 → 199 → 194 ; × 2,85 au réseau
 param LMR_BASE 82 0 200 12                  # centièmes de pli ; 75 → 76 → 78

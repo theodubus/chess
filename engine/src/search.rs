@@ -3583,17 +3583,17 @@ const LMR_TABLE_SIDE: usize = 64;
 
 reglage! {
     /// Le terme constant de la réduction des coups tardifs, en centièmes de
-    /// pli — voir [`build_lmr_table`] : 78, soit 0,78, le θ de la deuxième
-    /// campagne SPSA (J-2026-12-12-N) ; 76 depuis la première
-    /// (J-2026-12-03-B), 75 avant elle.
+    /// pli — voir [`build_lmr_table`] : 82, soit 0,82, le θ de la campagne
+    /// SPSA élargie (J-2026-12-28-A) ; 78 depuis la deuxième
+    /// (J-2026-12-12-N), 76 depuis la première, 75 avant elle.
     LMR_BASE: i32 = 82
 }
 
 reglage! {
     /// Le diviseur du produit des logarithmes de la réduction des coups
-    /// tardifs, en centièmes — voir [`build_lmr_table`] : 225, soit 2,25, le
-    /// θ de la deuxième campagne SPSA (J-2026-12-12-N) ; 232 depuis la
-    /// première (J-2026-12-03-B), 225 avant elle.
+    /// tardifs, en centièmes — voir [`build_lmr_table`] : 227, soit 2,27, le
+    /// θ de la campagne SPSA élargie (J-2026-12-28-A) ; 225 depuis la
+    /// deuxième (J-2026-12-12-N), 232 depuis la première, 225 avant elle.
     LMR_DIVISEUR: i32 = 227
 }
 
@@ -3648,7 +3648,9 @@ fn prob_cut_reduction(improving: bool) -> i32 {
 }
 
 /// Réduction de la recherche qui suit un coup nul, à la profondeur restante
-/// `depth` : `3 + depth / 3` — 4 à la profondeur 3, 7 à la profondeur 12 (C32).
+/// `depth` : 3,16 + 0,37 × `depth`, tronqué, le θ de la campagne SPSA élargie
+/// (J-2026-12-28-A) — 4 à la profondeur 3, 7 à la profondeur 12, comme le
+/// `3 + depth / 3` d'avant (C32), 5 au lieu de 4 à la profondeur 5.
 ///
 /// C'est ce qui rend l'élagage bon marché : on vérifie l'hypothèse « ma
 /// position est bonne » à profondeur réduite, et on ne paye le prix fort que
@@ -3801,7 +3803,8 @@ reglage! {
     /// papillon et des deux continuations, ~67 000, vaut onze plis. 6 000,
     /// choisi au rejeu, où il change un tiers des réductions à arbre égal
     /// (n° 23) ; 5 960 depuis le θ de la première campagne SPSA
-    /// (J-2026-12-03-B), 5 699 depuis celui de la deuxième (J-2026-12-12-N).
+    /// (J-2026-12-03-B), 5 699 depuis celui de la deuxième (J-2026-12-12-N),
+    /// 5 887 depuis celui de la campagne élargie (J-2026-12-28-A).
     LMR_HISTORY_DIVISOR: i32 = 5_887
 }
 
@@ -3949,7 +3952,7 @@ fn correction_gravity(entry: i16, bonus: i32) -> i16 {
 }
 
 /// La correction d'une évaluation, des entrées de ses tables : les poids de
-/// Stockfish 17.1, ramenés à l'unité d'évaluation par 2¹⁷, puis à
+/// Stockfish 17.1, réglés depuis par SPSA (J-2026-12-28-A), ramenés à l'unité d'évaluation par 2¹⁷, puis à
 /// [`CORRECTION_WEIGHT`].
 fn correction_sum(pawn: i16, minor: i16, non_pawn: [i16; 2], continuation: i16) -> i32 {
     let sum = CORRECTION_PAWN * i64::from(pawn)

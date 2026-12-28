@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0170 — La fusion autorisée par le hook en mode automatique (note 2026-12-26-e) ne se déclenche jamais sur un dépôt dont la CI a des travaux sautés : controles_reussis exige « success » partout, et un travail réservé aux pull requests ou à la branche par défaut est « skipped » sur chaque commit
 
-> statut : ouvert · origine : J-2026-12-27-AI · pour : socle · lu : backlog@92578cdd
+> statut : fait · origine : J-2026-12-27-AI · pour : socle · lu : backlog@92578cdd · ref : ce commit
 
 **Ce que le projet faisait** : fusionner la pull request de l'agent, en session cloud et en mode automatique, sous une politique qui le permet, CI finie et sans échec.
 
@@ -28,4 +28,4 @@ Vu avec le socle 0.6.0.
 
 ## Satisfait quand
 
-- [ ] l'humain a envoyé l'issue
+- [x] l'humain a envoyé l'issue

@@ -14,6 +14,8 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 **Écrit le 27 déc.** (J-2026-12-27-O) : le commit `f211fa8a308afefb286ff32f82eb10d3a149d944`, révoqué aussitôt, la rustine `tools/attic/t0190-campagne-de-la-pendule.patch`, l'état `tools/spsa/pendule.txt` qu'elle porte.
 
+**Rejoué sur la base du `θ` le 28 déc.** (J-2026-12-28-D) : le commit réglé est `0725172c933e9fc60bf5af05fd390ce3e304557b`, le même code. `f211fa8a` ne sert plus.
+
 **Si son `θ` entre** : un test du câblage des trois signaux dans `iterate`, que la forme neutre laisse sans garde ; et, si le score ou sa chute y ont une pente, leurs deux seuils en centièmes se remesurent au réseau suivant.
 
 ## Fait quand

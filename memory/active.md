@@ -15,7 +15,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **Le prochain réseau** : n10r16h768lg400, le large à couches (B-0169, J-2026-12-27-AH), validé (D-0130) ; Théo le lance quand il veut (T-0196).
 
-**À Théo** : T-0196, l'entraînement ; B-0170, l'issue du socle.
+**Ce qui revient à Théo** ne s'écrit pas ici : l'état le calcule (J-2026-12-28-E).
 
 ## Prochaines étapes
 
