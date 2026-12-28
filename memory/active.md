@@ -7,7 +7,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **Le `θ` de la campagne élargie est entré** : +14,44 ± 1,80 à `8+0,08`, +22,40 ± 5,29 à `60+0,6` (J-2026-12-28-A). C'est la base de ce qui suit.
 
-**L-0096** : la pendule. Sa campagne SPSA (T-0190, J-2026-12-27-O) part sur la base du `θ` : un essai de chaîne, puis huit manches de dix jobs. T-0188 en fin de file.
+**L-0096** : la pendule. Sa campagne SPSA (T-0190) tourne depuis 10 h 38, heure de Paris, le 28 déc., run 52267898261, sur la base du `θ` ; fin attendue vers 17 h 30 (J-2026-12-28-F). T-0188 en fin de file.
 
 **L-0095** : le deuxième groupe des gagnants, `capp` et T-0135, à composer sur la base du `θ` (T-0189). Les trois réseaux de D-0116 sont jugés (J-2026-12-28-B).
 
