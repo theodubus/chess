@@ -58,13 +58,12 @@
 //! 2026 écartent les pièces clouées, et deux ont publié leur gain
 //! (J-2026-12-26-BA). La forme se mesure ici (T-0186).
 use cozy_chess::{
-    BitBoard, Board, Color, Move, Piece, Rank, Square, get_between_rays, get_bishop_moves,
-    get_bishop_rays, get_king_moves, get_knight_moves, get_line_rays, get_pawn_attacks,
-    get_rook_moves, get_rook_rays,
+    BitBoard, Board, Color, Move, Piece, Rank, Square, get_bishop_moves, get_king_moves,
+    get_knight_moves, get_pawn_attacks, get_rook_moves,
 };
 
 use crate::position::piece_at;
-use crate::search::{SEE_PINS, captured_piece};
+use crate::search::captured_piece;
 
 /// Valeurs de pièce propres à l'échange statique, en centièmes de pion.
 ///
@@ -138,19 +137,7 @@ pub fn least_valuable_attacker(
     side: Color,
     occupied: BitBoard,
 ) -> Option<(Square, Piece)> {
-    let among = board.colors(side) & occupied;
-    least_valuable_among(board, square, side, occupied, among)
-}
-
-/// [`least_valuable_attacker`], cherché parmi les seuls hommes de `among` : ce
-/// qui n'y est pas bloque encore une ligne, mais ne prend pas.
-fn least_valuable_among(
-    board: &Board,
-    square: Square,
-    side: Color,
-    occupied: BitBoard,
-    among: BitBoard,
-) -> Option<(Square, Piece)> {
+    let them = board.colors(side) & occupied;
     for piece in Piece::ALL {
         let candidates = match piece {
             Piece::Pawn => get_pawn_attacks(square, !side),
@@ -160,52 +147,12 @@ fn least_valuable_among(
             Piece::Queen => get_bishop_moves(square, occupied) | get_rook_moves(square, occupied),
             Piece::King => get_king_moves(square),
         };
-        let set = candidates & board.pieces(piece) & among;
+        let set = candidates & board.pieces(piece) & them;
         if let Some(from) = set.into_iter().next() {
             return Some((from, piece));
         }
     }
     None
-}
-
-/// Les couples clouée et cloueur d'un camp, au plus : huit rayons partent du
-/// roi, et chacun ne porte qu'un clouage.
-const MAX_PINS: usize = 8;
-
-/// Les hommes de `side` qui ne peuvent pas prendre sur `target` sans découvrir
-/// leur roi, chacun avec la pièce qui le cloue ; au-delà du nombre rendu, le
-/// tableau ne dit rien.
-///
-/// Une pièce est clouée quand un coulissant adverse verrait son roi sans elle,
-/// et sans elle seule. Celle dont `target` est sur la ligne du clouage n'y est
-/// pas : elle prend sans quitter sa ligne. `occupied` est l'échiquier une fois
-/// le premier coup joué ; le cloueur parti en cours d'échange libère sa
-/// victime, ce dont [`exchange`] s'assure à chaque étage.
-fn barred_from(
-    board: &Board,
-    target: Square,
-    side: Color,
-    occupied: BitBoard,
-) -> ([(BitBoard, BitBoard); MAX_PINS], usize) {
-    let king = board.king(side);
-    let queens = board.pieces(Piece::Queen);
-    let straight = get_rook_rays(king) & (board.pieces(Piece::Rook) | queens);
-    let diagonal = get_bishop_rays(king) & (board.pieces(Piece::Bishop) | queens);
-    let snipers = (straight | diagonal) & board.colors(!side) & occupied;
-    let mut pins = [(BitBoard::EMPTY, BitBoard::EMPTY); MAX_PINS];
-    let mut count = 0;
-    for sniper in snipers {
-        let screen = get_between_rays(king, sniper) & occupied;
-        if screen.len() == 1
-            && !(screen & board.colors(side)).is_empty()
-            && !get_line_rays(king, sniper).has(target)
-            && let Some(slot) = pins.get_mut(count)
-        {
-            *slot = (screen, sniper.bitboard());
-            count += 1;
-        }
-    }
-    (pins, count)
 }
 
 /// La valeur qu'un homme de type `piece` prend sur `square`, promotion comprise.
@@ -248,11 +195,6 @@ fn value_on(piece: Piece, square: Square, side: Color) -> i32 {
 /// marginal, ce qu'elle fausse ne l'est pas.
 #[must_use]
 pub fn see(board: &Board, mv: Move) -> i32 {
-    see_capture::<{ SEE_PINS != 0 }>(board, mv)
-}
-
-/// Le corps de [`see`], clouages respectés ou non.
-fn see_capture<const PINS: bool>(board: &Board, mv: Move) -> i32 {
     // `capture_value` plutôt qu'un calcul recopié : la même arithmétique de
     // promotion existait ici en double, et deux copies divergent au premier
     // changement. Le balayage par mutation l'a montré autrement — la fonction
@@ -275,93 +217,23 @@ fn see_capture<const PINS: bool>(board: &Board, mv: Move) -> i32 {
     } else {
         Square::new(target.file(), mv.from.rank())
     };
-    let occupied =
+    let mut occupied =
         (board.occupied() ^ mv.from.bitboard() ^ victim_square.bitboard()) | target.bitboard();
 
-    // Ce qui se tient sur la case et que l'adversaire peut prendre : le pion
-    // qui promeut quitte l'échiquier, la pièce promue le remplace.
-    let on_target = mv
-        .promotion
-        .map_or_else(|| value_on(attacker, target, us), |p| VALUE[p as usize]);
-    exchange::<PINS>(board, target, occupied, gain_initial, on_target)
-}
-
-/// L'échange statique d'un coup qui ne prend RIEN, en centièmes de pion : la
-/// pièce se pose sur `mv.to`, puis la suite des captures sur cette case, les
-/// deux camps pouvant s'arrêter à tout moment. Zéro si personne ne la prend,
-/// négatif si elle s'y perd — un cavalier qu'un pion prend sans reprise
-/// possible vaut −320.
-///
-/// **Le roi rend toujours zéro**, et ce n'est pas une approximation : un coup
-/// de roi légal ne se pose jamais sur une case attaquée. Mais `cozy-chess`
-/// code le roque roi-prend-tour, sa case d'arrivée est celle de NOTRE tour, et
-/// l'échange y compterait un roi de dix mille centièmes perdu sur une case
-/// que le roi n'occupera jamais — la règle du jeu tranche avant la géométrie.
-#[must_use]
-pub fn see_quiet(board: &Board, mv: Move) -> i32 {
-    let Some(mover) = piece_at(board, mv.from) else {
-        return 0;
-    };
-    if mover == Piece::King {
-        return 0;
-    }
-    let target = mv.to;
-    // Une seule case se libère : rien n'est pris.
-    let occupied = (board.occupied() ^ mv.from.bitboard()) | target.bitboard();
-    let on_target = value_on(mover, target, board.side_to_move());
-    exchange::<{ SEE_PINS != 0 }>(board, target, occupied, 0, on_target)
-}
-
-/// La suite d'échanges sur `target`, une fois le premier coup joué : il a
-/// rapporté `gain_initial`, laisse sur la case une pièce de valeur
-/// `on_target`, et c'est à l'adversaire du camp au trait de `board` de
-/// reprendre. Commune à [`see`] et [`see_quiet`] : deux copies de cette
-/// boucle divergeraient au premier changement.
-///
-/// `PINS` écarte les pièces clouées ([`barred_from`]). Les clouages d'un camp
-/// ne se cherchent que s'il a de quoi reprendre : la plupart des échanges
-/// n'ont pas de deuxième étage.
-fn exchange<const PINS: bool>(
-    board: &Board,
-    target: Square,
-    mut occupied: BitBoard,
-    gain_initial: i32,
-    mut on_target: i32,
-) -> i32 {
+    // Ce que notre coup rapporte, promotion comprise : le pion quitte
+    // l'échiquier et la pièce promue le rejoint.
     let mut gain = [0i32; MAX_SWAPS];
     gain[0] = gain_initial;
 
-    let mut depth = 0;
-    let mut side = !board.side_to_move();
-    let start = occupied;
-    let mut barred = [None; Color::NUM];
+    // Ce qui se tient sur la case et que l'adversaire peut prendre.
+    let mut on_target = mv
+        .promotion
+        .map_or_else(|| value_on(attacker, target, us), |p| VALUE[p as usize]);
 
-    while let Some(mut next) = least_valuable_attacker(board, target, side, occupied) {
-        if PINS {
-            let (pins, count) = barred[side as usize]
-                .get_or_insert_with(|| barred_from(board, target, side, start));
-            let mut among = board.colors(side) & occupied;
-            for &(pinned, pinner) in pins.iter().take(*count) {
-                if !(pinner & occupied).is_empty() {
-                    among &= !pinned;
-                }
-            }
-            if !among.has(next.0) {
-                let Some(free) = least_valuable_among(board, target, side, occupied, among) else {
-                    break;
-                };
-                next = free;
-            }
-            // Une pièce clouée défend quand même contre le roi : il ne prend
-            // que ce que PERSONNE d'en face ne voit plus.
-            let vacated = occupied ^ next.0.bitboard();
-            if next.1 == Piece::King
-                && least_valuable_attacker(board, target, !side, vacated).is_some()
-            {
-                break;
-            }
-        }
-        let (from, piece) = next;
+    let mut depth = 0;
+    let mut side = !us;
+
+    while let Some((from, piece)) = least_valuable_attacker(board, target, side, occupied) {
         depth += 1;
         if depth >= MAX_SWAPS {
             break;
@@ -574,102 +446,6 @@ mod tests {
         // de 100, la tour étant alors bloquée.
         let b = board("4k3/5n2/8/3pP3/8/8/8/3RK3 w - d6 0 1");
         assert_eq!(see(&b, coup(&b, "e5d6")), VALUE[Piece::Pawn as usize]);
-    }
-
-    #[test]
-    fn le_moins_cher_attaque_d_abord_et_l_occupation_decouvre_les_suivants() {
-        // Sur d5 : le pion c4, puis le cavalier f4, puis la tour d3, que la
-        // tour d1 suit ; côté noir, le seul pion e6.
-        let b = board("4k3/8/4p3/3p4/2P2N2/3R4/8/3RK3 w - - 0 1");
-        let mut occupied = b.occupied();
-        let mut vus = Vec::new();
-        while let Some((from, piece)) =
-            least_valuable_attacker(&b, Square::D5, Color::White, occupied)
-        {
-            vus.push((from, piece));
-            occupied ^= from.bitboard();
-        }
-        assert_eq!(
-            vus,
-            [
-                (Square::C4, Piece::Pawn),
-                (Square::F4, Piece::Knight),
-                (Square::D3, Piece::Rook),
-                (Square::D1, Piece::Rook),
-            ]
-        );
-        assert_eq!(
-            least_valuable_attacker(&b, Square::D5, Color::Black, b.occupied()),
-            Some((Square::E6, Piece::Pawn))
-        );
-        // Hors du lot permis, une pièce ne prend pas mais bloque encore : la
-        // tour d3 écartée, celle de d1 ne voit pas d5.
-        let seule = Square::D1.bitboard() | Square::E1.bitboard();
-        assert_eq!(
-            least_valuable_among(&b, Square::D5, Color::White, b.occupied(), seule),
-            None
-        );
-    }
-
-    #[test]
-    fn une_piece_clouee_ne_reprend_que_sur_la_ligne_de_son_clouage() {
-        // Valeurs lues sur l'oracle (`see_check`, 26 déc. 2026) : c'est la
-        // colonne « respectés ».
-        for (fen, uci, respectes, ignores, cas) in [
-            (
-                "r3kb1r/1p3npp/p1n5/P1pb1pq1/4p3/3PP3/1P1N1PBP/RNBQ1RK1 w kq - 0 13",
-                "d3e4",
-                0,
-                100,
-                "le fou g2, que la dame g5 cloue, ne reprend pas",
-            ),
-            (
-                "4k3/4r3/8/8/4p3/8/8/4RK2 w - - 0 1",
-                "e1e4",
-                -400,
-                -400,
-                "la tour e7 reprend sur sa ligne",
-            ),
-            (
-                "4k3/4n3/8/3p4/8/8/8/3RRK2 w - - 0 1",
-                "d1d5",
-                100,
-                -400,
-                "le cavalier e7 est tenu par la tour e1",
-            ),
-            (
-                "4k3/4n3/8/3pR3/8/8/8/5K2 w - - 0 1",
-                "e5d5",
-                -400,
-                -400,
-                "le cloueur a pris : le cavalier est libre",
-            ),
-            (
-                "8/8/3k4/3p4/1b6/2N5/8/3RK3 w - - 0 1",
-                "d1d5",
-                100,
-                100,
-                "le cavalier cloué c3 défend contre le roi",
-            ),
-        ] {
-            let b = board(fen);
-            let mv = coup(&b, uci);
-            assert_eq!(see_capture::<true>(&b, mv), respectes, "{cas}");
-            assert_eq!(see_capture::<false>(&b, mv), ignores, "{cas}");
-        }
-    }
-
-    #[test]
-    fn un_tranquille_qui_se_pose_en_prise_perd_sa_piece() {
-        // Valeurs lues sur l'oracle, 22 déc. 2026 (T-0112).
-        let b = board("r1bqkb1r/1pp1p2p/2n3pn/p2p1p2/P2P4/2P2NPP/1P2PP2/RNBQKB1R b KQkq - 1 7");
-        assert_eq!(see_quiet(&b, coup(&b, "c6e5")), -320);
-        assert_eq!(see_quiet(&b, coup(&b, "c6b4")), -220);
-        assert_eq!(see_quiet(&b, coup(&b, "e7e6")), 0);
-        // Le roque se code roi-prend-tour, et le fou b7 attaque la tour h1 :
-        // la règle du jeu dit zéro.
-        let b = board("4k3/1b6/8/8/8/8/8/4K2R w K - 0 1");
-        assert_eq!(see_quiet(&b, coup(&b, "e1g1")), 0);
     }
 
     #[test]
