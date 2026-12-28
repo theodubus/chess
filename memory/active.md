@@ -5,6 +5,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
+**Le socle 0.7.0**, hors lot : D-0134 attend Théo, puis la fusion (J-2026-12-28-AG).
+
 **La base de ce qui suit** : le `θ` de la campagne élargie (J-2026-12-28-A). La file y est portée et rangée par gain attendu (J-2026-12-28-AA) ; trois matchs commencés avant finissent sur leur base.
 
 **L-0096** : le `θ` de la pendule est en match, en deux temps (T-0190, J-2026-12-28-P). T-0188 dans la file.
