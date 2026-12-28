@@ -1,6 +1,6 @@
 diff --git a/tools/sonde-t0198/LISEZMOI.md b/tools/sonde-t0198/LISEZMOI.md
 new file mode 100644
-index 00000000..1c3be871
+index 00000000..d1a677bc
 --- /dev/null
 +++ b/tools/sonde-t0198/LISEZMOI.md
 @@ -0,0 +1,13 @@
@@ -14,7 +14,7 @@ index 00000000..1c3be871
 +4. `essai.sh <lots>` (clippy, tests debug du moteur) et `verif2.sh <lots>` (format, tous les tests optimisés, acceptation) ; `rustines_attic` y tombe, attendu : la rustine du lot est appliquée.
 +5. `recaler.sh s.loin s.init s.vieil7 s.malusd s.cbase` : la réduction moyenne à la profondeur 16 ; un décalage corrigé s'écrit dans `decalages.json`, `{"loin": …}`.
 +6. `cand.sh <lot> "<titre>"`, commit ; `rev.sh <lot> "<quoi>"`, commit ; `SESSION` est l'identifiant de la session. Une paire par lot, un commit par commande, un seul push pour toutes.
-+7. `rang.py > rang.txt`, puis `ranger.py --ecrire` : la file, d'après `shas.txt`.
++7. `rang.py > rang.txt`, puis `ENTREE=<J-…> FINIS="<noms lus>" ranger.py --ecrire` : la file, d'après `shas.txt` ; `partis.txt`, les titres des runs de `match.yml`, garde sur leur base les matchs déjà commencés. `tableau.py` en rend le tableau pour le journal.
 +
 +`prolonge.py` calcule le θ prolongé (T-0197), depuis le dossier de `revue7-gradient-spsa.patch` et ses journaux.
 diff --git a/tools/sonde-t0198/batir.sh b/tools/sonde-t0198/batir.sh
@@ -259,10 +259,10 @@ index 00000000..3df143b8
 +    for r in rang([f for f in F if f[1]!='A']): print('%6.2f Elo/100 jobs  gain %5.2f  jobs %4.1f  %s'%r)
 diff --git a/tools/sonde-t0198/ranger.py b/tools/sonde-t0198/ranger.py
 new file mode 100644
-index 00000000..1eeefb5a
+index 00000000..2df49497
 --- /dev/null
 +++ b/tools/sonde-t0198/ranger.py
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,42 @@
 +"""ranger.py [--ecrire] : la file rangée par gain attendu par job ; shas.txt, que rev.sh écrit, donne le commit de chaque lot et son parent, decalages.json les LMR_NOTE_OFFSET recalés."""
 +import json,os,re,sys,tomllib
 +R='/home/user/chess/'; f=R+'tools/file-des-matchs.toml'; t=open(f).read(); d=tomllib.loads(t)
@@ -275,6 +275,8 @@ index 00000000..1eeefb5a
 +for l in (open('shas.txt') if os.path.exists('shas.txt') else ()):
 +    lot,c,parent=l.split(); S['T-'+lot[1:]]=[c,parent] if lot=='t0137' else c
 +O=json.load(open('decalages.json')) if os.path.exists('decalages.json') else {}
++# partis.txt : les titres des runs de match.yml ; un match déjà commencé finit sur sa base. FINIS : les noms lus, séparés par « ; ».
++PARTIS=open('partis.txt').read() if os.path.exists('partis.txt') else ''; FINIS=os.environ.get('FINIS','').split(';')
 +garde=[];L=[]
 +P=re.split(r'(?m)^\[\[match\]\]\n',t); B=[]
 +for i in range(1,len(P)):
@@ -286,19 +288,22 @@ index 00000000..1eeefb5a
 +tete=P[0]; assert len(B)==len(d['match'])
 +for b,m in zip(B,d['match']):
 +    lot=m['nom'][:6]; r=m.get('reglages','')
-+    if lot in ('T-0189','T-0190','T-0148'): garde.append(b.rstrip('\n')+'\n'); continue
++    if m['nom'] in FINIS: continue
++    if lot in ('T-0189','T-0190','T-0148') or f"Match {m['candidat']} contre {m['reference']}" in PARTIS and any(x.startswith(f"Match {m['candidat']} contre {m['reference']}") and x.endswith(r) for x in PARTIS.split('\n')): garde.append(b.rstrip('\n')+'\n'); continue
 +    n='T-0137 remplacement' if lot=='T-0137' else 'T-0186 '+code[r] if lot=='T-0186' else cles[r.split('=')[0]]
 +    L.append((lot=='T-0152',-note[n],m['nom'],r,lot,n))
 +L.append((False,-note['T-0197 θ prolongé'],'T-0197 θ prolongé','SR_THETA_PROLONGE=1','T-0197','T-0197 θ prolongé')); L.sort()
 +if '--ecrire' in sys.argv:
-+    out=tete.rstrip('\n')+'\n\n'+'\n'.join(garde)+'\n# Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-V).\n# Un match neuf s\'y range à sa place, au-dessus du bloc de T-0152.\n'; q=False
++    mis=set()
++    out=tete.rstrip('\n')+'\n\n'+'\n'.join(garde)+'\n# Sur la base du θ, par gain attendu par job (T-0198, le tableau : ENTREE).\n# Un match neuf s\'y range à sa place, au-dessus du bloc de T-0152.\n'; q=False
 +    for der,x,nom,r,lot,n in L:
 +        if der and not q: q=True; out+='# Les formes gardées en queue : derrière toute la file, à la demande de Théo\n# (D-0114, T-0152).\n'
 +        c=S[lot]; c,ref=c if isinstance(c,list) else (c,c)
-+        cle=n.split()[1]
-+        if cle in O: r,k=re.subn(r'SR_LMR_NOTE_OFFSET=-?\d+',f'SR_LMR_NOTE_OFFSET={O[cle]}',r); assert k==1
++        cle='loin' if n=='T-0172 continuation lointaine' else n.split()[1]
++        if cle in O: r,k=re.subn(r'SR_LMR_NOTE_OFFSET=-?\d+',f'SR_LMR_NOTE_OFFSET={O[cle]}',r); assert k==1; mis.add(cle)
 +        out+=f'[[match]]\nnom = "{nom}"\ncandidat = "{c}"\nreference = "{ref}"\nregards = 2\nabandon = true\n'+(f'reglages = "{r}"\n' if r else '')+'\n'
-+    open(f,'w').write(out.rstrip('\n')+'\n')
++    assert mis==set(O),(mis,set(O))
++    open(f,'w').write(out.replace('ENTREE',os.environ['ENTREE']).rstrip('\n')+'\n')
 +for i,(der,x,nom,r,lot,n) in enumerate(L,1): print(i,f'{-x:.1f}',nom)
 diff --git a/tools/sonde-t0198/recaler.sh b/tools/sonde-t0198/recaler.sh
 new file mode 100755
@@ -320,6 +325,33 @@ index 00000000..fb4b89bb
 +set -e; cd /home/user/chess; c=$(git rev-parse HEAD); echo "$1 $c $(git rev-parse HEAD^)" >> $B/shas.txt
 +git revert --no-commit HEAD; git revert --quit 2>/dev/null || true
 +printf 'Révoque %s, %s, le temps de ses matchs\n\nDispense-doc: révocation d'"'"'un commit de mesure\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/'"${SESSION:?}"'\n' "$2" "${c:0:8}" > $B/msg.txt
+diff --git a/tools/sonde-t0198/tableau.py b/tools/sonde-t0198/tableau.py
+new file mode 100644
+index 00000000..eedabba3
+--- /dev/null
++++ b/tools/sonde-t0198/tableau.py
+@@ -0,0 +1,21 @@
++"""tableau.py : le tableau de la file rangée, pour le journal — rang, match, attendu écrit, gain attendu pour cent jobs."""
++import re,subprocess,sys,os
++src=open('rang.py').read(); F={l.split('|')[0]:l.split('|')[1:] for l in re.search(r"'''(.*?)'''",src,re.S)[1].split('\n')}
++out=subprocess.run([sys.executable,'ranger.py'],capture_output=True,text=True,check=True).stdout
++g={}; exec(src.split("def match")[0],{}) if 0 else None
++rt=open('ranger.py').read(); cles=eval(re.search(r'^cles=(\{.*\})$',rt,re.M)[1])
++R={}
++for l in open('rang.txt'): x,j,n=re.match(r'([\d.]+) Elo.*jobs +([\d.]+)  (.*)',l.strip()).groups(); R[n]=(x,j)
++import tomllib
++d=tomllib.loads(open('/home/user/chess/tools/file-des-matchs.toml').read()); J=open('/home/user/chess/memory/journal/2026-12-28.md').read()
++code={m[2]:m[1] for m in re.finditer(r'^\| \d+ \| `(\w+)`, `([^`]+)` \|',J,re.M)}
++nom={'T-0197 θ prolongé':'T-0197 θ prolongé'}
++for m in d['match']:
++    r=m.get('reglages',''); lot=m['nom'][:6]
++    if lot in('T-0189','T-0190','T-0148','T-0197') or (lot!='T-0137' and lot!='T-0186' and r.split('=')[0] not in cles): continue
++    nom[m['nom']]='T-0137 remplacement' if lot=='T-0137' else 'T-0186 '+code[r] if lot=='T-0186' else cles[r.split('=')[0]]
++f=lambda x:('+' if float(x)>0 else '')+x.replace('.',',').replace('-','−')
++print('| rang | match | attendu, à 80 % | jobs attendus | Elo pour cent jobs |\n|---|---|---|---|---|')
++for l in out.strip().split('\n'):
++    i,_,n=l.split(' ',2); p,a,b=F[nom[n]]; x,j=R[nom[n]]
++    print(f"| {i} | {n} | {f(p)}, de {f(a)} à {f(b)} | {j.replace('.',',')} | {f'{float(x):.1f}'.replace('.',',')} |")
 diff --git a/tools/sonde-t0198/verif2.sh b/tools/sonde-t0198/verif2.sh
 new file mode 100755
 index 00000000..30aa14a2

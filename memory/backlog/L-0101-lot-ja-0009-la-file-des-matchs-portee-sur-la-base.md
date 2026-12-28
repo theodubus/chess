@@ -10,3 +10,6 @@ Les deux premières suggestions de la revue de cap que Théo a validées (D-0133
 ### Passe 1 — 2026-12-28
 
 Commits : ee436017..57201a8c + arbre de travail c60519f7b8f4
+- Bloquant : T-0172 portée punissait la continuation lointaine et l'historique de pions du bonus entier, quand `main` punit à 77 % depuis le `θ`
+- Bloquant : `ranger.py` laissait à 3 835 le décalage de la continuation lointaine, même recalé, sans rien dire
+- Ouvre : rien
