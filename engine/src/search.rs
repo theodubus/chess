@@ -8967,6 +8967,9 @@ mod tests {
         assert_eq!(douce(5_000, Some(5_000), 75), 1_000);
         assert_eq!(douce(5_000, None, 75), 1_000);
         assert_eq!(douce(1, Some(900_000), 0), 1_000);
+        // Deux pendules à zéro : rien à diviser, et rien ne change.
+        assert_eq!(douce(0, Some(0), 75), 1_000);
+        assert_eq!(douce(0, None, 75), 1_000);
         // Il en reste un quart, si forte soit la pente ; une pendule absurde
         // sature.
         assert_eq!(douce(1, Some(900_000), 300), 250);
