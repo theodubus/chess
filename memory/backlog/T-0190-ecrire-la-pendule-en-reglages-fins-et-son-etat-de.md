@@ -20,7 +20,7 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 **Adoptée** : +2,93 ± 1,79 à `8+0,08`, au second regard (J-2026-12-29-J). Son contrôle, huit jobs à `60+0,6`, est parti le 29 déc. ; il entre, sauf borne haute sous zéro.
 
-**L'entrée est prête** (J-2026-12-29-L) : `tools/attic/t0190-entree-de-la-pendule.patch`, test du câblage compris. Elle attend le contrôle et la réponse à D-0135, qui nomme ses quatre tests. En l'appliquant : au registre de l'attic, six rustines passent à « non », sa ligne les nomme ; puis cribler ses lignes, `tools/mutants.sh --in-diff`, et F-0010.
+**L'entrée est prête** (J-2026-12-29-L) : `tools/attic/t0190-entree-de-la-pendule.patch`, test du câblage compris. D-0135, qui nomme ses quatre tests, est validée (J-2026-12-29-O) : elle n'attend plus que le contrôle. En l'appliquant : au registre de l'attic, six rustines passent à « non », sa ligne les nomme ; puis cribler ses lignes, `tools/mutants.sh --in-diff`, et F-0010.
 
 **Si son `θ` entre** : si le score ou sa chute y ont une pente, leurs deux seuils en centièmes se remesurent au réseau suivant.
 
