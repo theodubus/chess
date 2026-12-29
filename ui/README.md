@@ -132,6 +132,9 @@ instance du module dans un Worker, sur la même mémoire partagée.
   réserver un Worker libre du pool en mémoire partagée et le réveiller
   (`threadRuntime.ts`). Le transport agrandit le pool avant de transmettre
   `setoption name Threads`.
+- Un Worker qui ne se charge pas, que le navigateur refuse, ou un moteur muet
+  pendant quinze secondes : le démarrage échoue, tous les Workers s’arrêtent et
+  la page prend le repli (`src/engine/WebEngine.ts`).
 - L’horloge part d’une origine commune à tous les Workers
   (`performance.timeOrigin`) : une échéance posée par un fil est lue par un
   autre.
