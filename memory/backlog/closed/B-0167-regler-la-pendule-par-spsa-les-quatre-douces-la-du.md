@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0167 — Régler la pendule par SPSA : les quatre douces, la dure, l'horizon et ses facteurs éteints, que des simulations et deux matchs ont choisis
 
-> statut : ouvert · origine : J-2026-12-27-L · lu : backlog@6a96f064
+> statut : fait · origine : J-2026-12-27-L · lu : backlog@6a96f064 · ref : J-2026-12-29-Q
 
 Aucune campagne n'a touché la pendule. Ses quatre douces viennent d'une sonde d'octobre (C25), sa dure, son horizon et son incrément d'une simulation, que T-0149 a confirmée en match, +5,23 ± 2,50. F-0010 nomme SPSA comme son
 prochain test. Depuis, la profondeur a monté : 83 % des coups s'arrêtent dans la classe « stable depuis sept itérations et plus » à `8+0,08`, 90 % à 3+2, et elle dépense 63 et 76 % du temps (J-2026-12-27-L).
@@ -14,4 +14,4 @@ prochain test. Depuis, la profondeur a monté : 83 % des coups s'arrêtent dans 
 ## Satisfait quand
 
 - [x] la campagne jouée, son coût et le déplacement de chaque grandeur au journal
-- [ ] son `θ` mesuré en match à `8+0,08`, puis à `60+0,6` s'il gagne, l'attendu et le critère écrits avant, et ses verdicts
+- [x] son `θ` mesuré en match à `8+0,08`, puis à `60+0,6` s'il gagne, l'attendu et le critère écrits avant, et ses verdicts

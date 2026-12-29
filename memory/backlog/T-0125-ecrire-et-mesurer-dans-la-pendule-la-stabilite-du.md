@@ -16,6 +16,8 @@ sur `tools/references/sonde-allocation-2026-12-23.jsonl.xz` avant tout match.
 stabilité du score, 0,00 (−0,03 à +0,02) pour les changements de coup. Elle passe derrière les
 candidats de L-0069 ; elle ne se ferme pas, faute d'une mesure en jeu.
 
+**Sur la pendule réglée** (J-2026-12-29-S) : deux matchs dans la file, la part des nœuds du meilleur coup (`INC_EFFORT_SLOPE` à 266), au 11e rang, et la stabilité du score (`INC_SCORE_SLOPE` à 416), au 34e ; ils remplacent ceux de l'ancienne pendule, dont aucun job n'était parti.
+
 ## Fait quand
 
 - [ ] leur verdict à `8+0,08`, l'attendu et le critère écrits avant, au journal

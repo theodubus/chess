@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0135-laisser-entrer-dans-le-moteur-la-pendule-reglee-pa.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-29"
+canal = "conversation"
+citation = "Oui je valide D-0135\nIssue envoyée branchés supprimées \nIssue fermée"
+empreinte = "sha256:73ad30c0f04dd96f28bf521b6448de29c8deb408497d84658f660176ba6ce237"

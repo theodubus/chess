@@ -12,6 +12,8 @@ La première se simule sur les traces de T-0125, si elles portent l'évaluation 
 
 **Sans attendre T-0125** (J-2026-12-27-K) : chaque forme se mesure seule contre la même base, et les gagnantes se composent après.
 
+**Sur la pendule réglée** (J-2026-12-29-S) : son match se joue par `INC_BEHIND_PERCENT` à 75, au 22e rang de la file, avant tout job de l'ancien.
+
 ## Fait quand
 
 - [x] la première simulée sur la trace de T-0125 ou de T-0140, ou la raison écrite que la trace ne la porte pas (J-2026-12-27-K : fermée, −0,064 doublement)

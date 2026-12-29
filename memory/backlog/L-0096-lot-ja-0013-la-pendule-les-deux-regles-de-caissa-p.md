@@ -14,3 +14,10 @@ Les deux touchent la pendule, `deadlines_ms` et les douces d'`engine/src/search.
 Commits : bb3ad49c..f211fa8a + arbre de travail 21a7590505a5
 
 - Ouvre : rien. Aucun bloquant ; huit constats écartés, dont trois notés : les pertes au temps à lire à chaque manche (J-2026-12-27-O), le test du câblage et les seuils en centièmes si le `θ` entre (T-0190).
+
+### Passe 2 — 2026-12-29
+
+Commits : 89471fb0..2629ec9f
+
+- Bloquant : T-0148 close avec quatre verdicts à venir, que plus aucune tâche ouverte ne portait
+- Ouvre : T-0206

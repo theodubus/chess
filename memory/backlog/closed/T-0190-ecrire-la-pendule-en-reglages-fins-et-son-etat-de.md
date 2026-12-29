@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0190 — Écrire la pendule en réglages fins et son état de départ, puis mener sa campagne SPSA sur la base que laisse le θ de la recherche
 
-> statut : ouvert · origine : J-2026-12-27-L · besoin : B-0167 · lu : backlog@6a96f064
+> statut : fait · origine : J-2026-12-27-L · besoin : B-0167 · lu : backlog@6a96f064 · ref : J-2026-12-29-Q
 
 Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par défaut, sur le modèle de T-0179 :
 - *la pendule en place, en plus fin* : les quatre douces en pour mille, l'horizon en seizièmes de coup, la dure, son plafond, l'incrément ;
@@ -20,7 +20,9 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 **Adoptée** : +2,93 ± 1,79 à `8+0,08`, au second regard (J-2026-12-29-J). Son contrôle, huit jobs à `60+0,6`, est parti le 29 déc. ; il entre, sauf borne haute sous zéro.
 
-**L'entrée est prête** (J-2026-12-29-L) : `tools/attic/t0190-entree-de-la-pendule.patch`, test du câblage compris. Elle attend le contrôle et la réponse à D-0135, qui nomme ses quatre tests. En l'appliquant : au registre de l'attic, six rustines passent à « non », sa ligne les nomme ; puis cribler ses lignes, `tools/mutants.sh --in-diff`, et F-0010.
+**Entrée** le 29 déc. (J-2026-12-29-Q) : −3,16 ± 5,16 à `60+0,6`, sans perte démontrée ; elle compte dans le prochain contrôle de groupe, où elle est la première suspecte.
+
+**Comment elle est entrée** (J-2026-12-29-L) : `tools/attic/t0190-entree-de-la-pendule.patch`, test du câblage compris. D-0135, qui nomme ses quatre tests, est validée (J-2026-12-29-O). En l'appliquant : au registre de l'attic, six rustines passent à « non », sa ligne les nomme ; puis cribler ses lignes, `tools/mutants.sh --in-diff`, et F-0010.
 
 **Si son `θ` entre** : si le score ou sa chute y ont une pente, leurs deux seuils en centièmes se remesurent au réseau suivant.
 
@@ -28,4 +30,4 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 - [x] les réglages écrits, la pendule de `main` à la milliseconde près à leurs défauts, leurs tests, la rustine à l'attic
 - [x] l'état de départ, les plages contre la perturbation de départ, le budget, la règle de fin et l'attendu au journal, avant le premier job
-- [ ] la campagne lancée, relevée, et son `θ` jugé en match
+- [x] la campagne lancée, relevée, et son `θ` jugé en match

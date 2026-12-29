@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0174 — Un commit fait pendant qu'un push se vérifie part avec lui sans que le pre-push l'ait jugé, et la fusion par l'agent le refuse ensuite
 
-> statut : ouvert · origine : J-2026-12-29-N · pour : socle · lu : backlog@84e8e086
+> statut : fait · origine : J-2026-12-29-N · pour : socle · lu : backlog@84e8e086 · ref : ce commit
 
 **Ce que je faisais** : un `git push origin <branche>` lançait le contrôle `pre-push`, plusieurs minutes parce que le commit A changeait du code. Pendant ce temps, j'ai fait un commit B sur la même branche, un fichier de mémoire.
 
@@ -17,4 +17,4 @@ Vu avec le socle 0.7.0.
 
 ## Satisfait quand
 
-- [ ] l'humain a envoyé l'issue
+- [x] l'humain a envoyé l'issue

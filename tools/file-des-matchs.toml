@@ -11,25 +11,6 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le θ de la pendule, adopté à 8+0,08 : son contrôle long (J-2026-12-29-J). INC_INCREMENT_PERCENT
-# arrondit à son défaut et n'y est pas : à treize réglages, GitHub couperait le
-# titre du run à 512 octets, et la file ne reconnaîtrait plus ses jobs.
-[[match]]
-nom = "T-0190 θ de la pendule, contrôle à 60+0,6"
-candidat = "0725172c933e9fc60bf5af05fd390ce3e304557b"
-reference = "0725172c933e9fc60bf5af05fd390ce3e304557b"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_INC_SOFT_CHANGED=1829 SR_INC_SOFT_RECENT=896 SR_INC_SOFT_SETTLED=499 SR_INC_SOFT_STABLE=266 SR_INC_SOFT_LONG=276 SR_INC_HORIZON_SIXTEENTHS=3 SR_INC_HARD_PERCENT=406 SR_INC_CLOCK_PERCENT=49 SR_INC_BEHIND_PERCENT=10 SR_INC_SCORE_SLOPE=7 SR_INC_EFFORT_SLOPE=18 SR_INC_DROP_SLOPE=20"
-
-[[match]]
-nom = "T-0148 table au bord des cinquante coups"
-candidat = "044c2cff55a067b910dee4de49fbb545151a0c61"
-reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
-regards = 2
-abandon = true
-
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
 [[match]]
@@ -81,14 +62,6 @@ abandon = true
 reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
 
 [[match]]
-nom = "T-0125 part des nœuds du meilleur coup"
-candidat = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-reference = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-regards = 2
-abandon = true
-reglages = "SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460"
-
-[[match]]
 nom = "T-0171 multi-cut"
 candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
 reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
@@ -121,12 +94,12 @@ abandon = true
 reglages = "SR_PAWN_HISTORY_WEIGHT=2"
 
 [[match]]
-nom = "T-0188 retard à la pendule"
-candidat = "a7185bfb056b53b51ff32cea087d97915188fca9"
-reference = "a7185bfb056b53b51ff32cea087d97915188fca9"
+nom = "T-0125 part des nœuds, sur la pendule réglée"
+candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
 regards = 2
 abandon = true
-reglages = "SR_SOFT_BEHIND_PERCENT=75"
+reglages = "SR_INC_EFFORT_SLOPE=266"
 
 [[match]]
 nom = "T-0171 papillon par cases attaquées"
@@ -208,6 +181,14 @@ abandon = true
 reglages = "SR_BUTTERFLY_SIDES=1"
 
 [[match]]
+nom = "T-0188 retard, sur la pendule réglée"
+candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+regards = 2
+abandon = true
+reglages = "SR_INC_BEHIND_PERCENT=75"
+
+[[match]]
 nom = "T-0186 échange égal en quiescence"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
@@ -272,14 +253,6 @@ abandon = true
 reglages = "SR_PV_TABLE_MOVE_DEPTH=1"
 
 [[match]]
-nom = "T-0125 stabilité du score"
-candidat = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-reference = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-regards = 2
-abandon = true
-reglages = "SR_SOFT_SCALE=11000 SR_SOFT_SCORE_HIGH=12664 SR_SOFT_SCORE_SLOPE=416 SR_SOFT_SCORE_LOW=8642"
-
-[[match]]
 nom = "T-0186 futilité inverse, prise facile"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
@@ -302,6 +275,14 @@ reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_QS_TABLE_QUIET=1"
+
+[[match]]
+nom = "T-0125 stabilité du score, sur la pendule réglée"
+candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+regards = 2
+abandon = true
+reglages = "SR_INC_SCORE_SLOPE=416"
 
 [[match]]
 nom = "T-0186 historiques nés au-dessus de zéro"

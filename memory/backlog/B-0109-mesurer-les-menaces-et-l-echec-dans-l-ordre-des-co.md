@@ -39,7 +39,7 @@ grossissent l'arbre à la profondeur 12 : la fuite (× 1,027), l'échec
 qui attaque une pièce plus chère n'y était pas.
 
 **Relues à la profondeur 16** (T-0154, J-2026-12-25-AD) : la fuite × 1,036, l'échec × 1,021, le papillon par menaces × 1,013. L'arbre ne prédisant pas
-l'Elo, elles ne se ferment plus sur lui : elles rejoignent la queue de T-0148, les deux premières en dernier.
+l'Elo, elles ne se ferment plus sur lui : elles rejoignent la queue de T-0148, les deux premières en dernier. Leurs verdicts : T-0206.
 
 ## Satisfait quand
 
