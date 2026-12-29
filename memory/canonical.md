@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 28 déc. · date : 2026-12-28
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 28 déc. · date : 2026-12-29
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -68,7 +68,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | largeur | 512, qui joue | 768 contre 512, à 400 superlots, +9,10 ± 2,67 | 0 à +6 au pas suivant | 768 à l'entraînement suivant |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 ; 16, le premier jamais entraîné, −9,68 ± 2,70 | inconnue | B-0171 |
-| couches cachées | aucune | 16x32 à huit bits +2,03 ± 2,70, à `60+0,6` +3,42 ± 5,34, 47 sorties sur 128 mortes | 0 à +10 | T-0184 |
+| couches cachées | aucune | 16x32 à huit bits, contre la même largeur sans elles : à 512 +2,03 ± 2,70, à `60+0,6` +3,42 ± 5,34 ; à 768 −6,23 ± 2,72 | sous zéro à `8+0,08` | une inférence moins chère |
 | ouvertures du générateur | 8 à 11 demi-coups au hasard | jamais | inconnue | B-0059 |
 | seuil des ouvertures | 1 000 (`OPENING_MAX_SCORE`) | jamais en force ; son taux suit l'étiqueteur, 21 % sous N9w50s800 | inconnue | avec B-0059 ; jamais en cours de tranche |
 | adjudication du générateur | gain à 2 000 tenu huit demi-coups (`WIN_ADJ_SCORE`), nulle à 400 demi-coups | N10r16h512 à 1 250 nœuds : 0,16 % des adjugées finies autrement, borne haute 0,36 % ; N0 à 5 000 : 0,50 % (n° 7) | inconnue | à resonder à chaque étiqueteur ou budget neuf |
