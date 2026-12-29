@@ -568,13 +568,10 @@ pub(crate) fn changed(
     let from_end = end_diagonals | end_lines;
 
     // Ce que la case de départ, une fois vide, laisse voir depuis l'arrivée :
-    // seulement si le coup a glissé, rien n'étant entre les deux.
+    // rien pour un cavalier, dont les deux cases n'ont pas de ligne commune,
+    // et rien n'est entre elles pour les autres pièces.
     let slides_diagonally = start_diagonals & end_bit != 0;
-    let behind = if from_start & end_bit != 0 {
-        BEYOND[end as usize][start as usize] & from_start & still
-    } else {
-        0
-    };
+    let behind = BEYOND[end as usize][start as usize] & from_start & still;
 
     // La pièce part, et tout ce qu'elle attaquait, la prise comprise.
     each(
@@ -803,6 +800,9 @@ mod tests {
                         assert!(rows.insert(row(threat)), "{threat:?} : numéro déjà pris");
                         let twin = threat.canonical();
                         assert_eq!(twin.canonical(), twin);
+                        // Le sens gardé part de la case la plus haute, celui
+                        // de bullet et de Stockfish.
+                        assert!((attacker ^ victim) & 7 != 0 || twin.from() > twin.to());
                         twins_seen += usize::from(twin != threat);
                     });
                 }
@@ -818,6 +818,29 @@ mod tests {
         assert_eq!((silent.len(), twins.len()), (twins_seen, twins_seen));
         assert_eq!(twins_seen, 4 * (336 + 560 + 896 + 1456) / 2);
         assert!(twins.iter().all(|(_, source)| !silent.contains(source)));
+    }
+
+    /// Le test d'avant énumère les menaces par `ORIGINS`, donc il ne voit pas
+    /// une table où les pions d'un camp prendraient dans le sens de l'autre :
+    /// leurs deux prises auraient alors le même numéro. Celles de vraies
+    /// parties le disent.
+    #[test]
+    fn une_menace_jouee_est_dans_les_marches_qui_la_numerotent() {
+        let mut pawns = [0; 2];
+        random_walk(0x7E57, 20, |board, _| {
+            active(&Pieces::of(board), |threat| {
+                for color in Color::ALL {
+                    let seen = threat.seen_by(View::new(color, board.king(color)));
+                    let march = march(seen.attacker());
+                    let attacks = ORIGINS[march][seen.from() as usize].attacks;
+                    assert_eq!(attacks >> seen.to() & 1, 1, "{seen:?}, {board}");
+                    if march < 2 {
+                        pawns[march] += 1;
+                    }
+                }
+            });
+        });
+        assert!(pawns.iter().all(|&seen| seen > 500), "{pawns:?}");
     }
 
     /// Échiquier retourné et couleurs échangées : le même, vu par l'autre

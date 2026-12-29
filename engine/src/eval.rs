@@ -1119,6 +1119,22 @@ mod tests {
     }
 
     #[test]
+    fn les_valeurs_de_l_evaluation_ont_leur_empreinte() {
+        // Un signe perdu dans une table ne casse aucune règle, et le banc ne le
+        // voit que si son arbre passe par la case : à chaque changement de la
+        // recherche, d'autres lui échappaient. L'empreinte les lit toutes.
+        // Changer une valeur exprès la change : recopier alors la nouvelle ici,
+        // comme la référence du banc.
+        let empreinte = Params::DEFAULT
+            .to_vec()
+            .iter()
+            .fold(0xcbf2_9ce4_8422_2325_u64, |hash, &value| {
+                (hash ^ u64::from(value.cast_unsigned())).wrapping_mul(0x0100_0000_01b3)
+            });
+        assert_eq!(empreinte, 0xa944_ac2d_bc0f_38ba, "{empreinte:#018x}");
+    }
+
+    #[test]
     fn aucun_jeu_de_parametres_ne_fait_paniquer_levaluation() {
         // Les valeurs sont réglables, donc un tuner peut leur donner n'importe
         // quoi — y compris zéro à un diviseur. C'est exactement ce qui s'est

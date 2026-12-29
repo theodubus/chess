@@ -74,7 +74,10 @@ F-0020 ; les récits des séances, depuis septembre 2026, au journal.
     lui — sinon le moteur peut charger la `libnvrtc` d'un autre —, ses
     `libcudart`, `libnvrtc` et `libcublas` ; `cargo`, que Théo installe
     par `rustup`, seul à lire la toolchain épinglée, jamais par `apt` ; un
-    seul écart et rien ne part ;
+    seul écart et rien ne part. Un contrôle du point de départ dit que
+    c'en est un, et ce que le script y change (« le code de `main`, que
+    ce script va passer à 384 unités et aux menaces ») : sans cela, Théo
+    y lit la description de son réseau (J-2026-12-29-L) ;
   - **les données** téléchargées depuis le registre, chaque job dans un
     dossier temporaire renommé une fois complet, pour reprendre au job qui
     manque ;

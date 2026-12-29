@@ -32,16 +32,58 @@ perft.rs 1
 bench.rs 2
 see.rs 2
 nnue.rs 3
-threats.rs 0
-search.rs 48
-eval.rs 67
+threats.rs 38
+search.rs 42
+eval.rs 5
 syzygy.rs 0
 memory.rs 0
 
-# threats.rs — 0, PROVISOIRE, écrit à sa naissance le 27 déc. 2026 (T-0191) :
-#   456 mutants, seize seulement balayés au conteneur, tous attrapés. Le
-#   premier balayage hebdomadaire le mesure ; un survivant s'y corrige ou se
-#   note ici, avec sa raison.
+# threats.rs — 38, eval.rs — 5, search.rs — 42 et nnue.rs — 3, le 29 déc.
+#   2026 : le balayage de `main` (run 52462968066), le premier sur
+#   `threats.rs` et sur le θ de la campagne élargie, a cassé le cliquet,
+#   threats.rs à 44 contre un 0 provisoire, eval.rs à 75 contre 67, nnue.rs à
+#   4 contre 3 (issue #507) ; search.rs à 42 contre 48, une baisse.
+#
+#   threats.rs — 456 mutants, 248 attrapés, 160 inviables, 4 expirés, 44
+#   survivants. Quatre montraient un trou, deux du code mort :
+#     · la table des marches où les pions d'un camp prendraient dans le sens
+#       de l'autre (`from / 8 + ranks` en `-`, `march == 0` en `!=`, `-1` en
+#       `1`) : leurs deux prises auraient alors le même numéro. Le test des
+#       numéros énumère les menaces par cette table, donc il ne la jugeait
+#       pas. CORRIGÉS PAR LE TEST
+#       `une_menace_jouee_est_dans_les_marches_qui_la_numerotent`, sur de
+#       vraies parties ;
+#     · `from < to` en `>` dans `Threat::canonical`, le sens gardé d'un couple
+#       du même type : CORRIGÉ PAR UNE ASSERTION de
+#       `chaque_couple_a_son_numero_et_les_jumeaux_partagent_le_leur` ;
+#     · la condition de `behind`, dans `changed`, toujours vraie quand
+#       `BEYOND` n'est pas vide : SUPPRIMÉE, ses deux mutants avec elle.
+#   Restent 38, tous ÉQUIVALENTS : trente et un `|` en `^` sur des ensembles
+#   disjoints — des types de pièces, des bits tassés, des lignes et des
+#   diagonales —, comme dans `see.rs` et `tt.rs` ; deux `<` en `<=` sur deux
+#   cases toujours distinctes ; `+ files` en `-`, les pas d'une famille étant
+#   symétriques ; un bras et deux masques de `active`, qui n'épargnent qu'un
+#   calcul de rayons ; et la garde de `changed` à deux éléments, dont le
+#   second est toujours une arrivée.
+#
+#   eval.rs — 5 : le fichier inchangé, soixante-dix `delete -` dans ses
+#   tables, que le banc attrape ou non selon l'arbre du jour ; ils ont cassé
+#   ou déplacé ce plafond à chaque changement de recherche. CORRIGÉS PAR LE
+#   TEST `les_valeurs_de_l_evaluation_ont_leur_empreinte`, qui les lit toutes.
+#   La raison qu'on avait de ne pas figer une valeur, laisser le SPRT la
+#   déplacer, ne tient plus : c'est l'évaluation faite main, qui ne joue plus.
+#   Restent trois `|` en `^` disjoints, `count > 1` en `>= 1` où le terme
+#   vaut alors zéro, et `i32::MAX - 1` en `/ 1`, une borne d'initialisation.
+#
+#   nnue.rs — 3 : le quatrième, `2 * MAX_L1` en `2 + MAX_L1`, aurait fait
+#   paniquer une double activation à plus de trente-trois sorties. CORRIGÉ PAR
+#   LE TEST `la_double_activation_rend_chaque_sortie_puis_son_carre`, étendu à
+#   la plus grande première couche.
+#
+#   search.rs — 42 : l'arbre du θ. Resserré, 41 expirés contre 50.
+#
+#   Prédiction au prochain balayage, à moteur inchangé : ces nombres. L'entrée
+#   de la pendule réglée (T-0190) y ajoutera les siens, à cribler avant.
 
 # syzygy.rs — 0, mesuré le 4 déc. 2026 à sa naissance (T-0039), depuis
 #   l'arbre vert du lot, par `tools/mutants.sh --file engine/src/syzygy.rs
