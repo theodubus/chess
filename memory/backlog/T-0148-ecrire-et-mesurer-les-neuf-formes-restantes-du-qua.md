@@ -22,7 +22,7 @@ test démontre un gain ailleurs partent en match ; les autres se ferment, la rai
 **Les quatre sans test sont tranchées** (J-2026-12-25-AZ) : `qsoft` part en match par T-0152 ; `nul2` et `fin` se ferment ; `etc` coûte plus de temps
 qu'elle n'épargne de nœuds, à rouvrir si son sondage lit la clé de l'enfant par différence, comme T-0144.
 
-**Les verdicts** : l'historique des premiers plis, −0,74 ± 3,65, abandonné à six jobs (J-2026-12-28-C) ; la petite ProbCut, +1,17 ± 1,81, pas adoptée au second regard (J-2026-12-28-Q) ; la correction à quatre plis, +0,37 ± 1,81, pas adoptée au second regard (J-2026-12-28-Z) ; restent la nulle oscillante et la table au bord des cinquante coups vers six.
+**Les verdicts** : l'historique des premiers plis, −0,74 ± 3,65, abandonné à six jobs (J-2026-12-28-C) ; la petite ProbCut, +1,17 ± 1,81, pas adoptée au second regard (J-2026-12-28-Q) ; la correction à quatre plis, +0,37 ± 1,81, pas adoptée au second regard (J-2026-12-28-Z) ; la nulle oscillante, +1,12 ± 1,80, pas adoptée au second regard (J-2026-12-29-C) ; l'enfant qui réfute, de T-0171, −4,38 ± 3,66, abandonné à six jobs (J-2026-12-29-D) ; reste la table au bord des cinquante coups, que son premier regard prolonge à vingt-quatre jobs.
 
 ## Fait quand
 

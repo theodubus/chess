@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0196 — Entraîner n10r16h768lg400, le large à couches, sur la carte de Théo, une quinzaine d'heures
 
-> statut : en cours · origine : J-2026-12-27-AJ · besoin : B-0169 · branche : reseau/b169 · lu : backlog@1773fec8
+> statut : fait · origine : J-2026-12-27-AJ · besoin : B-0169 · branche : reseau/b169 · lu : backlog@1773fec8 · ref : J-2026-12-29-A
 
 **Lancé par Théo le 28 déc. vers 11 h 50**, heure de Paris (D-0130, J-2026-12-28-J). Son geste est fait : ne plus le lui demander. Fin attendue vers 3 h 30 le 29, de 2 h à 5 h 30 ; le script pousse alors le réseau sur `reseau/b169`, que l'agent relève.
 
@@ -23,4 +23,4 @@ Elle commence par un essai d'une quinzaine de minutes, qui dit si le réseau tie
 
 ## Fait quand
 
-- [ ] le réseau poussé sur `reseau/b169`, ou l'échec rapporté avec `resume.txt`
+- [x] le réseau poussé sur `reseau/b169`, ou l'échec rapporté avec `resume.txt` : poussé le 29 déc. à 3 h 24, relevé en J-2026-12-29-A
