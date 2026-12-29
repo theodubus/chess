@@ -27,6 +27,12 @@ du n° 7 au n° 20, au journal. Ce skill appelle les skills `sonder-les-marges`,
   toute écriture (B-0072) ; **les tests `nnue` en release**, qui chargent
   le réseau embarqué, vérifient le reste, et passent avant le commit,
   après `cargo fmt -p shallowred` (le script le demande en tête).
+- **Un réseau à couches se cale et se range d'abord**, sans réentraîner :
+  `tools/attic/t0203-caler-et-ranger.patch`, sur les activations d'une
+  centaine de parties, puis `sat.py` sur d'autres. Il rend ~3 % de temps au
+  même arbre et rapproche l'inférence de l'entraîneur ; le brut mis en
+  match perdrait quelques Elo pour rien (J-2026-12-29-F). Le fichier calé
+  porte son propre nom et sa confrontation ; le brut reste sous `reseaux/`.
 - **Au code de sa référence au bit près** : `git diff` sur `engine/` ne
   montre que `engine/src/nnue.rs`, plus `NETWORK_MARGIN_PERCENT`
   (`engine/src/search.rs`) si le candidat porte son facteur ; une

@@ -1,0 +1,238 @@
+diff --git a/tools/sonde-t0203/activations.rs b/tools/sonde-t0203/activations.rs
+new file mode 100644
+index 00000000..20cbef6a
+--- /dev/null
++++ b/tools/sonde-t0203/activations.rs
+@@ -0,0 +1,87 @@
++//! Celui de t0182-huit-bits.patch, à toute largeur ; `batir.sh`, là-bas, dit comment le bâtir.
++//! Outil de T-0182, à poser dans `engine/examples/` par `batir.sh`.
++//! `activations evals <pgn>` : l'évaluation de chaque position ;
++//! `activations fens <fichier>` : celle de chaque FEN, une par ligne ;
++//! `activations acts <pgn> <sortie>` : le seau puis les 512 produits de
++//! chaque position jouée et de chacun de ses enfants, en `u16`.
++#![allow(clippy::all, missing_docs)]
++use cozy_chess::Board;
++use shallowred::nnue;
++use std::io::Write;
++const HALF: usize = nnue::HIDDEN / 2;
++
++fn boards(path: &str) -> Vec<Vec<Board>> {
++    let text = std::fs::read_to_string(path).unwrap();
++    let mut games = Vec::new();
++    for game in text.split("\n[Event ") {
++        let mut board = Board::default();
++        let mut body = String::new();
++        for line in game.lines() {
++            if let Some(f) = line.strip_prefix("[FEN \"") {
++                board = f.split('"').next().unwrap().parse().unwrap();
++            } else if !line.starts_with('[') {
++                body.push_str(line);
++                body.push(' ');
++            }
++        }
++        let mut out = vec![board.clone()];
++        let mut depth = 0;
++        for tok in body.split_whitespace() {
++            if tok.starts_with('{') { depth = 1; }
++            if depth > 0 { if tok.ends_with('}') { depth = 0; } continue; }
++            let ok = (4..=5).contains(&tok.len()) && tok.as_bytes()[1].is_ascii_digit() && tok.as_bytes()[0].is_ascii_lowercase();
++            if !ok { continue; }
++            if let Ok(mv) = cozy_chess::util::parse_uci_move(&board, tok) {
++                board.play(mv);
++                out.push(board.clone());
++            }
++        }
++        if out.len() > 1 { games.push(out); }
++    }
++    games
++}
++
++fn main() {
++    let args: Vec<String> = std::env::args().collect();
++    let net = nnue::embedded().unwrap();
++    if args[1] == "fens" {
++        for l in std::fs::read_to_string(&args[2]).unwrap().lines() {
++            let b: Board = l.parse().unwrap();
++            println!("{}\t{l}", net.evaluate(&net.refresh(&b), &b));
++        }
++        return;
++    }
++    let games = boards(&args[2]);
++    if args[1] == "evals" {
++        for (g, game) in games.iter().enumerate() {
++            for b in game { println!("{g} {}", net.evaluate(&net.refresh(b), b)); }
++        }
++        return;
++    }
++    let mut out = std::io::BufWriter::new(std::fs::File::create(&args[3]).unwrap());
++    let mut write = |b: &Board| {
++        let acc = net.refresh(b);
++        let stm = b.side_to_move() as usize;
++        {
++            let bucket = nnue::ARCH.output_bucket(b.occupied().len() as usize) as u16;
++            out.write_all(&bucket.to_le_bytes()).unwrap();
++            for side in [&acc[stm].0, &acc[1 - stm].0] {
++                for j in 0..HALF {
++                    let c = |v: i16| u32::from(v.clamp(0, 255) as u16);
++                    out.write_all(&((c(side[j]) * c(side[j + HALF])) as u16).to_le_bytes()).unwrap();
++                }
++            }
++        }
++    };
++    for game in &games {
++        for b in game {
++            write(b);
++            b.generate_moves(|moves| {
++                for mv in moves {
++                    let mut c = b.clone(); c.play_unchecked(mv); write(&c);
++                }
++                false
++            });
++        }
++    }
++}
+diff --git a/tools/sonde-t0203/caler.py b/tools/sonde-t0203/caler.py
+new file mode 100644
+index 00000000..22032544
+--- /dev/null
++++ b/tools/sonde-t0203/caler.py
+@@ -0,0 +1,54 @@
++"""caler.py <réseau.bin> <appris.act> <lus.act> <sortie.bin> [régularisation=1] : cale la première couche dense d'un réseau à couches pour l'octet.
++
++La suite de celui de t0182-huit-bits.patch, à toute largeur (variable H, 512 par défaut), sans son rangement, que `ranger.py` fait. Les arrondis de
++chaque sortie se choisissent ensemble, par descente coordonnée sur de vraies activations (`activations.rs acts`), au lieu de chacun à part. Il lui
++faut beaucoup de parties : à vingt, un seau de finale en sort pire qu'à l'arrondi simple ; à cent vingt, les huit gagnent (J-2026-12-29-F)."""
++import numpy as np, os, sys
++SRC,APPR,LUS,OUT=sys.argv[1:5]; H=int(os.environ.get('H','512')); D=H//2; K=D//4; B=8; L1=16; INP=768*16
++raw=bytearray(open(SRC,'rb').read()); acc=2*(INP*H+H); n=B*L1*H
++W=np.frombuffer(bytes(raw[acc:acc+2*n]),'<i2').reshape(B,L1,H).astype(np.float64)
++bias=np.frombuffer(bytes(raw[acc+2*n:acc+2*n+4*B*L1]),'<f4').reshape(B,L1)
++def lire(f):
++    a=np.fromfile(f,'<u2').reshape(-1,H+1); return a[:,0].astype(int),a[:,1:].astype(np.float64)
++bt,At=lire(APPR); bv,Av=lire(LUS)
++oct=lambda A:np.floor((A+128)/256)          # l'activation u8
++QA2=65025.; QL=512.
++lam=float(sys.argv[5]) if len(sys.argv)>5 else 1.0
++def err(b,q,big,Ab,Aq): # écart de la pré-activation, en unités flottantes
++    return Aq@(q*big[:,None]/127).T*256/(QA2*QL)-Ab@W[b].T/(QA2*QL)
++rap=[];Q=np.zeros((B,L1,H));G=np.zeros((B,L1))
++for b in range(B):
++    A=At[bt==b]; Ao=oct(A)*256; V=Av[bv==b]; Vo=oct(V)*256
++    big=np.maximum(np.abs(W[b]).max(1),1)
++    q0=np.round(W[b]*127/big[:,None])
++    M=Ao.T@Ao; d=np.diag(M).copy(); reg=lam*max(d.mean(),1)+1e-9
++    C=Ao.T@A
++    best=None
++    for c in (1.0,1.25,1.5,2.0,2.5):
++        s=big/c; q=np.clip(np.round(W[b]*127/s[:,None]),-127,127); u=(s/127)[:,None]
++        # gradient de |Ao q u − A w|² + reg |q u − w|², pour chaque sortie
++        g=(q*u)@M-W[b]@C.T+reg*(q*u-W[b])
++        for sweep in range(12):
++            ch=0
++            for i in range(H):
++                step=np.clip(q[:,i]-np.round(g[:,i]/(M[i,i]+reg)/u[:,0]),-127,127)-q[:,i]
++                if step.any():
++                    q[:,i]+=step; g+=(step*u[:,0])[:,None]*M[i][None,:]; g[:,i]+=reg*step*u[:,0]; ch+=np.count_nonzero(step)
++            if ch<20: break
++        e=(Ao@(q*u).T-A@W[b].T); o=(e**2).mean(0)
++        if best is None: best=[o.copy(),q.copy(),s.copy()]
++        else:
++            k=o<best[0]; best[0][k]=o[k]; best[1][k]=q[k]; best[2][k]=s[k]
++    q,s=best[1],best[2]
++    for o in range(L1):                     # le chargeur prend le plus grand poids pour 127
++        if 0<np.abs(q[o]).max()<127: i=np.argmax(np.abs(q[o])); s[o]=s[o]*np.abs(q[o,i])/127; q[o]=np.round(q[o]*127/np.abs(q[o,i]))
++    Q[b]=q;G[b]=s
++    rap.append((len(A),len(V),np.sqrt((err(b,q0,big,V,Vo/256)**2).mean()),np.sqrt((err(b,q,s,V,Vo/256)**2).mean())))
++for b,x in enumerate(rap): print('seau',b,'appris',x[0],'lus',x[1],'écart efficace : arrondi %.4f, calé %.4f'%x[2:])
++big=np.round(G); w16=np.round(Q*big[:,:,None]/127)
++assert np.abs(w16).max()<=1024 and ((np.abs(w16).max(2)==big)|(np.abs(w16).max(2)==0)).all()
++rt=np.sign(w16)*np.floor(np.abs(w16)*127/big[:,:,None]+.5); print('octets retrouvés par le chargeur :',(rt==Q).mean())
++out=bytearray(raw)
++if os.environ.get('CALER','1')=='1': out[acc:acc+2*n]=w16.astype('<i2').tobytes()
++
++open(OUT,'wb').write(out)
+diff --git a/tools/sonde-t0203/ranger.py b/tools/sonde-t0203/ranger.py
+new file mode 100644
+index 00000000..5be455cf
+--- /dev/null
++++ b/tools/sonde-t0203/ranger.py
+@@ -0,0 +1,54 @@
++"""ranger.py <réseau.bin> <appris.act> <lus.act> <sortie.bin> : range par quatre les neurones d'un réseau à couches, pour que le moins de groupes
++soient non nuls, sans changer les évaluations. La borne de `vpmaddubsw`, que le moteur applique partout à seize bits, dépend du voisin : deux
++neurones ne se mettent en paire que si a·p + b·q ne passe jamais ce qu'un neurone peut atteindre seul, 254 x 127, sur les parties apprises. `sat.py` compte ensuite
++les paires bornées sur des parties tenues à l'écart : presque aucune, et l'écart ne doit pas en bouger."""
++import numpy as np, os, sys
++SRC,APPR,LUS,OUT=sys.argv[1:5]; H=int(os.environ.get('H','512')); D=H//2; K=D//4; B=8; L1=16; INP=768*16
++out=bytearray(open(SRC,'rb').read()); acc=2*(INP*H+H); n=B*L1*H
++def lire(f): a=np.fromfile(f,'<u2').reshape(-1,H+1); return a[:,0],a[:,1:]
++actif=lambda A,pas:(A[::pas]>=128).reshape(-1,D)
++bt,At=lire(APPR); bv,Av=lire(LUS)
++F=actif(At,4); V=actif(Av,2)
++cout=lambda M,o:M[:,o].reshape(len(M),K,4).any(2).sum(1).mean()*2
++print('groupes non nuls, en place',round(cout(F,np.arange(D)),1),round(cout(V,np.arange(D)),1),'sur',2*K)
++P=np.packbits(F,axis=0).T.copy(); pc=np.array([bin(i).count('1') for i in range(256)],np.uint16)
++compte=lambda b:pc[b].sum(-1,dtype=np.int64); cu=lambda x:compte(np.bitwise_or.reduce(P[list(x)]))
++W=np.frombuffer(bytes(out[acc:acc+2*n]),'<i2').reshape(B,L1,H).astype(np.float64); g8=np.maximum(np.abs(W).max(2,keepdims=True),1)
++O8=(np.sign(W)*np.floor(np.abs(W)*127/g8+.5)).astype(np.int32); sur=~np.eye(D,dtype=bool); vus=0
++for s in range(B):
++    A=((At[bt==s].astype(np.int32)+128)>>8).astype(np.int32)
++    for h in (0,D):
++        for o in range(L1):
++            for q in (O8[s,o,h:h+D],-O8[s,o,h:h+D]):
++                c=np.flatnonzero(q>=2); lourds=c[q[c]>=64]          # il faut p + q >= 128 pour passer 254 x 127
++                for i in lourds:
++                    js=c[(q[c]+q[i])*254>32258]; js=js[(js>i)|(q[js]<64)]; js=js[sur[i,js]]
++                    if not len(js): continue
++                    v=A[:,h+i]*q[i]; r=v+254*q[js].max()>32258; v=v[r]
++                    if not len(v): continue
++                    mal=((v[:,None]+A[np.ix_(r,h+js)]*q[js])>32258).any(0); vus+=len(js); k=js[mal]; sur[i,k]=False; sur[k,i]=False
++print('couples examinés',vus)
++nb=sur.sum(1); print('partenaires sûrs par neurone : moins de',nb.min(),', médian',int(np.median(nb)),'sur',D-1)
++# les paires, le neurone le plus difficile d'abord ; puis les paires par deux, la plus active d'abord
++libre=set(range(D)); paires=[]
++while libre:
++    L=np.array(sorted(libre)); d=sur[np.ix_(L,L)].sum(1); a=int(L[np.lexsort((-compte(P[L]),d))[0]]); c=L[sur[a][L]]
++    assert len(c),'neurone sans partenaire'
++    b=int(c[np.argmin(compte(P[c]|P[a])-compte(P[c]))]); libre-={a,b}; paires.append((a,b))
++U=np.array([P[a]|P[b] for a,b in paires]); libre=list(np.argsort(-compte(U))); g=[]
++while libre:
++    a=libre.pop(0); c=np.array(libre); k=int(np.argmin(compte(U[c]|U[a])-compte(U[c]))); b=libre.pop(k); g.append([*paires[a],*paires[b]])
++valide=lambda x:sur[x[0],x[1]] and sur[x[2],x[3]]
++print('départ',round(cout(F,np.array(g).ravel()),1))
++rng=np.random.default_rng(1); un=[cu(x) for x in g]; gain=0; N=int(os.environ.get('ESSAIS','400000')); T=0.0004*len(F)
++for e in range(N):   # échanges d'un neurone ou d'une paire, au recuit
++    i,j=rng.choice(K,2,replace=False); x,y=g[i][:],g[j][:]
++    if e&1: a,b=rng.integers(4,size=2); x[a],y[b]=y[b],x[a]
++    else: a,b=rng.integers(2,size=2)*2; x[a:a+2],y[b:b+2]=y[b:b+2],x[a:a+2]
++    if not(valide(x) and valide(y)): continue
++    ux,uy=cu(x),cu(y); dd=int(ux+uy)-int(un[i]+un[j])
++    if dd<0 or rng.random()<np.exp(-dd/(T*(1-e/N)+1e-9)): g[i],g[j],un[i],un[j]=x,y,ux,uy; gain+=1
++assert all(valide(x) for x in g)
++o=np.array(g).ravel(); assert sorted(o)==list(range(D)); print('rangés,',gain,'échanges :',round(cout(F,o),1),round(cout(V,o),1))
++perm=np.concatenate([o,o+D]); m=np.frombuffer(bytes(out[:acc+2*n]),'<i2').reshape(-1,H)[:,perm]; out[:acc+2*n]=m.astype('<i2').tobytes()
++open(OUT,'wb').write(out)
+diff --git a/tools/sonde-t0203/sat.py b/tools/sonde-t0203/sat.py
+new file mode 100644
+index 00000000..6aa14ddd
+--- /dev/null
++++ b/tools/sonde-t0203/sat.py
+@@ -0,0 +1,19 @@
++"""sat.py <brut.bin> <lus.act> <variante.bin>... : l'écart de la première couche dense, saturation des paires comprise, tel que le moteur la calcule."""
++import numpy as np, os, sys
++H=int(os.environ.get('H','512'));B=8;L1=16;INP=768*16;acc=2*(INP*H+H);n=B*L1*H;QA2=65025.;QL=512.
++def lit(f):
++    r=open(f,'rb').read(); return np.frombuffer(r[:acc],'<i2').reshape(-1,H),np.frombuffer(r[acc:acc+2*n],'<i2').reshape(B,L1,H)
++F0,W0=lit(sys.argv[1]); a=np.fromfile(sys.argv[2],'<u2').reshape(-1,H+1); b,A=a[:,0].astype(int),a[:,1:]
++k0={F0[:,i].tobytes():i for i in range(H)}
++for f in sys.argv[3:]:
++    F,W=lit(f); p=np.array([k0[F[:,i].tobytes()] for i in range(H)]); err=[];sat=[];ns=[]
++    for s in range(B):
++        X=A[b==s]; a8=((X.astype(np.int32)+128)>>8)[:,p]; w=W[s].astype(np.float64); big=np.maximum(np.abs(w).max(1),1)
++        q=np.sign(w)*np.floor(np.abs(w)*127/big[:,None]+.5)
++        vrai=X.astype(np.float64)@W0[s].T/(QA2*QL)
++        somme=np.zeros((len(X),L1)); nb=np.zeros(len(X)); libre=a8@q.T
++        for o in range(L1):
++            pr=a8*q[o].astype(np.int32); pa=pr[:,0::2]+pr[:,1::2]; c=np.clip(pa,-32768,32767); nb+=(c!=pa).sum(1); somme[:,o]=c.sum(1)
++        g=256*big/(QL*127)/QA2
++        err.append(((somme*g-vrai)**2).mean()**.5); ns.append(((libre*g-vrai)**2).mean()**.5); sat.append((nb>0).mean())
++    print(f,'| part des évaluations avec une paire bornée',[f'{x:.1%}' for x in sat]); print('   écart, borne comprise',np.round(err,4),'; sans elle',np.round(ns,4))

@@ -18,6 +18,8 @@ Un seul commit révoqué porte les réglages, à la pendule d'aujourd'hui par d�
 
 **La campagne est jouée** (J-2026-12-28-P) : 16 000 paires, aucune perte au temps, aucune grandeur au-delà de son pas. Son `θ` est dans la file, derrière T-0189, en deux temps.
 
+**Adoptée** : +2,93 ± 1,79 à `8+0,08`, au second regard (J-2026-12-29-J). Son contrôle, huit jobs à `60+0,6`, est parti le 29 déc. ; il entre, sauf borne haute sous zéro.
+
 **Si son `θ` entre** : un test du câblage des trois signaux dans `iterate`, que la forme neutre laisse sans garde ; et, si le score ou sa chute y ont une pente, leurs deux seuils en centièmes se remesurent au réseau suivant.
 
 ## Fait quand

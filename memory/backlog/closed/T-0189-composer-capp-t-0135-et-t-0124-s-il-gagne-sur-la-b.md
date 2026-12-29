@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0189 — Composer capp, T-0135 et T-0124 s'il gagne, sur la base que laisse le θ de la campagne, et mesurer le groupe avant qu'il n'entre
 
-> statut : ouvert · origine : J-2026-12-27-C · après : T-0179 · besoin : B-0160 · lu : backlog@0708ea9d
+> statut : fait · origine : J-2026-12-27-C · après : T-0179 · besoin : B-0160 · lu : backlog@0708ea9d · ref : J-2026-12-29-B
 
 Le deuxième groupe des gagnants (skill `passer-a-l-ecran`, point 5). Ses membres sûrs : `capp`, +3,10 ± 2,56 (J-2026-12-26-AB), et T-0135, +3,23 ± 2,54 (J-2026-12-27-C). T-0124 a perdu (J-2026-12-27-Z). S'y joint tout gagnant de la file rendu d'ici là.
 
@@ -15,5 +15,5 @@ sur `main` ; T-0135 change la profondeur de cinq tests, que D-0108 valide s'il g
 ## Fait quand
 
 - [x] l'arbre du groupe contre le produit de ses membres, puis privé de chacun, au journal
-- [ ] son attendu et son critère écrits avant son match, et son verdict à `8+0,08`
-- [ ] adopté : le groupe dans `main` ; sinon ce qui entre seul, par la règle
+- [x] son attendu et son critère écrits avant son match, et son verdict à `8+0,08` : +0,52 ± 2,54, abandonné (J-2026-12-29-B)
+- [x] adopté : le groupe dans `main` ; sinon ce qui entre seul, par la règle : rien, T-0202 porte la suite

@@ -13,6 +13,8 @@ faire n'importe quand, il apprend peu de ce que doit être le réseau, et il ren
 aussi longtemps pour se comparer à lui. Il vient donc sur l'architecture arrêtée. Ce qui le rapprocherait : une pente des passes
 forte, que la séance de recherche mesure à moindre coût (T-0157). Attendu inchangé : +2 à +10 Elo, le point vers +5, confiance faible.
 
+**La forme, le 29 déc.** : 768 unités (J-2026-12-27-AE), huit seaux de sortie (J-2026-12-28-B), sans couches (J-2026-12-29-I) ; les menaces, selon le verdict de T-0201. Si elles gagnent contre 512 unités, un match direct contre n10r16h768g400 dit laquelle des deux formes s'entraîne long, deux écarts contre une même base ne se soustrayant pas.
+
 ## Satisfait quand
 
 - [ ] un réseau à 1 600 superlots est entraîné sur l'architecture embarquée et mesuré contre elle

@@ -11,31 +11,17 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-[[match]]
-nom = "T-0189 deuxième groupe"
-candidat = "304c396446261d0325a9a53bff86ae7ecf369381"
-reference = "dd53a24313678ccad45a9bec27d8b49d3b9f1773"
-regards = 2
-abandon = true
-
-# Le θ de la campagne de la pendule (J-2026-12-28-P). INC_INCREMENT_PERCENT
+# Le θ de la pendule, adopté à 8+0,08 : son contrôle long (J-2026-12-29-J). INC_INCREMENT_PERCENT
 # arrondit à son défaut et n'y est pas : à treize réglages, GitHub couperait le
 # titre du run à 512 octets, et la file ne reconnaîtrait plus ses jobs.
 [[match]]
-nom = "T-0190 θ de la pendule"
+nom = "T-0190 θ de la pendule, contrôle à 60+0,6"
 candidat = "0725172c933e9fc60bf5af05fd390ce3e304557b"
 reference = "0725172c933e9fc60bf5af05fd390ce3e304557b"
-regards = 2
-abandon = true
+jobs = 8
+cadence = "60+0.6"
+parties = 330
 reglages = "SR_INC_SOFT_CHANGED=1829 SR_INC_SOFT_RECENT=896 SR_INC_SOFT_SETTLED=499 SR_INC_SOFT_STABLE=266 SR_INC_SOFT_LONG=276 SR_INC_HORIZON_SIXTEENTHS=3 SR_INC_HARD_PERCENT=406 SR_INC_CLOCK_PERCENT=49 SR_INC_BEHIND_PERCENT=10 SR_INC_SCORE_SLOPE=7 SR_INC_EFFORT_SLOPE=18 SR_INC_DROP_SLOPE=20"
-
-[[match]]
-nom = "T-0148 nulle oscillante"
-candidat = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
-reference = "debc630f40f281ceb5bf8bcabfe17d26229cc12c"
-regards = 2
-abandon = true
-reglages = "SR_RULE_DRAW_SPREAD=1"
 
 [[match]]
 nom = "T-0148 table au bord des cinquante coups"
@@ -43,14 +29,6 @@ candidat = "044c2cff55a067b910dee4de49fbb545151a0c61"
 reference = "d3fd16ee8f42964570947c3c3fcf4cec787ed430"
 regards = 2
 abandon = true
-
-[[match]]
-nom = "T-0171 enfant qui réfute, sondé par clés"
-candidat = "be8434ca5b17594a7940d68a1694a755ea970a68"
-reference = "be8434ca5b17594a7940d68a1694a755ea970a68"
-regards = 2
-abandon = true
-reglages = "SR_ETC_MIN_DEPTH=7"
 
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
