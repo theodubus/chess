@@ -1,0 +1,28 @@
+# réglage SPSA — la pendule (B-0167, T-0190) : treize grandeurs qu'aucune
+# campagne n'avait touchées, toutes d'une pendule À INCRÉMENT SANS CONTRÔLE
+# ANNONCÉ ; la mort subite et le contrôle annoncé gardent leurs réglages. Les
+# neuf premières sont la pendule en place, en plus fin ; les quatre dernières,
+# éteintes jusque-là, des signaux que d'autres moteurs lisent, dont la campagne
+# cherchait le signe autant que la taille. Elle est jouée ; les valeurs sont les
+# défauts qu'elle a laissés, d'où partirait la suivante.
+paires_prevues 16000
+paires_faites 0
+manche 0
+alpha 0.602
+gamma 0.101
+a_frac 0.1
+r_fin 0.002
+# param NOM valeur min max c_fin
+param INC_SOFT_CHANGED 1829 600 4000 200
+param INC_SOFT_RECENT 896 300 2000 100
+param INC_SOFT_SETTLED 499 150 1200 60
+param INC_SOFT_STABLE 266 80 700 30
+param INC_SOFT_LONG 276 80 700 25
+param INC_HORIZON_SIXTEENTHS 3 -112 240 16
+param INC_HARD_PERCENT 406 150 900 45
+param INC_CLOCK_PERCENT 49 20 75 6
+param INC_INCREMENT_PERCENT 100 30 150 10
+param INC_BEHIND_PERCENT 10 -100 200 20
+param INC_SCORE_SLOPE 7 -400 1200 80
+param INC_EFFORT_SLOPE 18 -100 400 25
+param INC_DROP_SLOPE 20 -150 400 30
