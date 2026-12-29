@@ -57,7 +57,7 @@ par la table n'apportent aucun ordre et se ferment ; la coupure triviale garde
 × 0,969 de l'arbre et part en match seule (T-0118).
 
 **Le premier verdict de la file** : la continuation séparée selon que le coup précédent capturait (T-0146) perd, −3,74 ± 2,56 (J-2026-12-26-N), et se ferme. Restent
-en match l'historique des premiers plis (T-0148) et les quatre formes de T-0172.
+en match les quatre formes de T-0172, dont T-0206 porte les verdicts ; l'historique des premiers plis est abandonné, −0,74 ± 3,65 (J-2026-12-28-C).
 
 ## Satisfait quand
 

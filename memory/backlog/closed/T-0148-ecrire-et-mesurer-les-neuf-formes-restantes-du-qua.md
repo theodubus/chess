@@ -22,9 +22,9 @@ test démontre un gain ailleurs partent en match ; les autres se ferment, la rai
 **Les quatre sans test sont tranchées** (J-2026-12-25-AZ) : `qsoft` part en match par T-0152 ; `nul2` et `fin` se ferment ; `etc` coûte plus de temps
 qu'elle n'épargne de nœuds, à rouvrir si son sondage lit la clé de l'enfant par différence, comme T-0144.
 
-**Les verdicts** : l'historique des premiers plis, −0,74 ± 3,65, abandonné à six jobs (J-2026-12-28-C) ; la petite ProbCut, +1,17 ± 1,81, pas adoptée au second regard (J-2026-12-28-Q) ; la correction à quatre plis, +0,37 ± 1,81, pas adoptée au second regard (J-2026-12-28-Z) ; la nulle oscillante, +1,12 ± 1,80, pas adoptée au second regard (J-2026-12-29-C) ; l'enfant qui réfute, de T-0171, −4,38 ± 3,66, abandonné à six jobs (J-2026-12-29-D) ; la table au bord des cinquante coups, +0,41 ± 2,53, abandonnée au premier regard (J-2026-12-29-R). Aucune n'entre ; le multi-cut, `pap`, `echec` et `fuite` sont dans la file sous T-0171.
+**Les verdicts** : l'historique des premiers plis, −0,74 ± 3,65, abandonné à six jobs (J-2026-12-28-C) ; la petite ProbCut, +1,17 ± 1,81, pas adoptée au second regard (J-2026-12-28-Q) ; la correction à quatre plis, +0,37 ± 1,81, pas adoptée au second regard (J-2026-12-28-Z) ; la nulle oscillante, +1,12 ± 1,80, pas adoptée au second regard (J-2026-12-29-C) ; l'enfant qui réfute, de T-0171, −4,38 ± 3,66, abandonné à six jobs (J-2026-12-29-D) ; la table au bord des cinquante coups, +0,41 ± 2,53, abandonnée au premier regard (J-2026-12-29-R). Aucune n'entre. Les verdicts du multi-cut, de `pap`, d'`echec` et de `fuite`, que T-0171 a mis dans la file, passent à T-0206.
 
 ## Fait quand
 
 - [x] les formes qui partent, choisies sur les cinq premiers verdicts et sur T-0136, au journal, avec la raison de celles qui se ferment
-- [x] de chacune qui part : son candidat à l'arbre de sa variante, à l'attic, et son verdict à `8+0,08`, l'attendu et le critère écrits avant
+- [x] de chacune des neuf qui part (les quatre venues de T-0154 : T-0206) : son candidat à l'arbre de sa variante, à l'attic, et son verdict à `8+0,08`, l'attendu et le critère écrits avant
