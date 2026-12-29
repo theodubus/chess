@@ -3228,6 +3228,22 @@ mod tests {
         let first = network.dense.as_ref().unwrap().activate(&values);
         assert_eq!(first[..6], [0.0, 0.0, 0.0, 0.25, 1.0, 1.0]);
         assert!(first[16..].iter().all(|&x| x == 0.0));
+        // À la plus grande première couche, les carrés remplissent la seconde
+        // moitié jusqu'au bout.
+        let widest = dual(Arch {
+            layers: Some(Layers {
+                l1: MAX_L1,
+                l2: 1,
+                dual: false,
+            }),
+            ..DENSE
+        });
+        let first = layered(widest, 193)
+            .dense
+            .unwrap()
+            .activate(&[-0.5; MAX_L1]);
+        assert_eq!(first[..MAX_L1], [0.0; MAX_L1]);
+        assert_eq!(first[MAX_L1..], [0.25; MAX_L1]);
     }
 
     #[test]

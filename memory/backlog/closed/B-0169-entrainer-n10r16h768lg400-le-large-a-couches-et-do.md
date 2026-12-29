@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0169 — Entraîner n10r16h768lg400, le large à couches et double activation, à 400 superlots contre n10r16h768g400, et l'embarquer s'il bat le réseau qui joue
 
-> statut : ouvert · origine : J-2026-12-27-AH · branche : proto/c5-l16x32 · lu : backlog@3e16ab3c
+> statut : fait · origine : J-2026-12-27-AH · branche : proto/c5-l16x32 · lu : backlog@3e16ab3c · ref : J-2026-12-29-L
 
 Deux verdicts du 27 déc. le désignent : 768 unités valent +9,10 ± 2,67 contre 512 (J-2026-12-27-AE), et des couches à huit bits tiennent leur temps même avec un tiers de leurs sorties mortes, +2,03 ± 2,70 à `8+0,08` et +3,42 ± 5,34 à `60+0,6` (J-2026-12-27-AF). La double activation ranime ces sorties (ADR-0059).
 
@@ -16,7 +16,7 @@ Deux verdicts du 27 déc. le désignent : 768 unités valent +9,10 ± 2,67 contr
 **Si les couches ne sont pas retenues à 768 unités** (Théo, le 28 déc., J-2026-12-28-J) : ce verdict ne dit rien des couches corrigées à 512. Celles de n10r16h512l avaient 47 sorties mortes sur 128, et la double activation n'y a jamais été mesurée. À 512, les couches coûtent 15 à 20 Elo de temps au lieu de 22 à 29 : elles y rendraient environ 8 Elo de plus qu'à 768. Il leur en faut pourtant plus de 9 pour passer devant le large seul (+9,10 ± 2,67).
 **La règle, écrite avant le verdict**, confiance faible sur le seuil : un point à −5 ou au-dessus contre n10r16h768g400, et n10r16h512lg400, ~10 h de carte, se propose à Théo avec ce calcul refait ; plus bas, la raison de ne pas le faire s'écrit au journal.
 
-**Reste, le 29 déc.** : juger la branche `proto/c5-l16x32`, dont la raison de rester était cet entraînement, puis clore.
+**Jugé le 29 déc.** : `proto/c5-l16x32` peut partir, ses poids ne servant qu'à requantifier un réseau aux 47 sorties mortes ; `reseau/b169` aussi, ses fichiers étant sur `main` (J-2026-12-29-L).
 
 ## Satisfait quand
 

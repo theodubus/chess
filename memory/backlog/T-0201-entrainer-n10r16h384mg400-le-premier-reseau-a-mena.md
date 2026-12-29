@@ -1,7 +1,9 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0201 — Entraîner n10r16h384mg400, le premier réseau à menaces, sur la carte de Théo, une vingtaine d'heures
 
-> statut : ouvert · origine : J-2026-12-28-AB · besoin : B-0117 · pour : humain · branche : reseau/b117 · lu : backlog@b924d1fd
+> statut : en cours · origine : J-2026-12-28-AB · besoin : B-0117 · branche : reseau/b117 · lu : backlog@b924d1fd
+
+**Lancé par Théo le 29 déc. vers 11 h 10**, heure de Paris (J-2026-12-29-L). Son geste est fait : ne plus le lui demander. Fin attendue le 30 vers 7 h, de 23 h le 29 à 17 h ; le script pousse alors le réseau sur `reseau/b117`, que l'agent relève. **`tools/seance-b117.sh` ne se touche pas d'ici là** : relancé, il s'arrêterait sur une version différente.
 
 **Ce que c'est** : un seul réseau, le premier qui voie quelle pièce en attaque quelle autre, comme ceux des moteurs les plus forts. Il se mesure ensuite contre n10r16h512g400, son jumeau sans menaces, et dit si l'entraînement long doit en porter. J'en attends entre −35 et +30 Elo, vers zéro : il ralentit le moteur, et rien n'a encore mesuré chez nous ce qu'il rend (J-2026-12-28-W).
 
