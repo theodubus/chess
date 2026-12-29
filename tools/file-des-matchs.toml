@@ -62,14 +62,6 @@ abandon = true
 reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
 
 [[match]]
-nom = "T-0125 part des nœuds du meilleur coup"
-candidat = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-reference = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-regards = 2
-abandon = true
-reglages = "SR_SOFT_EFFORT_HIGH=31838 SR_SOFT_EFFORT_SLOPE=26554 SR_SOFT_EFFORT_LOW=5460"
-
-[[match]]
 nom = "T-0171 multi-cut"
 candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
 reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
@@ -102,12 +94,12 @@ abandon = true
 reglages = "SR_PAWN_HISTORY_WEIGHT=2"
 
 [[match]]
-nom = "T-0188 retard à la pendule"
-candidat = "a7185bfb056b53b51ff32cea087d97915188fca9"
-reference = "a7185bfb056b53b51ff32cea087d97915188fca9"
+nom = "T-0125 part des nœuds, sur la pendule réglée"
+candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
 regards = 2
 abandon = true
-reglages = "SR_SOFT_BEHIND_PERCENT=75"
+reglages = "SR_INC_EFFORT_SLOPE=266"
 
 [[match]]
 nom = "T-0171 papillon par cases attaquées"
@@ -189,6 +181,14 @@ abandon = true
 reglages = "SR_BUTTERFLY_SIDES=1"
 
 [[match]]
+nom = "T-0188 retard, sur la pendule réglée"
+candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+regards = 2
+abandon = true
+reglages = "SR_INC_BEHIND_PERCENT=75"
+
+[[match]]
 nom = "T-0186 échange égal en quiescence"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
@@ -253,14 +253,6 @@ abandon = true
 reglages = "SR_PV_TABLE_MOVE_DEPTH=1"
 
 [[match]]
-nom = "T-0125 stabilité du score"
-candidat = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-reference = "be88d35c42a4d266d3f05b10d4d53c4ec0f079f2"
-regards = 2
-abandon = true
-reglages = "SR_SOFT_SCALE=11000 SR_SOFT_SCORE_HIGH=12664 SR_SOFT_SCORE_SLOPE=416 SR_SOFT_SCORE_LOW=8642"
-
-[[match]]
 nom = "T-0186 futilité inverse, prise facile"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
@@ -283,6 +275,14 @@ reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_QS_TABLE_QUIET=1"
+
+[[match]]
+nom = "T-0125 stabilité du score, sur la pendule réglée"
+candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
+regards = 2
+abandon = true
+reglages = "SR_INC_SCORE_SLOPE=416"
 
 [[match]]
 nom = "T-0186 historiques nés au-dessus de zéro"
