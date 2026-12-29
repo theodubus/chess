@@ -18,7 +18,7 @@ Deux verdicts du 27 déc. le désignent : 768 unités valent +9,10 ± 2,67 contr
 
 ## Satisfait quand
 
-- [ ] le réseau entraîné, relevé contre ses attendus, ses sorties mortes comptées
+- [x] le réseau entraîné, relevé contre ses attendus, ses sorties mortes comptées : aucune (J-2026-12-29-A)
 - [ ] son verdict contre n10r16h768g400 au journal, puis, s'il gagne, contre le réseau qui joue
 - [ ] si les couches ne sont pas retenues à 768 : les couches corrigées à 512 unités proposées à Théo, ou la raison de ne pas le faire écrite, selon la règle ci-dessus
 - [ ] embarqué si ce dernier a sa borne basse au-dessus de zéro ; sinon la raison, et la forme suivante proposée à Théo (C-0028@803f9765)
