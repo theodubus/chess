@@ -14,6 +14,8 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 
 **La liste est là** (J-2026-12-30-R) : vingt-cinq fichiers, un à cinq mois chacun, de 3 à 21 Go réduits. Reste à lire ce que `q`, `dd` et `sk` changent et la licence, puis à choisir.
 
+**Lu le 30 déc. au soir**, page « Training datasets » du wiki de `official-stockfish/nnue-pytorch` : les deux jeux viennent de la « dernière passe de réétiquetage », par `xu-shawn/lc0`, branche `relabel_dual_stream_higher_batches`, réseau `BT4-tf13tune`. Elle ne dit ni la licence, ni `q`, `dd` ou `sk`, ni un Elo ; elle conseille d'entraîner d'abord sur des données de Stockfish, puis de reprendre sur celles de Leela, et dit que l'ordre des jeux compte. `robotmoon.com`, où elle renvoie pour le détail, est refusé par le réseau de session.
+
 ## Fait quand
 
 - [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal

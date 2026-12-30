@@ -11,38 +11,7 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le contrôle long de la seule forme adoptée, avant son entrée (ADR-0055,
-# J-2026-12-30-B).
-[[match]]
-nom = "T-0178 triple extension singulière, contrôle à 60+0,6"
-candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
-
-# Son douzième job a perdu son runner, sans journal (issue 513, J-2026-12-30-L) :
-# un seul job à rejouer, donc en tête.
-[[match]]
-nom = "T-0172 historique de pions"
-candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-regards = 2
-abandon = true
-reglages = "SR_PAWN_HISTORY_WEIGHT=2"
-ignorer = [52689480730]
-
-# Le premier réseau à menaces, après sa victoire sur sa base (J-2026-12-30-K) :
-# son contrôle long, puis le réseau qui joue.
-[[match]]
-nom = "T-0210 réseau à menaces, contrôle à 60+0,6"
-candidat = "ecb29123c0eb91610ad5fba7e808235606a64409"
-reference = "a343730e62ccaeaa30dc0341408cffbeed10c80f"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-
+# Le premier réseau à menaces contre le réseau qui joue (J-2026-12-30-K).
 [[match]]
 nom = "T-0210 réseau à menaces contre le réseau qui joue"
 candidat = "ecb29123c0eb91610ad5fba7e808235606a64409"

@@ -7,6 +7,6 @@ Les trois matchs, leurs attendus, leurs critères et leur rang sont écrits en J
 
 ## Fait quand
 
-- [ ] le contrôle à `60+0,6` contre n10r16h512g400, au journal contre son attendu
+- [x] le contrôle à `60+0,6` contre n10r16h512g400, au journal contre son attendu (J-2026-12-30-U : +22,27 ± 5,48)
 - [ ] le match contre le réseau qui joue, de même ; s'il gagne, son contrôle à `60+0,6` puis son embarquement (skill `embarquer-un-reseau`), ou la raison écrite de ne pas l'embarquer
 - [ ] le match direct contre n10r16h768g400, de même, et la forme de l'entraînement long écrite dans B-0028
