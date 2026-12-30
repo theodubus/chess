@@ -17,8 +17,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. Le crible lu, la rustine d'embarquement (D-0137), puis les étapes « Après l'embarquement » du skill `embarquer-un-reseau`, F-0007 et F-0009 compris.
-2. Le crible 52830013768, contre son attendu.
-3. Le papillon à `60+0,6`.
-4. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
-5. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208), puis les seaux par dames (T-0214), avant l'entraînement long (D-0138).
+1. Le crible 52830013768 lu contre son attendu, la rustine d'embarquement (D-0137), puis les étapes « Après l'embarquement » du skill `embarquer-un-reseau`, F-0007 et F-0009 compris.
+2. Le papillon à `60+0,6`.
+3. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
+4. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208), puis les seaux par dames (T-0214), avant l'entraînement long (D-0138), à 800 superlots puis à 1 600 (D-0139).
