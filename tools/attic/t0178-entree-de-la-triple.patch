@@ -1,0 +1,165 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index 43536656..7c76cf94 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -258,6 +258,22 @@ reglage! {
+     SINGULAR_SIXTEENTHS: i32 = -30
+ }
+ 
++reglage! {
++    /// De combien il faut que les autres coups tombent sous `sbeta`, en unités
++    /// du réseau, pour que le coup singulier gagne un DEUXIÈME pli, hors de la
++    /// variante principale — voir [`extra_singular_plies`] (T-0178).
++    SINGULAR_DOUBLE_MARGIN: i32 = 12
++}
++
++reglage! {
++    /// La même, pour un troisième pli.
++    SINGULAR_TRIPLE_MARGIN: i32 = 100
++}
++
++/// Au plus tant d'extensions doubles ou triples par chemin : sans borne, une
++/// suite de coups singuliers s'approfondirait à chaque pas au lieu de finir.
++const MAX_DOUBLE_EXTENSIONS: u32 = 6;
++
+ /// Profondeur minimale pour réduire un coup tardif.
+ const LMR_MIN_DEPTH: i32 = 3;
+ 
+@@ -716,6 +732,9 @@ pub struct Search {
+     /// enfants, donc ses entrées des plis au-dessus sont toujours celles du
+     /// chemin courant.
+     evals: Vec<Option<i32>>,
++    /// Les extensions doubles ou triples du chemin courant, bornées par
++    /// [`MAX_DOUBLE_EXTENSIONS`].
++    double_extensions: u32,
+     /// Par ply, le coup EXCLU d'une recherche singulière (C41) : elle cherche
+     /// le nœud sans le coup de la table, pour savoir s'il est seul à tenir.
+     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
+@@ -790,6 +809,9 @@ pub struct Search {
+     /// (`search_sans_neg`) des tests d'arbre.
+     #[cfg(test)]
+     negative_extended: bool,
++    /// Le plus grand compte d'extensions doubles vu sur un chemin.
++    #[cfg(test)]
++    most_doubled: u32,
+     /// Fait vérifier à chaque évaluation que les accumulateurs dérivés coup
+     /// par coup sont ceux d'un recalcul complet, et compte les vérifications
+     /// — sans ce compte, un test qui ne passerait jamais par là resterait
+@@ -840,6 +862,7 @@ impl Search {
+             lmr: build_lmr_table(),
+             moved: vec![None; MAX_PLY + 1],
+             evals: vec![None; MAX_PLY + 1],
++            double_extensions: 0,
+             excluded: vec![None; MAX_PLY + 1],
+             scratch: Slate::stack(),
+             params: eval::Params::DEFAULT,
+@@ -865,6 +888,8 @@ impl Search {
+             #[cfg(test)]
+             negative_extended: false,
+             #[cfg(test)]
++            most_doubled: 0,
++            #[cfg(test)]
+             checked_accumulators: None,
+         }
+     }
+@@ -2279,6 +2304,14 @@ impl Search {
+                     is_singular(score, sbeta),
+                     self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
+                 );
++                if extension > 0 && !pv_node && self.double_extensions < MAX_DOUBLE_EXTENSIONS {
++                    extension += extra_singular_plies(
++                        score,
++                        sbeta,
++                        self.network_margin(SINGULAR_DOUBLE_MARGIN),
++                        self.network_margin(SINGULAR_TRIPLE_MARGIN),
++                    );
++                }
+                 #[cfg(test)]
+                 {
+                     self.negative_extended |= extension < 0;
+@@ -2407,6 +2440,12 @@ impl Search {
+             };
+ 
+             let nodes_before = self.nodes;
++            let doubled = u32::from(extension > 1);
++            self.double_extensions += doubled;
++            #[cfg(test)]
++            {
++                self.most_doubled = self.most_doubled.max(self.double_extensions);
++            }
+             self.path.push(child.hash());
+             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
+             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
+@@ -2457,6 +2496,7 @@ impl Search {
+             }
+             first = false;
+             self.path.pop();
++            self.double_extensions -= doubled;
+             if ply == 0 {
+                 add_effort(&mut self.root_effort, mv, self.nodes - nodes_before);
+             }
+@@ -3452,6 +3492,17 @@ fn is_singular(score: i32, sbeta: i32) -> bool {
+     score < sbeta
+ }
+ 
++/// Les plis que gagne un coup singulier AU-DELÀ du premier, `score` étant ce
++/// que rend la recherche qui l'exclut : un de plus sous `sbeta - double`, un
++/// second sous `sbeta - triple`.
++///
++/// À l'écran, elle n'agit que sur 1,8 nœud sur mille et grossit l'arbre de
++/// 19 % à la profondeur 16 (J-2026-12-26-K) ; elle rend pourtant
++/// +6,56 ± 2,56 Elo à `8+0,08` sur 16 800 parties (J-2026-12-30-B).
++fn extra_singular_plies(score: i32, sbeta: i32, double: i32, triple: i32) -> i32 {
++    i32::from(score < sbeta - double) + i32::from(score < sbeta - triple)
++}
++
+ /// Le nœud attend-il une coupure ? Oui si son type l'annonce, ou si la valeur
+ /// de la table atteint déjà `beta`. L'un des deux suffit : à son entrée,
+ /// l'extension négative n'écoutait que la table (C47) ; les nœuds de coupure
+@@ -5462,6 +5513,46 @@ mod tests {
+         assert_eq!(table_move_extension(false, true), -NEGATIVE_EXTENSION);
+     }
+ 
++    #[test]
++    fn les_plis_singuliers_de_plus_suivent_leurs_deux_marges() {
++        let plis = |score| extra_singular_plies(score, 100, 12, 60);
++        assert_eq!(
++            [plis(99), plis(88), plis(87)],
++            [0, 0, 1],
++            "la première marge est stricte"
++        );
++        assert_eq!([plis(40), plis(39)], [1, 2], "la seconde aussi");
++    }
++
++    #[test]
++    fn les_extensions_doubles_s_arretent_a_leur_borne_et_se_rendent() {
++        // La position et la profondeur de
++        // `le_commutateur_coupe_toute_extension_negative`.
++        let limits = Limits {
++            depth: Some(10),
++            ..Limits::default()
++        };
++        let position =
++            Position::from_fen("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8")
++                .unwrap();
++        let mut libre = search();
++        libre.go(&position, &limits, |_| {});
++        assert!(
++            libre.most_doubled > 0,
++            "témoin : une extension double doit servir sur cette position"
++        );
++        assert_eq!(
++            libre.double_extensions, 0,
++            "un chemin quitté rend ses extensions"
++        );
++        // Le chemin déjà à sa borne : plus aucune.
++        let mut plein = search();
++        plein.double_extensions = MAX_DOUBLE_EXTENSIONS;
++        plein.go(&position, &limits, |_| {});
++        assert_eq!(plein.most_doubled, MAX_DOUBLE_EXTENSIONS);
++        assert_ne!(libre.nodes(), plein.nodes());
++    }
++
+     #[test]
+     fn une_coupure_s_attend_au_noeud_de_coupure_ou_quand_la_table_la_promet() {
+         let hit = |score| {

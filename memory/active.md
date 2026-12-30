@@ -21,4 +21,4 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 2. Les clouages dans l'échange statique, vingt-quatre jobs finis vers 8 h 15 le 30 ; puis la file, dans son ordre.
 3. Le contrôle long de la triple extension, puis son entrée.
 4. La séance suivante de la carte, le mélange avec Leela (T-0208).
-5. La file vers sa fin : T-0202, T-0167.
+5. T-0167, trois jours de matchs au 3 janvier.
