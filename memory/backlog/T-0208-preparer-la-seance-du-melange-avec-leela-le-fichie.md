@@ -1,0 +1,20 @@
+<!-- socle: couche=backlog zone=publique -->
+# T-0208 — Préparer la séance du mélange avec Leela : le fichier choisi, un réseau à 400 superlots contre n10r16h512g400, son script éprouvé au bac à sable
+
+> statut : ouvert · origine : J-2026-12-30-D · besoin : B-0053 · lu : backlog@ab9a874f
+
+La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'attend pas le verdict des menaces : son levier est les données. D-0133 la met avant l'entraînement long.
+
+**Le réseau** : n10r16h512g400 à l'identique, architecture, recette et 24,00 G positions, plus des parties de Leela par `--melange` (`tools/nnue-train`, déjà écrit et testé). Une seule différence, donc un match direct contre lui.
+
+**Le fichier reste à choisir** :
+- *celui qu'on a*, `training_data.binpack`, 14,4 Go, T60 et T74 de 2021, sur le disque dur de Théo : en réglage fin il a perdu, −11,42 et −2,45 (J-2026-11-18-CU) ;
+- *des parties plus récentes, relues par BT4* : le wiki de `official-stockfish/nnue-pytorch`, page « Training datasets », lue le 30 déc., nomme `vondele/linrock_relabel_1` et `linrock_relabel_2` sur Hugging Face, rescorées par le réseau `BT4-tf13tune` de Leela. C'est la source qui paie chez Alexandria (J-2026-12-26-BA). **Leur taille n'est pas lue** : l'environnement de session refuse `huggingface.co`, et il sert à tous les projets de Théo. La liste se lit depuis son portable, par une commande donnée au récap du 30 déc. ;
+- *la part* : autant de passes sur les deux sources, donc le volume gardé de l'une contre celui de l'autre ; de l'ordre de 0,2 pour un fichier comme celui qu'on a.
+
+## Fait quand
+
+- [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal
+- [ ] l'attendu, la durée, le match et ce que chaque verdict décide, écrits avant de le lui proposer
+- [ ] le script de la séance éprouvé au bac à sable, sur le modèle de `tools/seance-b117.sh`
+- [ ] la séance proposée à Théo

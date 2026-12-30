@@ -11,6 +11,8 @@ attendus sont biaisés — trop optimistes sur l'Elo, trop bas sur les
 coûts —, l'ordre du backlog, qui pèse une marge estimée contre un coût
 (ADR-0032, F-0014), l'est aussi : c'est du fond, pas de la forme.
 
+**Un premier compte, en Elo seulement** (J-2026-12-30-E) : 49 attendus sur 72 contiennent leur résultat, 68 % pour 80 % annoncés, trop étroits d'un cinquième ; aucun biais démontré. Restent les temps, les nœuds et les durées.
+
 ## Satisfait quand
 
 - [ ] un attendu écrit avant une mesure porte son intervalle et sa confiance sous une forme qu'un outil relit, et son résultat s'y inscrit au relevé

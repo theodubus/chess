@@ -75,24 +75,24 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-29
+> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-30
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Les verdicts : au journal.
 
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
-| marges et constantes | le θ de la campagne SPSA élargie, trente-six valeurs (J-2026-12-27-D) | +14,44 ± 1,80 sur le 2e θ, +22,40 ± 5,29 à `60+0,6` ; les deux premiers +10,15 et +2,11 | 0 à +5 | `SEE_PRUNE_MARGIN` seule, en baisse à chaque campagne |
+| marges et constantes | le θ de la campagne SPSA élargie, trente-six valeurs (J-2026-12-27-D) | +14,44 ± 1,80 sur le 2e θ, +22,40 ± 5,29 à `60+0,6` ; les deux premiers +10,15 et +2,11 ; prolongé d'un pas, −3,43 ± 3,63 (T-0197) | ~0 à +2 | `SEE_PRUNE_MARGIN` seule, en baisse à chaque campagne |
 | seuil de l'élagage par compte (`LMP_BASE`) | `5 + (5 + 13·d²) / 16` (θ) | 6 : +22,85 ± 9,88 (C17, H1) ; 12 : +17,24 ± 8,51, H1 non retenu (sept., avant le réseau) ; jusqu'à la profondeur 8 au lieu de 3 : +0,52 ± 2,60 (T-0128) | inconnue | SPSA |
 | diviseur de la note de la LMR | 5 887 (θ) | 4 000 −2,57, 9 000 −7,20 ; le décalage ± 2 000 plat (± 3,0) | ~0 à +2 | le diviseur par profondeur, le papillon double, à l'écran ; puis SPSA |
 | bonus de la LMR aux nœuds de coupure | 2 plis | contre la base sans bonus, 1 pli +3,29, 2 plis +5,06 ; 3 plis contre 2 −0,09 (± 3,1) | ~0 à +2 | SPSA |
 | relâchement de la LMR en variante principale | 0,16 pli (θ) | quatre formes sans gain démontré, la dernière +1,61 ± 2,23 (C74) | ~0 à +2 | déprioritisé |
-| marge singulière (`SINGULAR_MARGIN`) | ~2·d (θ), dès la profondeur 8 | 10·d contre rien +10,66 ± 3,43 (C41), 20·d +1,13 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L | inconnue | SPSA |
+| marge singulière (`SINGULAR_MARGIN`) | ~2·d (θ), dès la profondeur 8 | 10·d contre rien +10,66 ± 3,43 (C41), 20·d +1,13 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L ; un 2e pli à 12 et un 3e à 100, +6,56 ± 2,56 (T-0178) | inconnue | leur contrôle à `60+0,6`, puis leurs deux marges |
 | historique de correction | 72 à 78 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(361·d − 487, 1, 1552)` × 103 %, malus à 77 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
 | pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | en mort subite, 20 coups, dure à 4 budgets, au plus la moitié ; avec incrément, la ligne suivante | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, 20 contre 25 +4,34 ± 4,41 et +4,28 ± 4,37 | inconnue | 17 sans incrément |
-| pendule à incrément, sans contrôle annoncé (`INC_…`) | le θ de sa campagne : 15 coups et 3/16, l'incrément entier, dure à 4,06 budgets, au plus 49 % ; douces 1 829, 896, 499, 266, puis 276 ‰ dès douze itérations ; quatre signaux, à faible pente | le θ, +2,93 ± 1,79 (T-0190) ; à `60+0,6`, −3,16 ± 5,16 | ~0 à +2 | le contrôle de groupe à `60+0,6` ; T-0125, T-0188 ; les seuils du score au réseau suivant |
+| pendule à incrément, sans contrôle annoncé (`INC_…`) | le θ de sa campagne : 15 coups et 3/16, l'incrément entier, dure à 4,06 budgets, au plus 49 % ; douces 1 829, 896, 499, 266, puis 276 ‰ dès douze itérations ; quatre signaux, à faible pente | le θ, +2,93 ± 1,79 (T-0190) ; à `60+0,6`, −3,16 ± 5,16 ; la part des nœuds à 266, −2,73 ± 3,60 | ~0 à +2 | le contrôle de groupe à `60+0,6` ; T-0125, T-0188 ; les seuils du score au réseau suivant |
 | douces par stabilité du coup, hors incrément (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
 | coup d'une itération interrompue | jeté | gardé s'il est cherché en entier : +0,25 ± 2,52 (T-0126), un coup changé par trente parties | ~0 | une pendule qui coupe plus souvent |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | +2,43 ± 6,01 à `40/8` (C26) ; incrément entier, dure à 4 : +3,27 ± 2,52 à `40/8+0,04` (T-0174) | inconnue | aucun test décidé |
@@ -182,26 +182,13 @@ la variance d'une mise en commun reste sous ~× 1,15 jusqu'à soixante jobs
 (× 6,4 avec le livre de 500) : la condition d'ADR-0034. Au-delà, un livre
 plus grand.
 
-## F-0019 — Le balayage de search.rs, en deux morceaux : 131 à 216 minutes chacun sur 350, en décembre 2026
+## F-0019 — Le balayage de search.rs, en deux morceaux : 131 à 244 minutes chacun sur 350, en décembre 2026
 
-> statut : mesuré · preuve : J-2026-12-24-AB, J-2026-11-23-J, J-2026-11-24-L, J-2026-11-26-F · source : les jobs « Mutation — search.rs » des huit balayages du 3 au 22 déc., lus à l'API · date : 2026-12-24
+> statut : mesuré · preuve : J-2026-12-30-F, J-2026-12-24-AB, J-2026-11-23-J, J-2026-11-24-L, J-2026-11-26-F · source : les jobs « Mutation — search.rs » des huit balayages du 3 au 22 déc. et de celui du 29, lus à l'API · date : 2026-12-30
 
 D'une semaine à l'autre l'écart suit le runner (F-0017) autant que le
 fichier. Entier, il prenait 208 à 264 minutes en novembre ; un job coupé
 rend un résumé `INCOMPLET`, et la mesure du fichier est perdue.
-
-## F-0021 — La dispersion du rejeu : 4,7 % par tour apparié ; cent vingt tours séparent ~1 %
-
-> statut : mesuré · preuve : J-2026-10-20-D, J-2026-10-20-E, J-2026-12-22-K · source : `tools/README.md`, « Vérifier, et mesurer un temps », jusqu'au 24 nov. 2026 · date : 2026-10-20
-
-Au rejeu (`tools/sonde-inference/rejeu.py`), dans le conteneur de
-session, l'écart de temps entre deux binaires au même arbre varie de
-4,7 % d'un tour apparié à l'autre : vingt tours ne résolvent que ~3 %.
-Cent vingt rendent ± 0,9 à 1,0 % : le produit en AVX2, −5,09 %, IC −6,07
-à −4,11 ; le cache des recalculs, +0,46 %, IC −0,42 à +1,34. Une autre
-machine ou un autre réseau se remesure : 15,8 % par tour le 22 déc., où
-le rejeu entrelacé (`tools/rejeu-entrelace.py`) a rendu ± 1,4 % en
-vingt-cinq tours (J-2026-12-22-K).
 
 ## F-0022 — Chaque job d'un match porte un écart propre d'écart-type 1,87 Elo, que ses parties n'expliquent pas
 

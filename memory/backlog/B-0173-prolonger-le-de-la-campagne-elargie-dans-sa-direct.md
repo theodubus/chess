@@ -11,5 +11,5 @@ Retenu par Théo (D-0133), de la septième revue de cap (J-2026-12-28-R). Le bru
 
 ## Satisfait quand
 
-- [ ] le `θ` prolongé a son verdict à `8+0,08`, et à `60+0,6` s'il gagne, l'attendu et le critère écrits avant
+- [x] le `θ` prolongé a son verdict à `8+0,08`, et à `60+0,6` s'il gagne, l'attendu et le critère écrits avant : −3,43 ± 3,63 (J-2026-12-30-C)
 - [ ] la prochaine campagne se relève avec son gradient, à côté de son `θ`
