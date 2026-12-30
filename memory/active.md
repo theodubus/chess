@@ -5,7 +5,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le réseau à menaces bat celui qui joue** : n10r16h384mg400, +4,59 ± 2,76 à `8+0,08` (J-2026-12-30-AA). Son entrée est prête à l'attic ; elle attend D-0137, six tests qui supposaient 512 unités, et son crible de mutation (J-2026-12-30-AB). Reste son match contre le large, en cours (T-0210).
+**Le réseau à menaces bat celui qui joue** : n10r16h384mg400, +4,59 ± 2,76 à `8+0,08` (J-2026-12-30-AA). Son entrée est prête à l'attic ; Théo l'a validée (D-0137) ; elle attend son crible de mutation (J-2026-12-30-AB). Reste son match contre le large, en cours (T-0210).
 
 **L-0104**, les trois gagnants de la recherche ensemble (T-0215) : la triple extension, le papillon par cases attaquées, l'historique de pions. Écrits, écrantés, relus ; leur match est dans la file ; Théo a validé les deux tests qu'ils changent (D-0136), et ils entrent si ce match et son contrôle long le permettent.
 
@@ -17,8 +17,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. D-0137 validée : la rustine d'embarquement, puis les étapes « Après l'embarquement » du skill `embarquer-un-reseau`, F-0007 et F-0009 compris.
+1. Le crible lu, la rustine d'embarquement (D-0137), puis les étapes « Après l'embarquement » du skill `embarquer-un-reseau`, F-0007 et F-0009 compris.
 2. Le crible 52830013768, contre son attendu.
 3. Le papillon à `60+0,6`.
 4. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
-5. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208) ou les seaux par dames (T-0214).
+5. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208), puis les seaux par dames (T-0214), avant l'entraînement long (D-0138).
