@@ -117,6 +117,11 @@ fn ligne_couches(couches: Option<Layers>) -> String {
     }
 }
 
+/// Le début de la ligne d'`EMBEDDED`, entière, et telle que `rustfmt` la coupe
+/// quand le nom du réseau lui fait passer cent colonnes.
+const ENTIERE: &str = "const EMBEDDED: &[u8] = include_bytes!";
+const COUPEE: &str = "const EMBEDDED: &[u8] =\n    include_bytes!";
+
 /// Une copie du dépôt réduite à ce que le script lit : `engine/src/nnue.rs`,
 /// et la sortie de l'entraînement du réseau embarqué. Le `.bin`, dont le
 /// script ne vérifie que la présence, y est vide.
@@ -156,7 +161,9 @@ impl Copie {
         let sortie = format!("reseaux/{base}.sortie.txt");
         fs::copy(racine().join(&sortie), dossier.join(&sortie)).unwrap();
         fs::write(dossier.join(format!("reseaux/{base}.bin")), b"").unwrap();
-        let source = fs::read_to_string(racine().join("engine/src/nnue.rs")).unwrap();
+        let source = fs::read_to_string(racine().join("engine/src/nnue.rs"))
+            .unwrap()
+            .replace(COUPEE, ENTIERE);
         let charge = format!("include_bytes!(\"../../reseaux/{base}.bin\")");
         let dans_un_test = source
             .lines()
@@ -563,6 +570,30 @@ fn des_couches_mal_ecrites_ou_trop_grandes_echouent_avant_toute_ecriture() {
     ] {
         copie.refuse(DOC, &liste);
     }
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn une_ligne_d_embedded_coupee_par_rustfmt_se_relit() {
+    // Un nom de réseau long coupe la ligne en deux, le cas de
+    // n10r16h384mg400 : le script doit la retrouver pour le candidat suivant,
+    // et ne pas la prendre pour un test qui chargerait le réseau embarqué.
+    let options = [format!("largeur={}", 2 * HIDDEN)];
+    let ecrire = |nom: &str, de: &str, vers: &str| {
+        let copie = Copie::new(nom);
+        let nnue = copie.nnue().replace(de, vers);
+        assert_eq!(nnue.matches(vers).count(), 1, "{vers} absente");
+        fs::write(copie.dossier.join("engine/src/nnue.rs"), nnue).unwrap();
+        // Le réseau embarqué n'a pas de test à lui : refusé, sur une ligne
+        // comme sur deux. Sauf celui qu'un test charge aussi.
+        if copie.confrontation.is_empty() {
+            copie.refuse(DOC, &["confrontation=test".to_string()]);
+        }
+        copie.accepte(&options)
+    };
+    let entiere = ecrire("ligne-entiere", COUPEE, ENTIERE);
+    let coupee = ecrire("ligne-coupee", ENTIERE, COUPEE);
+    assert!(entiere == coupee, "la coupure change ce qu'écrit le script");
 }
 
 /// n10r16h512l, requantifié sans réentraîner (ADR-0048) : sa sortie garde la

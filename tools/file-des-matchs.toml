@@ -11,13 +11,6 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le premier réseau à menaces contre le réseau qui joue (J-2026-12-30-K).
-[[match]]
-nom = "T-0210 réseau à menaces contre le réseau qui joue"
-candidat = "ecb29123c0eb91610ad5fba7e808235606a64409"
-reference = "9b540f116da8f2a70c657cae32bce0a227e4add6"
-jobs = 12
-
 # Le contrôle long du papillon adopté, avant son entrée (ADR-0055, J-2026-12-30-L).
 [[match]]
 nom = "T-0171 papillon par cases attaquées, contrôle à 60+0,6"
