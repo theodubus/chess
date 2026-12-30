@@ -5,11 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le réseau à menaces gagne** : n10r16h384mg400, +11,63 ± 2,80 à `8+0,08` contre sa base sans menaces (J-2026-12-30-K). Trois matchs suivent (T-0210) : à `60+0,6`, contre le réseau qui joue, contre le large.
+**Le réseau à menaces gagne davantage en partie longue** : n10r16h384mg400, +22,27 ± 5,48 à `60+0,6` contre sa base sans menaces, après +11,63 à `8+0,08` (J-2026-12-30-U). Son match contre le réseau qui joue finit le 30 au soir (T-0210).
 
-**L-0103**, les menaces : leurs verdicts, leur temps (T-0209, × 1,44 par nœud aujourd'hui), la séance d'un réseau plus large (T-0211), que la carte libre de Théo attend.
+**L-0104**, les trois gagnants de la recherche ensemble (T-0215) : la triple extension, le papillon par cases attaquées, l'historique de pions. Écrits, écrantés, relus ; leur match entre dans la file à la prochaine fusion ; Théo a validé les deux tests qu'ils changent (D-0136), et ils entrent si ce match et son contrôle long le permettent.
 
-**Les gagnants de la recherche** : la triple extension singulière, contrôle à `60+0,6` en cours (T-0178) ; le papillon par cases attaquées, le sien dans la file ; l'historique de pions, un job à rejouer (J-2026-12-30-L). Ils se composent avant d'entrer.
+**L-0103**, les menaces : la table par couple rend 2 % de temps sur quatre runners, et entre (J-2026-12-30-X, ADR-0061) ; un réseau à 512 unités s'entraîne sur la carte de Théo (T-0212).
 
 **L-0096** : reste T-0188, dans la file. **L-0097** : les verdicts de la file.
 
@@ -17,7 +17,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. Le temps des réseaux à menaces plus larges, puis la séance proposée à Théo.
-2. Le profil de l'inférence à menaces et ses leviers.
-3. Les verdicts : la triple extension, l'historique de pions, le réseau contre celui qui joue.
-4. Le mélange avec Leela (T-0208), dès sa liste de fichiers.
+1. La 515 à fusionner, puis le réseau à menaces contre celui qui joue ; s'il gagne, son contrôle long, puis son embarquement.
+2. Le balayage de mutation, `threats.rs` et `nnue.rs` ayant changé.
+3. Le papillon à `60+0,6`.
+4. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
+5. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208) ou les seaux par dames (T-0214).

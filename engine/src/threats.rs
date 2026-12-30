@@ -108,12 +108,13 @@ impl Threat {
         row(self.seen_by(view).canonical())
     }
 
-    /// La ligne de poids de cette menace pour le moteur, vue par un camp : sans
-    /// chercher lequel des deux sens porte les poids, [`twins`] les ayant
-    /// recopiés dans l'autre au chargement.
+    /// La ligne de poids de cette menace dans la table du moteur, vue par un
+    /// camp : sa place ([`place`]), sans chercher lequel des deux sens porte
+    /// les poids, recopiés dans l'autre au chargement ([`twins`]).
     #[must_use]
+    #[inline(always)]
     pub(crate) const fn row(self, view: View) -> usize {
-        row(self.seen_by(view))
+        place(self.seen_by(view))
     }
 }
 
@@ -312,6 +313,51 @@ const fn row(threat: Threat) -> usize {
     let origin = &ORIGINS[march(threat.attacker())][threat.from() as usize];
     let below = origin.attacks & ((1 << threat.to()) - 1);
     pair as usize + origin.first as usize + below.count_ones() as usize
+}
+
+/// Le rang de chaque couple qui se menace, par leurs huit bits, et leur nombre.
+const COUPLES: ([u8; 256], usize) = {
+    let mut table = [0; 256];
+    let mut next = 0;
+    let mut pair = 0;
+    while pair < 256 {
+        if threatens(pair >> 4, pair & 15) {
+            table[pair as usize] = next as u8;
+            next += 1;
+        }
+        pair += 1;
+    }
+    (table, next)
+};
+
+static COUPLE: [u8; 256] = COUPLES.0;
+
+/// Les lignes de la table du moteur : 4 096 par couple.
+pub(crate) const PLACES: usize = COUPLES.1 << 12;
+
+/// La place d'une menace dans la table du moteur, dans le repère d'un camp : le
+/// rang de son couple de pièces, puis ses deux cases telles quelles. Quatre
+/// places sur cinq restent vides, et c'est voulu : le numéro serré de [`row`],
+/// celui de l'entraîneur, demande une marche et un compte de bits par menace
+/// et par camp, que cette adresse-ci épargne (T-0209).
+#[inline(always)]
+const fn place(threat: Threat) -> usize {
+    (COUPLE[(threat.0 >> 12 & 255) as usize] as usize) << 12 | (threat.0 & 4095) as usize
+}
+
+/// Chaque place occupée, avec le numéro de sa menace.
+pub(crate) fn places() -> impl Iterator<Item = (usize, usize)> {
+    (0..256_u32)
+        .filter(|&pair| threatens(pair >> 4, pair & 15))
+        .flat_map(|pair| {
+            (0..64).flat_map(move |from| {
+                let attacks = ORIGINS[march(pair >> 4)][from as usize].attacks;
+                BitBoard(attacks)
+                    .into_iter()
+                    .map(move |to| Threat::new(pair >> 4, pair & 15, from, to as u32))
+            })
+        })
+        .map(|threat| (place(threat), row(threat)))
 }
 
 /// Les lignes que l'entraîneur n'apprend pas, chacune avec celle qui porte ses
@@ -665,7 +711,7 @@ pub(crate) fn changed(
 #[cfg(test)]
 #[expect(clippy::unwrap_used, reason = "un test doit échouer bruyamment")]
 mod tests {
-    use std::collections::{BTreeSet, HashSet};
+    use std::collections::{BTreeSet, HashMap, HashSet};
 
     use cozy_chess::Move;
 
@@ -841,6 +887,28 @@ mod tests {
             });
         });
         assert!(pawns.iter().all(|&seen| seen > 500), "{pawns:?}");
+    }
+
+    /// La table du moteur : une place à chaque menace, aucune partagée, toutes
+    /// dedans, et la recherche y lit la ligne du numéro de l'entraîneur.
+    #[test]
+    fn chaque_menace_a_une_place_a_elle_dans_la_table() {
+        let numbers: HashMap<_, _> = places().collect();
+        assert_eq!((places().count(), numbers.len()), (THREATS, THREATS));
+        assert_eq!(numbers.values().collect::<HashSet<_>>().len(), THREATS);
+        assert!(numbers.keys().all(|&place| place < PLACES));
+        let mut read = 0;
+        random_walk(0x5EA7, 10, |board, _| {
+            active(&Pieces::of(board), |threat| {
+                for color in Color::ALL {
+                    let view = View::new(color, board.king(color));
+                    let number = row(threat.seen_by(view));
+                    assert_eq!(numbers.get(&threat.row(view)), Some(&number), "{board}");
+                    read += 1;
+                }
+            });
+        });
+        assert!(read > 10_000, "{read}");
     }
 
     /// Échiquier retourné et couleurs échangées : le même, vu par l'autre

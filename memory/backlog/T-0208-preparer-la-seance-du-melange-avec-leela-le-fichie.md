@@ -12,6 +12,10 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 - *des parties plus récentes, relues par BT4* : le wiki de `official-stockfish/nnue-pytorch`, page « Training datasets », lue le 30 déc., nomme `vondele/linrock_relabel_1` et `linrock_relabel_2` sur Hugging Face, rescorées par le réseau `BT4-tf13tune` de Leela. C'est la source qui paie chez Alexandria (J-2026-12-26-BA). **Leur taille n'est pas lue** : l'environnement de session refuse `huggingface.co`, et il sert à tous les projets de Théo. La liste se lit depuis son portable, par une commande donnée au récap du 30 déc. ;
 - *la part* : autant de passes sur les deux sources, donc le volume gardé de l'une contre celui de l'autre ; de l'ordre de 0,2 pour un fichier comme celui qu'on a.
 
+**La liste est là** (J-2026-12-30-R) : vingt-cinq fichiers, un à cinq mois chacun, de 3 à 21 Go réduits. Reste à lire ce que `q`, `dd` et `sk` changent et la licence, puis à choisir.
+
+**Lu le 30 déc. au soir**, page « Training datasets » du wiki de `official-stockfish/nnue-pytorch` : les deux jeux viennent de la « dernière passe de réétiquetage », par `xu-shawn/lc0`, branche `relabel_dual_stream_higher_batches`, réseau `BT4-tf13tune`. Elle ne dit ni la licence, ni `q`, `dd` ou `sk`, ni un Elo ; elle conseille d'entraîner d'abord sur des données de Stockfish, puis de reprendre sur celles de Leela, et dit que l'ordre des jeux compte. `robotmoon.com`, où elle renvoie pour le détail, est refusé par le réseau de session.
+
 ## Fait quand
 
 - [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal
