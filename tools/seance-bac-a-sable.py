@@ -35,17 +35,19 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-SCRIPT = "seance-b117.sh"
+SCRIPT = "seance-b117b.sh"
 # La sortie du réseau qui joue, dont le faux entraîneur reprend les lignes ; et
 # celle de n10r16h512g400, sa base, dont ce réseau reprend données et étapes.
 MODELE, ID_MODELE, TAILLE_MODELE = "n10r16h512g", "768x16hm-512-s8-800", 12600384
 REFERENCE = RACINE / f"reseaux/{MODELE}-{ID_MODELE}.sortie.txt"
 ETAPES_DE = RACINE / "reseaux/n10r16h512g400-768x16hm-512-s8-400.sortie.txt"
-BRANCHE = "reseau/b117"
-R = "n10r16h384mg400"
+BRANCHE = "reseau/b117b"
+R = "n10r16h512mg400"
+# Le commit que le script épingle, réécrit ici à la main.
+BASE = "9b540f116da8f2a70c657cae32bce0a227e4add6"
 # Le réseau, son identifiant et sa taille, écrits ici à la main et non calculés
 # comme dans le faux entraîneur.
-RESEAUX = {R: ("768x16hm-384-menaces-s8-400", 32416576)}
+RESEAUX = {R: ("768x16hm-512-menaces-s8-400", 43222080)}
 FAUX = ["cargo", "gh", "nvidia-smi", "df", "systemd-inhibit", "systemctl", "busctl", "rustup", "sleep"]
 
 
@@ -324,9 +326,6 @@ class Bac:
         self.exige(texte in self.texte, f"« {texte} » absent")
         self.sain()
 
-    def base(self):
-        return (self.racine / "seances/b117/base.txt").read_text().strip()
-
     def appel(self, nom):
         return next(a for a in self.appels if a[0] == "cargo" and a[a.index("--sortie") + 1] == nom)
 
@@ -357,9 +356,7 @@ def nominal(modele):
     b.exige(b.compte("gh", "run") == 270 and f"ok      {R} : 1080 fichiers .vf" in b.texte, "270 jobs, 1080 fichiers")
     b.exige(b.entraines() == [f"essai-{R}"] and not b.pousses(), "l'essai, rien d'autre")
     b.exige(b.compte("systemd-inhibit") == 1 and not b.compte("systemctl"), "la veille bloquée, jamais demandée")
-    b.exige(f"un premier superlot en 88 s : {R} en ~8 h 30 min (~20 h attendues" in b.texte, "la durée annoncée")
-    depart = sh("git", "rev-parse", "main", cwd=b.origine)
-    b.exige(b.base() == depart, "le commit de la séance gardé")
+    b.exige(f"un premier superlot en 88 s : {R} en ~8 h 30 min (~22 h attendues" in b.texte, "la durée annoncée")
     etapes = re.findall(r"--etape '?([^' ]+)'?", ETAPES_DE.read_text(encoding="utf-8").split("\n")[1])
     jobs = registres(RACINE)
     dossiers = [str(b.racine / f"donnees/{g}/{r}") for g in ("b24", "b23") for r in sorted(jobs, key=int)
@@ -367,16 +364,17 @@ def nominal(modele):
     # Les dossiers dans l'ordre de la base, relu dans sa sortie réelle.
     reels = re.findall(r"donnees/(b2[34]/\d+)", ETAPES_DE.read_text(encoding="utf-8").split("\n")[1])
     b.exige([d.split("donnees/")[1] for d in dossiers] == reels, "l'ordre de n10r16h512g400")
-    # `main` avance, et l'entraîneur avec : le vrai n'en sait rien.
+    # `main` avance, son architecture et l'entraîneur avec : le vrai n'en sait rien.
     b.sur_main("tools/nnue-train/src/main.rs", "Entraîne le réseau", "Entraîne le réseau,")
+    b.sur_main("engine/src/nnue.rs", "\npub const HIDDEN: usize = 512;", "\npub const HIDDEN: usize = 384;")
     b.lancer("nuit", "veille").fin("LA SÉANCE EST FINIE")
     b.exige(not b.compte("gh", "run") and b.entraines() == [f"essai-{R}", R], "l'essai, puis le vrai")
     b.exige(b.pousses() == [R] and b.compte("systemctl", "suspend") == 1, "poussé, puis la veille")
     vrai = b.appel(R)
     b.exige(len(etapes) == 4 and [vrai[j + 1] for j, x in enumerate(vrai) if x == "--etape"] == etapes, "les étapes de sa base")
     b.exige(vrai[vrai.index("--sortie") + 2:] == dossiers, "les 270 dossiers, dans l'ordre")
-    arbre = b.racine / f"seances/b117/arbre-{R}"
-    b.exige(sh("git", "rev-parse", "HEAD", cwd=arbre) == depart, "l'arbre au commit de la séance")
+    arbre = b.racine / f"seances/b117b/arbre-{R}"
+    b.exige(sh("git", "rev-parse", "HEAD", cwd=arbre) == BASE, "l'arbre au commit épinglé")
     b.lancer("nuit", "veille").fin("rien à refaire")
     b.exige(not b.entraines() and not b.compte("gh", "run") and not b.compte("systemctl"), "la relance ne fait rien")
 
@@ -480,18 +478,6 @@ def avant(modele):
     rien_lance(b.lancer("nuit", CUDA_PATH=str(b.d / "cuda-13.4")))
     b.fin("ÉCHEC   le toolkit de CUDA (1304) pas plus récent que le pilote (1302)", 1)
     shutil.move(b.d / "ailleurs", b.d / "cuda-13.2")
-    # Un commit de séance qui n'est pas dans `main` se refuse ; effacé, la
-    # séance repart du `main` du jour, dont une autre architecture se refuse.
-    epingle = b.racine / "seances/b117/base.txt"
-    epingle.write_text("0" * 40 + "\n")
-    rien_lance(b.lancer("nuit"))
-    b.fin("ÉCHEC   le commit de la séance", 1)
-    epingle.unlink()
-    b.sur_main("engine/src/nnue.rs", "\n    layers: None,\n};", "\n    layers: Some(Layers { l1: 16, l2: 32, dual: true }),\n};")
-    rien_lance(b.lancer("nuit"))
-    b.fin("ÉCHEC   son architecture", 1)
-    b.exige(not epingle.exists(), "un commit refusé n'est pas gardé")
-    b.sur_main("engine/src/nnue.rs", "\n    layers: Some(Layers { l1: 16, l2: 32, dual: true }),\n};", "\n    layers: None,\n};")
     # Un job de moins au registre, puis un autre script.
     b.sur_main("tools/b24-jobs.tsv", "49604802912\t16942010097\t1\tappris", "49604802912\t16942010097\t1\ttenu")
     rien_lance(b.lancer("nuit"))
@@ -502,6 +488,17 @@ def avant(modele):
     b.fin("ARRÊT : main apporte une autre version", 1)
     rien_lance(b.lancer("nuit"))
     b.fin("ÉCHEC   la recette du script", 1)
+    # Un commit épinglé qui n'est pas dans `main`, puis un autre code de départ.
+    b.sur_main(f"tools/{SCRIPT}", "ETAPES=(17:", "ETAPES=(18:")
+    b.sur_main(f"tools/{SCRIPT}", f"\nBASE={BASE}\n", f"\nBASE={'0' * 40}\n")
+    rien_lance(b.lancer("nuit"))
+    rien_lance(b.lancer("nuit"))
+    b.fin("ÉCHEC   le commit de la séance", 1)
+    b.sur_main(f"tools/{SCRIPT}", f"\nBASE={'0' * 40}\n", f"\nBASE={BASE}\n")
+    b.sur_main(f"tools/{SCRIPT}", "\n    layers: None,\n};'", "\n    layers: Some,\n};'")
+    rien_lance(b.lancer("nuit"))
+    rien_lance(b.lancer("nuit"))
+    b.fin("ÉCHEC   le code de départ", 1)
 
 
 SCENARIOS = [nominal, panne, coupure, telechargement, refus, lente, push, avant]

@@ -10,6 +10,6 @@ Huit matchs de la file dont le code est écrit, commité et révoqué, et dont l
 
 ## Fait quand
 
-- [ ] les quatre verdicts de T-0171 au journal, à `8+0,08`, contre leur attendu
+- [ ] les quatre verdicts de T-0171 au journal, à `8+0,08`, contre leur attendu ; rendus : le multi-cut, abandonné (J-2026-12-30-C), et le papillon par cases attaquées, adopté (J-2026-12-30-L)
 - [ ] les quatre verdicts de T-0172, de même
 - [ ] chaque gagnant entré, ou la raison écrite de ne pas l'entrer
