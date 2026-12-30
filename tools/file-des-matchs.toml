@@ -28,6 +28,14 @@ cadence = "60+0.6"
 parties = 330
 reglages = "SR_BUTTERFLY_THREATS=1"
 
+# Les trois gagnants de la recherche, ensemble (T-0215, J-2026-12-30-V).
+[[match]]
+nom = "T-0215 la triple, le papillon et l'historique de pions"
+candidat = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
+reference = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
+jobs = 12
+reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100 SR_BUTTERFLY_THREATS=1 SR_PAWN_HISTORY_WEIGHT=2"
+
 # Les menaces contre le large sans elles : la forme de l'entraînement long (B-0028).
 [[match]]
 nom = "T-0210 réseau à menaces contre le large"

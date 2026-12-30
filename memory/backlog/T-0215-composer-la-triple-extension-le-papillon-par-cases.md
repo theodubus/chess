@@ -7,6 +7,8 @@ Trois formes ont gagné contre la même base : la triple extension singulière (
 
 La triple a passé son contrôle à `60+0,6` ; le papillon joue le sien, et n'entre que s'il le passe.
 
+**À l'entrée**, de la revue : une assertion sur l'historique de pions des fils auxiliaires après `ucinewgame`, et les cases attaquées calculées une seule fois par nœud de quiescence en échec, qui en fait trois calculs sur dix. L'arbre ne bouge pas.
+
 ## Fait quand
 
 - [ ] le groupe mesuré contre `main` à `8+0,08`, son verdict au journal contre son attendu
