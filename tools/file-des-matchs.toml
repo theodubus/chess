@@ -65,6 +65,22 @@ abandon = true
 reglages = "SR_ESCAPE_WEIGHT=20"
 
 [[match]]
+nom = "T-0202 profondeur abaissée, sur la base du θ"
+candidat = "77e301f6095b4ebeed0e06300164b42a2266b835"
+reference = "77e301f6095b4ebeed0e06300164b42a2266b835"
+regards = 2
+abandon = true
+reglages = "SR_RAISE_PLIES=2 SR_LMR_NOTE_OFFSET=2800"
+
+[[match]]
+nom = "T-0202 captures perdantes réduites, base du θ"
+candidat = "77e301f6095b4ebeed0e06300164b42a2266b835"
+reference = "77e301f6095b4ebeed0e06300164b42a2266b835"
+regards = 2
+abandon = true
+reglages = "SR_LMR_LOSING=0"
+
+[[match]]
 nom = "T-0178 échelle matérielle"
 candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
 reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
