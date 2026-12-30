@@ -40,6 +40,8 @@ sans entraînement, à 384 puis 256 unités.
 
 **Sorti de la réserve par D-0133** (Théo, 28 déc.) : la séance suivante de la carte, un réseau à menaces sans couches contre n10r16h512g400, se prépare sans attendre de verdict (T-0199).
 
+**Le premier réseau, le 30 déc.** : n10r16h384mg400, +11,63 ± 2,80 à `8+0,08` contre la même recette à 512 unités sans menaces, en payant × 1,44 du temps par nœud (J-2026-12-30-K). La suite : T-0210, T-0211, et le temps, B-0175.
+
 ## Satisfait quand
 
 - [ ] le réseau à entrées de menaces, puis celui à paires de pions : entraîné, confronté à son entraîneur, l'attendu écrit avant
