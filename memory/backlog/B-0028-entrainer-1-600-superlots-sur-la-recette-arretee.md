@@ -19,6 +19,8 @@ forte, que la séance de recherche mesure à moindre coût (T-0157). Attendu inc
 
 **Son rang, le 30 déc.** (D-0138) : après les essais courts qui peuvent encore changer la recette, le mélange avec Leela d'abord (T-0208) ; sur le gagnant de menaces à 384 unités, du large et de menaces à 512.
 
+**Ce que le plan ne dira pas, le 30 déc.**, sur une question de Théo : les finalistes ont 400 superlots, donc le match du réseau long rendra 400 contre 1 600, pas 800 contre 1 600. Un point de sauvegarde à 800 n'y répond pas : le pas y est encore haut, alors qu'une recette à 800 l'a fini. **Proposé à Théo, sans réponse encore** : entraîner d'abord 800 superlots, puis 1 600, chacun contre le précédent à `8+0,08`, douze jobs. Cela coûte la moitié de carte en plus, donne un réseau à embarquer entre les deux, et permet de s'arrêter si 800 ne paie pas.
+
 ## Satisfait quand
 
 - [ ] un réseau à 1 600 superlots est entraîné sur l'architecture embarquée et mesuré contre elle
