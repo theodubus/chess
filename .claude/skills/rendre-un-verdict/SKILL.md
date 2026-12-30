@@ -150,6 +150,10 @@ Puis, dans l'ordre :
 - Un réglage mesuré met à jour sa ligne des réglages ouverts (F-0009,
   F-0010), ou en ouvre une : sa valeur, la mesure qui la borne, sa marge,
   son prochain test. Aucun réglage n'est résolu (ADR-0032).
+- **Une technique qui perd ici et qu'un moteur plus fort joue** ne se ferme
+  pas avant d'avoir lu comment elle y gagne (ADR-0060) : son commit, son test,
+  ce qui la distingue de la nôtre. La différence devient un candidat, ou la
+  raison de ne pas l'essayer s'écrit.
 - Le sujet du backlog qui portait la mesure se clôt avec cette entrée pour
   référence, ou attend le match suivant que le verdict dimensionne.
 - **La ligne du candidat au registre de `tools/attic/`** reçoit son
