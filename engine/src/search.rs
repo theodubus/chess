@@ -777,6 +777,13 @@ pub struct Search {
     /// Permet à un test de couper la seule modulation de la LMR par la note.
     #[cfg(test)]
     lmr_history: bool,
+    /// Permet à un test d'épargner à nouveau les captures perdantes à la LMR.
+    #[cfg(test)]
+    lmr_losing: bool,
+    /// Permet à un test de rendre leurs plis aux coups qui suivent un
+    /// relèvement d'`alpha`.
+    #[cfg(test)]
+    lowered_after_raise: bool,
     /// Les profondeurs auxquelles la boucle d'aspiration a cherché la racine.
     #[cfg(test)]
     aspiration_depths: Vec<i32>,
@@ -858,6 +865,10 @@ impl Search {
             singular_extensions: true,
             #[cfg(test)]
             lmr_history: true,
+            #[cfg(test)]
+            lmr_losing: true,
+            #[cfg(test)]
+            lowered_after_raise: true,
             #[cfg(test)]
             aspiration_depths: Vec::new(),
             #[cfg(test)]
@@ -978,6 +989,31 @@ impl Search {
         #[cfg(test)]
         {
             self.frontier_futility
+        }
+        #[cfg(not(test))]
+        {
+            true
+        }
+    }
+
+    /// Vrai si la LMR réduit les captures perdantes : toujours, hors test.
+    fn reduces_losing(&self) -> bool {
+        #[cfg(test)]
+        {
+            self.lmr_losing
+        }
+        #[cfg(not(test))]
+        {
+            true
+        }
+    }
+
+    /// Vrai si un relèvement d'`alpha` abaisse la profondeur des coups
+    /// suivants : toujours, hors test.
+    fn lowers_after_raise(&self) -> bool {
+        #[cfg(test)]
+        {
+            self.lowered_after_raise
         }
         #[cfg(not(test))]
         {
@@ -2165,7 +2201,7 @@ impl Search {
         // nœuds ne cherchaient aucun coup tranquille.
         // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
         // racine : l'approfondissement itératif y garde toujours un coup.
-        let depth = if ply > 0 {
+        let mut depth = if ply > 0 {
             // Une recherche singulière a son coup de la table : exclu.
             iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
         } else {
@@ -2215,8 +2251,8 @@ impl Search {
         // Les tranquilles réellement cherchés, que punira une coupure (C49).
         let mut tried = [NO_MOVE; MALUS_QUIETS];
         let mut tried_count = 0usize;
-        // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
-        let prune_threshold = lmp_threshold(depth, improving);
+        // Il suit la profondeur, qu'un relèvement d'`alpha` abaisse plus bas.
+        let mut prune_threshold = lmp_threshold(depth, improving);
         let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
 
         while let Some(mv) = picker.next_move(self, board) {
@@ -2228,7 +2264,8 @@ impl Search {
             }
             let index = moves;
             moves += 1;
-            let quiet = captured_piece(board, mv).is_none() && mv.promotion.is_none();
+            let victim = captured_piece(board, mv);
+            let quiet = victim.is_none() && mv.promotion.is_none();
 
             // EXTENSIONS SINGULIÈRES (C41) — voir `singular_beta`. Le nœud se
             // cherche sans le coup de la table, à mi-profondeur, sous une
@@ -2370,37 +2407,49 @@ impl Search {
             //
             // Ce qu'on ne réduit jamais, et pourquoi :
             // - les captures et promotions, qui changent le matériel et dont
-            //   l'évaluation superficielle est trompeuse ;
+            //   l'évaluation superficielle est trompeuse — sauf les captures
+            //   que l'échange statique dit perdantes (T-0134), d'autant moins
+            //   que leur victime vaut ;
             // - les coups qui donnent échec, forcés par nature ;
             // - les positions où l'on est soi-même en échec, où tout coup est
             //   une parade obligée ;
             // - les premiers coups, qui sont ceux que l'ordonnancement a jugés
             //   bons — les réduire saboterait son travail.
-            let reduction = if quiet
+            let losing = if picker.gives_losing() && mv.promotion.is_none() && self.reduces_losing()
+            {
+                victim
+            } else {
+                None
+            };
+            let reduction = if (quiet || losing.is_some())
                 && !in_check
                 && child.checkers().is_empty()
                 && depth >= LMR_MIN_DEPTH
                 && index >= LMR_FIRST_REDUCED
             {
-                // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
-                // moins, un mal noté davantage — la note bornée par la
-                // gravité, qui a désormais une échelle.
-                let note = self.quiet_score(mv, piece_to(board, mv), context);
-                let note = self.lmr_note(note + LMR_NOTE_OFFSET);
-                if LMR_FINE != 0 {
-                    let fine = self.fine_reduction(depth, index)
-                        + i32::from(cut_node) * LMR_CUT_FINE
-                        + i32::from(!improving) * LMR_WORSENING
-                        + i32::from(tt_capture) * LMR_TT_CAPTURE
-                        - i32::from(pv_node) * LMR_PV
-                        - correction.abs().min(1_024) * LMR_CORRECTION / 16;
-                    fine_modulated_reduction(fine, note, depth)
+                let fine = self.fine_reduction(depth, index)
+                    + i32::from(cut_node) * LMR_CUT_FINE
+                    + i32::from(!improving) * LMR_WORSENING
+                    + i32::from(tt_capture) * LMR_TT_CAPTURE
+                    - i32::from(pv_node) * LMR_PV
+                    - correction.abs().min(1_024) * LMR_CORRECTION / 16;
+                if let Some(victim) = losing {
+                    losing_capture_reduction(fine, victim, depth)
                 } else {
-                    modulated_reduction(
-                        self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
-                        note,
-                        depth,
-                    )
+                    // LA LMR MODULÉE (n° 23) : un tranquille bien noté se
+                    // réduit moins, un mal noté davantage — la note bornée par
+                    // la gravité, qui a désormais une échelle.
+                    let note = self.quiet_score(mv, piece_to(board, mv), context);
+                    let note = self.lmr_note(note + LMR_NOTE_OFFSET);
+                    if LMR_FINE != 0 {
+                        fine_modulated_reduction(fine, note, depth)
+                    } else {
+                        modulated_reduction(
+                            self.reduction(depth, index) + i32::from(cut_node) * LMR_CUT_NODE,
+                            note,
+                            depth,
+                        )
+                    }
                 }
             } else {
                 0
@@ -2485,6 +2534,15 @@ impl Search {
                             self.punish_quiets(board, &tried[..tried_count], depth, context);
                         }
                         break;
+                    }
+                    // LA PROFONDEUR ABAISSÉE (T-0135, Stockfish 19) : un coup
+                    // a relevé `alpha` sans couper, ce que seule la variante
+                    // principale permet ; les suivants, qui devraient faire
+                    // mieux encore, se cherchent moins profond, et la table
+                    // reçoit cette profondeur-là.
+                    if self.lowers_after_raise() {
+                        depth = depth_after_raise(depth, score);
+                        prune_threshold = lmp_threshold(depth, improving);
                     }
                 }
             }
@@ -3105,6 +3163,12 @@ impl<'b> MovePicker<'b> {
             losing: 0,
             context,
         }
+    }
+
+    /// Vrai si le coup que `next_move` vient de rendre est une capture
+    /// perdante : elles sortent, l'étage des tranquilles déjà posé.
+    fn gives_losing(&self) -> bool {
+        self.stage == Stage::Quiet
     }
 
     /// Vrai si une capture perdante attend encore son tour : quitter la boucle
@@ -3907,11 +3971,66 @@ reglage! {
     LMR_CORRECTION: i32 = 40
 }
 
-/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
-/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
-/// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
-/// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
-const LMR_NOTE_OFFSET: i32 = 2_050;
+reglage! {
+    /// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus
+    /// des coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
+    /// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
+    /// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP). Un
+    /// réglage pour [`RAISE_PLIES`], dont les plis s'y ajoutent : à deux, elle
+    /// se tient à 2 800 (J-2026-12-28-N).
+    LMR_NOTE_OFFSET: i32 = 2_050
+}
+
+reglage! {
+    /// Ce que la réduction d'une capture perdante gagne, en 1/1024 de pli, sur
+    /// celle de son rang — voir [`losing_capture_reduction`]. À −100 000, le
+    /// défaut, aucune ne se réduit ; T-0202 mesure zéro.
+    LMR_LOSING: i32 = -100_000
+}
+
+/// Ce que la victime d'une capture perdante retire à sa réduction, en 1/1024
+/// de pli : la note de Stockfish 19 (`statScore`), sans l'historique des
+/// captures, que le moteur n'a pas.
+fn victim_relief(victim: Piece) -> i32 {
+    match victim {
+        Piece::Pawn => 152,
+        Piece::Knight => 571,
+        Piece::Bishop => 603,
+        Piece::Rook => 933,
+        Piece::Queen | Piece::King => 1_855,
+    }
+}
+
+/// La réduction d'une capture perdante (T-0134) : celle de son rang, en 1/1024
+/// de pli, moins ce que vaut sa victime ; jamais sous zéro, ni au point de
+/// sauter la profondeur restante.
+fn losing_capture_reduction(fine: i32, victim: Piece, depth: i32) -> i32 {
+    (fine + LMR_LOSING - victim_relief(victim))
+        .div_euclid(PLY_FRACTION)
+        .min(depth - 2)
+        .max(0)
+}
+
+/// Les profondeurs où un relèvement d'`alpha` abaisse la suite — voir
+/// [`depth_after_raise`].
+const RAISE_DEPTHS: std::ops::RangeInclusive<i32> = 4..=11;
+
+reglage! {
+    /// De combien de plis il l'abaisse. Zéro, le défaut : jamais ; T-0202 en
+    /// mesure deux.
+    RAISE_PLIES: i32 = 0
+}
+
+/// La profondeur des coups qui suivent un relèvement d'`alpha` sans coupure
+/// (T-0135) : [`RAISE_PLIES`] de moins aux profondeurs [`RAISE_DEPTHS`], la même
+/// ailleurs, et sur un score de mat, dont la distance se cherche jusqu'au bout.
+fn depth_after_raise(depth: i32, score: i32) -> i32 {
+    if RAISE_DEPTHS.contains(&depth) && score.abs() < MATE_THRESHOLD {
+        depth - RAISE_PLIES
+    } else {
+        depth
+    }
+}
 
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
@@ -6964,6 +7083,76 @@ mod tests {
         // Bornée : jamais sous zéro, jamais au-delà de d − 2.
         assert_eq!(modulated_reduction(1, 60_000, 10), 0);
         assert_eq!(modulated_reduction(3, -60_000, 6), 4);
+    }
+
+    #[test]
+    fn une_capture_perdante_se_reduit_d_autant_moins_que_sa_victime_vaut() {
+        // Deux plis et 200/1024 : un pion n'en retire pas assez pour perdre
+        // un pli, un cavalier en perd un, une dame deux.
+        let fine = 2 * PLY_FRACTION + 200 - LMR_LOSING;
+        assert_eq!(losing_capture_reduction(fine, Piece::Pawn, 10), 2);
+        assert_eq!(losing_capture_reduction(fine, Piece::Knight, 10), 1);
+        assert_eq!(losing_capture_reduction(fine, Piece::Bishop, 10), 1);
+        assert_eq!(losing_capture_reduction(fine, Piece::Rook, 10), 1);
+        assert_eq!(losing_capture_reduction(fine, Piece::Queen, 10), 0);
+        // Un pli tout juste, à la fraction près.
+        let juste = PLY_FRACTION + 152 - LMR_LOSING;
+        assert_eq!(losing_capture_reduction(juste, Piece::Pawn, 10), 1);
+        assert_eq!(losing_capture_reduction(juste - 1, Piece::Pawn, 10), 0);
+        // Jamais sous zéro, ni au point de vider la recherche.
+        assert_eq!(losing_capture_reduction(-LMR_LOSING, Piece::Queen, 10), 0);
+        assert_eq!(
+            losing_capture_reduction(9 * PLY_FRACTION - LMR_LOSING, Piece::Pawn, 5),
+            3
+        );
+    }
+
+    /// Les nœuds du banc à la profondeur 8, avec et sans un mécanisme que
+    /// `coupe` éteint : le branchement se lit au TOTAL, jamais sur une position
+    /// (C36).
+    fn banc_avec_et_sans(coupe: impl Fn(&mut Search)) -> (u64, u64) {
+        let limits = Limits {
+            depth: Some(8),
+            ..Limits::default()
+        };
+        let (mut avec, mut sans) = (0, 0);
+        for fen in crate::bench::BENCH_FENS {
+            let position = Position::from_fen(fen).unwrap();
+            let mut s = search();
+            s.go(&position, &limits, |_| {});
+            avec += s.nodes();
+            let mut s = search();
+            coupe(&mut s);
+            s.go(&position, &limits, |_| {});
+            sans += s.nodes();
+        }
+        (avec, sans)
+    }
+
+    #[test]
+    fn la_lmr_reduit_les_captures_perdantes() {
+        let (avec, sans) = banc_avec_et_sans(|s| s.lmr_losing = false);
+        // Éteint, le réglage ne réduit rien : l'arbre de `main`.
+        assert_eq!(avec == sans, LMR_LOSING <= -100_000);
+    }
+
+    #[test]
+    fn un_relevement_d_alpha_abaisse_la_suite() {
+        assert_eq!(depth_after_raise(3, 0), 3);
+        assert_eq!(depth_after_raise(4, 0), 4 - RAISE_PLIES);
+        assert_eq!(depth_after_raise(11, 0), 11 - RAISE_PLIES);
+        assert_eq!(depth_after_raise(12, 0), 12);
+        // Un mat, trouvé ou subi, garde sa profondeur.
+        assert_eq!(depth_after_raise(8, MATE_THRESHOLD - 1), 8 - RAISE_PLIES);
+        assert_eq!(depth_after_raise(8, MATE_THRESHOLD), 8);
+        assert_eq!(depth_after_raise(8, 1 - MATE_THRESHOLD), 8 - RAISE_PLIES);
+        assert_eq!(depth_after_raise(8, -MATE_THRESHOLD), 8);
+    }
+
+    #[test]
+    fn la_profondeur_abaissee_apres_un_relevement_change_l_arbre() {
+        let (avec, sans) = banc_avec_et_sans(|s| s.lowered_after_raise = false);
+        assert_eq!(avec == sans, RAISE_PLIES == 0);
     }
 
     #[test]
