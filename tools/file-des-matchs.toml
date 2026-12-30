@@ -11,64 +11,27 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
-# Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
+# Le premier réseau à menaces contre sa base, un seul regard (J-2026-12-28-W) :
+# il décide de la forme de l'entraînement long, que la carte de Théo attend.
 [[match]]
-nom = "T-0186 réduction interne, entrée en retard"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_IIR_TABLE_GAP=4"
+nom = "T-0201 réseau à menaces contre sa base"
+candidat = "ecb29123c0eb91610ad5fba7e808235606a64409"
+reference = "a343730e62ccaeaa30dc0341408cffbeed10c80f"
+jobs = 12
 
+# Le contrôle long de la seule forme adoptée, avant son entrée (ADR-0055,
+# J-2026-12-30-B).
 [[match]]
-nom = "T-0186 coup nul raté de peu"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_NULL_NEAR_MISS=60"
-
-[[match]]
-nom = "T-0180 élagage par l'historique"
-candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
-reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
-regards = 2
-abandon = true
-reglages = "SR_HISTORY_PRUNE=5000"
-
-[[match]]
-nom = "T-0197 θ prolongé"
-candidat = "4fc1b76ef5058c4fba64d407d79733bc06c48321"
-reference = "4fc1b76ef5058c4fba64d407d79733bc06c48321"
-regards = 2
-abandon = true
-reglages = "SR_THETA_PROLONGE=1"
-
-[[match]]
-nom = "T-0186 futilité inverse sans entrée"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_RFP_NO_ENTRY=26"
-
-[[match]]
-nom = "T-0178 triple extension singulière"
+nom = "T-0178 triple extension singulière, contrôle à 60+0,6"
 candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
 reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-regards = 2
-abandon = true
+jobs = 8
+cadence = "60+0.6"
+parties = 330
 reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100"
 
-[[match]]
-nom = "T-0171 multi-cut"
-candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-regards = 2
-abandon = true
-reglages = "SR_MULTI_CUT=1"
-
+# Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
+# Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
 [[match]]
 nom = "T-0186 clouages dans l'échange statique"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
@@ -78,28 +41,12 @@ abandon = true
 reglages = "SR_SEE_PINS=1"
 
 [[match]]
-nom = "T-0186 compte de coups selon la note"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_LMP_NOTE=8192"
-
-[[match]]
 nom = "T-0172 historique de pions"
 candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
 reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
 regards = 2
 abandon = true
 reglages = "SR_PAWN_HISTORY_WEIGHT=2"
-
-[[match]]
-nom = "T-0125 part des nœuds, sur la pendule réglée"
-candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
-reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
-regards = 2
-abandon = true
-reglages = "SR_INC_EFFORT_SLOPE=266"
 
 [[match]]
 nom = "T-0171 papillon par cases attaquées"

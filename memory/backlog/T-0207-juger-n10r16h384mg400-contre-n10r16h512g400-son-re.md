@@ -8,5 +8,5 @@ Le réseau que T-0201 a entraîné, contre son jumeau sans menaces ; l'attendu, 
 ## Fait quand
 
 - [x] le relevé, la sonde des marges et le temps par nœud, au journal avant le premier job (J-2026-12-30-D)
-- [ ] les deux commits de mesure et leur match, en tête de la file
+- [x] les deux commits de mesure et leur match, en tête de la file
 - [ ] son verdict au journal, contre l'attendu, et la forme de l'entraînement long tranchée ou son match suivant dans la file
