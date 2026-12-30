@@ -17,7 +17,8 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. Le réseau à menaces contre celui qui joue ; s'il gagne, son contrôle long, puis son embarquement.
+1. La 515 à fusionner, puis le réseau à menaces contre celui qui joue ; s'il gagne, son contrôle long, puis son embarquement.
 2. Le balayage de mutation, `threats.rs` et `nnue.rs` ayant changé.
 3. Le papillon à `60+0,6`.
-4. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208) ou les seaux par dames (T-0214).
+4. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
+5. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208) ou les seaux par dames (T-0214).
