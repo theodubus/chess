@@ -63,6 +63,10 @@ DEBUT_TABLE = "        const CONFRONTATION: [(&str, i32, i32); 18] = [\n"
 FIN_TABLE = "        ];\n"
 ENTREE = re.compile(r'\(\s*"([^"]+)",\s*(-?\d+),\s*(-?\d+),?\s*\)')
 ANCRE_DOC = "Le réseau que le binaire embarque"
+# La constante du réseau embarqué, sur une ligne ou sur deux : `rustfmt` la
+# coupe après le `=` quand le nom du réseau la fait passer cent colonnes, le
+# cas de n10r16h384mg400.
+EMBARQUE = re.compile(r'const EMBEDDED: &\[u8\] =\s+include_bytes!\("[^"]*"\);\n')
 
 HIDDEN = re.compile(r"(?m)^pub const HIDDEN: usize = (\d+);$")
 DEBUT_ARCH = "pub const ARCH: Arch = Arch {\n"
@@ -125,8 +129,9 @@ def table_du_test(s, base):
     """La table `CONFRONTATION` du test qui charge `reseaux/<base>.bin`,
     hors de la ligne d'`EMBEDDED` : `(fen, moteur, entraîneur)` par ligne."""
     cible = f'include_bytes!("../../reseaux/{base}.bin")'
+    embarque = [m.span() for m in EMBARQUE.finditer(s)]
     positions = [m.start() for m in re.finditer(re.escape(cible), s)]
-    positions = [p for p in positions if not s[s.rfind("\n", 0, p) + 1 : p].startswith("const EMBEDDED")]
+    positions = [p for p in positions if not any(a <= p < b for a, b in embarque)]
     if len(positions) != 1:
         echec(f"{len(positions)} tests de nnue.rs chargent reseaux/{base}.bin, il en faut un")
     a = s.rfind(DEBUT_TABLE, 0, positions[0])
@@ -268,10 +273,10 @@ def main(arguments):
 
     # Le bloc de doc et l'include.
     a = s.find(f"/// {ANCRE_DOC}")
-    b = s.find("const EMBEDDED: &[u8] = include_bytes!(", a)
-    if a < 0 or b < 0:
+    embarque = EMBARQUE.search(s, a) if a >= 0 else None
+    if embarque is None:
         echec("le bloc de doc d'EMBEDDED ne se lit pas dans nnue.rs")
-    c = s.index("\n", b) + 1
+    c = embarque.end()
     corps = "\n".join("/// " + l for l in textwrap.wrap(doc, 74))
     s = (
         s[:a]
