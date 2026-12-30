@@ -3,7 +3,7 @@
 
 > statut : ouvert · origine : J-2026-12-30-M · pour : humain · branche : reseau/b117b · besoin : B-0117 · lu : backlog@92fba5f2
 
-**Lancé par Théo le 30 déc.**, dit vers 14 h 05, heure de Paris : « Entraînement lancé ». Fin attendue le 31 vers 12 h 30, de 9 h 30 à 17 h 30, poussé sur `reseau/b117b` ; son relevé et son match suivent J-2026-12-30-M.
+**Lancé par Théo le 30 déc.**, dit vers 14 h 05, heure de Paris : « Entraînement lancé ». L'essai passe à 14 h 20 et annonce ~13 h 32 : fin attendue le 31 vers 4 h 30, 10 h 30 au plus tard (J-2026-12-30-S), poussé sur `reseau/b117b` ; son relevé et son match suivent J-2026-12-30-M.
 
 **Ce que c'est** : un seul réseau, le jumeau plus large de celui qui vient de gagner +11,63 Elo : 512 unités au lieu de 384, aux mêmes données et à la même recette. Il se mesure ensuite contre lui, et dit quelle largeur donner à l'entraînement long. J'en attends +6 Elo, entre −2 et +14 (J-2026-12-30-M).
 
