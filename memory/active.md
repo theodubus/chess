@@ -5,11 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le réseau à menaces gagne** : n10r16h384mg400, +11,63 ± 2,80 à `8+0,08` contre sa base sans menaces (J-2026-12-30-K). Trois matchs suivent (T-0210) : à `60+0,6`, contre le réseau qui joue, contre le large.
+**Le réseau à menaces gagne davantage en partie longue** : n10r16h384mg400, +22,27 ± 5,48 à `60+0,6` contre sa base sans menaces, après +11,63 à `8+0,08` (J-2026-12-30-U). Son match contre le réseau qui joue finit le 30 au soir (T-0210).
 
-**L-0103**, les menaces : leurs verdicts, leur temps (T-0209 : une table par couple, × 0,98 au conteneur, à confirmer sur les runners), la séance d'un réseau plus large, que Théo lance quand il veut (T-0212).
+**L-0104**, les trois gagnants de la recherche ensemble (T-0215) : la triple extension, le papillon par cases attaquées, l'historique de pions. Écrits, écrantés, relus ; leur match entre dans la file à la prochaine fusion, et D-0136 demande à Théo les deux tests qu'ils changent.
 
-**Les gagnants de la recherche** : la triple extension singulière, contrôle à `60+0,6` en cours (T-0178) ; le papillon par cases attaquées, le sien dans la file ; l'historique de pions, un job à rejouer (J-2026-12-30-L). Ils se composent avant d'entrer.
+**L-0103**, les menaces : la table par couple rend ~2 % de temps sur les runners, son dernier rejeu à lire (T-0209) ; un réseau à 512 unités s'entraîne sur la carte de Théo (T-0212).
 
 **L-0096** : reste T-0188, dans la file. **L-0097** : les verdicts de la file.
 
@@ -17,9 +17,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-L'ordre entier : J-2026-12-30-O.
-
-1. Les quatre rejeux de la table par couple, puis son entrée.
-2. Les verdicts, vers 18 h 50 le 30 : la triple extension, l'historique de pions, le réseau à menaces.
-3. La composition des gagnants, puis l'embarquement du réseau s'il gagne.
-4. Le mélange avec Leela (T-0208), dès la liste de Théo (T-0213).
+1. La table par couple, puis la pull request qui lance le match des trois gagnants.
+2. Le réseau à menaces contre celui qui joue ; s'il gagne, son contrôle long, puis son embarquement.
+3. Le papillon à `60+0,6`.
+4. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208) ou les seaux par dames (T-0214).
