@@ -13,13 +13,14 @@
 //!
 //! **Ce qu'il affirme.** Une option inconnue, ou une valeur que le script ne
 //! sait pas écrire, le fait échouer sans toucher à `nnue.rs`, au bit près ; et
-//! `largeur`, `seaux`, `seaux_sortie` et `couches` partent de l'architecture
+//! `largeur`, `seaux`, `seaux_sortie`, `couches` et `menaces` partent de l'architecture
 //! en place, lue ici dans les constantes que le moteur compile (`HIDDEN`, `ARCH`, `MAX_L1`,
 //! `MAX_L2`), pas dans le texte que lit le script : quelle que soit
 //! l'architecture embarquée, chaque option change exactement sa ligne, depuis
 //! la valeur en place. `couches` vient de T-0075, pour le candidat de
 //! n10r16h512l, le premier réseau multicouche ; `seaux_sortie`, de T-0165,
-//! pour celui de n10r16h512s16g400, le premier à seize seaux de sortie.
+//! pour celui de n10r16h512s16g400, le premier à seize seaux de sortie ;
+//! `menaces`, de T-0201, pour celui de n10r16h384mg400, le premier à menaces.
 //!
 //! **Pourquoi `#[ignore]`.** Il lance `python3`, et aucun mutant
 //! d'`engine/src/` ne peut changer ce que fait le script : `cargo mutants`
@@ -391,6 +392,49 @@ fn les_seaux_de_sortie_partent_de_l_architecture_en_place() {
     let copie = Copie::new("sorties-refus");
     for valeur in ["", "0", "33", "016", "-8", "8.0", "huit"] {
         copie.refuse(DOC, &[format!("seaux_sortie={valeur}")]);
+    }
+}
+
+#[test]
+#[ignore = "lance python3 : critère d'acceptation, hors du balayage par mutation"]
+fn les_menaces_partent_de_l_architecture_en_place() {
+    let ligne = |menaces: bool| format!("    threats: {menaces},");
+    let option = |menaces: bool| format!("menaces={}", if menaces { "oui" } else { "non" });
+    let en_place = ARCH.threats;
+
+    // Sans option, puis à la valeur en place : rien ne bouge.
+    let base = Copie::new("menaces-sans-option").accepte(&[]);
+    let arch = base
+        .lines()
+        .position(|l| l == "pub const ARCH: Arch = Arch {")
+        .unwrap();
+    assert_eq!(base.lines().nth(arch + 3), Some(ligne(en_place).as_str()));
+    let memes = Copie::new("menaces-memes").accepte(&[option(en_place)]);
+    assert!(memes == base, "les menaces en place ont changé nnue.rs");
+
+    // L'autre valeur : exactement une ligne, celle du bloc `ARCH`, et non
+    // celle d'une architecture de test.
+    let autre = Copie::new("menaces-autres").accepte(&[option(!en_place)]);
+    assert_eq!(base.lines().count(), autre.lines().count());
+    let ecarts: Vec<(usize, &str, &str)> = base
+        .lines()
+        .zip(autre.lines())
+        .enumerate()
+        .filter(|(_, (a, b))| a != b)
+        .map(|(i, (a, b))| (i, a, b))
+        .collect();
+    assert_eq!(
+        ecarts,
+        [(
+            arch + 3,
+            ligne(en_place).as_str(),
+            ligne(!en_place).as_str()
+        )]
+    );
+
+    let copie = Copie::new("menaces-refus");
+    for valeur in ["", "true", "Oui", "1", "aucune"] {
+        copie.refuse(DOC, &[format!("menaces={valeur}")]);
     }
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fait d'un réseau de `reseaux/` le réseau embarqué, pour un candidat.
 
-    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]
+    python3 tools/candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>" [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2[+carres]|aucune] [menaces=oui|non] [confrontation=sortie|test]
 
 Écrit dans la session du 5 nov. 2026 (n° 22), rangé au dépôt le 11 nov. :
 il vivait dans le conteneur, qu'un changement de session efface. Ensuite :
@@ -23,7 +23,8 @@ seaux de sortie, de 1 à 32 (T-0165) ; `couches=L1xL2` pose dans `ARCH` les
 couches denses d'un réseau multicouche, `l1` et `l2` sorties, `+carres` s'il
 a la double activation (`Layers::dual`), de 1 à
 `MAX_L1` et `MAX_L2` que `nnue.rs` définit, et `couches=aucune` les retire
-(T-0075). Chacune change exactement une ligne, ou aucune si la valeur est
+(T-0075) ; `menaces=oui` y pose les entrées de menaces (ADR-0057),
+`menaces=non` les retire. Chacune change exactement une ligne, ou aucune si la valeur est
 déjà celle en place.
 
 `confrontation=test` (T-0075) : pour un réseau requantifié sans réentraîner
@@ -54,9 +55,10 @@ from pathlib import Path
 
 USAGE = (
     'usage : candidat-reseau.py <dépôt> <fichier de base> "<doc, une phrase>"'
-    " [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]"
+    " [largeur=N] [seaux=N] [seaux_sortie=N] [couches=L1xL2[+carres]|aucune] [menaces=oui|non]"
+    " [confrontation=sortie|test]"
 )
-OPTIONS = ("largeur", "seaux", "seaux_sortie", "couches", "confrontation")
+OPTIONS = ("largeur", "seaux", "seaux_sortie", "couches", "menaces", "confrontation")
 DEBUT_TABLE = "        const CONFRONTATION: [(&str, i32, i32); 18] = [\n"
 FIN_TABLE = "        ];\n"
 ENTREE = re.compile(r'\(\s*"([^"]+)",\s*(-?\d+),\s*(-?\d+),?\s*\)')
@@ -70,6 +72,7 @@ SORTIES = re.compile(r"(?m)^    output_buckets: (\d+),$")
 # L'assertion à la compilation de `nnue.rs` : de 1 à 32 seaux de sortie, une
 # position ayant 32 pièces au plus.
 MAX_SORTIES = 32
+MENACES = re.compile(r"(?m)^    threats: (true|false),$")
 COUCHES = re.compile(r"(?m)^    layers: (?:None|Some\(Layers \{ l1: (\d+), l2: (\d+), dual: (true|false) \}\)),$")
 MAX_COUCHE = re.compile(r"(?m)^(?:pub )?const MAX_(L1|L2): usize = (\d+);$")
 
@@ -136,8 +139,8 @@ def table_du_test(s, base):
 
 
 def architecture(s):
-    """La largeur, les seaux de roi, les seaux de sortie et les couches denses
-    en place, lus dans `nnue.rs`."""
+    """La largeur, les seaux de roi, les seaux de sortie, les couches denses et
+    les menaces en place, lus dans `nnue.rs`."""
     largeurs = HIDDEN.findall(s)
     if len(largeurs) != 1:
         echec(f"{len(largeurs)} lignes `pub const HIDDEN: usize = N;` dans nnue.rs, il en faut une")
@@ -154,7 +157,10 @@ def architecture(s):
         echec(f"{len(couches)} lignes `layers:` lisibles dans le bloc ARCH, il en faut une")
     l1, l2, doubles = couches[0]
     couches = (int(l1), int(l2), doubles == "true") if l1 else None
-    return int(largeurs[0]), (nombre or ligne), int(sorties[0]), couches
+    menaces = MENACES.findall(s, a, b)
+    if len(menaces) != 1:
+        echec(f"{len(menaces)} lignes `threats:` lisibles dans le bloc ARCH, il en faut une")
+    return int(largeurs[0]), (nombre or ligne), int(sorties[0]), couches, menaces[0] == "true"
 
 
 def bornes_couches(s):
@@ -173,7 +179,7 @@ def main(arguments):
 
     nnue = Path(depot) / "engine/src/nnue.rs"
     s = nnue.read_text(encoding="utf-8")
-    largeur, seaux, sorties, couches = architecture(s)
+    largeur, seaux, sorties, couches, menaces = architecture(s)
     dispositions = DISPOSITIONS.findall(s)
 
     # Les valeurs demandées, refusées si le script ne sait pas les écrire.
@@ -212,6 +218,11 @@ def main(arguments):
                 echec(f"couches « {valeur} » : le moteur évalue au plus {max_l1}x{max_l2}")
     else:
         nouvelles_couches = couches
+    nouvelles_menaces = menaces
+    if "menaces" in options:
+        if options["menaces"] not in ("oui", "non"):
+            echec(f"menaces « {options['menaces']} » : `oui` ou `non`")
+        nouvelles_menaces = options["menaces"] == "oui"
 
     if not doc.startswith(ANCRE_DOC):
         echec(f"la doc commence par « {ANCRE_DOC} », qui retrouve le bloc au passage suivant")
@@ -304,6 +315,10 @@ def main(arguments):
     if nouvelles_couches != couches:
         a, b = bloc_arch(s)
         s = s[:a] + COUCHES.sub(ligne_couches(nouvelles_couches), s[a:b]) + s[b:]
+    if nouvelles_menaces != menaces:
+        a, b = bloc_arch(s)
+        ligne = f"    threats: {'true' if nouvelles_menaces else 'false'},"
+        s = s[:a] + MENACES.sub(ligne, s[a:b]) + s[b:]
 
     nnue.write_text(s, encoding="utf-8")
     print(f"{base} : 18 lignes ({source}), médian {critere[0]}, maximal {critere[1]}")
@@ -311,6 +326,7 @@ def main(arguments):
         f"largeur : {largeur} → {nouvelle_largeur} ; seaux de roi : {seaux} → {nouveaux_seaux}"
         f" ; seaux de sortie : {sorties} → {nouvelles_sorties}"
         f" ; couches : {ecrire_couches(couches)} → {ecrire_couches(nouvelles_couches)}"
+        f" ; menaces : {'oui' if menaces else 'non'} → {'oui' if nouvelles_menaces else 'non'}"
     )
 
 

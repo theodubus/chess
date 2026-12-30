@@ -720,7 +720,8 @@ et les scripts de séance la contrôlent ligne entière.
 
 **Un réseau devient candidat** par `tools/candidat-reseau.py <dépôt>
 <base> "<doc>" [largeur=N] [seaux=N] [seaux_sortie=N]
-[couches=L1xL2[+carres]|aucune] [confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
+[couches=L1xL2[+carres]|aucune] [menaces=oui|non]
+[confrontation=sortie|test]` : le réseau de `reseaux/<base>.bin`
 devient l'embarqué, le bloc de doc d'`EMBEDDED` est remplacé — la doc
 commence par « Le réseau que le binaire embarque », la phrase qui le
 retrouve au passage suivant —, et la table `CONFRONTATION` du test
@@ -733,7 +734,8 @@ quelle qu'elle soit** (B-0072) : `largeur=N` remplace la valeur de
 `couches=L1xL2` y pose les couches denses d'un réseau multicouche, `+carres`
 s'il a la double activation (ADR-0059), de 1 à
 `MAX_L1` et `MAX_L2` sorties, et `couches=aucune` les retire (T-0075) ;
-chacune change sa ligne, ou aucune si la valeur est déjà
+`menaces=oui` y pose les entrées de menaces (ADR-0057), `menaces=non` les
+retire ; chacune change sa ligne, ou aucune si la valeur est déjà
 en place, et le script imprime ce qu'il a changé. **Un réseau requantifié
 sans réentraîner** (ADR-0048), dont la sortie garde la confrontation
 refusée à l'ancien format, prend `confrontation=test` : la table vient du
@@ -797,7 +799,7 @@ recette exacte d'une séance passée :
 | `tools/seance-b148.sh` | B-0148 (T-0103) : `n10r16h512f`, n10r16h512e refait sur la tranche de B-0024 seule (`tools/b24-jobs.tsv`, 191 jobs) — l'étiqueteur pour levier ; au mode `deux`, ensuite, `n10r16h512g`, les 79 jobs de B-0023 à 1 250 nœuds en plus — le volume pour levier. Même arbre, même recette. La veille est bloquée dès le téléchargement, et un disque trop plein dit ce qui l'occupe | `reseau/b148` |
 | `tools/seance-b22.sh` | D-0116 (T-0160, B-0022) : trois réseaux courts, à 400 superlots, sur les données et à la recette de n10r16h512g — `n10r16h512g400`, la base ; `n10r16h768g400`, 768 unités ; `n10r16h512s16g400`, seize seaux de sortie —, les deux derniers contre la base. Le mode `nuit` fait le réseau suivant, un seul, si bien que la même commande sert chaque soir ; `base`, `large` et `sorties` en nomment un. Un arbre et un dossier de compilation par réseau, une ligne changée au plus, tous au commit de `main` du premier lancement, gardé d'une nuit à l'autre | `reseau/b22` |
 | `tools/seance-b169.sh` | B-0169 : un réseau, `n10r16h768lg400` — n10r16h768g400 et deux couches denses, seize puis trente-deux sorties, à double activation —, sur les données et à la recette de sa base, les couches pour seul levier : l'arbre de `main` à deux lignes changées, comptées, son architecture relue en entier, sa taille calculée à la main | `reseau/b169` |
-| `tools/seance-b117.sh` | B-0117 (T-0199) : un réseau, `n10r16h384mg400` — les entrées de menaces à côté de celles des pièces, 384 unités au lieu de 512, sans couches —, sur les données et à la recette de n10r16h512g400, sa base. L'essai court annonce sa durée, que rien n'a mesurée ; au-delà de trente heures, le script s'arrête sans rien lancer. 22 Go de points de sauvegarde | `reseau/b117` |
+| `tools/seance-b117.sh` | B-0117 (T-0199) : un réseau, `n10r16h384mg400` — les entrées de menaces à côté de celles des pièces, 384 unités au lieu de 512, sans couches —, sur les données et à la recette de n10r16h512g400, sa base. L'essai court annonce sa durée, que rien n'a mesurée ; au-delà de trente heures, le script s'arrête sans rien lancer. 22 Go de points de sauvegarde. Jouée du 29 au 30 déc., 16 h 41 d'entraînement (J-2026-12-30-D) | `reseau/b117` |
 
 **Un script de séance s'éprouve sans carte** par
 `tools/seance-bac-a-sable.py` : de faux `cargo`, `gh`, `nvidia-smi` et

@@ -19,6 +19,8 @@ BT4, +17,70 ± 5,81 puis +25,01 ± 6,65. Ce sont d'autres fichiers que T60 et T7
 
 **Avant l'entraînement long, et non après** (D-0133, Théo, 28 déc.) : à la recette de B-0028, tout réseau au mélange coûterait quatre fois plus de carte qu'à 400 superlots. Il passe après les menaces (B-0117).
 
+**Préparée depuis le 30 déc.** (T-0208) : la séance des menaces est finie et la carte libre ; les parties relues par BT4 sont publiées, sous deux noms que cite le wiki de l'entraîneur de Stockfish.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)
