@@ -497,28 +497,31 @@ const _: () = assert!(!WITH_THREATS || HIDDEN.is_multiple_of(4 * THREAT_BLOCK));
 /// que le premier rend les octets 0 à 7 et 16 à 23, le second les autres.
 const BLOCK_ORDER: [usize; 4] = [0, 16, 8, 24];
 
-/// Les lignes de menaces d'un fichier, prêtes pour le calcul : chaque bloc
-/// dans l'ordre de [`BLOCK_ORDER`], et chaque ligne que l'entraîneur n'apprend
-/// pas remplie de celle qui porte ses poids ([`threats::twins`]).
+/// Les lignes de menaces d'un fichier, prêtes pour le calcul : chacune à sa
+/// place ([`threats::places`]), ses blocs dans l'ordre de [`BLOCK_ORDER`], et
+/// celles que l'entraîneur n'apprend pas remplies de celle qui porte leurs
+/// poids ([`threats::twins`]).
 fn threat_rows(weights: &[i8]) -> Box<[ThreatRow]> {
-    let mut rows = crate::memory::vec_with_capacity(THREATS);
-    rows.extend(weights.as_chunks::<HIDDEN>().0.iter().map(|weights| {
-        let mut row = ThreatRow([0; HIDDEN]);
-        for (packed, units) in row
+    let mut rows = crate::memory::vec_with_capacity(threats::PLACES);
+    rows.resize(threats::PLACES, NOTHING);
+    let weights = weights.as_chunks::<HIDDEN>().0;
+    // Un numéro que l'entraîneur n'apprend pas prend les poids de l'autre sens.
+    let mut learned: Vec<usize> = (0..THREATS).collect();
+    for (silent, source) in threats::twins() {
+        learned[silent] = source;
+    }
+    for (place, number) in threats::places() {
+        for (packed, units) in rows[place]
             .0
             .as_chunks_mut::<THREAT_BLOCK>()
             .0
             .iter_mut()
-            .zip(weights.as_chunks::<THREAT_BLOCK>().0)
+            .zip(weights[learned[number]].as_chunks::<THREAT_BLOCK>().0)
         {
             for (eight, &first) in packed.as_chunks_mut::<8>().0.iter_mut().zip(&BLOCK_ORDER) {
                 eight.copy_from_slice(&units[first..first + 8]);
             }
         }
-        row
-    }));
-    for (empty, source) in threats::twins() {
-        rows[empty] = rows[source];
     }
     rows.into_boxed_slice()
 }
