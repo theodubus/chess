@@ -31,12 +31,38 @@ main.rs 0
 perft.rs 1
 bench.rs 2
 see.rs 2
-nnue.rs 3
-threats.rs 38
+nnue.rs 4
+threats.rs 40
 search.rs 42
 eval.rs 5
 syzygy.rs 0
 memory.rs 0
+
+# nnue.rs — 4 et threats.rs — 40, le 31 déc. 2026 : le crible du candidat de
+#   T-0210 (run 52830013768, `9125874b`), le réseau à menaces embarqué à 384
+#   unités, sur la table par couple d'ADR-0061. Lu contre J-2026-12-30-AB.
+#
+#   nnue.rs — 625 mutants, 577 attrapés, 43 inviables, 5 survivants : les
+#   trois d'avant, et deux que l'embarquement réveille.
+#     · le second `||` de `WITH_THREATS` en `&&` : ÉQUIVALENT tant que
+#       `ARCH.threats`, à sa gauche, est vrai. Un réseau embarqué sans menaces
+#       le ferait tomber de nouveau, comme jusqu'ici ;
+#     · `2 * QL1` en `2 + QL1`, la borne des poids de la première couche
+#       dense : elle refuserait un réseau à couches bien entraîné. Le seul
+#       qu'on ait a 512 unités, et le test qui le lit ne juge plus rien à
+#       384 (D-0137) ; l'autre comparait la borne à elle-même. CORRIGÉ PAR UNE
+#       ASSERTION, en chiffres, d'
+#       `un_poids_de_premiere_couche_au_dela_de_la_borne_est_refuse`.
+#
+#   threats.rs — 486 mutants, 279 attrapés, 163 inviables, 4 expirés, 40
+#   survivants : deux de plus, dans la table par couple, ÉQUIVALENTS.
+#     · `|` en `^` dans `place` : le rang du couple est décalé de douze bits,
+#       les deux cases en tiennent douze, rien ne se recouvre ;
+#     · `pair < 256` en `<= 256` dans `COUPLES` : le couple 256 se lit (16, 0),
+#       un pion qui attaquerait un pion, que `VICTIMS` exclut. La table n'est
+#       pas écrite à cet indice.
+#
+#   eval.rs, tt.rs, see.rs, bench.rs et perft.rs sont à leur plafond.
 
 # threats.rs — 38, eval.rs — 5, search.rs — 42 et nnue.rs — 3, le 29 déc.
 #   2026 : le balayage de `main` (run 52462968066), le premier sur

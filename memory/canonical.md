@@ -17,38 +17,38 @@ le n° 21 le 24, le n° 22 le 29, B-0023 du 8 au 11 mars 2027, B-0024
 du 15 au 18 mars. Passé ces dates, la machine de Théo porte la seule
 copie. La copie de ce qui sert encore : D-0025, B-0077.
 
-## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h512g, depuis le 24 déc. 2026
+## F-0007 — L'évaluation qui joue est le réseau embarqué n10r16h384mg400, à entrées de menaces, depuis le 31 déc. 2026
 
-> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-24-AX, J-2026-12-25-N · source : son match contre n10r16h512e, `match.yml`, douze jobs · date : 2026-12-24
+> statut : mesuré · preuve : fichier:engine/src/nnue.rs, J-2026-12-30-AA, J-2026-12-30-U, J-2026-12-24-AX · source : son match contre n10r16h512g, `match.yml`, douze jobs · date : 2026-12-31
 
-Le binaire embarque `reseaux/n10r16h512g-768x16hm-512-s8-800.bin`
-(constante `EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 16 → 512) × 2 →
-1`, seize seaux de roi en miroir, huit seaux de sortie, appris sur
-24,00 G positions étiquetées à 1 250 nœuds (B-0024, B-0023), 800
-superlots, à la recette en étapes. Il a battu n10r16h512e, même recette
-et 16,81 G positions plus anciennes, de +3,10 ± 2,75 Elo sur 16 800
-parties à `8+0,08`, au facteur 2,85. À `60+0,6`, le moteur qui le joue
-rend +1,58 ± 7,83 contre `73e0398`, pour +18,3 à `8+0,08` : gain non démontré (J-2026-12-25-N, B-0158). L'évaluation faite main reste
+Le binaire embarque
+`reseaux/n10r16h384mg400-768x16hm-384-menaces-s8-400.bin` (constante
+`EMBEDDED` d'`engine/src/nnue.rs`) : `(768 × 16 + 59 808 → 384) × 2 → 1`,
+seize seaux de roi en miroir, huit de sortie, les entrées de menaces,
+appris sur 24,00 G positions étiquetées à 1 250 nœuds (B-0024, B-0023),
+400 superlots, à la recette en étapes. Il a battu n10r16h512g, 512 unités
+sans menaces et 800 superlots, de +4,59 ± 2,76 Elo sur 16 800 parties à
+`8+0,08`, au facteur 2,85. L'évaluation faite main reste
 (`EvalFile <none>`) : c'est elle qu'évaluent le banc et les tests de
-recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-21-AE,
-J-2026-12-11-L, J-2026-11-30-C, J-2026-11-18-CL.
+recherche, pas celle qui joue. Ses prédécesseurs : J-2026-12-24-AX,
+J-2026-12-21-AE, J-2026-12-11-L, J-2026-11-30-C, J-2026-11-18-CL.
 
 ## F-0008 — Le facteur des marges du réseau qui joue vaut 2,85
 
-> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G, J-2026-12-11-L, J-2026-12-21-AE, J-2026-12-24-L, J-2026-12-24-AX · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-12-24
+> statut : mesuré · preuve : fichier:engine/src/search.rs, J-2026-11-17-X, J-2026-11-18-CL, J-2026-11-29-G, J-2026-12-11-L, J-2026-12-21-AE, J-2026-12-24-AX, J-2026-12-30-D, J-2026-12-30-AA · source : `CLAUDE.md`, « Invariants du moteur » et « Décisions structurantes » · date : 2026-12-31
 
 L'aspiration et l'élagage delta passent par `scaled_margin`, multipliés
 par `NETWORK_MARGIN_PERCENT` / 100 quand un réseau joue : 285, soit 2,85,
 depuis N5l (14 oct. 2026). La futilité et la marge singulière, mesurées au
 réseau, passent par `network_margin` ; la futilité inverse ne passe par
 aucune des deux. Le facteur appartient au réseau ; son histoire est au
-journal (J-2026-12-21-AE). n10r16h512g, sondé à +11,8 % du réseau d'avant
-(J-2026-12-24-L), a gagné son match à 2,85 (J-2026-12-24-AX).
+journal (J-2026-12-21-AE). n10r16h384mg400, sondé à +13 % de sa base
+(J-2026-12-30-D), a gagné son match à 2,85 (J-2026-12-30-AA).
 La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I, J-2026-12-30-K, J-2026-12-30-U · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 30 déc. · date : 2026-12-30
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I, J-2026-12-30-K, J-2026-12-30-U, J-2026-12-30-AA · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 30 déc. · date : 2026-12-31
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -56,7 +56,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 | réglage | valeur | ce qui la borne | marge | ensuite |
 |---|---|---|---|---|
-| superlots | 800, soit 5,09 passes | 400 → 800 +5,43 ± 3,34, puis +4,61 ± 2,65, de 13 à 26 passes | +2 à +10 au doublement | 1 600 (B-0028, D-0113) |
+| superlots | 400, soit 2,5 passes, au réseau qui joue | 400 → 800 +5,43 ± 3,34, puis +4,61 ± 2,65, de 13 à 26 passes | +2 à +10 au doublement | 800, puis 1 600 (B-0028, D-0139) |
 | poids du résultat | 0,5, au cosinus | 0,625 −1,86, 0,75 −2,95 (± 3,3) | rien au-dessus (m) | 0,375 ; rouvert si passes ou données changent |
 | forme du pas | en étapes, 36, 36, 582, 146 sur 800 (B-0123) | contre le cosinus, +4,59 ± 3,33 à 400 superlots, +11,50 ± 2,23 à 800 | inconnue : proportions jamais variées | aucun test |
 | perte | écart au carré | exposant 2,5 +0,84 ± 3,28 | ~0 ± 3 (m) | rouvert si les données changent |
@@ -65,8 +65,8 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 24,00 G au réseau qui joue | doubler +7,38 ± 3,40 ; × 1,43 à 800 superlots, +1,7 ± 3,9 par différence | inconnue à 5 passes | après B-0028 |
 | étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
-| largeur | 512, qui joue | 768 contre 512, à 400 superlots, +9,10 ± 2,67 | 0 à +6 au pas suivant | la largeur d'un réseau à menaces (T-0211) |
-| entrées de menaces | aucune, au réseau qui joue | 384 unités avec elles contre 512 sans, à 400 superlots : +11,63 ± 2,80 ; à `60+0,6`, +22,27 ± 5,48 | inconnue | contre le réseau qui joue, puis plus large (T-0210, T-0211) |
+| largeur | 384 avec menaces, qui joue | sans elles, 768 contre 512, à 400 superlots, +9,10 ± 2,67 | 0 à +6 au pas suivant | 512 avec menaces (T-0212) |
+| entrées de menaces | 59 808, au réseau qui joue | 384 unités avec elles contre 512 sans, à 400 superlots : +11,63 ± 2,80 ; à `60+0,6`, +22,27 ± 5,48 | inconnue | contre 768 sans elles (T-0210) |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 ; 16, le premier jamais entraîné, −9,68 ± 2,70 | inconnue | B-0171 |
 | couches cachées | aucune | 16x32 à huit bits, contre la même largeur sans elles : à 512 +2,03 ± 2,70, à `60+0,6` +3,42 ± 5,34 ; à 768 −6,23 ± 2,72 | sous zéro à `8+0,08` | une inférence moins chère |
@@ -76,7 +76,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, J-2026-12-30-L, J-2026-12-30-T, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-30
+> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, J-2026-12-30-L, J-2026-12-30-T, J-2026-12-31-A, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-30
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Les verdicts : au journal.
@@ -92,7 +92,7 @@ marges du réseau : F-0008. Les verdicts : au journal.
 | historique de correction | 72 à 78 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(361·d − 487, 1, 1552)` × 103 %, malus à 77 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
-| papillon | par case de départ et d'arrivée | par camp et par cases attaquées, +5,13 ± 2,50 (T-0171) | inconnue | son contrôle à `60+0,6`, puis T-0215 |
+| papillon | par case de départ et d'arrivée | par camp et par cases attaquées, +5,13 ± 2,50 (T-0171) ; à `60+0,6`, +6,05 ± 5,12 | inconnue | T-0215 |
 | historique de pions | aucun | poids 2, dans l'ordre seul : +4,45 ± 2,56 (T-0172) | inconnue | T-0215 |
 | pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | en mort subite, 20 coups, dure à 4 budgets, au plus la moitié ; avec incrément, la ligne suivante | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, 20 contre 25 +4,34 ± 4,41 et +4,28 ± 4,37 | inconnue | 17 sans incrément |
 | pendule à incrément, sans contrôle annoncé (`INC_…`) | le θ de sa campagne : 15 coups et 3/16, l'incrément entier, dure à 4,06 budgets, au plus 49 % ; douces 1 829, 896, 499, 266, puis 276 ‰ dès douze itérations ; quatre signaux, à faible pente | le θ, +2,93 ± 1,79 (T-0190) ; à `60+0,6`, −3,16 ± 5,16 ; la part des nœuds à 266, −2,73 ± 3,60 | ~0 à +2 | le contrôle de groupe à `60+0,6` ; T-0125, T-0188 ; les seuils du score au réseau suivant |

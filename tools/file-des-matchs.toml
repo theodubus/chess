@@ -11,16 +11,6 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le contrôle long du papillon adopté, avant son entrée (ADR-0055, J-2026-12-30-L).
-[[match]]
-nom = "T-0171 papillon par cases attaquées, contrôle à 60+0,6"
-candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_BUTTERFLY_THREATS=1"
-
 # Les trois gagnants de la recherche, ensemble (T-0215, J-2026-12-30-V).
 [[match]]
 nom = "T-0215 la triple, le papillon et l'historique de pions"
