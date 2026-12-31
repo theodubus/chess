@@ -38,6 +38,24 @@ eval.rs 5
 syzygy.rs 0
 memory.rs 0
 
+# search.rs — 42 TENU, le 31 déc. 2026 : le balayage de `main` à `dbdc79c3`
+#   (run 52927598352), après l'entrée des trois gagnants de T-0215, a cassé le
+#   cliquet, 47 contre 42 (1 524 mutants, 1 378 attrapés, 58 inviables, 41
+#   expirés ; issue #522). Lu contre J-2026-12-31-I, qui attendait 40 à 47. Deux
+#   anciens partis, sept neufs, tous dans le code entré :
+#     · l'extension double admise en variante principale (`!` ôté), et le pli
+#       singulier perdu (`+=` en `*=`) ; avec eux `extension > 0` en `>= 0`,
+#       équivalent. CORRIGÉS PAR LE CODE : `verified_extension`, extraite de
+#       `search_node` au même arbre, et le test
+#       `les_plis_de_plus_sont_aux_seuls_singuliers_hors_variante_et_sous_la_borne` ;
+#     · la borne de la note des pions, `*` en `+` et en `/` : la garde à la
+#       compilation serait restée verte sur un débordement. CORRIGÉS PAR LE TEST
+#       `la_borne_de_la_note_des_pions_est_celle_que_l_historique_atteint` ;
+#     · deux `|` en `^` dans `attacked_squares`, fous ou tours avec les dames :
+#       ÉQUIVALENTS, les ensembles étant disjoints.
+#   Les autres fichiers à leur plafond. Prédiction au prochain balayage, à
+#   moteur inchangé : search.rs 42, total 104.
+
 # nnue.rs — 4 et threats.rs — 40, le 31 déc. 2026 : le crible du candidat de
 #   T-0210 (run 52830013768, `9125874b`), le réseau à menaces embarqué à 384
 #   unités, sur la table par couple d'ADR-0061. Lu contre J-2026-12-30-AB.

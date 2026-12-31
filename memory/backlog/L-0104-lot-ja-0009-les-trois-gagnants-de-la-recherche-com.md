@@ -18,3 +18,7 @@ Commits : 894a2655 + l'entrée des trois formes dans `main`
 
 - Relue par l'agent lui-même : la rustine relue à la passe 1, appliquée telle quelle, et ses deux points, moins de 40 lignes : aucun bloquant. L'arbre est celui du commit mesuré à la profondeur 12, au nœud près.
 - Ouvre : rien
+
+### Passe 3 — 2026-12-31
+
+Commits : 5b224ce0..4767b93c + arbre de travail 4e14bf2bd069

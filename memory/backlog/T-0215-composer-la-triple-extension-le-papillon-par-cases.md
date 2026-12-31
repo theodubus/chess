@@ -12,5 +12,5 @@ La triple et le papillon ont passé leur contrôle à `60+0,6` (J-2026-12-30-T, 
 ## Fait quand
 
 - [x] le groupe mesuré contre `main` à `8+0,08`, son verdict au journal contre son attendu (J-2026-12-31-D : +15,09 ± 2,55)
-- [ ] s'il gagne, il est dans `main` : la référence du banc, la table de l'attic, F-0010, puis le balayage de mutation
+- [x] s'il gagne, il est dans `main` : la référence du banc, la table de l'attic, F-0010, puis le balayage de mutation (J-2026-12-31-U)
 - [x] sinon, la raison, et ce qui entre seul : sans objet, il gagne
