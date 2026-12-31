@@ -32,6 +32,15 @@ lto           = "fat"
 codegen-units = 1
 debug         = false
 
+# Les tests « debug » : optimisés un peu, pour ne plus prendre près de sept
+# minutes, et toujours avec ce qui les distingue de `release` — assertions et
+# contrôles de débordement, écrits ici pour qu'aucun défaut ne les ôte
+# (ADR-0062).
+[profile.dev]
+opt-level        = 1
+debug-assertions = true
+overflow-checks  = true
+
 # Profil des tests de mutation : la vitesse d'exécution de `release` sans son
 # temps de compilation. Il faut les deux — chaque mutant est recompilé, et
 # chaque mutant doit faire tourner perft et le tournoi, qui sont inexploitables

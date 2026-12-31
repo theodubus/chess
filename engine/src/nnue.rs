@@ -4079,6 +4079,10 @@ mod tests {
         let l1_at = 2 * (INPUTS * HIDDEN + HIDDEN);
         let last = l1_at + 2 * (DENSE.output_buckets * 16 * HIDDEN - 1);
         let bound = i16::try_from(MAX_L1_WEIGHT).unwrap();
+        // La borne en chiffres, et non par sa seule constante : plus basse, elle
+        // refuserait un réseau bien entraîné. Le seul qui l'approche a 512
+        // unités, et un binaire d'une autre largeur ne le lit pas.
+        assert_eq!(bound, 1_024);
         for at in [l1_at, last] {
             for (weight, admitted) in [
                 (bound, true),

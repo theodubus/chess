@@ -5,11 +5,11 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le réseau à menaces bat celui qui joue** : n10r16h384mg400, +4,59 ± 2,76 à `8+0,08` (J-2026-12-30-AA). Son entrée est prête à l'attic ; elle attend D-0137, six tests qui supposaient 512 unités, et son crible de mutation (J-2026-12-30-AB). Reste son match contre le large, en cours (T-0210).
+**Le réseau à menaces attend D-0140** : n10r16h384mg400 a gagné, +4,59 ± 2,76, mais un test de l'entraîneur demande l'accord de Théo (J-2026-12-31-F). Reste son match contre le large, pour la forme de l'entraînement long (T-0210).
 
-**L-0104**, les trois gagnants de la recherche ensemble (T-0215) : la triple extension, le papillon par cases attaquées, l'historique de pions. Écrits, écrantés, relus ; leur match est dans la file ; Théo a validé les deux tests qu'ils changent (D-0136), et ils entrent si ce match et son contrôle long le permettent.
+**L-0104**, les trois gagnants de la recherche ensemble (T-0215) : la triple extension, le papillon par cases attaquées, l'historique de pions. Ensemble, +15,09 ± 2,55 à `8+0,08` (J-2026-12-31-D) ; leur contrôle à `60+0,6` est en tête de la file, et ils entrent s'il ne montre pas de perte (D-0136).
 
-**L-0103**, les menaces : la table par couple rend 2 % de temps sur quatre runners, et entre (J-2026-12-30-X, ADR-0061) ; un réseau à 512 unités s'entraîne sur la carte de Théo (T-0212).
+**L-0103**, les menaces : un réseau à 512 unités s'entraîne sur la carte de Théo (T-0212), attendu le 31 au matin sur `reseau/b117b`.
 
 **L-0096** : reste T-0188, dans la file. **L-0097** : les verdicts de la file.
 
@@ -17,8 +17,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## Prochaines étapes
 
-1. D-0137 validée : la rustine d'embarquement, puis les étapes « Après l'embarquement » du skill `embarquer-un-reseau`, F-0007 et F-0009 compris.
-2. Le crible 52830013768, contre son attendu.
-3. Le papillon à `60+0,6`.
+1. Le contrôle long de T-0215, puis sa rustine d'entrée et les deux points de sa revue.
+2. Le réseau de T-0212 relevé dès qu'il est poussé, son candidat, sa sonde des marges, son match contre n10r16h384mg400.
+3. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208), sur le gagnant à menaces ; reste à lire : J-2026-12-31-C. Puis les seaux par dames (T-0214), avant l'entraînement long (D-0138), à 800 superlots puis à 1 600 (D-0139).
 4. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
-5. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208) ou les seaux par dames (T-0214).

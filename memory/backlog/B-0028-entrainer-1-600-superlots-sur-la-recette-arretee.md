@@ -17,7 +17,12 @@ forte, que la séance de recherche mesure à moindre coût (T-0157). Attendu inc
 
 **Le 30 déc., les menaces y entrent** (J-2026-12-30-K) : 384 unités avec elles battent 512 sans, de +11,63 ± 2,80. Deux écarts contre une même base ne se soustrayant pas, un match direct contre n10r16h768g400 le confirme (T-0210) ; la largeur à menaces se cherche d'abord (T-0211).
 
+**Son rang, le 30 déc.** (D-0138) : après les essais courts qui peuvent encore changer la recette, le mélange avec Leela d'abord (T-0208) ; sur le gagnant de menaces à 384 unités, du large et de menaces à 512.
+
+**Ce que le plan ne dira pas, le 30 déc.**, sur une question de Théo : les finalistes ont 400 superlots, donc le match du réseau long rendra 400 contre 1 600, pas 800 contre 1 600. Un point de sauvegarde à 800 n'y répond pas : le pas y est encore haut, alors qu'une recette à 800 l'a fini. **Retenu par Théo** (D-0139) : entraîner d'abord 800 superlots, puis 1 600, chacun contre le précédent à `8+0,08`, douze jobs. Cela coûte la moitié de carte en plus, donne un réseau à embarquer entre les deux, et permet de s'arrêter si 800 ne paie pas.
+
 ## Satisfait quand
 
-- [ ] un réseau à 1 600 superlots est entraîné sur l'architecture embarquée et mesuré contre elle
+- [ ] le gagnant est entraîné à 800 superlots et mesuré contre le même à 400
+- [ ] un réseau à 1 600 superlots est entraîné sur l'architecture embarquée et mesuré contre elle, à 800
 - [ ] le verdict est écrit ; embarqué si sa borne basse est au-dessus de zéro

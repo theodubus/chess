@@ -11,22 +11,15 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le contrôle long du papillon adopté, avant son entrée (ADR-0055, J-2026-12-30-L).
+# Les trois gagnants de la recherche, leur contrôle long avant l'entrée
+# (ADR-0055, T-0215, J-2026-12-31-D).
 [[match]]
-nom = "T-0171 papillon par cases attaquées, contrôle à 60+0,6"
-candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
+nom = "T-0215 les trois gagnants, contrôle à 60+0,6"
+candidat = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
+reference = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
 jobs = 8
 cadence = "60+0.6"
 parties = 330
-reglages = "SR_BUTTERFLY_THREATS=1"
-
-# Les trois gagnants de la recherche, ensemble (T-0215, J-2026-12-30-V).
-[[match]]
-nom = "T-0215 la triple, le papillon et l'historique de pions"
-candidat = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
-reference = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
-jobs = 12
 reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100 SR_BUTTERFLY_THREATS=1 SR_PAWN_HISTORY_WEIGHT=2"
 
 # Les menaces contre le large sans elles : la forme de l'entraînement long (B-0028).

@@ -42,6 +42,8 @@ sans entraînement, à 384 puis 256 unités.
 
 **Le premier réseau, le 30 déc.** : n10r16h384mg400, +11,63 ± 2,80 à `8+0,08` contre la même recette à 512 unités sans menaces, en payant × 1,44 du temps par nœud (J-2026-12-30-K). La suite : T-0210, T-0211, et le temps, B-0175.
 
+**Il bat le réseau qui joue** (J-2026-12-30-AA) : +4,59 ± 2,76 contre n10r16h512g, à deux fois moins de superlots que lui ; son embarquement attend D-0140. Son jumeau à 512 unités s'entraîne (T-0212) ; les paires de pions restent à faire.
+
 ## Satisfait quand
 
 - [ ] le réseau à entrées de menaces, puis celui à paires de pions : entraîné, confronté à son entraîneur, l'attendu écrit avant
