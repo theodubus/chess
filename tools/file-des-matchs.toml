@@ -11,6 +11,15 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
+# Le réseau à menaces à 512 unités contre celui qui joue, un seul regard
+# (J-2026-12-31-N) : il dit la largeur de l'entraînement long, que la carte de
+# Théo attend.
+[[match]]
+nom = "T-0218 réseau à menaces à 512 unités"
+candidat = "317fb48d51bb56cddfeb59b6ac9db3224990e253"
+reference = "7c72b397114157891a7efd757ea90a7c85b8ae9e"
+jobs = 12
+
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
 [[match]]

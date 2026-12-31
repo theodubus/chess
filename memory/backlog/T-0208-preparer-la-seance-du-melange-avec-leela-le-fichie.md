@@ -24,6 +24,8 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 
 **Le 31 déc., la liste est là, pas la licence** (J-2026-12-31-O) : noms, tailles et empreintes dans `tools/references/leela-bt4-2026-12-31.txt` ; les deux jeux ne déclarent aucune licence, et D-0141 demande à Théo s'il veut s'en servir. S'il refuse, la séance se fait sur le fichier qu'on a.
 
+**À corriger dans le script** (J-2026-12-31-N) : l'essai de T-0212 annonçait 13 h 32, le vrai a pris 20 h 18. La durée s'estime sur le premier superlot du vrai, ou l'arrêt descend de trente heures annoncées à vingt.
+
 ## Fait quand
 
 - [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal
