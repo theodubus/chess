@@ -22,6 +22,8 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 
 **Il manque deux choses avant d'écrire le script, le 31 déc.** (J-2026-12-31-L) : la licence et les noms exacts des fichiers, que Théo lit depuis son portable (T-0217), et la largeur, que dira le match de T-0212. L'échelle des scores n'attend rien : l'entraîneur l'ajuste sur un échantillon du fichier et refuse s'il n'y retrouve pas celle de Leela.
 
+**Le 31 déc., la liste est là, pas la licence** (J-2026-12-31-O) : noms, tailles et empreintes dans `tools/references/leela-bt4-2026-12-31.txt` ; les deux jeux ne déclarent aucune licence, et D-0141 demande à Théo s'il veut s'en servir. S'il refuse, la séance se fait sur le fichier qu'on a.
+
 ## Fait quand
 
 - [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal
