@@ -76,7 +76,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, J-2026-12-30-L, J-2026-12-30-T, J-2026-12-31-A, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-30
+> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, J-2026-12-30-L, J-2026-12-30-T, J-2026-12-31-A, J-2026-12-31-I, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-30
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Les verdicts : au journal.
@@ -88,12 +88,12 @@ marges du réseau : F-0008. Les verdicts : au journal.
 | diviseur de la note de la LMR | 5 887 (θ) | 4 000 −2,57, 9 000 −7,20 ; le décalage ± 2 000 plat (± 3,0) | ~0 à +2 | le diviseur par profondeur, le papillon double, à l'écran ; puis SPSA |
 | bonus de la LMR aux nœuds de coupure | 2 plis | contre la base sans bonus, 1 pli +3,29, 2 plis +5,06 ; 3 plis contre 2 −0,09 (± 3,1) | ~0 à +2 | SPSA |
 | relâchement de la LMR en variante principale | 0,16 pli (θ) | quatre formes sans gain démontré, la dernière +1,61 ± 2,23 (C74) | ~0 à +2 | déprioritisé |
-| marge singulière (`SINGULAR_MARGIN`) | ~2·d (θ), dès la profondeur 8 | 10·d contre rien +10,66 ± 3,43 (C41), 20·d +1,13 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L ; un 2e pli à 12 et un 3e à 100, +6,56 ± 2,56, à `60+0,6` +2,37 ± 5,24 (T-0178) | inconnue | l'entrée (T-0215), puis leurs deux marges |
+| marge singulière (`SINGULAR_MARGIN`) | ~2·d (θ), dès la profondeur 8 ; un 2e pli à 12, un 3e à 100 | 10·d contre rien +10,66 ± 3,43 (C41), 20·d +1,13 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L ; les 2e et 3e plis +6,56 ± 2,56, à `60+0,6` +2,37 ± 5,24 (T-0178) | inconnue | les deux marges ; SPSA |
 | historique de correction | 72 à 78 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
 | gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(361·d − 487, 1, 1552)` × 103 %, malus à 77 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
-| papillon | par case de départ et d'arrivée | par camp et par cases attaquées, +5,13 ± 2,50 (T-0171) ; à `60+0,6`, +6,05 ± 5,12 | inconnue | T-0215 |
-| historique de pions | aucun | poids 2, dans l'ordre seul : +4,45 ± 2,56 (T-0172) | inconnue | T-0215 |
+| papillon | par camp, cases et cases attaquées | contre les cases seules, +5,13 ± 2,50 (T-0171) ; à `60+0,6`, +6,05 ± 5,12 | inconnue | la fuite, +3,02 ± 1,80 avant lui (T-0206) |
+| historique de pions | poids 2, dans l'ordre seul | contre rien, +4,45 ± 2,56 (T-0172) ; avec les 2e et 3e plis et le papillon, +15,09 ± 2,55, à `60+0,6` +8,82 ± 4,97 (T-0215) | inconnue | dans la LMR ; SPSA |
 | pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | en mort subite, 20 coups, dure à 4 budgets, au plus la moitié ; avec incrément, la ligne suivante | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, 20 contre 25 +4,34 ± 4,41 et +4,28 ± 4,37 | inconnue | 17 sans incrément |
 | pendule à incrément, sans contrôle annoncé (`INC_…`) | le θ de sa campagne : 15 coups et 3/16, l'incrément entier, dure à 4,06 budgets, au plus 49 % ; douces 1 829, 896, 499, 266, puis 276 ‰ dès douze itérations ; quatre signaux, à faible pente | le θ, +2,93 ± 1,79 (T-0190) ; à `60+0,6`, −3,16 ± 5,16 ; la part des nœuds à 266, −2,73 ± 3,60 | ~0 à +2 | le contrôle de groupe à `60+0,6` ; T-0125, T-0188 ; les seuils du score au réseau suivant |
 | douces par stabilité du coup, hors incrément (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |

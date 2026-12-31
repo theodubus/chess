@@ -15,7 +15,7 @@ forte, que la séance de recherche mesure à moindre coût (T-0157). Attendu inc
 
 **La forme, le 29 déc.** : 768 unités (J-2026-12-27-AE), huit seaux de sortie (J-2026-12-28-B), sans couches (J-2026-12-29-I) ; les menaces, selon le verdict de T-0201.
 
-**Le 30 déc., les menaces y entrent** (J-2026-12-30-K) : 384 unités avec elles battent 512 sans, de +11,63 ± 2,80. Deux écarts contre une même base ne se soustrayant pas, un match direct contre n10r16h768g400 le confirme (T-0210) ; la largeur à menaces se cherche d'abord (T-0211).
+**Le 30 déc., les menaces y entrent** (J-2026-12-30-K) : 384 unités avec elles battent 512 sans, de +11,63 ± 2,80. Deux écarts contre une même base ne se soustrayant pas, un match direct contre n10r16h768g400 le confirme, +3,33 ± 2,76 (J-2026-12-31-J) ; la largeur à menaces se cherche d'abord (T-0211).
 
 **Son rang, le 30 déc.** (D-0138) : après les essais courts qui peuvent encore changer la recette, le mélange avec Leela d'abord (T-0208) ; sur le gagnant de menaces à 384 unités, du large et de menaces à 512.
 
