@@ -449,43 +449,19 @@ mod tests {
     use shallowred::nnue::HIDDEN;
     use viriformat::chess::board::{Board as VfBoard, GameOutcome, WinType};
 
-    // Le réseau des tests a la largeur du binaire, la seule que l'outil
-    // charge (`nnue::HIDDEN`, que fixe le réseau embarqué), quatre seaux de
-    // roi et huit de sortie. Aucun test n'asserte rien qui lui soit propre ;
-    // embarquer un réseau d'une largeur absente d'ici demande d'en prendre un
-    // de la sienne dans `reseaux/`.
-    const WIDE: &str = match HIDDEN {
-        384 => concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../reseaux/n10h384-768x4hm-384-s8-800.bin"
-        ),
-        _ => concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../reseaux/n10h512-768x4hm-512-s8-800.bin"
-        ),
-    };
-
-    // Dix seaux de roi, à 512 unités : un réseau à refuser à seize, quelle
-    // que soit la largeur du binaire.
+    // Les réseaux des tests ont la largeur du binaire, la seule que l'outil
+    // charge (`nnue::HIDDEN`, que fixe le réseau embarqué) : quatre seaux de
+    // roi pour l'un, dix pour l'autre, huit seaux de sortie chacun. Aucun
+    // test n'asserte rien qui leur soit propre ; embarquer un réseau d'une
+    // autre largeur demande d'en prendre deux de la sienne dans `reseaux/`.
+    const WIDE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../reseaux/n10h512-768x4hm-512-s8-800.bin"
+    );
     const WIDE_R10: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../reseaux/n10r10h512-768x10hm-512-s8-800.bin"
     );
-
-    /// Un second réseau à la largeur du binaire, dix seaux de roi, nul
-    /// partout, écrit dans `dir` : aucun réseau entraîné n'a dix seaux à
-    /// chaque largeur, et les tests n'en demandent qu'un autre que `WIDE`.
-    fn ten_buckets(dir: &std::path::Path) -> String {
-        let arch = Arch {
-            king_buckets: Some(KING_BUCKETS_10),
-            output_buckets: 8,
-            threats: false,
-            layers: None,
-        };
-        let path = dir.join(format!("dix-seaux-{}.bin", std::process::id()));
-        std::fs::write(&path, vec![0u8; arch.file_bytes()]).unwrap();
-        path.to_str().unwrap().to_owned()
-    }
 
     // Un réseau de 256 unités : la largeur du binaire jusqu'au 30 nov. 2026,
     // une autre depuis.
@@ -699,10 +675,7 @@ mod tests {
         let (mean, half) = sums.estimate(&sums.per_network[0]);
         assert!(mean > 0.0 && half > 0.0);
 
-        let other = [
-            reference(),
-            candidate(&format!("{}:10:8", ten_buckets(&dir))),
-        ];
+        let other = [reference(), candidate(&format!("{WIDE_R10}:10:8"))];
         let sums = measure_file(&path, &other).unwrap();
         assert_ne!(sums.estimate(&sums.per_gap[1]).0, 0.0);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -781,10 +754,6 @@ mod tests {
         // Et les réseaux à quatre et dix seaux, refusés à seize.
         assert!(parse_candidate(&format!("{WIDE}:16:8")).is_err());
         assert!(parse_candidate(&format!("{WIDE_R10}:16:8")).is_err());
-        let ten = ten_buckets(&std::env::temp_dir());
-        assert!(parse_candidate(&format!("{ten}:10:8")).is_ok());
-        assert!(parse_candidate(&format!("{ten}:16:8")).is_err());
-        std::fs::remove_file(&ten).unwrap();
         std::fs::remove_file(&path).unwrap();
     }
 }
