@@ -21,6 +21,8 @@ BT4, +17,70 ± 5,81 puis +25,01 ± 6,65. Ce sont d'autres fichiers que T60 et T7
 
 **Préparée depuis le 30 déc.** (T-0208) : la séance des menaces est finie et la carte libre ; les parties relues par BT4 sont publiées, sous deux noms que cite le wiki de l'entraîneur de Stockfish.
 
+**Le réglage fin sur BT4** (J-2026-12-31-Q) : à essayer avant l'entraînement long si le point du mélange (T-0208) est à zéro ou dessous.
+
 ## Satisfait quand
 
 - [ ] l'agent a décidé de la tester ou de l'abandonner, marge contre coût (D-0021)

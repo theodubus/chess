@@ -44,6 +44,8 @@ sans entraînement, à 384 puis 256 unités.
 
 **Embarqué le 31 déc.** (J-2026-12-31-H) : +4,59 ± 2,76 contre n10r16h512g, à deux fois moins de superlots que lui. Son jumeau à 512 unités s'entraîne (T-0212) ; les paires de pions restent à faire.
 
+**Les paires de pions, avant l'entraînement long** (J-2026-12-31-Q) : lire d'abord ce que d'autres moteurs en publient, puis mesurer leur temps par nœud sans entraînement ; un réseau ne se propose que si le gain à nœuds égaux dépasse ce que ce temps coûte à l'étalon.
+
 ## Satisfait quand
 
 - [ ] le réseau à entrées de menaces, puis celui à paires de pions : entraîné, confronté à son entraîneur, l'attendu écrit avant

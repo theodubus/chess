@@ -21,6 +21,8 @@ toujours sous le seuil. **Rouvert le 25 déc. par un levier d'inférence**, T-01
 à 400 superlots, à côté d'une base de même durée. Le volume, lui, ne l'avait pas rouvert : +1,7 ± 3,9 pour × 1,43 de données
 (J-2026-12-24-AX). À relire au verdict de B-0028, un réseau plus large demandant plus de passes.
 
+**À menaces, le 31 déc.** (J-2026-12-31-Q) : 768 unités se proposent à Théo si 512 bat 384 d'au moins +10 Elo au point (T-0218), le seuil de D-0007 ; 27 à 30 h de carte, × 1,305 du temps par nœud contre 384 (J-2026-12-30-M).
+
 ## Satisfait quand
 
 - [x] Théo a dit le seuil qui sépare un gain réel d'un gain marginal

@@ -11,4 +11,5 @@ Le candidat se reprend en révoquant sa révocation, `b1860e7d` ; sa sonde des m
 
 - [ ] le verdict au journal, contre son attendu
 - [ ] s'il gagne, il est embarqué (skill `embarquer-un-reseau`), après huit jobs à `60+0,6` si le point passe +5
+- [ ] à +10 ou plus au point, 768 unités à menaces proposées à Théo (B-0022, D-0007) ; en dessous, la raison de ne pas le faire
 - [ ] la largeur de l'entraînement long, 384 ou 512 unités, écrite dans B-0028 et T-0208

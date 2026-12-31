@@ -7,6 +7,8 @@ La sortie est la dernière couche : 8 × 1 024 poids, un sur mille du réseau. D
 
 Chaque seau doit voir assez de positions : le compter sur les données avant, le seau mort des seize sorties étant la faute à ne pas refaire.
 
+**Le seuil du compte** (J-2026-12-31-Q) : la séance se propose si le moins fourni des nouveaux seaux voit au moins autant de positions que le moins fourni des huit d'aujourd'hui. Elle vient après le mélange et avant l'entraînement long.
+
 ## Fait quand
 
 - [ ] le nombre de positions par seau, compté sur nos données, au journal
