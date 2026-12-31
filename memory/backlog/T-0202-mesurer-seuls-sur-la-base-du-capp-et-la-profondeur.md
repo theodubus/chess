@@ -12,4 +12,4 @@ Leur groupe rend +0,52 ± 2,54 sur la base du `θ`, quand chacun rendait un peu 
 ## Fait quand
 
 - [x] les deux formes en réglages éteints, `main` au nœud près, leur rang calculé comme en J-2026-12-28-AA et leur match dans la file ; ou la raison écrite de ne pas les jouer (J-2026-12-30-H)
-- [ ] leurs deux verdicts au journal
+- [ ] leurs deux verdicts au journal : la profondeur abaissée n'est pas adoptée, +1,96 ± 1,78 au second regard pour un seuil de +1,98 (J-2026-12-31-S) ; `capp` attend ses deux derniers jobs
