@@ -22,7 +22,7 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 
 **Il manque deux choses avant d'écrire le script, le 31 déc.** (J-2026-12-31-L) : la licence et les noms exacts des fichiers, que Théo lit depuis son portable (T-0217), et la largeur, que dira le match de T-0212. L'échelle des scores n'attend rien : l'entraîneur l'ajuste sur un échantillon du fichier et refuse s'il n'y retrouve pas celle de Leela.
 
-**Le 31 déc., la liste est là, pas la licence** (J-2026-12-31-O) : noms, tailles et empreintes dans `tools/references/leela-bt4-2026-12-31.txt` ; les deux jeux ne déclarent aucune licence, et D-0141 demande à Théo s'il veut s'en servir. S'il refuse, la séance se fait sur le fichier qu'on a.
+**Le 31 déc., la liste est là, pas la licence** (J-2026-12-31-O) : noms, tailles et empreintes dans `tools/references/leela-bt4-2026-12-31.txt` ; les deux jeux ne déclarent aucune licence, et Théo accepte de s'en servir (D-0141, J-2026-12-31-Q), avec la mention d'ADR-0030. Reste à choisir le fichier.
 
 **À corriger dans le script** (J-2026-12-31-N) : l'essai de T-0212 annonçait 13 h 32, le vrai a pris 20 h 18. La durée s'estime sur le premier superlot du vrai, ou l'arrêt descend de trente heures annoncées à vingt.
 

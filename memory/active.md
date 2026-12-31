@@ -19,6 +19,6 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 1. Le balayage de mutation de T-0215, puis la clôture de L-0104 et de L-0103.
 2. Le verdict de n10r16h512mg400 (T-0218) : il dit la largeur de l'entraînement long, et s'il s'embarque.
-3. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208), quand D-0141 a sa réponse et que la largeur est connue. Puis les seaux par dames (T-0214), avant l'entraînement long (D-0138), à 800 superlots puis à 1 600 (D-0139).
+3. La séance suivante de la carte de Théo : le mélange avec Leela (T-0208), dès que la largeur est connue. Puis ce qui reste avant l'entraînement long : J-2026-12-31-Q.
 4. La fuite, adoptée à +3,02 ± 1,80 sur l'ancienne base, se recompose sur `main` avec les prochains gagnants de la file (J-2026-12-31-K, T-0206).
 5. Remplir la file les 1er et 2 janvier (T-0167) : elle se vide vers le 3 au matin.
