@@ -7,9 +7,11 @@ Douze jobs à `8+0,08` en tête de la file, le candidat `317fb48d` contre son pa
 
 Le candidat se reprend en révoquant sa révocation, `b1860e7d` ; sa sonde des marges est faite, il joue à 2,85.
 
+**Le 31 déc., pas démontré** : −1,82 ± 2,61 à `8+0,08` (J-2026-12-31-R). Il ne s'embarque pas ; huit jobs à `60+0,6`, en tête de la file, tranchent la largeur de l'entraînement long, leur critère au même endroit.
+
 ## Fait quand
 
 - [ ] le verdict au journal, contre son attendu
 - [ ] s'il gagne, il est embarqué (skill `embarquer-un-reseau`), après huit jobs à `60+0,6` si le point passe +5
-- [ ] à +10 ou plus au point, 768 unités à menaces proposées à Théo (B-0022, D-0007) ; en dessous, la raison de ne pas le faire
+- [x] à +10 ou plus au point, 768 unités à menaces proposées à Théo (B-0022, D-0007) ; en dessous, la raison de ne pas le faire (J-2026-12-31-R : le pas d'avant rend −1,82)
 - [ ] la largeur de l'entraînement long, 384 ou 512 unités, écrite dans B-0028 et T-0208

@@ -11,25 +11,18 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le réseau à menaces à 512 unités contre celui qui joue, un seul regard
-# (J-2026-12-31-N) : il dit la largeur de l'entraînement long, que la carte de
-# Théo attend.
+# Le réseau à menaces à 512 unités contre celui qui joue, son contrôle long : son
+# point dit la largeur de l'entraînement long (J-2026-12-31-R).
 [[match]]
-nom = "T-0218 réseau à menaces à 512 unités"
+nom = "T-0218 réseau à menaces à 512 unités, à 60+0,6"
 candidat = "317fb48d51bb56cddfeb59b6ac9db3224990e253"
 reference = "7c72b397114157891a7efd757ea90a7c85b8ae9e"
-jobs = 12
+jobs = 8
+cadence = "60+0.6"
+parties = 330
 
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
-[[match]]
-nom = "T-0202 profondeur abaissée, sur la base du θ"
-candidat = "77e301f6095b4ebeed0e06300164b42a2266b835"
-reference = "77e301f6095b4ebeed0e06300164b42a2266b835"
-regards = 2
-abandon = true
-reglages = "SR_RAISE_PLIES=2 SR_LMR_NOTE_OFFSET=2800"
-
 [[match]]
 nom = "T-0202 captures perdantes réduites, base du θ"
 candidat = "77e301f6095b4ebeed0e06300164b42a2266b835"

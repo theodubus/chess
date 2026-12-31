@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I, J-2026-12-30-K, J-2026-12-30-U, J-2026-12-30-AA, J-2026-12-31-F, J-2026-12-31-H · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 30 déc. · date : 2026-12-31
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I, J-2026-12-30-K, J-2026-12-30-U, J-2026-12-30-AA, J-2026-12-31-F, J-2026-12-31-H, J-2026-12-31-J, J-2026-12-31-R · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 30 déc. · date : 2026-12-31
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -65,8 +65,8 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 24,00 G au réseau qui joue | doubler +7,38 ± 3,40 ; × 1,43 à 800 superlots, +1,7 ± 3,9 par différence | inconnue à 5 passes | après B-0028 |
 | étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
-| largeur | 384 avec menaces, qui joue | sans elles, 768 contre 512, à 400 superlots, +9,10 ± 2,67 | 0 à +6 au pas suivant | 512 avec menaces (T-0212) |
-| entrées de menaces | 59 808, au réseau qui joue | 384 unités avec elles contre 512 sans, à 400 superlots : +11,63 ± 2,80 ; à `60+0,6`, +22,27 ± 5,48 | inconnue | contre 768 sans elles (T-0210) |
+| largeur | 384 avec menaces, qui joue | 512 avec elles, −1,82 ± 2,61 ; sans elles, 768 contre 512, +9,10 ± 2,67 | ~0 à `8+0,08` | 512 à `60+0,6` (T-0218) |
+| entrées de menaces | 59 808, au réseau qui joue | 384 unités avec elles contre 512 sans, à 400 superlots : +11,63 ± 2,80 ; à `60+0,6`, +22,27 ± 5,48 ; contre 768 sans elles, +3,33 ± 2,76 | inconnue | les paires de pions |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 ; 16, le premier jamais entraîné, −9,68 ± 2,70 | inconnue | B-0171 |
 | couches cachées | aucune | 16x32 à huit bits, contre la même largeur sans elles : à 512 +2,03 ± 2,70, à `60+0,6` +3,42 ± 5,34 ; à 768 −6,23 ± 2,72 | sous zéro à `8+0,08` | une inférence moins chère |
