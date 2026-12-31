@@ -554,55 +554,84 @@ mod tests {
     /// elles. Ce qui sépare le moteur du graphe est alors l'arrondi des
     /// activations et des poids ; une échelle, un groupe ou une sortie mal
     /// rangés donneraient des centaines de centièmes.
+    ///
+    /// Chaque position se juge sur la médiane de cinq tirages : sur un seul,
+    /// l'arrondi d'un réseau au hasard dépasse la borne plus souvent qu'il ne
+    /// la tient, à toute largeur, et le test passait par sa graine
+    /// (J-2026-12-31-F). Une faute de rangement, elle, est de tous les tirages.
     #[test]
     fn le_moteur_a_huit_bits_evalue_les_couches_comme_l_entraineur() {
-        for layers in &LAYERS[1..] {
-            confront_in_bytes(*layers);
-        }
+        std::thread::scope(|scope| {
+            for layers in &LAYERS[1..] {
+                scope.spawn(|| confront_in_bytes(*layers));
+            }
+        });
     }
 
     /// Une forme de couches, à huit bits, contre son graphe.
     fn confront_in_bytes(layers: Option<Layers>) {
+        const DRAWS: usize = 5;
         let definition = definition(&pieces(), layers, LossPower::Two.function());
         let forward = definition.lower_forward(1).unwrap();
-        let trained = weights(&definition, 0x8B17, layers);
-        let mut without = trained.clone();
-        assert!(without.set("l0t", TValue::F32(vec![0.0; HIDDEN * THREATS])));
         let pieces_only = Arch {
             threats: false,
             ..arch(layers)
         };
-        let cases = [
-            (&trained, threat_format(layers), arch(layers)),
-            (&without, saved_format(layers), pieces_only),
-        ];
-        let mut seen = Vec::new();
-        for (weights, format, arch) in cases {
-            let bytes = weights.to_quantised_buffer(&format.unwrap(), true).unwrap();
-            let network = Network::from_bytes_with(&bytes, arch).unwrap().in_bytes();
-            let (mut gaps, mut sizes) = (Vec::new(), Vec::new());
-            for fen in FENS {
-                let board: Board = fen.parse().unwrap();
-                let engine = network.evaluate(&network.refresh(&board), &board);
-                let inputs = batch(&[position(fen, 0, "0.0")]);
-                let outputs = compute(&definition, &forward, weights, &inputs);
-                let trainer = SCALE as f32 * outputs[&0].f32()[0];
-                gaps.push((engine as f32 - trainer).abs());
-                sizes.push(trainer.abs());
+        // Par cas, par position : l'écart au graphe à chaque tirage, celui
+        // d'un graphe au seau abîmé, et la taille de l'évaluation.
+        let mut seen = vec![vec![[const { Vec::new() }; 3]; FENS.len()]; 2];
+        for draw in 0..DRAWS {
+            let trained = weights(&definition, 0x8B17 + draw as u64, layers);
+            let mut without = trained.clone();
+            assert!(without.set("l0t", TValue::F32(vec![0.0; HIDDEN * THREATS])));
+            let cases = [
+                (&trained, threat_format(layers), arch(layers)),
+                (&without, saved_format(layers), pieces_only),
+            ];
+            for ((weights, format, arch), seen) in cases.into_iter().zip(&mut seen) {
+                let bytes = weights.to_quantised_buffer(&format.unwrap(), true).unwrap();
+                let network = Network::from_bytes_with(&bytes, arch).unwrap().in_bytes();
+                // Le témoin : les sorties d'un seul seau décalées d'un rang.
+                let mut shifted = weights.clone();
+                let mut values = weights.get("l1w").values.f32().to_vec();
+                let l1 = layers.unwrap().l1;
+                for column in values.chunks_exact_mut(l1 * ARCH.output_buckets) {
+                    let last = column.len() - l1;
+                    column[last..].rotate_left(1);
+                }
+                assert!(shifted.set("l1w", TValue::F32(values)));
+                for (fen, seen) in FENS.iter().zip(seen) {
+                    let board: Board = fen.parse().unwrap();
+                    let engine = network.evaluate(&network.refresh(&board), &board) as f32;
+                    let inputs = batch(&[position(fen, 0, "0.0")]);
+                    let trainer = |weights: &ModelWeights| {
+                        SCALE as f32 * compute(&definition, &forward, weights, &inputs)[&0].f32()[0]
+                    };
+                    let right = trainer(weights);
+                    seen[0].push((engine - right).abs());
+                    seen[1].push((engine - trainer(&shifted)).abs());
+                    seen[2].push(right.abs());
+                }
             }
-            gaps.sort_unstable_by(f32::total_cmp);
-            sizes.sort_unstable_by(f32::total_cmp);
-            seen.push((
-                gaps[gaps.len() / 2],
-                gaps[gaps.len() - 1],
-                sizes[sizes.len() / 2],
-            ));
         }
-        println!("écart médian, écart maximal, évaluation médiane : {seen:?}, {layers:?}");
-        for (median, max, size) in seen {
+        let median = |values: &mut Vec<f32>| {
+            values.sort_unstable_by(f32::total_cmp);
+            values[values.len() / 2]
+        };
+        for seen in &mut seen {
+            let mut columns = [const { Vec::new() }; 3];
+            for position in seen {
+                for (column, values) in columns.iter_mut().zip(position) {
+                    column.push(median(values));
+                }
+            }
+            let middle = columns.each_mut().map(median);
+            let worst = columns.each_ref().map(|column| column[column.len() - 1]);
+            println!("écart, témoin, taille : médianes {middle:?}, pires {worst:?}, {layers:?}");
             // Le tiers du critère qui juge un vrai réseau ; mal rangé, l'écart
             // serait de l'ordre de l'évaluation elle-même.
-            assert!(median <= 5.0 && max <= 16.0 && size > 30.0);
+            assert!(middle[0] <= 5.0 && worst[0] <= 16.0 && middle[2] > 30.0);
+            assert!(worst[1] > 16.0, "un seau mal rangé ne se verrait pas");
         }
     }
 
