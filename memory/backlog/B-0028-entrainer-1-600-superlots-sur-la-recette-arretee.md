@@ -21,6 +21,8 @@ forte, que la séance de recherche mesure à moindre coût (T-0157). Attendu inc
 
 **Ce que le plan ne dira pas, le 30 déc.**, sur une question de Théo : les finalistes ont 400 superlots, donc le match du réseau long rendra 400 contre 1 600, pas 800 contre 1 600. Un point de sauvegarde à 800 n'y répond pas : le pas y est encore haut, alors qu'une recette à 800 l'a fini. **Retenu par Théo** (D-0139) : entraîner d'abord 800 superlots, puis 1 600, chacun contre le précédent à `8+0,08`, douze jobs. Cela coûte la moitié de carte en plus, donne un réseau à embarquer entre les deux, et permet de s'arrêter si 800 ne paie pas.
 
+**Ce qui reste avant lui, le 31 déc.** : la table de J-2026-12-31-Q. La largeur, le mélange et les seaux par dames, sûrs ; les paires de pions, 768 unités et le réglage fin, selon ce que les premiers rendent.
+
 ## Satisfait quand
 
 - [ ] le gagnant est entraîné à 800 superlots et mesuré contre le même à 400

@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0141-entrainer-un-reseau-sur-des-parties-de-leela-relue.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-31"
+canal = "conversation"
+citation = "Valider"
+empreinte = "sha256:f511b40829eb1fdd09509eeb5b23c76040a2f2e5a13cddbd629e29f2d30d9055"
