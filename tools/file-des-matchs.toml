@@ -11,34 +11,8 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Les trois gagnants de la recherche, leur contrôle long avant l'entrée
-# (ADR-0055, T-0215, J-2026-12-31-D).
-[[match]]
-nom = "T-0215 les trois gagnants, contrôle à 60+0,6"
-candidat = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
-reference = "bd7fdfadbe4130adf587949f78cc4bd202b1a176"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_SINGULAR_DOUBLE_MARGIN=12 SR_SINGULAR_TRIPLE_MARGIN=100 SR_BUTTERFLY_THREATS=1 SR_PAWN_HISTORY_WEIGHT=2"
-
-# Les menaces contre le large sans elles : la forme de l'entraînement long (B-0028).
-[[match]]
-nom = "T-0210 réseau à menaces contre le large"
-candidat = "ecb29123c0eb91610ad5fba7e808235606a64409"
-reference = "a9ce595c700fe0b13bbfa9da25be2468d4cb3fe4"
-jobs = 12
-
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
-[[match]]
-nom = "T-0171 fuite dans l'ordre des tranquilles"
-candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-regards = 2
-abandon = true
-reglages = "SR_ESCAPE_WEIGHT=20"
-
 [[match]]
 nom = "T-0202 profondeur abaissée, sur la base du θ"
 candidat = "77e301f6095b4ebeed0e06300164b42a2266b835"
@@ -109,14 +83,6 @@ reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375"
-
-[[match]]
-nom = "T-0172 papillon par camp"
-candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-regards = 2
-abandon = true
-reglages = "SR_BUTTERFLY_SIDES=1"
 
 [[match]]
 nom = "T-0188 retard, sur la pendule réglée"

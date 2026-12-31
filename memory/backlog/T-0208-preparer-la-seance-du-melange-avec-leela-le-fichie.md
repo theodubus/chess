@@ -20,6 +20,8 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 
 **La base change** depuis que les menaces ont gagné : ce n'est plus n10r16h512g400 mais le gagnant à menaces, 384 ou 512 unités selon le match de T-0212, puisque c'est sur lui que l'entraînement long se fera. La séance coûte alors ~14 à 17 h de carte au lieu de ~9.
 
+**Il manque deux choses avant d'écrire le script, le 31 déc.** (J-2026-12-31-L) : la licence et les noms exacts des fichiers, que Théo lit depuis son portable (T-0217), et la largeur, que dira le match de T-0212. L'échelle des scores n'attend rien : l'entraîneur l'ajuste sur un échantillon du fichier et refuse s'il n'y retrouve pas celle de Leela.
+
 ## Fait quand
 
 - [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal

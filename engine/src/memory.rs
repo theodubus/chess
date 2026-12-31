@@ -15,7 +15,7 @@
 
 use std::mem::MaybeUninit;
 
-use crate::search::{CORRECTION_SIZE, PIECE_TO};
+use crate::search::{BUTTERFLY_SIZE, CORRECTION_SIZE, PAWN_STRUCTURES, PIECE_TO};
 
 /// Une grande page : 2 Mo, en `x86_64` comme en `aarch64` à pages de 4 Ko.
 #[cfg(any(target_os = "linux", test))]
@@ -67,8 +67,10 @@ pub(crate) fn vec_with_capacity<T>(capacity: usize) -> Vec<T> {
 #[cfg_attr(target_os = "linux", repr(C, align(2_097_152)))]
 #[cfg_attr(not(target_os = "linux"), repr(C, align(64)))]
 pub(crate) struct Histories {
-    /// Table butterfly indexée par case de départ puis d'arrivée.
-    pub(crate) butterfly: [i16; 64 * 64],
+    /// Le papillon : la note d'un coup par camp, par cases de départ et
+    /// d'arrivée, et selon que l'adversaire attaque l'une et l'autre — voir
+    /// `butterfly_index`.
+    pub(crate) butterfly: [i16; BUTTERFLY_SIZE],
     /// Historique de continuation (A20) : la note d'un coup tranquille
     /// SACHANT un coup qui le précède — celui de l'adversaire, et le nôtre
     /// avant lui —, indexée par la pièce et la case d'arrivée du coup
@@ -99,6 +101,11 @@ pub(crate) struct Histories {
     /// Voir `pawn_correction` : `PIECE_TO²` entrées, l'avant-dernier coup puis
     /// le dernier.
     pub(crate) continuation_correction: [i16; PIECE_TO * PIECE_TO],
+    /// L'historique de pions : la note d'une pièce et de sa case d'arrivée
+    /// SACHANT la structure de pions, `PIECE_TO` entrées par structure, 0,75
+    /// Mio. Conservé d'un coup à l'autre, vidé par `ucinewgame`, comme la
+    /// continuation. Voir `pawn_history_start`.
+    pub(crate) pawn: [i16; PAWN_STRUCTURES * PIECE_TO],
 }
 
 // Deux grandes pages, pas une de plus : une table qui grandirait en
@@ -196,5 +203,6 @@ mod tests {
         assert!(histories.minor_correction.iter().all(|&v| v == 0));
         assert!(histories.non_pawn_correction.iter().all(|&v| v == 0));
         assert!(histories.continuation_correction.iter().all(|&v| v == 0));
+        assert!(histories.pawn.iter().all(|&v| v == 0));
     }
 }

@@ -258,6 +258,22 @@ reglage! {
     SINGULAR_SIXTEENTHS: i32 = -30
 }
 
+reglage! {
+    /// De combien il faut que les autres coups tombent sous `sbeta`, en unités
+    /// du réseau, pour que le coup singulier gagne un DEUXIÈME pli, hors de la
+    /// variante principale — voir [`extra_singular_plies`] (T-0178).
+    SINGULAR_DOUBLE_MARGIN: i32 = 12
+}
+
+reglage! {
+    /// La même, pour un troisième pli.
+    SINGULAR_TRIPLE_MARGIN: i32 = 100
+}
+
+/// Au plus tant d'extensions doubles ou triples par chemin : sans borne, une
+/// suite de coups singuliers s'approfondirait à chaque pas au lieu de finir.
+const MAX_DOUBLE_EXTENSIONS: u32 = 6;
+
 /// Profondeur minimale pour réduire un coup tardif.
 const LMR_MIN_DEPTH: i32 = 3;
 
@@ -378,10 +394,13 @@ impl Slate {
 const NO_KEY: i32 = 0;
 
 /// Ce qui rend positive la note d'un tranquille, somme de trois historiques en
-/// `i16` : les bornes se vérifient à la compilation.
+/// `i16` et de l'historique de pions sous son poids : les bornes se vérifient à
+/// la compilation.
 const QUIET_NOTE_BIAS: i32 = 1 << 17;
-const _: () = assert!(3 * (i16::MIN as i32) + QUIET_NOTE_BIAS > 0);
-const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_BIAS < 1 << 18);
+const QUIET_NOTE_PAWNS: i32 = PAWN_HISTORY_WEIGHT * PAWN_HISTORY_CAP as i32;
+const _: () = assert!(PAWN_HISTORY_WEIGHT >= 0, "PAWN_HISTORY_WEIGHT >= 0");
+const _: () = assert!(3 * (i16::MIN as i32) - QUIET_NOTE_PAWNS + QUIET_NOTE_BIAS > 0);
+const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_PAWNS + QUIET_NOTE_BIAS < 1 << 18);
 
 /// Un coup tranquille en une clé de 32 bits : sa note au-dessus, ses cases
 /// au-dessous.
@@ -716,6 +735,9 @@ pub struct Search {
     /// enfants, donc ses entrées des plis au-dessus sont toujours celles du
     /// chemin courant.
     evals: Vec<Option<i32>>,
+    /// Les extensions doubles ou triples du chemin courant, bornées par
+    /// [`MAX_DOUBLE_EXTENSIONS`].
+    double_extensions: u32,
     /// Par ply, le coup EXCLU d'une recherche singulière (C41) : elle cherche
     /// le nœud sans le coup de la table, pour savoir s'il est seul à tenir.
     /// Écrit et effacé par le nœud qui teste, au MÊME ply — la recherche
@@ -790,6 +812,9 @@ pub struct Search {
     /// (`search_sans_neg`) des tests d'arbre.
     #[cfg(test)]
     negative_extended: bool,
+    /// Le plus grand compte d'extensions doubles vu sur un chemin.
+    #[cfg(test)]
+    most_doubled: u32,
     /// Fait vérifier à chaque évaluation que les accumulateurs dérivés coup
     /// par coup sont ceux d'un recalcul complet, et compte les vérifications
     /// — sans ce compte, un test qui ne passerait jamais par là resterait
@@ -840,6 +865,7 @@ impl Search {
             lmr: build_lmr_table(),
             moved: vec![None; MAX_PLY + 1],
             evals: vec![None; MAX_PLY + 1],
+            double_extensions: 0,
             excluded: vec![None; MAX_PLY + 1],
             scratch: Slate::stack(),
             params: eval::Params::DEFAULT,
@@ -864,6 +890,8 @@ impl Search {
             negative_extensions: true,
             #[cfg(test)]
             negative_extended: false,
+            #[cfg(test)]
+            most_doubled: 0,
             #[cfg(test)]
             checked_accumulators: None,
         }
@@ -1173,9 +1201,11 @@ impl Search {
         self.killers.fill([0; 2]);
         self.histories.butterfly.fill(0);
         self.histories.continuation.fill(0);
+        self.histories.pawn.fill(0);
         self.clear_correction();
         for helper in &mut self.helpers {
             helper.histories.continuation.fill(0);
+            helper.histories.pawn.fill(0);
             helper.clear_correction();
         }
     }
@@ -1657,9 +1687,13 @@ impl Search {
         }
 
         self.remember_killer(mv, ply);
-        let index = mv.from as usize * 64 + mv.to as usize;
+        let index = butterfly_index(board.side_to_move(), attacked_squares(board), mv);
         if let Some(value) = self.histories.butterfly.get_mut(index) {
             learn(value, bonus, BUTTERFLY_CAP);
+        }
+        let index = pawn_history_start(board) + target;
+        if let Some(value) = self.histories.pawn.get_mut(index) {
+            learn(value, bonus, PAWN_HISTORY_CAP);
         }
     }
 
@@ -1681,8 +1715,9 @@ impl Search {
     ///
     /// Ne sert plus qu'à la quiescence en échec, par [`Search::ordered_moves`] :
     /// `negamax` ordonne par étages ([`MovePicker`]), et la quiescence met le
-    /// coup de la table en tête après ce tri, pas par une note.
-    fn score_move(&self, board: &Board, mv: Move, ply: usize) -> i32 {
+    /// coup de la table en tête après ce tri, pas par une note. `attacked` est
+    /// [`attacked_squares`] de `board`.
+    fn note_move(&self, board: &Board, mv: Move, ply: usize, attacked: BitBoard) -> i32 {
         let score = tactical_score(board, mv);
         if score > 0 {
             return score;
@@ -1697,7 +1732,13 @@ impl Search {
                 return SCORE_KILLER_2;
             }
         }
-        self.history_score(mv)
+        self.history_score(butterfly_index(board.side_to_move(), attacked, mv))
+    }
+
+    /// [`Search::note_move`] pour un coup seul, ses cases attaquées comprises.
+    #[cfg(test)]
+    fn score_move(&self, board: &Board, mv: Move, ply: usize) -> i32 {
+        self.note_move(board, mv, ply, attacked_squares(board))
     }
 
     /// LE MALUS D'HISTORIQUE (C49) : à une coupure par un coup tranquille,
@@ -1714,14 +1755,16 @@ impl Search {
         context: [Option<usize>; 2],
     ) {
         let malus = history_malus(depth, MALUS_PERCENT);
+        let (side, attacked) = (board.side_to_move(), attacked_squares(board));
+        let pawns = pawn_history_start(board);
         for &mv in tried {
             let target = piece_to(board, mv);
-            if let Some(value) = self
-                .histories
-                .butterfly
-                .get_mut(mv.from as usize * 64 + mv.to as usize)
-            {
+            let index = butterfly_index(side, attacked, mv);
+            if let Some(value) = self.histories.butterfly.get_mut(index) {
                 learn(value, -malus, BUTTERFLY_CAP);
+            }
+            if let Some(value) = self.histories.pawn.get_mut(pawns + target) {
+                learn(value, -malus, PAWN_HISTORY_CAP);
             }
             for previous in context.into_iter().flatten() {
                 if let Some(value) = self
@@ -1735,19 +1778,21 @@ impl Search {
         }
     }
 
-    /// La note d'historique d'un coup tranquille.
-    fn history_score(&self, mv: Move) -> i32 {
+    /// La note d'historique d'un coup tranquille, à son [`butterfly_index`].
+    fn history_score(&self, index: usize) -> i32 {
         self.histories
             .butterfly
-            .get(mv.from as usize * 64 + mv.to as usize)
+            .get(index)
             .copied()
             .map_or(0, i32::from)
     }
 
-    /// La note d'un coup tranquille dans l'étage des tranquilles : le
-    /// papillon, plus la continuation sachant chacun des deux coups qui
-    /// précèdent. `target` est l'index [`piece_to`] du coup.
-    fn quiet_score(&self, mv: Move, target: usize, context: [Option<usize>; 2]) -> i32 {
+    /// La note d'un coup tranquille que lit la LMR : le papillon, plus la
+    /// continuation sachant chacun des deux coups qui précèdent. `butterfly`
+    /// est l'index [`butterfly_index`] du coup, `target` son index
+    /// [`piece_to`]. L'ordre y ajoute l'historique de pions, que la LMR ne lit
+    /// pas ([`Search::quiet_keys`]).
+    fn quiet_score(&self, butterfly: usize, target: usize, context: [Option<usize>; 2]) -> i32 {
         let [reply, follow] = context.map(|previous| {
             previous
                 .and_then(|previous| {
@@ -1758,40 +1803,46 @@ impl Search {
                 })
                 .map_or(0, i32::from)
         });
-        weigh_quiet([self.history_score(mv), reply, follow], QUIET_WEIGHTS)
+        weigh_quiet(
+            [self.history_score(butterfly), reply, follow],
+            QUIET_WEIGHTS,
+        )
     }
 
-    /// Les trois lignes dont la somme, à la case d'arrivée, vaut
-    /// [`Search::quiet_score`] : le papillon de `from`, et la continuation de
-    /// la pièce sous chacun des deux coups qui précèdent. Prises une fois par
-    /// pièce : l'étage des tranquilles note une trentaine de coups, et trois
-    /// recherches par coup y coûtaient plus que les notes (B-0162).
+    /// Les lignes dont la somme, à la case d'arrivée, vaut
+    /// [`Search::quiet_score`] : le papillon de `from`, vers une case tranquille
+    /// puis vers une case de `attacked`, et la continuation de la pièce sous
+    /// chacun des deux coups qui précèdent. Prises une fois par pièce : l'étage
+    /// des tranquilles note une trentaine de coups, et trois recherches par coup
+    /// y coûtaient plus que les notes (B-0162).
     fn quiet_rows(
         &self,
         side: Color,
         piece: Piece,
         from: Square,
+        attacked: BitBoard,
         context: [Option<usize>; 2],
-    ) -> [&[i16; 64]; 3] {
-        const NOTHING: &[i16; 64] = &[0; 64];
-        fn row(table: &[i16], start: usize) -> Option<&[i16; 64]> {
-            table.get(start..).and_then(<[i16]>::first_chunk)
-        }
+    ) -> [&[i16; 64]; 4] {
         let first = piece_to_index(side, piece, Square::A1);
         let [theirs, ours] = context.map(|previous| {
             previous
                 .and_then(|previous| row(&self.histories.continuation, previous * PIECE_TO + first))
                 .unwrap_or(NOTHING)
         });
-        let butterfly = row(&self.histories.butterfly, from as usize * 64).unwrap_or(NOTHING);
-        [butterfly, theirs, ours]
+        let [spared, hit] = [false, true].map(|to| {
+            let start = butterfly_row(side, attacked.has(from), to, from);
+            row(&self.histories.butterfly, start).unwrap_or(NOTHING)
+        });
+        [spared, hit, theirs, ours]
     }
 
     /// Écrit dans `keys` une clé par coup TRANQUILLE du nœud ([`quiet_key`]),
     /// dans l'ordre du générateur, complète le dernier paquet de
     /// [`KEY_LANES`] par des [`NO_KEY`], et rend la longueur écrite. Les coups
     /// de `skip`, déjà rendus par un étage précédent, sont omis ; la note est
-    /// celle de [`Search::quiet_score`] sous `context`.
+    /// celle de [`Search::quiet_score`] sous `context`, plus celle de
+    /// l'historique de pions, qui n'entre que dans l'ordre. `attacked` est
+    /// [`attacked_squares`] de `board`.
     ///
     /// Rien n'est trié : [`next_key`] cherche chaque coup quand on le demande.
     fn quiet_keys(
@@ -1800,9 +1851,11 @@ impl Search {
         skip: &[Option<Move>],
         keys: &mut [i32],
         context: [Option<usize>; 2],
+        attacked: BitBoard,
     ) -> usize {
         let side = board.side_to_move();
         let material = material_targets(board);
+        let pawns = pawn_history_start(board);
         let mut count = 0;
         board.generate_moves(|piece_moves| {
             let (piece, from) = (piece_moves.piece, piece_moves.from);
@@ -1814,11 +1867,15 @@ impl Search {
                     quiets &= !mv.to.bitboard();
                 }
             }
-            let [butterfly, theirs, ours] = self.quiet_rows(side, piece, from, context);
+            let [spared, hit, theirs, ours] = self.quiet_rows(side, piece, from, attacked, context);
+            let first = piece_to_index(side, piece, Square::A1);
+            let structure = row(&self.histories.pawn, pawns + first).unwrap_or(NOTHING);
             for to in quiets {
                 let index = to as usize;
+                let butterfly = if attacked.has(to) { hit } else { spared };
                 let notes = [butterfly[index], theirs[index], ours[index]].map(i32::from);
-                let note = weigh_quiet(notes, QUIET_WEIGHTS);
+                let note = weigh_quiet(notes, QUIET_WEIGHTS)
+                    + PAWN_HISTORY_WEIGHT * i32::from(structure[index]);
                 // Même garde que dans `ordered_moves` : inatteignable, mais
                 // déborder en silence perdrait des coups.
                 debug_assert!(count < keys.len(), "tampon de coups débordé");
@@ -1855,6 +1912,9 @@ impl Search {
     /// exigé `&mut self` sur un chemin de pure lecture.
     fn ordered_moves(&self, board: &Board, ply: usize, buffer: &mut [(Move, i32)]) -> usize {
         let mut count = 0;
+        // Une fois par nœud, qu'aucun coup ne change : recalculées à chaque
+        // parade, elles y prenaient trois calculs sur dix (T-0215).
+        let attacked = attacked_squares(board);
         board.generate_moves(|piece_moves| {
             for mv in piece_moves {
                 // Inatteignable : une position d'échecs a au plus 218 coups
@@ -1863,7 +1923,7 @@ impl Search {
                 // meilleur — sans que rien ne le signale.
                 debug_assert!(count < buffer.len(), "tampon de coups débordé");
                 if count < buffer.len() {
-                    buffer[count] = (mv, self.score_move(board, mv, ply));
+                    buffer[count] = (mv, self.note_move(board, mv, ply, attacked));
                     count += 1;
                 }
             }
@@ -2279,6 +2339,14 @@ impl Search {
                     is_singular(score, sbeta),
                     self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
                 );
+                if extension > 0 && !pv_node && self.double_extensions < MAX_DOUBLE_EXTENSIONS {
+                    extension += extra_singular_plies(
+                        score,
+                        sbeta,
+                        self.network_margin(SINGULAR_DOUBLE_MARGIN),
+                        self.network_margin(SINGULAR_TRIPLE_MARGIN),
+                    );
+                }
                 #[cfg(test)]
                 {
                     self.negative_extended |= extension < 0;
@@ -2385,7 +2453,12 @@ impl Search {
                 // LA LMR MODULÉE (n° 23) : un tranquille bien noté se réduit
                 // moins, un mal noté davantage — la note bornée par la
                 // gravité, qui a désormais une échelle.
-                let note = self.quiet_score(mv, piece_to(board, mv), context);
+                let attacked = picker.attacked(board);
+                let note = self.quiet_score(
+                    butterfly_index(board.side_to_move(), attacked, mv),
+                    piece_to(board, mv),
+                    context,
+                );
                 let note = self.lmr_note(note + LMR_NOTE_OFFSET);
                 if LMR_FINE != 0 {
                     let fine = self.fine_reduction(depth, index)
@@ -2407,6 +2480,12 @@ impl Search {
             };
 
             let nodes_before = self.nodes;
+            let doubled = u32::from(extension > 1);
+            self.double_extensions += doubled;
+            #[cfg(test)]
+            {
+                self.most_doubled = self.most_doubled.max(self.double_extensions);
+            }
             self.path.push(child.hash());
             // RECHERCHE À FENÊTRE NULLE — PVS (C45). Le premier coup cherché
             // l'est sous la fenêtre pleine ; chacun des suivants n'a qu'à
@@ -2457,6 +2536,7 @@ impl Search {
             }
             first = false;
             self.path.pop();
+            self.double_extensions -= doubled;
             if ply == 0 {
                 add_effort(&mut self.root_effort, mv, self.nodes - nodes_before);
             }
@@ -3082,6 +3162,8 @@ struct MovePicker<'b> {
     losing: usize,
     /// Les deux coups qui précèdent le nœud, pour noter les tranquilles.
     context: [Option<usize>; 2],
+    /// Voir [`MovePicker::attacked`].
+    attacked: Option<BitBoard>,
 }
 
 impl<'b> MovePicker<'b> {
@@ -3104,7 +3186,14 @@ impl<'b> MovePicker<'b> {
             last: i32::MAX,
             losing: 0,
             context,
+            attacked: None,
         }
+    }
+
+    /// Les [`attacked_squares`] du nœud, qu'aucun coup ne change : calculées
+    /// une fois, quand l'étage tranquille ou la LMR les demande.
+    fn attacked(&mut self, board: &Board) -> BitBoard {
+        *self.attacked.get_or_insert_with(|| attacked_squares(board))
     }
 
     /// Vrai si une capture perdante attend encore son tour : quitter la boucle
@@ -3182,8 +3271,9 @@ impl<'b> MovePicker<'b> {
                     // comme coup de la table — dans les trois cas, l'étage
                     // tranquille ne le produirait pas une seconde fois.
                     let skip = [self.tt_move, self.killers[0], self.killers[1]];
+                    let attacked = self.attacked(board);
                     let keys = &mut self.slate.keys;
-                    self.quiets = search.quiet_keys(board, &skip, keys, self.context);
+                    self.quiets = search.quiet_keys(board, &skip, keys, self.context, attacked);
                     self.stage = Stage::Keys;
                 }
                 Stage::Keys => {
@@ -3193,6 +3283,14 @@ impl<'b> MovePicker<'b> {
             }
         }
     }
+}
+
+/// Une ligne de notes nulles, celle d'un contexte absent.
+const NOTHING: &[i16; 64] = &[0; 64];
+
+/// Les soixante-quatre notes de `table` à partir de `start`.
+fn row(table: &[i16], start: usize) -> Option<&[i16; 64]> {
+    table.get(start..).and_then(<[i16]>::first_chunk)
 }
 
 /// L'index d'un coup dans l'historique de continuation : la pièce colorée
@@ -3450,6 +3548,17 @@ fn singular_margin(depth: i32) -> i32 {
 /// borne : le balayage du 6 oct. 2026 laissait passer `<=` et `==`.
 fn is_singular(score: i32, sbeta: i32) -> bool {
     score < sbeta
+}
+
+/// Les plis que gagne un coup singulier AU-DELÀ du premier, `score` étant ce
+/// que rend la recherche qui l'exclut : un de plus sous `sbeta - double`, un
+/// second sous `sbeta - triple`.
+///
+/// À l'écran, elle n'agit que sur 1,8 nœud sur mille et grossit l'arbre de
+/// 19 % à la profondeur 16 (J-2026-12-26-K) ; elle rend pourtant
+/// +6,56 ± 2,56 Elo à `8+0,08` sur 16 800 parties (J-2026-12-30-B).
+fn extra_singular_plies(score: i32, sbeta: i32, double: i32, triple: i32) -> i32 {
+    i32::from(score < sbeta - double) + i32::from(score < sbeta - triple)
 }
 
 /// Le nœud attend-il une coupure ? Oui si son type l'annonce, ou si la valeur
@@ -3957,25 +4066,32 @@ struct CorrectionKeys {
     non_pawn: [usize; 2],
 }
 
-/// Voir [`CorrectionKeys`]. Un mélange multiplicatif des bitboards, ses
-/// quinze bits de poids fort.
+/// Un mélange multiplicatif de bitboards, ses quinze bits de poids fort.
+fn mix(boards: &[u64]) -> usize {
+    const K: [u64; 6] = [
+        0x9E37_79B9_7F4A_7C15,
+        0xC2B2_AE3D_27D4_EB4F,
+        0x1656_67B1_9E37_79F9,
+        0xD6E8_FEB8_6659_FD93,
+        0xA076_1D64_78BD_642F,
+        0xE703_7ED1_A0B4_28DB,
+    ];
+    let mut h = 0u64;
+    for (i, (&b, &k)) in boards.iter().zip(K.iter()).enumerate() {
+        h ^= b.wrapping_mul(k).rotate_left(7 * i as u32);
+    }
+    (h.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 49) as usize
+}
+
+/// Le trait « structure de pions » d'une position, que lisent l'historique de
+/// correction et l'historique de pions.
+fn pawn_key(board: &Board) -> usize {
+    mix(&[Color::White, Color::Black].map(|color| board.colored_pieces(color, Piece::Pawn).0))
+}
+
+/// Voir [`CorrectionKeys`] et [`mix`].
 fn correction_keys(board: &Board) -> CorrectionKeys {
     let bb = |color: Color, piece: Piece| board.colored_pieces(color, piece).0;
-    let mix = |boards: &[u64]| -> usize {
-        const K: [u64; 6] = [
-            0x9E37_79B9_7F4A_7C15,
-            0xC2B2_AE3D_27D4_EB4F,
-            0x1656_67B1_9E37_79F9,
-            0xD6E8_FEB8_6659_FD93,
-            0xA076_1D64_78BD_642F,
-            0xE703_7ED1_A0B4_28DB,
-        ];
-        let mut h = 0u64;
-        for (i, (&b, &k)) in boards.iter().zip(K.iter()).enumerate() {
-            h ^= b.wrapping_mul(k).rotate_left(7 * i as u32);
-        }
-        (h.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 49) as usize
-    };
     let side = |color: Color| {
         mix(&[
             bb(color, Piece::Knight),
@@ -3987,7 +4103,7 @@ fn correction_keys(board: &Board) -> CorrectionKeys {
     };
     let (white, black) = (Color::White, Color::Black);
     CorrectionKeys {
-        pawn: mix(&[bb(white, Piece::Pawn), bb(black, Piece::Pawn)]),
+        pawn: pawn_key(board),
         minor: mix(&[
             bb(white, Piece::Knight),
             bb(white, Piece::Bishop),
@@ -4173,6 +4289,67 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
     let mut value = i32::from(*note);
     gravity(&mut value, i32::from(delta), i32::from(cap));
     *note = value as i16;
+}
+
+/// La case du papillon d'un coup du camp `side`, `attacked` étant les cases que
+/// l'adversaire attaque : une table par camp, puis selon que le départ et
+/// l'arrivée sont attaqués (T-0171 ; Berserk). Fuir une case attaquée et s'y
+/// poser ne disent pas la même chose d'un même coup. +5,13 ± 2,50 Elo à
+/// `8+0,08` (J-2026-12-30-L).
+fn butterfly_index(side: Color, attacked: BitBoard, mv: Move) -> usize {
+    butterfly_row(side, attacked.has(mv.from), attacked.has(mv.to), mv.from) + mv.to as usize
+}
+
+/// Où commencent, dans le papillon, les coups du camp `side` qui partent de
+/// `square`, attaquée ou non (`from`), vers une case attaquée ou non (`to`).
+fn butterfly_row(side: Color, from: bool, to: bool, square: Square) -> usize {
+    let table = 4 * side as usize + 2 * usize::from(from) + usize::from(to);
+    (table * 64 + square as usize) * 64
+}
+
+/// Le nombre de cases du papillon, que lit [`butterfly_index`].
+pub(crate) const BUTTERFLY_SIZE: usize = 8 * 64 * 64;
+
+/// Les cases qu'attaquent les pièces de l'adversaire du camp au trait.
+fn attacked_squares(board: &Board) -> BitBoard {
+    let them = !board.side_to_move();
+    let occupied = board.occupied();
+    let queens = board.pieces(Piece::Queen);
+    let theirs = |pieces: BitBoard| pieces & board.colors(them);
+    let mut set = cozy_chess::get_king_moves(board.king(them));
+    for from in board.colored_pieces(them, Piece::Pawn) {
+        set |= cozy_chess::get_pawn_attacks(from, them);
+    }
+    for from in board.colored_pieces(them, Piece::Knight) {
+        set |= cozy_chess::get_knight_moves(from);
+    }
+    for from in theirs(board.pieces(Piece::Bishop) | queens) {
+        set |= cozy_chess::get_bishop_moves(from, occupied);
+    }
+    for from in theirs(board.pieces(Piece::Rook) | queens) {
+        set |= cozy_chess::get_rook_moves(from, occupied);
+    }
+    set
+}
+
+reglage! {
+    /// Le poids, dans l'ordre des tranquilles et là seulement, de leur note
+    /// SACHANT la structure de pions (T-0172 ; 2 chez Stockfish 19).
+    /// +4,45 ± 2,56 Elo à `8+0,08` (J-2026-12-30-T).
+    PAWN_HISTORY_WEIGHT: i32 = 2
+}
+
+/// Les structures de pions que l'historique de pions distingue, 512 comme
+/// Stockfish 16.
+pub(crate) const PAWN_STRUCTURES: usize = 512;
+
+/// Le plafond d'une note de l'historique de pions (Stockfish 19).
+const PAWN_HISTORY_CAP: i16 = 8_192;
+
+/// Où commencent, dans l'historique de pions, les notes de la structure de
+/// `board` ; s'y ajoute le [`piece_to`] du coup.
+fn pawn_history_start(board: &Board) -> usize {
+    pawn_key(board) % PAWN_STRUCTURES * PIECE_TO
 }
 
 /// Les tranquilles cherchés avant une coupure que le malus d'historique
@@ -5460,6 +5637,46 @@ mod tests {
             "l'extension négative allonge la recherche"
         );
         assert_eq!(table_move_extension(false, true), -NEGATIVE_EXTENSION);
+    }
+
+    #[test]
+    fn les_plis_singuliers_de_plus_suivent_leurs_deux_marges() {
+        let plis = |score| extra_singular_plies(score, 100, 12, 60);
+        assert_eq!(
+            [plis(99), plis(88), plis(87)],
+            [0, 0, 1],
+            "la première marge est stricte"
+        );
+        assert_eq!([plis(40), plis(39)], [1, 2], "la seconde aussi");
+    }
+
+    #[test]
+    fn les_extensions_doubles_s_arretent_a_leur_borne_et_se_rendent() {
+        // La position et la profondeur de
+        // `le_commutateur_coupe_toute_extension_negative`.
+        let limits = Limits {
+            depth: Some(10),
+            ..Limits::default()
+        };
+        let position =
+            Position::from_fen("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8")
+                .unwrap();
+        let mut libre = search();
+        libre.go(&position, &limits, |_| {});
+        assert!(
+            libre.most_doubled > 0,
+            "témoin : une extension double doit servir sur cette position"
+        );
+        assert_eq!(
+            libre.double_extensions, 0,
+            "un chemin quitté rend ses extensions"
+        );
+        // Le chemin déjà à sa borne : plus aucune.
+        let mut plein = search();
+        plein.double_extensions = MAX_DOUBLE_EXTENSIONS;
+        plein.go(&position, &limits, |_| {});
+        assert_eq!(plein.most_doubled, MAX_DOUBLE_EXTENSIONS);
+        assert_ne!(libre.nodes(), plein.nodes());
     }
 
     #[test]
@@ -6756,6 +6973,109 @@ mod tests {
     }
 
     #[test]
+    fn le_papillon_separe_les_camps_et_les_cases_attaquees() {
+        // Huit tables disjointes, dont la dernière case est la dernière du
+        // papillon, et un coup ne lit que la sienne.
+        let mv: Move = "h8h8".parse().unwrap();
+        let toutes = BitBoard::FULL;
+        assert_eq!(
+            butterfly_index(Color::Black, toutes, mv),
+            BUTTERFLY_SIZE - 1
+        );
+        let mv: Move = "b1c3".parse().unwrap();
+        let (depart, arrivee) = (mv.from.bitboard(), mv.to.bitboard());
+        let mut vus = std::collections::HashSet::new();
+        for side in Color::ALL {
+            for attacked in [BitBoard::EMPTY, depart, arrivee, depart | arrivee] {
+                let index = butterfly_index(side, attacked, mv);
+                assert_eq!(index % (64 * 64), mv.from as usize * 64 + mv.to as usize);
+                assert_eq!(
+                    index,
+                    butterfly_index(side, attacked | Square::E5.bitboard(), mv),
+                    "une autre case attaquée n'y change rien"
+                );
+                vus.insert(index);
+            }
+        }
+        assert_eq!(vus.len(), 8, "deux situations partagent une note");
+    }
+
+    #[test]
+    fn les_cases_attaquees_sont_celles_ou_l_adversaire_prendrait() {
+        // L'oracle : la géométrie de chaque pièce adverse, sans table
+        // d'attaque. Un clou ne compte pas, et une pièce défend les siennes.
+        let mut attaquees = 0;
+        marche(10, 120, |b| {
+            let set = attacked_squares(b);
+            let avant = if b.side_to_move() == Color::White {
+                -1
+            } else {
+                1
+            };
+            for case in Square::ALL {
+                let attendu = b.colors(!b.side_to_move()).into_iter().any(|de| {
+                    let entre = cozy_chess::get_between_rays(de, case) & b.occupied();
+                    let dx = case.file() as i32 - de.file() as i32;
+                    let dy = case.rank() as i32 - de.rank() as i32;
+                    let droit = (dx == 0) != (dy == 0) && entre.is_empty();
+                    let diagonal = dx != 0 && dx.abs() == dy.abs() && entre.is_empty();
+                    match b.piece_on(de).unwrap() {
+                        Piece::Pawn => dx.abs() == 1 && dy == avant,
+                        Piece::Knight => dx.abs() * dy.abs() == 2,
+                        Piece::Bishop => diagonal,
+                        Piece::Rook => droit,
+                        Piece::Queen => droit || diagonal,
+                        Piece::King => dx.abs().max(dy.abs()) == 1,
+                    }
+                });
+                assert_eq!(set.has(case), attendu, "{case} dans {b}");
+                attaquees += usize::from(attendu);
+            }
+        });
+        assert!(attaquees > 10_000, "{attaquees}");
+    }
+
+    #[test]
+    fn l_historique_de_pions_ne_change_que_l_ordre_et_sa_structure() {
+        let b = Board::default();
+        let coup = |uci: &str| cozy_chess::util::parse_uci_move(&b, uci).unwrap();
+        let (e4, a3) = (coup("e2e4"), coup("a2a3"));
+        let mut s = search();
+        s.remember_quiet(&b, e4, 3, 5, NO_CONTEXT);
+        s.punish_quiets(&b, &[a3], 5, NO_CONTEXT);
+        // Le papillon oublié, il ne reste que la note de la structure.
+        s.histories.butterfly.fill(0);
+        let notes = |s: &Search, b: &Board| {
+            let mut slate = Slate::BLANK;
+            let len = s.quiet_keys(b, &[], &mut slate.keys, NO_CONTEXT, attacked_squares(b));
+            let note = |mv: Move| {
+                let cle = slate.keys[..len].iter().find(|&&key| key_move(key) == mv);
+                (cle.unwrap() >> 12) - QUIET_NOTE_BIAS
+            };
+            [note(e4), note(a3)]
+        };
+        let bonus = i32::from(history_bonus(5));
+        let malus = i32::from(history_malus(5, MALUS_PERCENT));
+        assert_eq!(
+            notes(&s, &b),
+            [PAWN_HISTORY_WEIGHT * bonus, -PAWN_HISTORY_WEIGHT * malus]
+        );
+        assert_eq!(s.histories.pawn.iter().filter(|&&v| v != 0).count(), 2);
+        // La LMR ne la lit pas.
+        let papillon = butterfly_index(Color::White, attacked_squares(&b), e4);
+        assert_eq!(s.quiet_score(papillon, piece_to(&b, e4), NO_CONTEXT), 0);
+        // Le pion c4 change la structure : les mêmes coups n'y savent plus rien.
+        let autre = board("rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 1");
+        assert_eq!(notes(&s, &autre), [0, 0]);
+        // Un cavalier de plus en jeu, non.
+        let cavalier = board("rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 1");
+        assert_eq!(notes(&s, &cavalier)[1], notes(&s, &b)[1]);
+        // `ucinewgame` l'oublie.
+        s.clear_table();
+        assert!(s.histories.pawn.iter().all(|&v| v == 0));
+    }
+
+    #[test]
     fn une_recherche_punit_des_tranquilles() {
         // Le branchement : sans l'appel du nœud qui coupe, aucune note ne
         // serait jamais négative — l'historique ne recevait que des bonus.
@@ -7154,6 +7474,7 @@ mod tests {
         // fils, les coupures triviales n'en écrivant plus (T-0118).
         s.histories.butterfly[123] = 4567;
         s.helpers[0].histories.continuation[89] = 10;
+        s.helpers[0].histories.pawn[89] = 10;
         let position =
             Position::from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
                 .unwrap();
@@ -7194,6 +7515,12 @@ mod tests {
                 .iter()
                 .all(|h| h.histories.continuation.iter().all(|&v| v == 0)),
             "et celle des auxiliaires, qui la conservent aussi"
+        );
+        assert!(
+            s.helpers
+                .iter()
+                .all(|h| h.histories.pawn.iter().all(|&v| v == 0)),
+            "et leur historique de pions"
         );
     }
 
@@ -7862,7 +8189,8 @@ mod tests {
         // Le témoin : plus profond, le même coup gagne sa note. Deux plis de
         // plus, la réduction interne en ôtant un au nœud sans coup de table.
         let (s, coupeur) = premiere_parade_qui_coupe(TRIVIAL_CUT_MAX_DEPTH + 2);
-        let papillon = coupeur.from as usize * 64 + coupeur.to as usize;
+        let b = board("k3r3/8/8/8/8/8/8/4K3 w - - 0 1");
+        let papillon = butterfly_index(Color::White, attacked_squares(&b), coupeur);
         assert!(s.histories.butterfly[papillon] > 0);
     }
 
@@ -8827,7 +9155,7 @@ mod tests {
                 "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
                 6,
             ),
-            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 9),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 10),
         ] {
             let attendu = chercher(&mut s, fen, depth);
             assert_eq!(s.signals, attendu, "{fen}");
@@ -10174,7 +10502,7 @@ mod move_picker_tests {
         keys: &mut [i32],
         context: [Option<usize>; 2],
     ) -> Vec<(Move, i32)> {
-        let len = search.quiet_keys(board, &[], keys, context);
+        let len = search.quiet_keys(board, &[], keys, context, attacked_squares(board));
         assert_eq!(len % KEY_LANES, 0, "un paquet entamé ne serait pas lu");
         keys[..len]
             .iter()
@@ -10366,7 +10694,8 @@ mod move_picker_tests {
                         !changes_material(b, mv),
                         "{b} : {mv} tactique après les tranquilles"
                     );
-                    let note = s.history_score(mv);
+                    let index = butterfly_index(b.side_to_move(), attacked_squares(b), mv);
+                    let note = s.history_score(index);
                     assert!(note <= precedente, "{b} : tranquilles hors d'ordre");
                     precedente = note;
                 }
@@ -10393,7 +10722,8 @@ mod move_picker_tests {
             let mut slate = Slate::BLANK;
             for context in [[Some(700), Some(43)], [None, Some(512)], NO_CONTEXT] {
                 for (mv, note) in quiets(&s, b, &mut slate.keys, context) {
-                    let attendu = s.quiet_score(mv, piece_to(b, mv), context);
+                    let papillon = butterfly_index(b.side_to_move(), attacked_squares(b), mv);
+                    let attendu = s.quiet_score(papillon, piece_to(b, mv), context);
                     assert_eq!(note, attendu, "{b} : {mv}, contexte {context:?}");
                     notes[0] += 1;
                 }

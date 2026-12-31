@@ -10,6 +10,6 @@ Huit matchs de la file dont le code est écrit, commité et révoqué, et dont l
 
 ## Fait quand
 
-- [ ] les quatre verdicts de T-0171 au journal, à `8+0,08`, contre leur attendu ; rendus : le multi-cut, abandonné (J-2026-12-30-C), et le papillon par cases attaquées, adopté (J-2026-12-30-L)
-- [ ] les quatre verdicts de T-0172, de même ; rendu : l'historique de pions, adopté (J-2026-12-30-T)
-- [ ] chaque gagnant entré, ou la raison écrite de ne pas l'entrer : le papillon et l'historique de pions par T-0215
+- [ ] les quatre verdicts de T-0171 au journal, à `8+0,08`, contre leur attendu ; rendus : le multi-cut, abandonné (J-2026-12-30-C), le papillon par cases attaquées, adopté (J-2026-12-30-L), et la fuite, adoptée au second regard (J-2026-12-31-K)
+- [ ] les quatre verdicts de T-0172, de même ; rendu : l'historique de pions, adopté (J-2026-12-30-T) ; le papillon par camp retiré sans match, la forme entrée séparant déjà les camps (J-2026-12-31-K)
+- [ ] chaque gagnant entré, ou la raison écrite de ne pas l'entrer : le papillon et l'historique de pions, entrés par T-0215 (J-2026-12-31-I) ; la fuite, à recomposer sur `main` avec les prochains gagnants
