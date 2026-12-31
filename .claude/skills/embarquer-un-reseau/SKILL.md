@@ -27,6 +27,10 @@ du n° 7 au n° 20, au journal. Ce skill appelle les skills `sonder-les-marges`,
   toute écriture (B-0072) ; **les tests `nnue` en release**, qui chargent
   le réseau embarqué, vérifient le reste, et passent avant le commit,
   après `cargo fmt -p shallowred` (le script le demande en tête).
+- **Une largeur ou une architecture qui change fait aussi tourner les tests de
+  l'entraîneur**, `cargo test --release --locked` dans `tools/nnue-train` : il a
+  son propre espace de travail, que ni `tools/verify.sh` ni le crible ne
+  lancent, et il lit la largeur du moteur (J-2026-12-31-F).
 - **Un réseau à couches se cale et se range d'abord**, sans réentraîner :
   `tools/attic/t0203-caler-et-ranger.patch`, sur les activations d'une
   centaine de parties, puis `sat.py` sur d'autres. Il rend ~3 % de temps au

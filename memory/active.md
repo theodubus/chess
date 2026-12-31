@@ -5,7 +5,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 ## En cours
 
-**Le réseau à menaces joue** : n10r16h384mg400 est embarqué (J-2026-12-31-B, F-0007), +4,59 ± 2,76 à `8+0,08` contre celui d'avant. Reste son match contre le large, pour la forme de l'entraînement long (T-0210).
+**Le réseau à menaces attend D-0140** : n10r16h384mg400 a gagné, +4,59 ± 2,76, mais un test de l'entraîneur demande l'accord de Théo (J-2026-12-31-F). Reste son match contre le large, pour la forme de l'entraînement long (T-0210).
 
 **L-0104**, les trois gagnants de la recherche ensemble (T-0215) : la triple extension, le papillon par cases attaquées, l'historique de pions. Ensemble, +15,09 ± 2,55 à `8+0,08` (J-2026-12-31-D) ; leur contrôle à `60+0,6` est en tête de la file, et ils entrent s'il ne montre pas de perte (D-0136).
 
