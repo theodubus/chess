@@ -2336,7 +2336,8 @@ impl Search {
                     return 0;
                 }
                 extension = verified_extension(
-                    sbeta - score,
+                    score,
+                    sbeta,
                     self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
                     pv_node,
                     self.double_extensions,
@@ -3588,24 +3589,24 @@ fn table_move_extension(singular: bool, expects_cut: bool) -> i32 {
 /// Les plis du coup de la table, vérification faite : ceux de
 /// [`table_move_extension`], plus ceux d'[`extra_singular_plies`] s'il est
 /// singulier, hors de la variante principale, et si le chemin porte moins de
-/// [`MAX_DOUBLE_EXTENSIONS`] extensions doubles (`doubled`). `gap` est ce qui
-/// manque au meilleur AUTRE coup pour atteindre `sbeta`, positif si le coup de
-/// la table est seul.
+/// [`MAX_DOUBLE_EXTENSIONS`] extensions doubles (`doubled`). `score` est ce que
+/// rend la recherche qui l'exclut, sous la borne `sbeta`.
 ///
 /// Extraite de `search_node` pour qu'un test en lise chaque condition : le
 /// balayage du 31 déc. 2026 laissait vivre l'extension double en variante
 /// principale, et un pli singulier perdu (issue 522).
 fn verified_extension(
-    gap: i32,
+    score: i32,
+    sbeta: i32,
     expects_cut: bool,
     pv_node: bool,
     doubled: u32,
     [double, triple]: [i32; 2],
 ) -> i32 {
-    let singular = is_singular(-gap, 0);
+    let singular = is_singular(score, sbeta);
     let extension = table_move_extension(singular, expects_cut);
     if singular && !pv_node && doubled < MAX_DOUBLE_EXTENSIONS {
-        extension + extra_singular_plies(-gap, 0, double, triple)
+        extension + extra_singular_plies(score, sbeta, double, triple)
     } else {
         extension
     }
@@ -5676,8 +5677,10 @@ mod tests {
 
     #[test]
     fn les_plis_de_plus_sont_aux_seuls_singuliers_hors_variante_et_sous_la_borne() {
+        // `gap` : ce qui manque au meilleur autre coup pour atteindre `sbeta`.
         let plis = |gap, pv_node, doubled| {
-            [false, true].map(|cut| verified_extension(gap, cut, pv_node, doubled, [12, 60]))
+            [false, true]
+                .map(|cut| verified_extension(100 - gap, 100, cut, pv_node, doubled, [12, 60]))
         };
         // Un, deux, trois plis selon l'écart, qu'une coupure s'attende ou non.
         assert_eq!(plis(1, false, 0), [1, 1]);

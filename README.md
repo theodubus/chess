@@ -238,6 +238,10 @@ converties au format `.binpack` par des contributeurs de Stockfish (voir
 `tools/README.md`, « Entraîner un réseau ») — sont N2L et N4L, embarqués du 2
 au 13 oct. 2026, et L0, N6r4la et N6r4lb, qui ne l'ont jamais été. Les autres
 réseaux embarqués n'ont appris que sur les parties du moteur.
+n10r16h384mg400bt, à l'entraînement, apprend aussi de parties du même projet,
+relues par son réseau BT4, préparées et publiées sur Hugging Face par des
+contributeurs de Stockfish (`vondele/linrock_relabel_1` et
+`vondele/linrock_relabel_2`).
 
 ## Licence
 

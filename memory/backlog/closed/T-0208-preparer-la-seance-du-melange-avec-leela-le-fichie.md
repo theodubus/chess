@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0208 — Préparer la séance du mélange avec Leela : le fichier choisi, un réseau à 400 superlots contre n10r16h512g400, son script éprouvé au bac à sable
 
-> statut : ouvert · origine : J-2026-12-30-D · besoin : B-0053 · lu : backlog@ab9a874f
+> statut : fait · origine : J-2026-12-30-D · besoin : B-0053 · lu : backlog@ab9a874f · ref : J-2026-12-31-T
 
 La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'attend pas le verdict des menaces : son levier est les données. D-0133 la met avant l'entraînement long.
 

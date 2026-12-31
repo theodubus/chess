@@ -12,7 +12,7 @@
 #   bash tools/seance-b53.sh nuit           # l'essai court, puis le réseau
 #   bash tools/seance-b53.sh nuit veille    # puis met la machine en veille
 #
-# Sur le modèle de `tools/seance-b53.sh`, dont il garde les contrôles un à un.
+# Sur le modèle de `tools/seance-b117b.sh`, dont il garde les contrôles un à un.
 #
 # LES DONNÉES : les nôtres sont déjà sur la machine, un job qui n'y serait plus
 # se retélécharge ; les deux fichiers de Leela, 24 Go, se téléchargent de Hugging
