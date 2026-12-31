@@ -1,0 +1,32 @@
+# Parties de Leela relues par BT4, `vondele/linrock_relabel_1` et `_2` sur Hugging Face :
+# nom, taille en octets, SHA-256, sans les versions `.q.`. Collé par Théo le 31 déc. 2026
+# (T-0217). Aucun des deux jeux ne déclare de licence, et aucun n'a de fiche.
+== linrock_relabel_1
+test60-2021-11-nov-12tb7p.min-v2.relabel-BT4-tf13tune.binpack 3424624984 93eb0b4edc396ba57b6f7f01ffb7f93ebe7e0eebc1b8116ee275c7f4a9c4327d
+test60-2021-12-dec-12tb7p.min-v2.relabel-BT4-tf13tune.binpack 3214349890 d0f3b205caf35cde5084ea936f94024fcafaf6cf0316265f79354941a0ae49fa
+test77-2021-12-dec-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 18385327867 eaa56e7ee733e6fc02445804d1793cd297a7b0c688b132e3c223d19d7337db52
+test78-2022-01-to-05-jantomay-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 21492671398 617c143e45f713236e994bf43e3ceeaa72f665ba45af1d1985a18a8c2e47ea1c
+test78-2022-06-to-09-juntosep-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 10632973051 f264207b15341d2328f3005998ba913bdb4a01ccf1502cc25c209d05cfade790
+test79-2022-04-apr-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 8475816547 b3829ab1e2ae35112e4ae113edfacfdc818536a24dc2f1e249f7f09024c3ab21
+test79-2022-05-may-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 6518121179 32cf978554bc945968bd218a10aff1deaf2379351e204b351d4f37bb3ebd8440
+test80-2022-06-jun-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 12873163930 9c76a911d511955ca6420a19367e42c6d8401c3922b4b42730dc8af5b9594f6d
+test80-2022-07-jul-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 13728281953 12b548acb56d45c499b01394c0df0621bd6889712fb6e567c4c3758afe500847
+test80-2022-08-aug-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 10942344039 8c97b6ca16c87d03b16a70f19d5c4f1691e779f514999b47078bd89a264e2ab3
+test80-2022-09-sep-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 11939821863 f81927a0f8bb79f829d14bc6604b2211f6e4b52578c15fa8d3e79a225a683717
+test80-2022-10-oct-16tb7p.v6-dd.relabel-BT4-tf13tune.binpack 69105297401 f421fc81bf6fb95425438d3430894e7eb4b46b9b94a77ba9ee162cf0c4eb6a8c
+test80-2022-10-oct-16tb7p.v6-dd.relabel-BT4-tf13tune.part_0.binpack 34554315002 b62ea49e2f91695d0bff82f19c849f13303ef58ebfc0a8f752edf105c795f140
+test80-2022-10-oct-16tb7p.v6-dd.relabel-BT4-tf13tune.part_1.binpack 34550982399 ce0ac0dd1475008e4f01b4364c46cbe9d951cd74b80820e16cceef3748f3c2da
+test80-2022-11-nov-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 13280433826 d8e34dfa6f6c066d91f25d390a61f30280dbe089a62235943cb1be37f474fbff
+== linrock_relabel_2
+test80-2023-01-jan-16tb7p.v6-sk20.min.relabel-BT4-tf13tune.binpack 12698871197 d210ca6fa47c42a27ca1af5da6cb0807b94e60c3bc1cfa75b377edf3150ce01d
+test80-2023-02-feb-16tb7p.v6-dd.min.relabel-BT4-tf13tune.binpack 10359292788 46f00adec322a7cbd4b7257401a31e7b98525143337e06bb2f397b3777b2dce1
+test80-2023-03-mar-2tb7p.v6-sk16.min.relabel-BT4-tf13tune.binpack 14732039950 361eaab43043f82347d4c97ac9bc969024c54b36681b477f7dedda186047fdc1
+test80-2023-04-apr-2tb7p.v6-sk16.min.relabel-BT4-tf13tune.binpack 15079776962 b95a589c650f9c69f9d33bf717eceea300155bd0daa4f25201a650d654792e2f
+test80-2023-05-may-2tb7p.v6.min.relabel-BT4-tf13tune.binpack 15274946491 18e149e97c5420f9556e9e2d0f375138e4a9bca62987fc7e31392adda61d2b9e
+test80-2023-06-jun-2tb7p.min-v2.v6.relabel-BT4-tf13tune.binpack 17983836266 3aa98c2658ef27e013c1a7a95227e5d01a32f207e5150a6b4266220c77ccf75b
+test80-2023-07-jul-2tb7p.min-v2.v6.relabel-BT4-tf13tune.binpack 16521032727 7eb64a6330a1c12a1d5ef0971fd15bf38a29680bdd24935015279c9765cf2e08
+test80-2023-08-aug-2tb7p.v6.min.relabel-BT4-tf13tune.binpack 7294509271 ca2d10b622fa3de8536928eefec0a4a6c5c0ecd2d74bc74a2d0aeb158ffe44b0
+test80-2023-09-sep-2tb7p.min-v2.v6.relabel-BT4-tf13tune.binpack 8627821314 1f8c260da0ac57d7a42e22df7579697fc0fc37ac1268c0f51badcdf86049015e
+test80-2023-10-oct-2tb7p.min-v2.v6.relabel-BT4-tf13tune.binpack 7981817319 b475f067f92ec9642f3898b0e42f114243d81c2507c1aaae91f72398643eb21e
+test80-2023-11-nov-2tb7p.min-v2.v6.relabel-BT4-tf13tune.binpack 7214046403 5fde8d6392fa338932fdcb8bf6c5437b579a40e74618a7274c7953640a634b03
+test80-2023-12-dec-2tb7p.min-v2.v6.relabel-BT4-tf13tune.binpack 7987875858 980ba505c930c61916bff324a80071f021d42f8a62b2f220ab482065b4e10a4d

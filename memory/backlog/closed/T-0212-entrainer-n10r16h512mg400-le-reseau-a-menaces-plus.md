@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0212 — Entraîner n10r16h512mg400, le réseau à menaces plus large, sur la carte de Théo, vingt-deux heures environ
 
-> statut : ouvert · origine : J-2026-12-30-M · pour : humain · branche : reseau/b117b · besoin : B-0117 · lu : backlog@92fba5f2
+> statut : fait · origine : J-2026-12-30-M · pour : humain · branche : reseau/b117b · besoin : B-0117 · lu : backlog@92fba5f2 · ref : J-2026-12-31-N
 
 **Lancé par Théo le 30 déc.**, dit vers 14 h 05, heure de Paris : « Entraînement lancé ». L'essai passe à 14 h 20 et annonce ~13 h 32 : fin attendue le 31 vers 4 h 30, 10 h 30 au plus tard (J-2026-12-30-S), poussé sur `reseau/b117b` ; son relevé et son match suivent J-2026-12-30-M.
 
@@ -25,4 +25,4 @@ Attendre la ligne `lance   n10r16h512mg400` avant de s'éloigner. À la fin, `LA
 
 ## Fait quand
 
-- [ ] le réseau poussé sur `reseau/b117b`, ou l'échec rapporté avec `resume.txt`
+- [x] le réseau poussé sur `reseau/b117b`, ou l'échec rapporté avec `resume.txt`

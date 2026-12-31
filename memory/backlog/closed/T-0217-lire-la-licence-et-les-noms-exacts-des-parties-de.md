@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0217 — Lire la licence et les noms exacts des parties de Leela relues par BT4, depuis le portable de Théo
 
-> statut : ouvert · origine : J-2026-12-31-L · pour : humain · besoin : B-0053 · lu : backlog@96a2b905
+> statut : fait · origine : J-2026-12-31-L · pour : humain · besoin : B-0053 · lu : backlog@96a2b905 · ref : J-2026-12-31-O
 
 **Ce que c'est** : la prochaine séance de ta carte mêle à nos positions des parties de Leela, l'autre grand moteur libre à réseau, relues par son meilleur réseau (T-0208). Tu as déjà donné la liste et les tailles arrondies ; il me manque la licence, qui dit si on a le droit de s'en servir, et le nom exact, la taille exacte et l'empreinte de chaque fichier, que le script de la séance vérifiera avant d'entraîner. L'environnement de session n'a pas accès à `huggingface.co` ; ton portable, si.
 
@@ -15,4 +15,4 @@ Coller le résultat dans la session, tel quel. Une erreur se colle aussi : l'adr
 
 ## Fait quand
 
-- [ ] la licence, les noms, les tailles et les empreintes, ou l'erreur, collés par Théo et notés dans T-0208
+- [x] la licence, les noms, les tailles et les empreintes, ou l'erreur, collés par Théo et notés dans T-0208
