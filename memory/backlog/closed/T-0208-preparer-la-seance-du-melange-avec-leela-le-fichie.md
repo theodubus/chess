@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0208 — Préparer la séance du mélange avec Leela : le fichier choisi, un réseau à 400 superlots contre n10r16h512g400, son script éprouvé au bac à sable
 
-> statut : ouvert · origine : J-2026-12-30-D · besoin : B-0053 · lu : backlog@ab9a874f
+> statut : fait · origine : J-2026-12-30-D · besoin : B-0053 · lu : backlog@ab9a874f · ref : J-2026-12-31-T
 
 La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'attend pas le verdict des menaces : son levier est les données. D-0133 la met avant l'entraînement long.
 
@@ -28,7 +28,7 @@ La carte de Théo est libre depuis le 30 déc. à 4 h 06, et cette séance n'att
 
 ## Fait quand
 
-- [ ] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal
-- [ ] l'attendu, la durée, le match et ce que chaque verdict décide, écrits avant de le lui proposer
-- [ ] le script de la séance éprouvé au bac à sable, sur le modèle de `tools/seance-b117.sh`
-- [ ] la séance proposée à Théo
+- [x] le fichier choisi, sa taille, sa licence et la place qu'il demande chez Théo, au journal (J-2026-12-31-T, J-2026-12-31-O)
+- [x] l'attendu, la durée, le match et ce que chaque verdict décide, écrits avant de le lui proposer (J-2026-12-31-T)
+- [x] le script de la séance éprouvé au bac à sable, sur le modèle de `tools/seance-b117.sh` : `tools/seance-b53.sh`
+- [x] la séance proposée à Théo (T-0219)

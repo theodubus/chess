@@ -2335,18 +2335,17 @@ impl Search {
                 if self.aborted {
                     return 0;
                 }
-                extension = table_move_extension(
-                    is_singular(score, sbeta),
+                extension = verified_extension(
+                    score,
+                    sbeta,
                     self.negative_extensions_on() && expects_cut(cut_node, hit, beta),
-                );
-                if extension > 0 && !pv_node && self.double_extensions < MAX_DOUBLE_EXTENSIONS {
-                    extension += extra_singular_plies(
-                        score,
-                        sbeta,
+                    pv_node,
+                    self.double_extensions,
+                    [
                         self.network_margin(SINGULAR_DOUBLE_MARGIN),
                         self.network_margin(SINGULAR_TRIPLE_MARGIN),
-                    );
-                }
+                    ],
+                );
                 #[cfg(test)]
                 {
                     self.negative_extended |= extension < 0;
@@ -3584,6 +3583,32 @@ fn table_move_extension(singular: bool, expects_cut: bool) -> i32 {
         -NEGATIVE_EXTENSION
     } else {
         0
+    }
+}
+
+/// Les plis du coup de la table, vérification faite : ceux de
+/// [`table_move_extension`], plus ceux d'[`extra_singular_plies`] s'il est
+/// singulier, hors de la variante principale, et si le chemin porte moins de
+/// [`MAX_DOUBLE_EXTENSIONS`] extensions doubles (`doubled`). `score` est ce que
+/// rend la recherche qui l'exclut, sous la borne `sbeta`.
+///
+/// Extraite de `search_node` pour qu'un test en lise chaque condition : le
+/// balayage du 31 déc. 2026 laissait vivre l'extension double en variante
+/// principale, et un pli singulier perdu (issue 522).
+fn verified_extension(
+    score: i32,
+    sbeta: i32,
+    expects_cut: bool,
+    pv_node: bool,
+    doubled: u32,
+    [double, triple]: [i32; 2],
+) -> i32 {
+    let singular = is_singular(score, sbeta);
+    let extension = table_move_extension(singular, expects_cut);
+    if singular && !pv_node && doubled < MAX_DOUBLE_EXTENSIONS {
+        extension + extra_singular_plies(score, sbeta, double, triple)
+    } else {
+        extension
     }
 }
 
@@ -5648,6 +5673,37 @@ mod tests {
             "la première marge est stricte"
         );
         assert_eq!([plis(40), plis(39)], [1, 2], "la seconde aussi");
+    }
+
+    #[test]
+    fn les_plis_de_plus_sont_aux_seuls_singuliers_hors_variante_et_sous_la_borne() {
+        // `gap` : ce qui manque au meilleur autre coup pour atteindre `sbeta`.
+        let plis = |gap, pv_node, doubled| {
+            [false, true]
+                .map(|cut| verified_extension(100 - gap, 100, cut, pv_node, doubled, [12, 60]))
+        };
+        // Un, deux, trois plis selon l'écart, qu'une coupure s'attende ou non.
+        assert_eq!(plis(1, false, 0), [1, 1]);
+        assert_eq!(plis(13, false, 0), [2, 2]);
+        assert_eq!(plis(61, false, 0), [3, 3]);
+        // En variante principale, ou le chemin à sa borne : le premier seul.
+        assert_eq!(plis(61, true, 0), [1, 1]);
+        assert_eq!(plis(61, false, MAX_DOUBLE_EXTENSIONS - 1), [3, 3]);
+        assert_eq!(plis(61, false, MAX_DOUBLE_EXTENSIONS), [1, 1]);
+        // Pas singulier : jamais un pli de plus.
+        assert_eq!(plis(0, false, 0), [0, -NEGATIVE_EXTENSION]);
+    }
+
+    #[test]
+    fn la_borne_de_la_note_des_pions_est_celle_que_l_historique_atteint() {
+        // Des bonus sans fin mènent la note à son plafond, sous son poids la
+        // plus grande que lise l'ordre des tranquilles : `QUIET_NOTE_PAWNS`,
+        // dont les bornes de `QUIET_NOTE_BIAS` se tirent à la compilation.
+        let mut note = 0;
+        for _ in 0..10_000 {
+            learn(&mut note, 1_000, PAWN_HISTORY_CAP);
+        }
+        assert_eq!(PAWN_HISTORY_WEIGHT * i32::from(note), QUIET_NOTE_PAWNS);
     }
 
     #[test]
