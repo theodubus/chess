@@ -1,0 +1,82 @@
+diff --git a/engine/src/search.rs b/engine/src/search.rs
+index c6afeae2..ad3645b2 100644
+--- a/engine/src/search.rs
++++ b/engine/src/search.rs
+@@ -36,6 +36,16 @@ use crate::position::{Position, piece_at, repetitions};
+ use crate::see;
+ use crate::tt::{Bound, Hit, QS_DEPTH, TranspositionTable, pack_move, unpack_move};
+ 
++// SONDE jetable (T-0186) — ne jamais fusionner. Les compteurs de T-0172, au
++// format du rejoueur de `t0134-sonde-reductions.patch` : 0 coupures bêta ; 1
++// dont au premier coup cherché ; 2 décisions de LMR ; 3 la somme de leurs
++// réductions, en plis ; 4 nœuds de `search_node` ; 5 coupures d'un tranquille
++// qui apprennent.
++pub static SONDES: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++fn sonde(i: usize, n: u64) {
++    SONDES[i].fetch_add(n, Ordering::Relaxed);
++}
++
+ /// Un entier écrit en décimal, lu À LA COMPILATION — la valeur d'un
+ /// [`reglage!`] remplacée par sa variable d'environnement (n° 19). Une valeur
+ /// illisible arrête la compilation au lieu de jouer avec un défaut.
+@@ -2127,6 +2137,7 @@ impl Search {
+             return self.static_eval(board, ply);
+         };
+ 
++        sonde(4, 1);
+         self.nodes += 1;
+         if self.should_abort() {
+             return 0;
+@@ -2337,6 +2348,7 @@ impl Search {
+         let mut tried_count = 0usize;
+         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
+         let mut prune_threshold = lmp_threshold(depth, improving);
++        let sonde_entree = depth;
+         let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
+ 
+         while let Some(mv) = picker.next_move(self, board) {
+@@ -2537,6 +2549,16 @@ impl Search {
+             } else {
+                 0
+             };
++            if quiet
++                && !in_check
++                && child.checkers().is_empty()
++                && depth >= LMR_MIN_DEPTH
++                && index >= LMR_FIRST_REDUCED
++            {
++                sonde(2, 1);
++                sonde(3, (reduction + sonde_entree - depth) as u64);
++            }
++            let premier = first;
+ 
+             let nodes_before = self.nodes;
+             let doubled = u32::from(extension > 1);
+@@ -2614,6 +2636,9 @@ impl Search {
+                     alpha = score;
+                     self.pv.push(ply, mv);
+                     if alpha >= beta {
++                        sonde(0, 1);
++                        sonde(1, u64::from(premier));
++                        sonde(5, u64::from(quiet && !is_trivial_cut(tried_count, depth)));
+                         // Un coup tranquille qui réfute une variante en réfute
+                         // souvent d'autres : on s'en souvient. Une coupure
+                         // triviale n'apprend que le killer.
+diff --git a/engine/src/uci.rs b/engine/src/uci.rs
+index c9c706a8..6e77fc53 100644
+--- a/engine/src/uci.rs
++++ b/engine/src/uci.rs
+@@ -485,6 +485,13 @@ impl Engine {
+             });
+ 
+             let ponder = best.and_then(|mv| search.ponder_move(position.board(), mv));
++            {
++                let v: Vec<String> = crate::search::SONDES
++                    .iter()
++                    .map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed).to_string())
++                    .collect();
++                send(&format!("info string sonde-ecran2 {}", v.join(" ")));
++            }
+             send(&bestmove_line(position.board(), best, ponder));
+             search
+         }));

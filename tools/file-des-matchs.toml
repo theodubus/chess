@@ -11,6 +11,14 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
+# Les cinq gagnants composés sur `main` (J-2027-01-01-D).
+[[match]]
+nom = "T-0220 les cinq gagnants"
+candidat = "907864f56b4669a428f5838642a7a61aca210a20"
+reference = "907864f56b4669a428f5838642a7a61aca210a20"
+jobs = 12
+reglages = "SR_EVAL_MATERIAL_BASE=230 SR_TABLE_REWRITE=1 SR_CONTINUATION_BASE=1 SR_ESCAPE_WEIGHT=20 SR_RAISE_PLIES=2 SR_LMR_NOTE_OFFSET=1950"
+
 # Les contrôles longs des trois gagnants du 1er janvier : une borne haute sous
 # zéro retire la forme du groupe de T-0220 (J-2027-01-01-B).
 [[match]]
@@ -38,6 +46,16 @@ jobs = 8
 cadence = "60+0.6"
 parties = 330
 reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375"
+
+# Le contrôle long du groupe, lancé sans attendre son match (J-2027-01-01-D).
+[[match]]
+nom = "T-0220 les cinq gagnants, à 60+0,6"
+candidat = "907864f56b4669a428f5838642a7a61aca210a20"
+reference = "907864f56b4669a428f5838642a7a61aca210a20"
+jobs = 8
+cadence = "60+0.6"
+parties = 330
+reglages = "SR_EVAL_MATERIAL_BASE=230 SR_TABLE_REWRITE=1 SR_CONTINUATION_BASE=1 SR_ESCAPE_WEIGHT=20 SR_RAISE_PLIES=2 SR_LMR_NOTE_OFFSET=1950"
 
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
