@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0202 — Mesurer seuls, sur la base du θ, capp et la profondeur abaissée après un relèvement d'alpha, que leur groupe n'a pas fait gagner
 
-> statut : ouvert · origine : J-2026-12-29-B · besoin : B-0160 · lu : backlog@ceadf408
+> statut : fait · origine : J-2026-12-29-B · besoin : B-0160 · lu : backlog@ceadf408 · ref : J-2027-01-01-C
 
 Leur groupe rend +0,52 ± 2,54 sur la base du `θ`, quand chacun rendait un peu plus de +3 sur celle d'avant (J-2026-12-29-B). Par la règle de T-0189, aucun n'entre seul sans son propre match ici.
 
@@ -12,4 +12,4 @@ Leur groupe rend +0,52 ± 2,54 sur la base du `θ`, quand chacun rendait un peu 
 ## Fait quand
 
 - [x] les deux formes en réglages éteints, `main` au nœud près, leur rang calculé comme en J-2026-12-28-AA et leur match dans la file ; ou la raison écrite de ne pas les jouer (J-2026-12-30-H)
-- [ ] leurs deux verdicts au journal : la profondeur abaissée n'est pas adoptée, +1,96 ± 1,78 au second regard pour un seuil de +1,98 (J-2026-12-31-S) ; `capp` attend ses deux derniers jobs
+- [x] leurs deux verdicts au journal : la profondeur abaissée n'est pas adoptée, +1,96 ± 1,78 au second regard pour un seuil de +1,98 (J-2026-12-31-S) ; `capp` non plus, +1,21 ± 1,78 pour un seuil de +1,98 (J-2027-01-01-C)

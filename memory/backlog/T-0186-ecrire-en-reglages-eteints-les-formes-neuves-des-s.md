@@ -28,4 +28,4 @@ seconde série dans `tools/attic/t0172-sonde-compteurs.patch`. Un moteur à reli
 - [x] l'arbre de chaque forme de la première série à la profondeur 16, au journal, contre son attendu écrit avant (J-2026-12-26-BE)
 - [x] la seconde série, les historiques, de même, à réduction moyenne tenue ; ou la raison écrite de ne pas la jouer (J-2026-12-26-BF)
 - [x] celles que la règle garde commitées puis révoquées, leur attendu en Elo écrit, et leur `[[match]]` dans la file (`14b56b66`, J-2026-12-26-BF)
-- [ ] leurs verdicts au journal
+- [ ] leurs verdicts au journal ; rendus le 1er janv. : la continuation amortie, adoptée à +3,74 ± 2,52, qui entre par T-0220 (J-2027-01-01-B) ; le malus décroissant, l'échange égal, le papillon aux sept huitièmes et la recherche singulière hors nœud de coupure, abandonnés (J-2027-01-01-C)

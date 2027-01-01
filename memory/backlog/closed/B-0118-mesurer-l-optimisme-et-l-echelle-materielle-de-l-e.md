@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0118 — Mesurer l'optimisme et l'échelle matérielle de l'évaluation
 
-> statut : ouvert · origine : J-2026-12-14-J · lu : backlog@2ea3edd0
+> statut : fait · origine : J-2026-12-14-J · lu : backlog@2ea3edd0 · ref : J-2027-01-01-B
 
 Relevé de T-0063 (J-2026-12-14-J). Stockfish 19 (`sf_19`, commit `edb0d9db6731`), `src/evaluate.cpp`,
 transforme la sortie du réseau avant de la rendre : **l'optimisme**, tiré
@@ -27,4 +27,4 @@ selon la cadence (Obsidian `9603d25`, « 0.75 +- 1.96 » à 30+0,3).
 ## Satisfait quand
 
 - [x] l'optimisme et l'échelle matérielle, après la sonde des marges : passé à l'écran (skill `passer-a-l-ecran`), l'attendu écrit avant (J-2026-12-26-K, J-2026-12-26-M)
-- [ ] ce que l'écran désigne parmi l'optimisme et l'échelle matérielle, après la sonde des marges : son verdict à `8+0,08`, au journal
+- [x] ce que l'écran désigne parmi l'optimisme et l'échelle matérielle, après la sonde des marges : son verdict à `8+0,08`, au journal : l'échelle, +6,78 ± 2,53 (J-2027-01-01-B), qui entre par T-0220

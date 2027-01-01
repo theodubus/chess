@@ -10,4 +10,4 @@ va à l'attic avec le commit de mesure.
 
 - [x] l'arbre de chaque forme à la profondeur 16, au journal, contre son attendu (J-2026-12-26-W)
 - [x] celles que la règle garde commitées puis révoquées, leurs attendus en Elo écrits, et leur `[[match]]` dans la file (`42c1c5ba`, J-2026-12-26-W)
-- [ ] leurs verdicts au journal
+- [ ] leurs verdicts au journal ; rendu le 1er janv. : la futilité selon la note, abandonnée (J-2027-01-01-C) ; la revérification plus profonde se prolonge de douze jobs

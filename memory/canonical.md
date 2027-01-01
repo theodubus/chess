@@ -48,7 +48,7 @@ La faite main garde ses marges au bit près.
 
 ## F-0009 — Les réglages ouverts du réseau : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I, J-2026-12-30-K, J-2026-12-30-U, J-2026-12-30-AA, J-2026-12-31-F, J-2026-12-31-H, J-2026-12-31-J, J-2026-12-31-R · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts du 21 oct. au 30 déc. · date : 2026-12-31
+> statut : mesuré · preuve : J-2026-11-18-B, J-2026-11-18-BE, J-2026-11-18-DD, J-2026-11-29-D, J-2026-11-30-C, J-2026-12-11-L, J-2026-12-14-N, J-2026-12-15-R, J-2026-12-18-C, J-2026-12-18-Y, J-2026-12-21-AE, J-2026-12-23-AK, J-2026-12-25-M, J-2026-12-24-AX, J-2026-12-26-S, J-2026-12-27-T, J-2026-12-27-AE, J-2026-12-27-AF, J-2026-12-28-B, J-2026-12-29-I, J-2026-12-30-K, J-2026-12-30-U, J-2026-12-30-AA, J-2026-12-31-F, J-2026-12-31-H, J-2026-12-31-J, J-2026-12-31-R, J-2027-01-01-A · source : la section « Les réglages ouverts » de `tools/README.md`, les verdicts depuis le 21 oct. · date : 2027-01-01
 
 Aucun n'est résolu : une valeur validée est une borne basse (ADR-0032).
 Matchs à `8+0,08`, ± à 95 % ; marges estimées, confiance faible sauf (m),
@@ -65,7 +65,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 | poids variable | constant | 0,25 → 0,75 −1,99 ± 3,32 | ~0 ± 3 (m) | une autre pente |
 | volume | 24,00 G au réseau qui joue | doubler +7,38 ± 3,40 ; × 1,43 à 800 superlots, +1,7 ± 3,9 par différence | inconnue à 5 passes | après B-0028 |
 | étiqueteur | 1 250 nœuds, tranches suivantes (B-0024) | 1 250 contre 2 500 +5,46 ± 3,23, 2 500 contre 5 000 +5,77 ± 3,34, 10 000 −7,38, à temps égal ; à volume égal, un étiqueteur ~+40 plus fort +10,15 ± 3,33 à 256 unités, ~+64 +1,36 ± 2,81 à 512 | 0 à +6 | 625 nœuds |
-| largeur | 384 avec menaces, qui joue | 512 avec elles, −1,82 ± 2,61 ; sans elles, 768 contre 512, +9,10 ± 2,67 | ~0 à `8+0,08` | 512 à `60+0,6` (T-0218) |
+| largeur | 384 avec menaces, qui joue | 512 avec elles, −1,82 ± 2,61, à `60+0,6` 0,00 ± 5,29 ; sans elles, 768 contre 512, +9,10 ± 2,67 | ~0 | avec une inférence moins chère |
 | entrées de menaces | 59 808, au réseau qui joue | 384 unités avec elles contre 512 sans, à 400 superlots : +11,63 ± 2,80 ; à `60+0,6`, +22,27 ± 5,48 ; contre 768 sans elles, +3,33 ± 2,76 | inconnue | les paires de pions |
 | seaux de roi | 16, qui joue | 10 contre 4 : +14,77 ± 3,27 à 256 unités, +9,62 ± 3,22 à 512 ; 16 contre 10 : +2,81 ± 2,20 | 0 à +2 au pas suivant | aucun |
 | seaux de sortie | 8, selon le matériel | 1 contre 8 ; 16, le premier jamais entraîné, −9,68 ± 2,70 | inconnue | B-0171 |
@@ -76,7 +76,7 @@ moyenne. L'histoire de chaque mesure : J-2026-11-18-B.
 
 ## F-0010 — Les réglages ouverts de la recherche : chaque valeur, sa borne mesurée, sa marge, son prochain test
 
-> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, J-2026-12-30-L, J-2026-12-30-T, J-2026-12-31-A, J-2026-12-31-I, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2026-12-30
+> statut : mesuré · preuve : J-2026-12-26-AW, J-2026-12-28-A, J-2026-12-29-Q, J-2026-12-30-B, J-2026-12-30-C, J-2026-12-30-L, J-2026-12-30-T, J-2026-12-31-A, J-2026-12-31-I, J-2027-01-01-B, J-2027-01-01-C, fichier:engine/src/search.rs · source : `tools/README.md`, et les preuves de chaque ligne, listées en J-2026-12-26-AW · date : 2027-01-01
 
 Les conventions de F-0009, sauf la cadence nommée. Le facteur des
 marges du réseau : F-0008. Les verdicts : au journal.
@@ -91,16 +91,17 @@ marges du réseau : F-0008. Les verdicts : au journal.
 | marge singulière (`SINGULAR_MARGIN`) | ~2·d (θ), dès la profondeur 8 ; un 2e pli à 12, un 3e à 100 | 10·d contre rien +10,66 ± 3,43 (C41), 20·d +1,13 ; 5·d contre 10·d +2,69 ± 3,41 (C44) ; livre de 500, N2L ; les 2e et 3e plis +6,56 ± 2,56, à `60+0,6` +2,37 ± 5,24 (T-0178) | inconnue | les deux marges ; SPSA |
 | historique de correction | 72 à 78 % du poids de Stockfish 17.1 (θ) | × 1,5 −5,96 ± 3,09 ; mi-poids +11,26 contre +14,22 au plein | ~0 à +2 | × 0,75 et × 1,25 ; chaque table retirée ; SPSA |
 | coupure triviale | sans bonus jusqu'à la profondeur 4, note de la LMR + 2 050 | +2,90 ± 1,84 (T-0118) ; le groupe +7,84 ± 2,59 | inconnue | 3 et 6 plis |
-| gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(361·d − 487, 1, 1552)` × 103 %, malus à 77 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) | quelques Elo | SPSA avec le diviseur ; papillon contre continuations |
-| papillon | par camp, cases et cases attaquées | contre les cases seules, +5,13 ± 2,50 (T-0171) ; à `60+0,6`, +6,05 ± 5,12 | inconnue | la fuite, +3,02 ± 1,80 avant lui (T-0206) |
+| gravité de l'historique | plafonds 7 183 et 29 952, bonus `clamp(361·d − 487, 1, 1552)` × 103 %, malus à 77 % (θ) | bonus × 0,5 −5,03, × 2 +2,48 (± 3,0) ; continuation amortie sur sa somme, +3,74 ± 2,52 | quelques Elo | l'entrer (T-0220) ; SPSA |
+| papillon | par camp, cases et cases attaquées | contre les cases seules, +5,13 ± 2,50 (T-0171) ; à `60+0,6`, +6,05 ± 5,12 | inconnue | la fuite, +3,02 ± 1,80 avant lui (T-0220) |
 | historique de pions | poids 2, dans l'ordre seul | contre rien, +4,45 ± 2,56 (T-0172) ; avec les 2e et 3e plis et le papillon, +15,09 ± 2,55, à `60+0,6` +8,82 ± 4,97 (T-0215) | inconnue | dans la LMR ; SPSA |
 | pendule sans contrôle annoncé (`MOVES_TO_GO_DEFAUT`) | en mort subite, 20 coups, dure à 4 budgets, au plus la moitié ; avec incrément, la ligne suivante | contre 12 coups, un demi-incrément, dure à 3 : +5,23 ± 2,50 ; à `12+0`, +21,68 ± 4,82, puis 25 contre 15 +7,32 ± 4,67, 20 contre 25 +4,34 ± 4,41 et +4,28 ± 4,37 | inconnue | 17 sans incrément |
-| pendule à incrément, sans contrôle annoncé (`INC_…`) | le θ de sa campagne : 15 coups et 3/16, l'incrément entier, dure à 4,06 budgets, au plus 49 % ; douces 1 829, 896, 499, 266, puis 276 ‰ dès douze itérations ; quatre signaux, à faible pente | le θ, +2,93 ± 1,79 (T-0190) ; à `60+0,6`, −3,16 ± 5,16 ; la part des nœuds à 266, −2,73 ± 3,60 | ~0 à +2 | le contrôle de groupe à `60+0,6` ; T-0125, T-0188 ; les seuils du score au réseau suivant |
+| pendule à incrément, sans contrôle annoncé (`INC_…`) | le θ de sa campagne : 15 coups et 3/16, l'incrément entier, dure à 4,06 budgets, au plus 49 % ; douces 1 829, 896, 499, 266, puis 276 ‰ dès douze itérations ; quatre signaux, à faible pente | le θ, +2,93 ± 1,79 (T-0190) ; à `60+0,6`, −3,16 ± 5,16 ; la part des nœuds à 266, −2,73 ± 3,60 | ~0 à +2 | le contrôle de groupe à `60+0,6` ; T-0125 ; les seuils du score au réseau suivant |
 | douces par stabilité du coup, hors incrément (`SOFT_PERMILLE`) | 1 825, 885, 513, 257 ‰ | la règle +7,87 ± 6,08 (C25) ; recalées au réseau, aucun gain à la sonde | ~0 | T-0125 |
 | coup d'une itération interrompue | jeté | gardé s'il est cherché en entier : +0,25 ± 2,52 (T-0126), un coup changé par trente parties | ~0 | une pendule qui coupe plus souvent |
 | réserve avant un contrôle (`CONTROL_RESERVE_PERCENT`) | 50 % | +2,43 ± 6,01 à `40/8` (C26) ; incrément entier, dure à 4 : +3,27 ± 2,52 à `40/8+0,04` (T-0174) | inconnue | aucun test décidé |
 | table (`DEFAULT_SIZE_MB`, seaux) | 64 Mio ; seaux de quatre, la moins utile cède (profondeur − 8 × âge) | la pression de 60+0,6, reproduite à 2 Mio, −19,42 ± 5,78 (C28) ; 16 → 64 Mio +2,90 ± 5,72 (C30) ; les seaux +30,13 ± 5,60 sous cette pression, +1,85 ± 5,51 au défaut (C29) | ~0 à `8+0,08` ; 40/15 reste sous pression | aucun test décidé |
-| table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV : +2,56 ± 2,58 (T-0123) | ~0 à +5 | une autre marge, ou la même sur une base neuve |
+| table, récrire une même position | jamais une entrée plus profonde | récrite à quatre plis près, six en PV, son coup toujours : +5,69 ± 2,53 | +3 à +8 | l'entrer (T-0220) |
+| échelle matérielle | aucune | l'évaluation × (230 + phase) / 330 : +6,78 ± 2,53 | +4 à +9 | l'entrer (T-0220) ; ses marges |
 | futilité des tranquilles, la profondeur qui lit sa marge | celle du nœud, jusqu'à 6 | celle que la LMR laissera, note comprise, + 90 au-dessus d'`alpha` : −1,47 ± 2,61 (T-0133) | ~0 | une base neuve |
 | extension négative | 3 plis, aux nœuds de coupure aussi | contre 1 pli +4,82 ± 2,60 (T-0131), au groupe | inconnue | 2 et 4 plis |
 | aspiration, échec par le haut | un pli de moins à chaque échec de suite | +2,29 ± 1,80 (T-0142) | inconnue | un plancher |

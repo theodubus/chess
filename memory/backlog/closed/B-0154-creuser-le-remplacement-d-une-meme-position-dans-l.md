@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0154 — Creuser le remplacement d'une même position dans la table, que T-0123 laisse à +2,56 ± 2,58
 
-> statut : ouvert · origine : J-2026-12-23-BE · lu : backlog@63d7339c
+> statut : fait · origine : J-2026-12-23-BE · lu : backlog@63d7339c · ref : J-2027-01-01-B
 
 Théo, le 23 déc. : « On etait pas loin d'adopter, y'a un autre sujet pour creuser si y'a pas un gain
 a aller chercher de ce côté là ? » T-0123 a rendu **+2,56 ± 2,58 Elo** à `8+0,08`, borne basse à
@@ -28,4 +28,4 @@ cadences longues (F-0010), où la règle peut valoir davantage ; un gagnant s'y 
 ## Satisfait quand
 
 - [x] les trois formes à l'écran, à la profondeur que le moteur joue, l'attendu écrit avant, au journal (J-2026-12-23-BK)
-- [ ] celle qu'il désigne : son verdict à `8+0,08`, l'attendu, le critère et la puissance écrits avant
+- [x] celle qu'il désigne : son verdict à `8+0,08`, l'attendu, le critère et la puissance écrits avant : +5,69 ± 2,53 (J-2027-01-01-B), qui entre par T-0220

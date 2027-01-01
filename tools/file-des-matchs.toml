@@ -11,113 +11,36 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Le réseau à menaces à 512 unités contre celui qui joue, son contrôle long : son
-# point dit la largeur de l'entraînement long (J-2026-12-31-R).
+# Les contrôles longs des trois gagnants du 1er janvier : une borne haute sous
+# zéro retire la forme du groupe de T-0220 (J-2027-01-01-B).
 [[match]]
-nom = "T-0218 réseau à menaces à 512 unités, à 60+0,6"
-candidat = "317fb48d51bb56cddfeb59b6ac9db3224990e253"
-reference = "7c72b397114157891a7efd757ea90a7c85b8ae9e"
+nom = "T-0178 échelle matérielle, à 60+0,6"
+candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
+jobs = 8
+cadence = "60+0.6"
+parties = 330
+reglages = "SR_EVAL_MATERIAL_BASE=230"
+
+[[match]]
+nom = "T-0137 remplacement en table, à 60+0,6"
+candidat = "82baf298d49b1c63f4d6598384459d812c6587c3"
+reference = "7ff842702191864880b399a4d287e067ac76b59e"
 jobs = 8
 cadence = "60+0.6"
 parties = 330
 
-# Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
-# Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
 [[match]]
-nom = "T-0202 captures perdantes réduites, base du θ"
-candidat = "77e301f6095b4ebeed0e06300164b42a2266b835"
-reference = "77e301f6095b4ebeed0e06300164b42a2266b835"
-regards = 2
-abandon = true
-reglages = "SR_LMR_LOSING=0"
-
-[[match]]
-nom = "T-0178 échelle matérielle"
-candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-regards = 2
-abandon = true
-reglages = "SR_EVAL_MATERIAL_BASE=230"
-
-[[match]]
-nom = "T-0178 reprise en variante principale"
-candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-regards = 2
-abandon = true
-reglages = "SR_EXT_RECAPTURE=1"
-
-[[match]]
-nom = "T-0172 bonus au-delà de bêta"
-candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-regards = 2
-abandon = true
-reglages = "SR_BEYOND_BETA_MARGIN=150"
-
-[[match]]
-nom = "T-0172 continuation lointaine"
-candidat = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-reference = "18a00b98c1519ee0f11404a5d44a2f8323a97bae"
-regards = 2
-abandon = true
-reglages = "SR_FAR_CONTINUATION=1 SR_LMR_NOTE_OFFSET=2745"
-
-[[match]]
-nom = "T-0186 malus décroissant avec le rang"
+nom = "T-0186 continuation amortie, à 60+0,6"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_MALUS_DECAY=45 SR_LMR_NOTE_OFFSET=-1132"
-
-[[match]]
-nom = "T-0137 remplacement en table et son coup"
-candidat = "82baf298d49b1c63f4d6598384459d812c6587c3"
-reference = "7ff842702191864880b399a4d287e067ac76b59e"
-regards = 2
-abandon = true
-
-[[match]]
-nom = "T-0186 continuation amortie sur sa somme"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
+jobs = 8
+cadence = "60+0.6"
+parties = 330
 reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375"
 
-[[match]]
-nom = "T-0188 retard, sur la pendule réglée"
-candidat = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
-reference = "2629ec9f081ebd5b7164ad8975c4f60f616f1f53"
-regards = 2
-abandon = true
-reglages = "SR_INC_BEHIND_PERCENT=75"
-
-[[match]]
-nom = "T-0186 échange égal en quiescence"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_QS_EVEN_TRADE=142"
-
-[[match]]
-nom = "T-0186 papillon gardé aux sept huitièmes"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_BUTTERFLY_KEEP=896 SR_LMR_NOTE_OFFSET=1402"
-
-[[match]]
-nom = "T-0180 futilité selon la note"
-candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
-reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
-regards = 2
-abandon = true
-reglages = "SR_FP_HISTORY=40"
-
+# Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
+# Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
 [[match]]
 nom = "T-0180 revérification plus profonde"
 candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
@@ -125,14 +48,6 @@ reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
 regards = 2
 abandon = true
 reglages = "SR_LMR_DEEPER=60"
-
-[[match]]
-nom = "T-0186 recherche singulière hors nœud de coupure"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_SINGULAR_NOT_CUT=1"
 
 [[match]]
 nom = "T-0186 nœud au-dessus de bêta, élagage par compte"
