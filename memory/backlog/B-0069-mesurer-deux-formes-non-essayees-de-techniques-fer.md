@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0069 — Mesurer deux formes non essayées de techniques fermées
 
-> statut : ouvert · origine : J-2026-11-18-BH · priorité : basse · lu : backlog@57d38fe9 · réserve : sa dernière forme, la futilité inverse élargie quand la position se dégrade, est à l'écran (J-2026-12-25-AZ) et dans la file des matchs ; déclencheur : ce verdict, qui le clôt · trié : L-0085 · ref : J-2026-12-21-AL
+> statut : ouvert · origine : J-2026-11-18-BH · priorité : basse · lu : backlog@57d38fe9 · réserve : sa dernière forme, la futilité inverse élargie quand la position se dégrade, est à l'écran (J-2026-12-25-AZ) et dans la file des matchs ; déclencheur : ce verdict, qui le clôt · trié : L-0096 · ref : J-2026-12-21-AL
 
 **Retenue au tri de B-0065** (T-0094, J-2026-12-21-AL) : retenue, priorité basse : chacune des deux techniques n'a été fermée que sous une forme, et l'écran les élimine pour des minutes de rejeu ; déclencheur : la clôture de B-0114, le dernier besoin de JA-0009 : les deux formes passent à l'écran avec B-0115 et B-0128.
 
