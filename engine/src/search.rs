@@ -91,37 +91,6 @@ macro_rules! reglage {
     };
 }
 
-reglage! {
-    /// À un, la table récrit la même position jusqu'à quatre plis près, six en
-    /// variante principale, et l'entrée qui résiste prend quand même le coup
-    /// neuf — voir `tt::rewrite_margin` (T-0137 ; Obsidian, Stockfish 19).
-    TABLE_REWRITE: i32 = 0
-}
-
-/// [`TABLE_REWRITE`], pour la table.
-pub(crate) const TABLE_REWRITES: bool = TABLE_REWRITE != 0;
-
-reglage! {
-    /// L'échelle matérielle (B-0118) : l'évaluation du réseau se multiplie par
-    /// `(EVAL_MATERIAL_BASE + phase) / (EVAL_MATERIAL_BASE + 100)`, la phase
-    /// valant cent au départ. Zéro : aucune.
-    EVAL_MATERIAL_BASE: i32 = 0
-}
-
-reglage! {
-    /// Ce que gagne dans l'ordre, en fois la valeur de sa pièce, un tranquille
-    /// qui la retire d'une case qu'une pièce de moindre valeur attaque, et que
-    /// perd celui qui l'y pose — voir [`lesser_attacks`] (T-0171 ; 20 chez
-    /// Stockfish 19).
-    ESCAPE_WEIGHT: i32 = 0
-}
-
-reglage! {
-    /// À un, la gravité de la continuation amortit la somme de ses notes et la
-    /// moitié du papillon, pas chaque note sur elle-même (T-0186).
-    CONTINUATION_BASE: i32 = 0
-}
-
 /// Profondeur maximale de la recherche principale.
 pub const MAX_DEPTH: u32 = 64;
 
@@ -425,16 +394,13 @@ impl Slate {
 const NO_KEY: i32 = 0;
 
 /// Ce qui rend positive la note d'un tranquille, somme de trois historiques en
-/// `i16`, de l'historique de pions sous son poids et de la fuite sous le sien :
-/// les bornes se vérifient à la compilation.
-const QUIET_NOTE_BIAS: i32 = 1 << 18;
+/// `i16` et de l'historique de pions sous son poids : les bornes se vérifient à
+/// la compilation.
+const QUIET_NOTE_BIAS: i32 = 1 << 17;
 const QUIET_NOTE_PAWNS: i32 = PAWN_HISTORY_WEIGHT * PAWN_HISTORY_CAP as i32;
 const _: () = assert!(PAWN_HISTORY_WEIGHT >= 0, "PAWN_HISTORY_WEIGHT >= 0");
-const QUIET_NOTE_ESCAPE: i32 = ESCAPE_WEIGHT * ESCAPE_VALUE[Piece::Queen as usize];
-const _: () = assert!(ESCAPE_WEIGHT >= 0, "ESCAPE_WEIGHT >= 0");
-const QUIET_NOTE_EXTRA: i32 = QUIET_NOTE_PAWNS + QUIET_NOTE_ESCAPE;
-const _: () = assert!(3 * (i16::MIN as i32) - QUIET_NOTE_EXTRA + QUIET_NOTE_BIAS > 0);
-const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_EXTRA + QUIET_NOTE_BIAS < 1 << 19);
+const _: () = assert!(3 * (i16::MIN as i32) - QUIET_NOTE_PAWNS + QUIET_NOTE_BIAS > 0);
+const _: () = assert!(3 * (i16::MAX as i32) + QUIET_NOTE_PAWNS + QUIET_NOTE_BIAS < 1 << 18);
 
 /// Un coup tranquille en une clé de 32 bits : sa note au-dessus, ses cases
 /// au-dessous.
@@ -1710,19 +1676,18 @@ impl Search {
     ) {
         let bonus = history_bonus(depth);
         let target = piece_to(board, mv);
-        let index = butterfly_index(board.side_to_move(), attacked_squares(board), mv);
-        let base = self.continuation_base(index, target, context);
         for previous in context.into_iter().flatten() {
             if let Some(value) = self
                 .histories
                 .continuation
                 .get_mut(previous * PIECE_TO + target)
             {
-                learn_continuation(value, bonus, base);
+                learn(value, bonus, CONTINUATION_CAP);
             }
         }
 
         self.remember_killer(mv, ply);
+        let index = butterfly_index(board.side_to_move(), attacked_squares(board), mv);
         if let Some(value) = self.histories.butterfly.get_mut(index) {
             learn(value, bonus, BUTTERFLY_CAP);
         }
@@ -1795,7 +1760,6 @@ impl Search {
         for &mv in tried {
             let target = piece_to(board, mv);
             let index = butterfly_index(side, attacked, mv);
-            let base = self.continuation_base(index, target, context);
             if let Some(value) = self.histories.butterfly.get_mut(index) {
                 learn(value, -malus, BUTTERFLY_CAP);
             }
@@ -1808,7 +1772,7 @@ impl Search {
                     .continuation
                     .get_mut(previous * PIECE_TO + target)
                 {
-                    learn_continuation(value, -malus, base);
+                    learn(value, -malus, CONTINUATION_CAP);
                 }
             }
         }
@@ -1829,29 +1793,6 @@ impl Search {
     /// [`piece_to`]. L'ordre y ajoute l'historique de pions, que la LMR ne lit
     /// pas ([`Search::quiet_keys`]).
     fn quiet_score(&self, butterfly: usize, target: usize, context: [Option<usize>; 2]) -> i32 {
-        weigh_quiet(self.quiet_notes(butterfly, target, context), QUIET_WEIGHTS)
-    }
-
-    /// Ce que la gravité de la continuation amortit quand [`CONTINUATION_BASE`]
-    /// le dit : la somme de ses notes de contexte, et la moitié de celle du
-    /// papillon (Stormphrax `06d5691`, Integral `917f00c`).
-    fn continuation_base(
-        &self,
-        butterfly: usize,
-        target: usize,
-        context: [Option<usize>; 2],
-    ) -> Option<i32> {
-        (CONTINUATION_BASE != 0)
-            .then(|| weigh_quiet(self.quiet_notes(butterfly, target, context), [64, 128, 128]))
-    }
-
-    /// Les trois notes de [`Search::quiet_score`], avant leurs poids.
-    fn quiet_notes(
-        &self,
-        butterfly: usize,
-        target: usize,
-        context: [Option<usize>; 2],
-    ) -> [i32; 3] {
         let [reply, follow] = context.map(|previous| {
             previous
                 .and_then(|previous| {
@@ -1862,7 +1803,10 @@ impl Search {
                 })
                 .map_or(0, i32::from)
         });
-        [self.history_score(butterfly), reply, follow]
+        weigh_quiet(
+            [self.history_score(butterfly), reply, follow],
+            QUIET_WEIGHTS,
+        )
     }
 
     /// Les lignes dont la somme, à la case d'arrivée, vaut
@@ -1912,7 +1856,6 @@ impl Search {
         let side = board.side_to_move();
         let material = material_targets(board);
         let pawns = pawn_history_start(board);
-        let lesser = (ESCAPE_WEIGHT != 0).then(|| lesser_attacks(board));
         let mut count = 0;
         board.generate_moves(|piece_moves| {
             let (piece, from) = (piece_moves.piece, piece_moves.from);
@@ -1931,11 +1874,8 @@ impl Search {
                 let index = to as usize;
                 let butterfly = if attacked.has(to) { hit } else { spared };
                 let notes = [butterfly[index], theirs[index], ours[index]].map(i32::from);
-                let mut note = weigh_quiet(notes, QUIET_WEIGHTS)
+                let note = weigh_quiet(notes, QUIET_WEIGHTS)
                     + PAWN_HISTORY_WEIGHT * i32::from(structure[index]);
-                if let Some(lesser) = &lesser {
-                    note += ESCAPE_WEIGHT * escape(lesser[piece as usize], piece, from, to);
-                }
                 // Même garde que dans `ordered_moves` : inatteignable, mais
                 // déborder en silence perdrait des coups.
                 debug_assert!(count < keys.len(), "tampon de coups débordé");
@@ -2285,7 +2225,7 @@ impl Search {
         // nœuds ne cherchaient aucun coup tranquille.
         // RÉDUCTION ITÉRATIVE INTERNE (C34) — voir `iir_depth`. Jamais à la
         // racine : l'approfondissement itératif y garde toujours un coup.
-        let mut depth = if ply > 0 {
+        let depth = if ply > 0 {
             // Une recherche singulière a son coup de la table : exclu.
             iir_depth(depth, has_search_move(hit, tt_move) || excluded.is_some())
         } else {
@@ -2336,7 +2276,7 @@ impl Search {
         let mut tried = [NO_MOVE; MALUS_QUIETS];
         let mut tried_count = 0usize;
         // Ni la profondeur ni le drapeau ne changent d'un coup à l'autre.
-        let mut prune_threshold = lmp_threshold(depth, improving);
+        let prune_threshold = lmp_threshold(depth, improving);
         let tt_capture = tt_move.is_some_and(|mv| captured_piece(board, mv).is_some());
 
         while let Some(mv) = picker.next_move(self, board) {
@@ -2625,15 +2565,6 @@ impl Search {
                         }
                         break;
                     }
-                    // LA PROFONDEUR ABAISSÉE (T-0135, Stockfish 19) : un coup
-                    // a relevé `alpha` sans couper, ce que seule la variante
-                    // principale permet ; les suivants, qui devraient faire
-                    // mieux encore, se cherchent moins profond, et la table
-                    // reçoit cette profondeur-là.
-                    if RAISE_PLIES != 0 {
-                        depth = depth_after_raise(depth, score);
-                        prune_threshold = lmp_threshold(depth, improving);
-                    }
                 }
             }
             // Au-delà de `MALUS_QUIETS` tranquilles, les suivants ne sont plus
@@ -2677,7 +2608,7 @@ impl Search {
         // y manque son meilleur coup.
         if excluded.is_none() {
             self.tt
-                .store_eval(key, best_move, best, depth, bound, ply_i32, raw, pv_node);
+                .store_eval(key, best_move, best, depth, bound, ply_i32, raw);
         }
         // L'erreur de l'évaluation, apprise quand la recherche en dit le
         // sens : sous l'évaluation sans coupure bêta, au-dessus avec un
@@ -2820,16 +2751,8 @@ impl Search {
                 // rare et filtré, se redécouvre pour presque rien.
                 return DRAW;
             }
-            self.tt.store_eval(
-                key,
-                None,
-                alpha,
-                QS_DEPTH,
-                Bound::Upper,
-                ply_i32,
-                raw,
-                false,
-            );
+            self.tt
+                .store_eval(key, None, alpha, QS_DEPTH, Bound::Upper, ply_i32, raw);
             return alpha;
         }
 
@@ -2895,7 +2818,7 @@ impl Search {
             Bound::Upper
         };
         self.tt
-            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw, false);
+            .store_eval(key, best_move, best, QS_DEPTH, bound, ply_i32, raw);
         best
     }
 
@@ -3027,7 +2950,6 @@ impl Search {
                         Bound::Lower,
                         i32::try_from(ply).unwrap_or(0),
                         node.raw,
-                        false,
                     );
                 }
                 // Un mat trouvé à profondeur réduite n'est pas rendu, comme
@@ -3162,36 +3084,7 @@ fn network_eval(network: &Network, accumulators: &Accumulators, board: &Board) -
     if eval::is_insufficient_material(board) {
         return DRAW;
     }
-    let eval = network.evaluate(accumulators, board);
-    if EVAL_MATERIAL_BASE > 0 {
-        material_scaled(eval, material_phase(board), EVAL_MATERIAL_BASE)
-    } else {
-        eval
-    }
-}
-
-/// La phase de l'échelle matérielle : cent au départ, zéro sans matériel —
-/// Obsidian, `2P + 3C + 3F + 5T + 12D`.
-fn material_phase(board: &Board) -> i32 {
-    [
-        (Piece::Pawn, 2),
-        (Piece::Knight, 3),
-        (Piece::Bishop, 3),
-        (Piece::Rook, 5),
-        (Piece::Queen, 12),
-    ]
-    .iter()
-    .map(|&(piece, weight)| weight * i32::try_from(board.pieces(piece).len()).unwrap_or(0))
-    .sum()
-}
-
-/// L'évaluation `eval` à l'échelle du matériel restant.
-fn material_scaled(eval: i32, phase: i32, base: i32) -> i32 {
-    if base <= 0 {
-        return eval;
-    }
-    let scaled = i64::from(eval) * i64::from(base + phase) / i64::from(base + 100);
-    i32::try_from(scaled).unwrap_or(eval)
+    network.evaluate(accumulators, board)
 }
 
 /// Le nombre de fils retenu pour une demande : au moins un, au plus
@@ -4148,32 +4041,11 @@ reglage! {
     LMR_CORRECTION: i32 = 40
 }
 
-reglage! {
-    /// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
-    /// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
-    /// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
-    /// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
-    LMR_NOTE_OFFSET: i32 = 2_050
-}
-/// Les profondeurs où un relèvement d'`alpha` abaisse la suite — voir
-/// [`depth_after_raise`].
-const RAISE_DEPTHS: std::ops::RangeInclusive<i32> = 4..=11;
-
-reglage! {
-    /// De combien de plis il l'abaisse. Zéro, le défaut : jamais (T-0135).
-    RAISE_PLIES: i32 = 0
-}
-
-/// La profondeur des coups qui suivent un relèvement d'`alpha` sans coupure
-/// (T-0135) : [`RAISE_PLIES`] de moins aux profondeurs [`RAISE_DEPTHS`], la même
-/// ailleurs, et sur un score de mat, dont la distance se cherche jusqu'au bout.
-fn depth_after_raise(depth: i32, score: i32) -> i32 {
-    if RAISE_DEPTHS.contains(&depth) && score.abs() < MATE_THRESHOLD {
-        depth - RAISE_PLIES
-    } else {
-        depth
-    }
-}
+/// Ce que toute note gagne avant de moduler la LMR (T-0118) : sans le bonus des
+/// coupures triviales ([`is_trivial_cut`]), les notes baissent et la LMR
+/// réduirait davantage. Ce décalage rend la réduction MOYENNE d'avant, 2,430
+/// plis contre 2,439 au rejeu de 6 951 positions (J-2026-12-22-BP).
+const LMR_NOTE_OFFSET: i32 = 2_050;
 
 /// La réduction d'un tranquille, modulée par sa note : `note / diviseur`
 /// plis de moins, ou de plus si elle est négative ; jamais sous zéro, ni
@@ -4444,21 +4316,6 @@ fn learn(note: &mut i16, delta: i16, cap: i16) {
     *note = value as i16;
 }
 
-/// [`learn`] sur une note de continuation, dont la gravité amortit `base`
-/// quand elle en reçoit une : la note elle-même sinon. Une somme de notes passe
-/// le plafond d'une seule, la note se borne donc à lui.
-fn learn_continuation(note: &mut i16, delta: i16, base: Option<i32>) {
-    let Some(base) = base else {
-        learn(note, delta, CONTINUATION_CAP);
-        return;
-    };
-    let cap = i32::from(CONTINUATION_CAP);
-    let delta = i32::from(delta);
-    let decay = i64::from(base) * i64::from(delta.abs()) / i64::from(cap);
-    let value = i32::from(*note) + delta - decay as i32;
-    *note = value.clamp(-cap, cap) as i16;
-}
-
 /// La case du papillon d'un coup du camp `side`, `attacked` étant les cases que
 /// l'adversaire attaque : une table par camp, puis selon que le départ et
 /// l'arrivée sont attaqués (T-0171 ; Berserk). Fuir une case attaquée et s'y
@@ -4477,42 +4334,6 @@ fn butterfly_row(side: Color, from: bool, to: bool, square: Square) -> usize {
 
 /// Le nombre de cases du papillon, que lit [`butterfly_index`].
 pub(crate) const BUTTERFLY_SIZE: usize = 8 * 64 * 64;
-
-/// Les cases qu'attaquent les pièces adverses de ce type.
-fn attacked_by(board: &Board, piece: Piece) -> BitBoard {
-    let them = !board.side_to_move();
-    let occupied = board.occupied();
-    let mut set = BitBoard::EMPTY;
-    for from in board.colored_pieces(them, piece) {
-        set |= match piece {
-            Piece::Pawn => cozy_chess::get_pawn_attacks(from, them),
-            Piece::Knight => cozy_chess::get_knight_moves(from),
-            Piece::Bishop => cozy_chess::get_bishop_moves(from, occupied),
-            Piece::Rook => cozy_chess::get_rook_moves(from, occupied),
-            Piece::Queen | Piece::King => BitBoard::EMPTY,
-        };
-    }
-    set
-}
-
-/// Par pièce, les cases qu'une pièce adverse de moindre valeur attaque : le
-/// pion pour les mineures, elles et lui pour la tour, la tour en plus pour la
-/// dame. Rien pour le pion ni pour le roi.
-fn lesser_attacks(board: &Board) -> [BitBoard; Piece::NUM] {
-    let pawn = attacked_by(board, Piece::Pawn);
-    let minor = pawn | attacked_by(board, Piece::Knight) | attacked_by(board, Piece::Bishop);
-    let rook = minor | attacked_by(board, Piece::Rook);
-    [BitBoard::EMPTY, pawn, pawn, minor, rook, BitBoard::EMPTY]
-}
-
-/// Les valeurs de Stockfish 19, à l'échelle de ses historiques.
-const ESCAPE_VALUE: [i32; Piece::NUM] = [0, 781, 825, 1_276, 2_538, 0];
-
-/// La valeur de la pièce, positive si le coup la retire d'une case de
-/// `attacked`, négative s'il l'y pose, nulle s'il ne change rien à l'affaire.
-fn escape(attacked: BitBoard, piece: Piece, from: Square, to: Square) -> i32 {
-    ESCAPE_VALUE[piece as usize] * (i32::from(attacked.has(from)) - i32::from(attacked.has(to)))
-}
 
 /// Les cases qu'attaquent les pièces de l'adversaire du camp au trait.
 fn attacked_squares(board: &Board) -> BitBoard {
@@ -7233,115 +7054,6 @@ mod tests {
             }
         }
         assert_eq!(vus.len(), 8, "deux situations partagent une note");
-    }
-
-    #[test]
-    fn la_continuation_amortit_la_base_qu_on_lui_donne() {
-        let cap = i32::from(CONTINUATION_CAP);
-        // Sans base, la gravité d'une note sur elle-même.
-        let (mut a, mut b) = (9_000i16, 9_000i16);
-        learn_continuation(&mut a, 1_000, None);
-        learn(&mut b, 1_000, CONTINUATION_CAP);
-        assert_eq!(a, b);
-        // Sa propre note pour base rend la même.
-        let mut c = 9_000i16;
-        learn_continuation(&mut c, 1_000, Some(9_000));
-        assert_eq!(c, b);
-        // Une somme deux fois plus grande amortit deux fois plus, dans les deux
-        // sens du bonus.
-        let mut d = 9_000i16;
-        learn_continuation(&mut d, 1_000, Some(18_000));
-        assert_eq!(i32::from(d), 9_000 + 1_000 - 18_000 * 1_000 / cap);
-        let mut e = 9_000i16;
-        learn_continuation(&mut e, -1_000, Some(18_000));
-        assert_eq!(i32::from(e), 9_000 - 1_000 - 18_000 * 1_000 / cap);
-        // Une base de l'autre signe pousse la note : elle s'arrête au plafond.
-        let mut f = CONTINUATION_CAP;
-        learn_continuation(&mut f, 1_000, Some(-60_000));
-        assert_eq!(f, CONTINUATION_CAP);
-        let mut g = -CONTINUATION_CAP;
-        learn_continuation(&mut g, -1_000, Some(60_000));
-        assert_eq!(g, -CONTINUATION_CAP);
-    }
-
-    #[test]
-    fn la_base_de_la_continuation_compte_la_moitie_du_papillon() {
-        let b = board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-        let e4: Move = "e2e4".parse().unwrap();
-        let target = piece_to(&b, e4);
-        let mut s = search();
-        let papillon = butterfly_index(Color::White, attacked_squares(&b), e4);
-        s.histories.butterfly[papillon] = 600;
-        s.histories.continuation[7 * PIECE_TO + target] = 5_000;
-        s.histories.continuation[8 * PIECE_TO + target] = -1_000;
-        let allumee = |base| (CONTINUATION_BASE != 0).then_some(base);
-        let context = [Some(7), Some(8)];
-        assert_eq!(
-            s.continuation_base(papillon, target, context),
-            allumee(4_300)
-        );
-        assert_eq!(
-            s.continuation_base(papillon, target, NO_CONTEXT),
-            allumee(300)
-        );
-    }
-
-    #[test]
-    fn la_phase_vaut_cent_au_depart_et_zero_entre_deux_rois() {
-        assert_eq!(material_phase(&Board::default()), 100);
-        assert_eq!(material_phase(&board("4k3/8/8/8/8/8/8/4K3 w - - 0 1")), 0);
-        assert_eq!(
-            material_phase(&board("4k3/p7/8/8/8/8/8/QRBNK3 w - - 0 1")),
-            25
-        );
-    }
-
-    #[test]
-    fn l_echelle_materielle_laisse_le_depart_et_tasse_les_finales() {
-        assert_eq!(
-            material_scaled(330, 100, 230),
-            330,
-            "au départ, rien ne change"
-        );
-        assert_eq!(material_scaled(330, 0, 230), 230);
-        assert_eq!(
-            material_scaled(-330, 0, 230),
-            -230,
-            "les deux camps de même"
-        );
-        assert_eq!(material_scaled(330, 0, 0), 330, "éteinte");
-    }
-
-    #[test]
-    fn une_piece_ne_fuit_que_ce_qui_vaut_moins_qu_elle() {
-        // Le pion noir d5 attaque c4 et e4, le cavalier noir f6 aussi e4 et g4.
-        let b = board("4k3/8/5n2/3p4/2N3R1/8/8/3QK3 w - - 0 1");
-        let moindre = lesser_attacks(&b);
-        let note = |piece: Piece, uci: &str| {
-            let mv: Move = uci.parse().unwrap();
-            escape(moindre[piece as usize], piece, mv.from, mv.to)
-        };
-        assert_eq!(note(Piece::Knight, "c4e3"), 781, "fuit le pion");
-        assert_eq!(note(Piece::Knight, "c4d2"), 781);
-        assert_eq!(note(Piece::Rook, "g4g3"), 1_276, "fuit le cavalier");
-        assert_eq!(note(Piece::Rook, "g4e4"), 0, "attaquée avant et après");
-        assert_eq!(note(Piece::Queen, "d1g1"), 0, "ni avant ni après");
-        assert_eq!(note(Piece::Queen, "d1e2"), 0);
-        assert_eq!(note(Piece::Queen, "d1d5"), -2_538, "le cavalier tient d5");
-        assert_eq!(note(Piece::Pawn, "e2e4"), 0, "le pion ne fuit rien");
-    }
-
-    #[test]
-    fn un_relevement_d_alpha_abaisse_la_suite() {
-        assert_eq!(depth_after_raise(3, 0), 3);
-        assert_eq!(depth_after_raise(4, 0), 4 - RAISE_PLIES);
-        assert_eq!(depth_after_raise(11, 0), 11 - RAISE_PLIES);
-        assert_eq!(depth_after_raise(12, 0), 12);
-        // Un mat, trouvé ou subi, garde sa profondeur.
-        assert_eq!(depth_after_raise(8, MATE_THRESHOLD - 1), 8 - RAISE_PLIES);
-        assert_eq!(depth_after_raise(8, MATE_THRESHOLD), 8);
-        assert_eq!(depth_after_raise(8, 1 - MATE_THRESHOLD), 8 - RAISE_PLIES);
-        assert_eq!(depth_after_raise(8, -MATE_THRESHOLD), 8);
     }
 
     #[test]
