@@ -12,9 +12,15 @@ La continuation amortie et la profondeur abaissée déplacent chacune la note de
 
 Chaque forme que son contrôle à `60+0,6` arrêterait quitte le groupe (J-2027-01-01-B).
 
+**À l'entrée**, relevé par la revue (J-2027-01-01-D) :
+- remettre 4 et 6 plis en clair dans `un_resultat_un_peu_moins_profond_recrit_la_meme_position` ;
+- un test qui garde le branchement de l'abaissement (`la_profondeur_abaissee_apres_un_relevement_change_l_arbre`, de `77e301f6`), de l'échelle et de la fuite ;
+- une demande à Théo pour les neuf tests qui tombent sous le groupe, et le nombre de nœuds du banc (D-0095).
+
 ## Fait quand
 
-- [ ] chaque forme seule rend, sur `main`, ce que son portage doit rendre, et toutes éteintes `main` au nœud près
-- [ ] l'arbre du groupe et du groupe privé de chaque membre à la profondeur 16, contre un attendu écrit avant, au journal
-- [ ] le match du groupe dans la file, son attendu, son critère et sa puissance écrits avant ; son verdict au journal
+- [x] chaque forme seule rend son commit mesuré au nœud près, sur leur base, et toutes éteintes `main` au nœud près (J-2027-01-01-D)
+- [x] l'arbre du groupe et du groupe privé de chaque membre à la profondeur 16, contre un attendu écrit avant, au journal (J-2027-01-01-D)
+- [x] le match du groupe dans la file, son attendu, son critère et sa puissance écrits avant (`907864f5`, J-2027-01-01-D)
+- [ ] son verdict à `8+0,08`, puis celui de son contrôle à `60+0,6`, au journal
 - [ ] le groupe entré dans `main`, ou la raison écrite de ne pas l'entrer
