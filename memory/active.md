@@ -13,7 +13,7 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 **La séance du mélange avec Leela** est chez Théo (T-0219), sur `reseau/b53` ; son relevé et son match : J-2026-12-31-T.
 
-**L-0097** : les verdicts de la file.
+**Théo, 2 janv.** : le socle seul (D-0142), puis passation manuelle.
 
 **Ce qui revient à Théo** ne s'écrit pas ici : l'état le calcule (J-2026-12-28-E).
 
@@ -21,6 +21,6 @@ Réécrit au fil du travail et borné. Ce qui en sort s'archive dans le journal.
 
 1. Lire le match du groupe et ses contrôles ; s'il gagne, l'entrée, ses tests et la demande à Théo (T-0220).
 2. Le réseau de la séance, s'il est sur `reseau/b53`. Puis ce qui reste avant l'entraînement long : J-2026-12-31-Q.
-3. Les contrôles longs et la suite de la file (T-0125, T-0178, T-0180, T-0186, T-0206).
+3. La file (L-0097 : T-0125, T-0178, T-0180, T-0186, T-0206).
 4. La lecture des formes abandonnées chez les moteurs d'où elles viennent (T-0221).
 5. La file se vide dans la nuit du 3 au 4 janvier (T-0167) ; une fois les cinq entrés, décider d'une campagne SPSA sur cette recherche et ce réseau.

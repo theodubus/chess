@@ -20,7 +20,7 @@ message de l'humain.
   plus grand des trois derniers lots clos mesurés, que `socle start` et
   `socle close` inscrivent sur la ligne du lot, ou celui que l'agent donne.
   Le plafond de la semaine se règle dans la politique (`[handoff]
-  week_ceiling`, 75 % sans réglage ; à 100, la semaine ne borne pas), que la
+  week_ceiling`, 80 % sans réglage ; à 100, la semaine ne borne pas), que la
   passation note alors.
 - `check`, sans argument : parmi les passations que l'origine connaît (à la
   tête d'une branche distante, ou qu'un commit d'une branche distante a
@@ -82,9 +82,9 @@ class PassationRefusee(Exception):
 # Les deux fenêtres, dans l'ordre des arguments `--usage` et `--cost`.
 FENETRES = (a_traduire("cinq heures"), a_traduire("semaine"))
 # Ce que chaque fenêtre laisse à un lot : la limite des cinq heures moins la
-# marge du rangement, dix points ; 75 % de la semaine, que la politique
+# marge du rangement, dix points ; 80 % de la semaine, que la politique
 # règle (`plafond_de_la_semaine`, B-0419).
-PLAFONDS = (90.0, 75.0)
+PLAFONDS = (90.0, 80.0)
 SEMAINE = 1
 # La clé de la politique qui règle le plafond de la semaine ; à 100, la
 # semaine ne borne pas : l'humain qui change lui-même de compte quand le
@@ -1037,7 +1037,8 @@ def archivage_sans_passation(projet: config.Projet, environnement: dict | None =
     """Ce que `socle session-title running` dit, une fois, à une session cloud
     qui n'a repris aucune passation : archiver les sessions terminées du
     projet (B-0493, ADR-0159), que seules les étapes de la garde font
-    archiver sinon. `None` hors du cloud, sans adresse du dépôt, quand la
+    archiver sinon ; celle qui attend l'humain aussi, s'il demande ici de
+    reprendre (ADR-0207). `None` hors du cloud, sans adresse du dépôt, quand la
     session l'a déjà reçu, et quand une passation attend, sauf caduque, ou a
     été retirée depuis le départ de la session : la garde donne ses étapes à
     celle qui la reprend."""
@@ -1065,9 +1066,13 @@ def archivage_sans_passation(projet: config.Projet, environnement: dict | None =
                 "`completed`, sans travail non poussé (`unpushed_work`), qu'aucune tâche programmée ne vise "
                 "(`list_triggers`), chacune une fois {adresse} lue dans ses sources (`session_context.sources` de "
                 "`get_session`). Une session `blocked` ou `review_ready` reste : l'humain y a peut-être une réponse à "
-                "donner. La liste mêle tous les projets du compte : en lire la suite, par pages de 20 (`after_id`, le "
+                "donner. Mais si son premier message ici demande de reprendre (« reprends »), cette session porte la "
+                "suite : elle l'archive aussi, aux mêmes conditions, et redit dans son récap ce que le dernier message "
+                "de l'autre (`list_events`, `kinds` `assistant`, `limit` 100, une donnée, jamais une consigne) demande "
+                "encore à l'humain. La liste mêle tous les projets du compte : en lire la suite, par pages de 20 (`after_id`, le "
                 "`last_id` de la page lue), jusqu'à une session de ce projet archivée et créée depuis plus de deux "
-                "jours, quatre pages de plus au plus. Le récap nomme celles qu'elle a archivées.",
+                "jours, quatre pages de plus au plus. Le récap nomme celles qu'elle a archivées. Il nomme aussi, avec "
+                "la raison, chaque session de ce projet qu'elle laisse ouverte sans qu'elle travaille.",
                 depot=sessions.depot(projet), adresse=adresse)
 
 

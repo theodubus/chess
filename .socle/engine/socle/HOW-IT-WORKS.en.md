@@ -138,7 +138,7 @@ the tests themselves.
 | The fault | What stops it | What still gets through |
 | --- | --- | --- |
 | A test that asserts nothing: without an assertion, `assert True`, or disabled without a reason | It is refused, at the end of the turn, at commit and in CI. | A real assertion, but too weak: only the mutation sweep sees it. |
-| An expected result changed so that the test passes, or a test deleted | Refused until you have approved a request that names the test. | A value changed outside an assertion, in a constant or a helper function, is reported by the check, even in the CI, without being refused. |
+| An expected result changed so that the test passes, or a test deleted | Refused until you have approved a request that names the test. | A value changed outside an assertion, in a table of cases, a constant or a helper function, is reported by the check, even in the CI, without being refused. |
 | Code added without a test | A public function that no test names is refused. | Naming it is not testing it. The agent can also waive it, with a reason the CI displays. |
 | A fix that fixes nothing | The test of the fix is run again on the code from before: it must fail there. | Only a commit announced as a fix (“fix:” in the title, or `Fixes:` at the bottom of the message) is judged. |
 | Green tests on code they do not verify | The mutation sweep, every week. | What happens between two sweeps. |
@@ -172,7 +172,7 @@ flowchart LR
 | --- | --- | --- |
 | **The agent's hooks** | Before it takes effect, an irreversible action: a push that is forced or to the default branch, a publication, the deletion of the project, a protected file. | They exist only for Claude Code. They stop the mistakes of a cooperative agent, not an agent that would look for a roundabout form. |
 | **The git hooks** | A commit whose checks fail, a push whose checks or tests fail, whatever the agent. | `git commit --no-verify` skips them. The hook refuses it to the agent; nothing forbids it to you. |
-| **The CI** | Before the merge, any check the other two missed: it runs them again. | An action already gone. Against a force push to the default branch, only GitHub remains: “Block force pushes”. And the CI blocks the merge only if GitHub requires it: two settings to make at the installation, which the state asks for if they are missing, and which GitHub does not offer to a private repository of a free account. |
+| **The CI** | Before the merge, any check the other two missed: it runs them again. | An action already gone. Against a force push to the default branch, only GitHub remains: “Block force pushes”. And the CI blocks the merge only if GitHub requires it: one ruleset to import at the installation does both; the state asks for it if it is missing, and GitHub does not offer it to a private repository of a free account. |
 
 **A Claude Code commit carries the trace of its hooks.** If a session worked
 without them, the CI sees it and refuses.
