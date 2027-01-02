@@ -11,86 +11,17 @@ depuis = 2026-12-24
 # `true`, et plus rien ne part ; les jobs en cours finissent.
 pause = false
 
-# Les cinq gagnants composés sur `main` (J-2027-01-01-D).
+# Le retrait de la fuite du groupe de T-0220, avant son entrée : la fuite sort à
+# +1 ou plus (J-2027-01-02-C).
 [[match]]
-nom = "T-0220 les cinq gagnants"
-candidat = "907864f56b4669a428f5838642a7a61aca210a20"
-reference = "907864f56b4669a428f5838642a7a61aca210a20"
+nom = "T-0220 le groupe sans la fuite"
+candidat = "5dac1617387f2b58d92967d09efc50425df1f1c4"
+reference = "5dac1617387f2b58d92967d09efc50425df1f1c4"
 jobs = 12
-reglages = "SR_EVAL_MATERIAL_BASE=230 SR_TABLE_REWRITE=1 SR_CONTINUATION_BASE=1 SR_ESCAPE_WEIGHT=20 SR_RAISE_PLIES=2 SR_LMR_NOTE_OFFSET=1950"
-
-# Les contrôles longs des trois gagnants du 1er janvier : une borne haute sous
-# zéro retire la forme du groupe de T-0220 (J-2027-01-01-B).
-[[match]]
-nom = "T-0178 échelle matérielle, à 60+0,6"
-candidat = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-reference = "64e6c8427e86c1bec96df7c1d2f391b0fabe31f6"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_EVAL_MATERIAL_BASE=230"
-
-[[match]]
-nom = "T-0137 remplacement en table, à 60+0,6"
-candidat = "82baf298d49b1c63f4d6598384459d812c6587c3"
-reference = "7ff842702191864880b399a4d287e067ac76b59e"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-
-[[match]]
-nom = "T-0186 continuation amortie, à 60+0,6"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_CONTINUATION_BASE=1 SR_LMR_NOTE_OFFSET=2375"
-
-# Le contrôle long du groupe, lancé sans attendre son match (J-2027-01-01-D).
-[[match]]
-nom = "T-0220 les cinq gagnants, à 60+0,6"
-candidat = "907864f56b4669a428f5838642a7a61aca210a20"
-reference = "907864f56b4669a428f5838642a7a61aca210a20"
-jobs = 8
-cadence = "60+0.6"
-parties = 330
-reglages = "SR_EVAL_MATERIAL_BASE=230 SR_TABLE_REWRITE=1 SR_CONTINUATION_BASE=1 SR_ESCAPE_WEIGHT=20 SR_RAISE_PLIES=2 SR_LMR_NOTE_OFFSET=1950"
+reglages = "SR_ESCAPE_WEIGHT=0"
 
 # Sur la base du θ, par gain attendu par job (T-0198, le tableau : J-2026-12-28-AA).
 # Un match neuf s'y range à sa place, au-dessus du bloc de T-0152.
-[[match]]
-nom = "T-0180 revérification plus profonde"
-candidat = "b7320c79fe256912ae70ed3278f1ab817076cecb"
-reference = "b7320c79fe256912ae70ed3278f1ab817076cecb"
-regards = 2
-abandon = true
-reglages = "SR_LMR_DEEPER=60"
-
-[[match]]
-nom = "T-0186 nœud au-dessus de bêta, élagage par compte"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_LMP_ABOVE_BETA=1"
-
-[[match]]
-nom = "T-0171 échec dans l'ordre des tranquilles"
-candidat = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-reference = "2cf1b862cd183cfab60f5c9f2c58ab9df29acbc0"
-regards = 2
-abandon = true
-reglages = "SR_CHECK_BONUS=16384"
-
-[[match]]
-nom = "T-0186 coup de table gardé en variante principale"
-candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
-regards = 2
-abandon = true
-reglages = "SR_PV_TABLE_MOVE_DEPTH=1"
-
 [[match]]
 nom = "T-0186 futilité inverse, prise facile"
 candidat = "e99592df3538dae3097331afaa9bb745e4fe74a2"
@@ -106,6 +37,8 @@ reference = "e99592df3538dae3097331afaa9bb745e4fe74a2"
 regards = 2
 abandon = true
 reglages = "SR_LMR_TABLE_DEPTH=1"
+# Annulé par GitHub après 33 minutes, issue 527 (J-2027-01-02-D).
+ignorer = [53288959969]
 
 [[match]]
 nom = "T-0186 tranquille de la table en quiescence"
