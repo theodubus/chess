@@ -22,5 +22,6 @@ Chaque forme que son contrôle à `60+0,6` arrêterait quitte le groupe (J-2027-
 - [x] chaque forme seule rend son commit mesuré au nœud près, sur leur base, et toutes éteintes `main` au nœud près (J-2027-01-01-D)
 - [x] l'arbre du groupe et du groupe privé de chaque membre à la profondeur 16, contre un attendu écrit avant, au journal (J-2027-01-01-D)
 - [x] le match du groupe dans la file, son attendu, son critère et sa puissance écrits avant (`907864f5`, J-2027-01-01-D)
-- [ ] son verdict à `8+0,08`, puis celui de son contrôle à `60+0,6`, au journal
+- [x] son verdict à `8+0,08`, +12,29 ± 2,49, puis celui de son contrôle à `60+0,6`, +11,98 ± 5,16, au journal (J-2027-01-02-C)
+- [ ] le match de retrait de la fuite, que son critère demande sous +13, au journal
 - [ ] le groupe entré dans `main`, ou la raison écrite de ne pas l'entrer
