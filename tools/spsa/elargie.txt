@@ -1,6 +1,5 @@
-# réglage SPSA — la campagne élargie (B-0163, T-0179), trente-six grandeurs, et
-# la suivante, sur le réseau à menaces et les huit gagnants de la recherche
-# entrés depuis (J-2027-01-02-F) : quarante-quatre, les huit dernières neuves. La LMR s'y somme en
+# réglage SPSA — la campagne élargie (B-0163, T-0179) : trente-six grandeurs,
+# dont vingt-cinq qu'aucune campagne n'avait touchées. La LMR s'y somme en
 # 1/1024 de pli (`LMR_FINE` à 1 dans le commit réglé), ce qui rend chacun de ses
 # termes réglable. Un paramètre à zéro est un terme que Stockfish 19 porte et
 # que le moteur n'a pas : la campagne en cherche le signe autant que la taille.
@@ -20,9 +19,9 @@ param RFP_IMPROVING 6 -60 35 8
 param FP_BASE 144 60 280 12
 param FP_PER_DEPTH 20 4 50 3
 param SEE_PRUNE_MARGIN 74 40 220 10
-param SEE_QS_MARGIN -20 -80 200 20
-param SINGULAR_SIXTEENTHS -30 -62 256 10
-param ASPIRATION_DELTA 9 2 60 2
+param SEE_QS_MARGIN -20 -60 200 20
+param SINGULAR_SIXTEENTHS -30 -48 256 10
+param ASPIRATION_DELTA 9 2 60 3
 param ASPIRATION_GROWTH 55 10 200 12
 param DELTA_MARGIN 200 80 400 20
 param LMR_BASE 82 0 200 8
@@ -51,11 +50,3 @@ param CORRECTION_NON_PAWN 8796 2000 18000 700
 param CORRECTION_CONTINUATION 5732 1000 18000 700
 param PROBCUT_MARGIN 180 110 400 15
 param PROBCUT_IMPROVING 63 0 100 10
-param PAWN_HISTORY_FINE 0 -256 304 30
-param ESCAPE_WEIGHT 20 0 50 3
-param EVAL_MATERIAL_BASE 230 60 1000 30
-param LMR_NOTE_OFFSET 1950 -4000 8000 300
-param SINGULAR_DOUBLE_MARGIN 12 0 80 4
-param SINGULAR_TRIPLE_MARGIN 100 20 400 20
-param GRAVITY_BUTTERFLY 64 0 300 12
-param GRAVITY_CONTEXT 128 0 300 12
