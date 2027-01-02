@@ -47,6 +47,18 @@ et 2 quand il refuse d'installer. Son audit lance les contrôles, pas la
 compilation ni les tests de l'adaptateur : `python3 .socle/socle verify
 --fast` les lance, avant le premier commit.
 
+**Un dépôt distant encore vide.** Quand l'origine n'a aucune branche et que la
+branche courante n'est ni `main` ni `master`, l'installeur refuse avant
+d'écrire quoi que ce soit : la pull request de l'installation n'aurait pas de
+base, et GitHub prendrait pour branche par défaut la première poussée, celle
+de l'agent. L'humain crée `main` sur GitHub par un premier fichier, ou pousse
+lui-même la branche par défaut du projet ; l'agent en part (`git pull --rebase
+origin main`) et relance l'installeur. Sur `main`, `master`, sans origine, ou quand
+elle ne répond pas, l'installation continue.
+
+**Un projet sans code.** Rien n'y dit le langage : l'installeur refuse tant
+qu'il n'est pas nommé par `--adapter`.
+
 ### En session cloud
 
 L'agent installe le socle depuis son dépôt public, qui se clone sans être
@@ -106,11 +118,29 @@ du bloc que celle du socle.
 Sans la CI « Socle — verify, contrôles, auto-test » exigée avant toute fusion,
 une CI rouge n'empêche pas de fusionner. Hors du hook de l'agent, seul GitHub
 refuse un push forcé sur la branche par défaut, ou sa suppression ; l'état dit
-s'ils sont refusés, et sinon demande de les faire refuser. La revue des
-propriétaires du code ne s'y ajoute que si un autre humain relit : l'auteur
-d'une pull request ne peut pas l'approuver, et l'agent ouvre les siennes en
-votre nom. GitHub n'offre ces règles à un dépôt privé qu'à partir d'un compte
-payant ([sa
+s'ils sont refusés, et sinon demande de les faire refuser.
+
+L'installeur pose `.socle/ruleset.json`, l'ensemble de règles qui exige la CI,
+sous le nom qu'elle porte dans le projet, et refuse le push forcé et la
+suppression. Il ne protège rien tant que vous ne l'avez pas importé : l'agent
+n'a pas le droit d'écrire les réglages du dépôt. GitHub le montre avant « Create » : trois règles, sur la branche par
+défaut, et personne dans « Bypass list ». Une branche déjà protégée n'en a pas
+besoin. Reste une case, « Automatically delete head branches » : en session
+cloud, l'agent ne peut supprimer que sa propre branche. « Allow auto-merge » ne
+sert pas : la fusion revient à vous, ou à l'agent si la politique le lui permet,
+une fois la CI verte.
+
+Dans un terminal où `gh` est connecté à votre compte, depuis le projet à jour,
+une commande fait les deux gestes, une fois pour toutes :
+
+```sh
+gh api -X POST "repos/{owner}/{repo}/rulesets" --input .socle/ruleset.json && gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true
+```
+
+La revue des propriétaires du code ne s'y ajoute que si un autre humain relit :
+l'auteur d'une pull request ne peut pas l'approuver, et l'agent ouvre les
+siennes en votre nom. GitHub n'offre ces règles à un dépôt privé qu'à partir
+d'un compte payant ([sa
 documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)) :
 sans elles, le hook de l'agent refuse encore le push forcé, et une CI rouge ne
 se voit que dans la pull request.
@@ -265,9 +295,10 @@ la feuille de route le dit, et l'agent vous en demande l'ordre.
   mène, avec ses premières tâches ouvertes ; sans lot en cours, la première
   tâche prête, sous son besoin, avec le nombre des autres.
 - **Ensuite** : les jalons ouverts, dans leur ordre d'exécution, chacun avec
-  ses besoins clos sur leur total. Seul le premier est déplié en ses
-  besoins : les clos comptés sur une ligne ✓, puis ▶ servi par un lot en
-  cours, · autre (`--all` les déplie tous).
+  ses besoins clos sur leur total ; celui dont tous le sont se dit « fini, à
+  clore ». Seul le premier est déplié en ses besoins : les clos comptés sur
+  une ligne ✓, puis ▶ servi par un lot en cours, · autre (`--all` les déplie
+  tous).
 - **Pour toi** : les gestes à faire et les demandes en attente ; une ligne
   « Pour toi, plus tard » dit les gestes que vous ne pouvez pas encore
   faire, et après quoi ils viendront.
@@ -625,7 +656,7 @@ sessions jusqu'à votre prochain message, deux lots au plus.
 
 **L'heure de départ.** La session suivante ne part pas si le coût de son lot
 ne tient pas dans ce qui reste de la fenêtre de cinq heures, ni sur une
-semaine à 75 % : elle attend alors la remise à zéro. Ce plafond de la semaine
+semaine à 80 % : elle attend alors la remise à zéro. Ce plafond de la semaine
 se règle dans la politique (`[handoff] week_ceiling`) ; à 100, la semaine ne
 borne pas, si vous changez vous-même de compte quand le quota manque. La
 commande qui écrit la passation calcule cette heure, sur l'utilisation des
@@ -668,8 +699,9 @@ ouvert sur votre message, en déduisant ce qu'une session neuve relirait pour
 finir le lot : les fichiers que le lot a déjà lus, elle les relirait aussi. La
 fin de tour vous dit la taille du contexte dès qu'un tour de travail y coûte
 plus que dans une session neuve, et le dit une fois à l'agent. Un lot mené
-sans vous tient en un seul tour : au-delà du même seuil, le hook avant commit
-le redit à l'agent à chaque commit, sans rien refuser. Le contexte se lit dans
+sans vous tient en un seul tour : au-delà du même seuil, l'agent le reçoit
+avec le résultat d'un commit, puis de nouveau chaque fois que le contexte a
+grossi de 125 000 jetons, sans que rien soit refusé. Le contexte se lit dans
 la transcription : `get_session` le donne en retard.
 
 ### Le nom des sessions, et leur archivage
@@ -700,7 +732,9 @@ question vous y attendait : la session qui reprend vous la redonne. Une
 session que vous ouvrez sans passation à reprendre, en y collant un compte
 rendu par exemple, archive elle aussi les sessions terminées du projet, à son
 premier tour qui agit ; elle laisse celles où une réponse de votre part est
-attendue. Pour les trouver, l'une et l'autre remontent la liste de votre
+attendue, et vous les nomme. Si vous l'ouvrez en demandant de reprendre, elle
+les archive aussi, et vous redit ce qu'elles vous demandaient. Pour les
+trouver, l'une et l'autre remontent la liste de votre
 compte, tous projets mêlés, jusqu'à une session du projet déjà archivée et
 créée depuis plus de deux jours, quatre pages de plus au plus. Une session
 ouverte pour autre chose, pendant qu'une passation attend, archive celle qui
@@ -901,7 +935,9 @@ ne passent que par les hooks que git lance.
 si chaque commit qui part ne change que la mémoire, et rejoue les tests des
 correctifs qui partent, trois minutes au plus en tout. Supprimer la branche
 distante d'un travail non fusionné ne remet pas sa plage à neuf : il juge la
-suite depuis le dernier commit que ce clone y a poussé.
+suite depuis le dernier commit que ce clone y a poussé. Un commit fait
+pendant qu'il vérifie fait refuser le push : par HTTPS, git enverrait ce
+commit, que rien n'aurait jugé. Le même push relancé le juge.
 
 **Les dispenses.** `Dispense-doc: <raison>` et `Dispense-test: f, g —
 <raison>`, dans le dernier paragraphe du message, valent pour ce commit
@@ -933,9 +969,11 @@ précédent, jamais sur la branche par défaut.
 mutation de l'adaptateur, module par module, et compare les survivants au
 plafond de chacun (`[mutation.caps]`). Un module pas encore balayé y entre
 « à mesurer » ; le premier balayage imprime son plafond, à recopier. Un
-plafond dépassé ouvre une issue. Un balayage que GitHub a endormi, ou qui
-n'a pas tourné depuis quinze jours, casse la CI, et l'état vous dit où le
-réactiver.
+plafond dépassé ouvre une issue, comme un module que le balayage n'a pas lu.
+Un module que Stryker (JavaScript, TypeScript) a lu sans y trouver rien à
+muter, des types seuls par exemple, passe avec un avertissement. Un balayage
+que GitHub a endormi, ou qui n'a pas tourné depuis quinze jours, casse la CI,
+et l'état vous dit où le réactiver.
 
 **La durée des étapes.** Chaque vérification qui lance une étape de
 l'adaptateur (`verify`, `verify --fast`, la CI) imprime sa durée au bout de sa
@@ -1119,12 +1157,14 @@ dans ses minutes n'y gagne rien.
 - *Ce que tout le monde lit* : ce code, et le journal des tests, avec ce
   qu'ils impriment. Un contenu privé écrit dans un fichier de code partirait
   avec lui, et ce qui a été lu ne se reprend pas : le hook avant envoi dit
-  chaque fichier qui part pour la première fois. D'un fichier binaire (une
-  image, un son), rien ne cherche les noms privés.
+  chaque fichier qui part pour la première fois, au push qui l'envoie. D'un
+  fichier binaire (une image, un son), rien ne cherche les noms privés.
 - *Ce qui y tourne* : les étapes de l'adaptateur, et rien d'autre. Un test
   qu'il désigne et que la liste oublie arrête la copie : aucune CI ne le
   lancerait plus. Des tests qu'un autre workflow du projet lance restent
-  dans le dépôt privé, avec leurs minutes.
+  dans le dépôt privé, avec leurs minutes. Un test qui se saute de lui-même,
+  faute d'un outil sur cette machine, n'y laisse aucune trace : l'écrire pour
+  qu'il échoue.
 - *Ce que cela coûte* : une à deux minutes privées par push, pour les
   contrôles. Le balayage de mutation, trop long, ne se planifie plus. La
   copie part de la CI du dépôt privé : minutes épuisées, ou paiement refusé,

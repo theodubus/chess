@@ -47,6 +47,18 @@ refuses to install. Its audit runs the checks, not the adapter's build or
 tests: `python3 .socle/socle verify --fast` runs them, before the first
 commit.
 
+**A remote repository still empty.** When the origin has no branch and the
+current branch is neither `main` nor `master`, the installer refuses before
+writing anything: the pull request of the installation would have no base, and
+GitHub would take the first branch pushed, the agent's, for the default
+branch. The human creates `main` on GitHub with a first file, or pushes the
+project's default branch themselves; the agent starts from it (`git pull
+--rebase origin main`) and runs the installer again. On `main` or `master`, without an origin,
+or when it does not answer, the installation goes on.
+
+**A project without code.** Nothing there tells the language: the installer
+refuses until it is named with `--adapter`.
+
 ### In a cloud session
 
 The agent installs the socle from its public repository, which is cloned
@@ -104,8 +116,26 @@ from the block only the socle's.
 Without the CI “Socle — verify, checks, self-test” required before any merge,
 a red CI does not prevent merging. Outside the agent's hook, only GitHub
 refuses a force push to the default branch, or its deletion; the state says
-whether they are refused, and otherwise asks you to have them refused. The
-code owners' review is added only if another human reviews: the author of a
+whether they are refused, and otherwise asks you to have them refused.
+
+The installer writes `.socle/ruleset.json`, the ruleset that requires the CI,
+under the name it has in the project, and refuses the force push and the
+deletion. It protects nothing until you have imported it: the agent is not
+allowed to write the repository's settings.
+GitHub shows it before “Create”: three rules, on the default branch, and nobody
+in the “Bypass list”. A branch already protected does not need it. One box
+remains, “Automatically delete head branches”: in a cloud session, the agent can
+delete only its own branch. “Allow auto-merge” is of no use: merging is up to
+you, or to the agent if the policy allows it, once the CI is green.
+
+In a terminal where `gh` is logged in to your account, from the up-to-date
+project, one command does both steps, once and for all:
+
+```sh
+gh api -X POST "repos/{owner}/{repo}/rulesets" --input .socle/ruleset.json && gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true
+```
+
+The code owners' review is added only if another human reviews: the author of a
 pull request cannot approve it, and the agent opens its own under your name.
 GitHub offers these rules to a private repository only from a paid account
 ([its
@@ -262,9 +292,10 @@ asks you for their order.
   its first open tasks; with no batch in progress, the first ready task, under
   its need, with the number of the others.
 - **Next**: the open milestones, in their order of execution, each with its
-  needs closed out of their total. Only the first is unfolded into its needs:
-  the closed ones counted on one ✓ line, then ▶ served by a batch in progress,
-  · other (`--all` unfolds them all).
+  needs closed out of their total; one whose needs are all closed says
+  “finished, to close”. Only the first is unfolded into its needs: the closed
+  ones counted on one ✓ line, then ▶ served by a batch in progress, · other
+  (`--all` unfolds them all).
 - **For you**: the actions to take and the pending requests; a “For you,
   later” line tells the actions you cannot take yet, and what they come after.
 - **In reserve**: the needs in no milestone, counted, and how many are to
@@ -606,7 +637,7 @@ for instance; “auto” makes the sessions chain until your next message, two
 batches at most.
 
 **The start time.** The next session does not start if its batch's cost does
-not fit in what remains of the five-hour window, nor on a week at 75%: it then
+not fit in what remains of the five-hour window, nor on a week at 80%: it then
 waits for the reset. This week ceiling is set in the policy (`[handoff]
 week_ceiling`); at 100, the week sets no bound, if you switch accounts
 yourself when the quota runs out. The command that writes the handoff computes
@@ -647,9 +678,10 @@ an open batch on your message, less what a new session would reread to finish
 the batch: the files the batch has already read, it would reread too. The end
 of turn tells you the size of the context as soon as a turn of work costs more
 there than in a new session, and tells the agent once. A batch done without
-you holds in a single turn: beyond the same threshold, the pre-commit hook
-tells the agent again on every commit, without refusing anything. The context
-is read in the transcript: `get_session` gives it late.
+you holds in a single turn: beyond the same threshold, the agent receives it
+with the result of a commit, then again each time the context has grown by
+125,000 tokens, without anything being refused. The context is read in the
+transcript: `get_session` gives it late.
 
 ### Session names, and their archiving
 
@@ -678,7 +710,9 @@ sessions of the project, even if a question was waiting for you there: the
 session that resumes gives it to you again. A session you open with no handoff
 to take over, by pasting a report into it for example, also archives the
 finished sessions of the project, on its first turn that acts; it leaves those
-where an answer from you is awaited. To find them, both go back through the
+where an answer from you is awaited, and names them to you. If you open it by
+asking to resume, it archives them too, and tells you again what they asked of
+you. To find them, both go back through the
 list of your account, all projects mixed, up to a session of the project
 already archived and created more than two days ago, four more pages at most.
 A session opened for something else, while a handoff is waiting, archives the
@@ -872,7 +906,9 @@ Your own commits go only through the hooks git runs.
 commit being sent changes only the memory, and replays the tests of the fixes
 being sent, three minutes at most in all. Deleting the remote branch of
 unmerged work does not reset its range: it judges what follows from the last
-commit this clone pushed there.
+commit this clone pushed there. A commit made while it verifies gets the push
+refused: over HTTPS, git would send that commit, which nothing would have
+judged. The same push run again judges it.
 
 **Waivers.** `Waive-doc: <reason>` and `Waive-test: f, g — <reason>`, in the
 last paragraph of the message, hold for that commit alone; the CI reads them
@@ -903,9 +939,11 @@ never on the default branch.
 **The mutation sweep.** Every week, a workflow runs the adapter's mutation
 tool, module by module, and compares the survivors with the cap of each
 (`[mutation.caps]`). A module not swept yet enters it “to measure”; the first
-sweep prints its cap, to copy. A cap exceeded opens an issue. A sweep that
-GitHub has put to sleep, or that has not run for fifteen days, breaks the CI,
-and the state tells you where to re-enable it.
+sweep prints its cap, to copy. A cap exceeded opens an issue, as does a module
+that the sweep did not read. A module that Stryker (JavaScript, TypeScript)
+read and found nothing to mutate in, types only for example, passes with a
+warning. A sweep that GitHub has put to sleep, or that has not run for fifteen
+days, breaks the CI, and the state tells you where to re-enable it.
 
 **The duration of the steps.** Each verification that runs a step of the
 adapter (`verify`, `verify --fast`, the CI) prints its duration at the end of
@@ -1088,12 +1126,13 @@ nothing from it.
 - *What everyone reads*: that code, and the log of the tests, with what they
   print. Private content written in a code file would leave with it, and what
   has been read cannot be taken back: the hook before the push names each file
-  that leaves for the first time. In a binary file (an image, a sound), nothing
-  looks for private names.
+  that leaves for the first time, on the push that sends it. In a binary file
+  (an image, a sound), nothing looks for private names.
 - *What runs there*: the adapter's steps, and nothing else. A test it designates
   and the list forgets stops the copy: no CI would run it any more. Tests that
   another workflow of the project runs stay in the private repository, with
-  their minutes.
+  their minutes. A test that skips itself, for lack of a tool on that machine,
+  leaves no trace there: write it so that it fails.
 - *What it costs*: one to two private minutes per push, for the checks. The
   mutation sweep, too long, is no longer scheduled. The copy leaves from the CI
   of the private repository: with the minutes used up, or a payment declined, it

@@ -293,6 +293,8 @@ Les clés qui décrivent un langage, toutes facultatives sauf `function` :
 | --- | --- | --- |
 | `function` | une fonction ou un test ; le premier groupe trouvé est son nom | `^\s*func\s+(\w+)` |
 | `marker_attribute`, `marker_name`, `marker_line` | ce qui fait un test : un attribut au-dessus, son nom, ou sa ligne | `#[test]`, `^test`, `test("…", …)` |
+| `attribute` | un attribut, une annotation ou un décorateur ; écrit sur plusieurs lignes, il va jusqu'à la fermante de ce qu'il ouvre | `^\s*@` |
+| `table` | ce qui précède la table d'un test paramétré écrite avant sa description, sans le type entre chevrons qui peut la suivre ; le premier groupe est ce qui reste de la ligne, la table sautée | `^(\s*test)\.each` |
 | `block` | la forme d'un bloc : `braces`, `indent` ou `end` | `end` pour Ruby |
 | `expression_body` | une fonction écrite en expression, sans bloc : son corps commence au premier groupe, va jusqu'aux lignes suivantes plus indentées et, si elle ouvre une accolade ou une parenthèse, jusqu'à celle qui la ferme | `fun f(x: Int) = 2 * x` en Kotlin |
 | `strings`, `line_comment` | les littéraux et le commentaire de fin de ligne, où une accolade ne compte pas | chaînes entre accents graves de JavaScript |
@@ -329,6 +331,13 @@ courants de son langage :
 Chaque outil de mutation lit la configuration du projet : `stryker.config.json`,
 la section PIT du `pom.xml`, `mutant.yml`, `infection.json5` ; gremlins n'en
 demande pas. Infection exige un pilote de couverture (pcov ou xdebug).
+
+Stryker n'écrit pas dans son rapport un fichier où il n'a rien à muter, comme
+un module de types seuls. Le lecteur le tient pour lu quand les motifs
+`mutate` de la configuration, que le rapport garde, le désignent en entier ;
+un module qu'ils excluent, ou qu'`ignorePatterns` écarte, reste sans résultat,
+et casse le verdict. Une forme de motif que le lecteur ne sait pas lire
+(`{1..3}`, `[[:upper:]]`, un chemin absolu) laisse de même le verdict rouge.
 
 ## C#
 

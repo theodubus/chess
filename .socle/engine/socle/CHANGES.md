@@ -10,8 +10,10 @@ leurs identifiants.
 Les entrées se rangent sous la version qui les a publiées. Son numéro dit
 s'il faut mettre à jour : le dernier chiffre monte pour des corrections qui
 ne demandent rien, et peuvent attendre ; le deuxième, quand la mise à jour
-vaut la peine ou demande un geste. Celles d'« À venir » ne sont pas encore
-publiées.
+vaut la peine ou demande un geste. Elle vaut toujours la peine quand elle
+répare un contrôle qui laissait passer sans un mot ce qu'il doit arrêter ou
+dire, ou un défaut qui gênait chaque session d'un projet. Celles d'« À
+venir » ne sont pas encore publiées.
 
 Chaque entrée dit, en un paragraphe qui commence par « À faire : », ce que
 l'agent du projet doit faire. Quand il n'a rien à faire, ce paragraphe
@@ -20,6 +22,171 @@ qui ne demande rien : de cette entrée, l'installeur n'imprime que le
 titre, sous une ligne qui nomme ce fichier. Toute autre forme (« rien,
 sauf si … », « rien dans le projet … », une action) s'imprime en entier,
 avant elles.
+
+# 0.8.1 — 2027-01-02
+
+## 2027-01-02-a — Un module où Stryker n'a rien à muter ne fait plus échouer le balayage de mutation
+
+Un module JavaScript ou TypeScript qui n'a que des types ou des imports n'a aucun mutant, et Stryker l'omet de son rapport. Avec un plafond, il passait pour jamais balayé, et le balayage de la
+semaine restait rouge quoi que fassent les tests ; « à mesurer », il le restait toujours. Le verdict dit maintenant qu'il n'a rien à muter, en avertissement, et `--record` lui écrit un plafond nul.
+Un module que Stryker n'a pas lu, exclu par sa configuration par exemple, fait toujours échouer le balayage.
+
+À faire : rien ; un plafond nul écrit pour un tel module reste à sa place, et sert le jour où il reçoit du code.
+
+# 0.8.0 — 2027-01-01
+
+## 2027-01-01-h — La référence dit qu'un test qui se saute de lui-même ne laisse pas de trace dans la copie publique
+
+Sur un verdict vert, le journal de la copie ne dit que « ok » par étape. Un test qui se saute quand un outil manque sur cette machine y passe donc pour joué.
+
+À faire : rien ; un test qui peut se sauter s'écrit pour échouer là où il doit tourner.
+
+## 2027-01-01-g — Une table de valeurs écrite sur plusieurs lignes au-dessus d'un test se compare aussi
+
+Écrite sur plusieurs lignes, la table d'un `@pytest.mark.parametrize` ou d'un `@CsvSource` n'appartenait à aucun test : une valeur changée ou une ligne retirée passait sans un mot. En Kotlin, en
+Java, en C# et en PHP, l'annotation qui fait le test se perdait avec elle quand elle était au-dessus : supprimer ce test ou changer son assertion passait sans refus. La valeur se dit maintenant, le
+reste se refuse, comme pour une table sur une ligne. De même, la valeur changée d'une constante écrite sur plusieurs lignes (`CAS = [`, puis un cas par ligne) se dit pour chaque test qui la
+nomme.
+
+Un test paramétré supprimé ne passe plus pour déplacé parce qu'un autre a le même corps : leurs tables les distinguent. Un test renommé ou déplacé avec son annotation passe comme avant, et une valeur
+qu'elle y perd se dit.
+
+À faire : rien, sauf si la CI refuse un de ces tests, qu'elle ne lisait pas, parce qu'il n'affirme rien ou se désactive sans raison écrite : lui donner son assertion, ou sa raison.
+
+## 2027-01-01-f — En JavaScript, un `test.each` se garde comme les autres tests, et un guillemet dans une expression régulière ne cache plus le test suivant
+
+La table d'un `test.each([…])("…", …)` précède sa description, et le contrôle ne lisait pas ces tests : une assertion changée ou un test supprimé passait sans refus, une valeur de la table sans
+avertissement. Le test écrit après un `.replace(/"/g, "")` échappait de même au contrôle, le guillemet de l'expression régulière passant pour le début d'une chaîne. L'assertion et la suppression se
+refusent maintenant, et la valeur de la table se dit.
+
+À faire : rien, sauf si la CI refuse un de ces tests, qu'elle ne lisait pas, parce qu'il n'affirme rien ou se désactive sans raison écrite : lui donner son assertion, ou sa raison. Un projet qui a
+adapté son adaptateur y reporte `table` et `strings`, que l'installeur lui dit.
+
+# 0.7.5 — 2027-01-01
+
+## 2027-01-01-e — La feuille de route dit d'un jalon fini qu'il est à clore
+
+Un jalon dont tous les besoins sont clos restait numéroté parmi ceux à faire, « 2. [5/5] Un cœur fiable », sans un mot de plus : il se lisait inachevé. Sa ligne dit maintenant « fini, à
+clore ».
+
+À faire : rien ; un jalon que la feuille de route dit fini se clôt par `socle close`.
+
+## 2027-01-01-d — « Reprends » sans passation archive aussi la session d'avant, même si une question vous y attendait
+
+Une session peut finir sur une question sans écrire de passation, et vous renvoyer vers une session neuve. Ouverte par « reprends », celle-ci laissait la session d'avant dans votre liste, parce
+que la plateforme la dit en attente d'une réponse. Elle l'archive maintenant, et vous redit ce qu'elle vous demandait. Une session ouverte pour autre chose la laisse toujours, mais son récap
+la nomme, avec la raison.
+
+À faire : rien.
+
+## 2027-01-01-c — La fin de tour ne prend plus le nom d'un test pour une branche à supprimer
+
+« Supprimer le test `test_exemple`. Il est déjà retiré de ma branche… » : sur une ligne de « Pour toi » qui disait supprimer et branche, tout nom entre accents graves passait pour une branche
+à supprimer, et le récap était refusé. Un nom que porte déjà le code ou un fichier du dépôt, sur la branche en cours ou sur la branche par défaut, n'en est plus une, sauf juste après le mot
+« branche ».
+
+À faire : rien.
+
+## 2027-01-01-b — Le hook avant envoi ne redit plus à chaque push les fichiers déjà partis dans la copie publique
+
+Dans un projet à copie publique, le hook nomme les fichiers qui deviendraient publics pour la première fois. Il ne comparait qu'à la branche par défaut : jusqu'à la fusion, chaque push d'une
+même branche redisait les mêmes fichiers, et un fichier vraiment neuf se perdait parmi eux. Ce que la branche a déjà poussé compte maintenant comme parti, sauf si l'humain n'avait pas
+encore approuvé la politique qui l'envoie.
+
+À faire : rien.
+
+## 2027-01-01-a — Un correctif de passation se retire, même si le journal cite un fichier qu'il contenait
+
+Le journal peut citer un fichier que seul un correctif suivi (`*.patch`, `*.diff`) contient. Une fois le correctif intégré et retiré, le contrôle des références refusait la citation, et le
+journal ne se corrige pas : le correctif restait dans le dépôt pour toujours. Le journal, les décisions, les demandes et la mémoire canonique gardent maintenant ce chemin, comme celui
+d'un fichier supprimé. Le chantier actif, le backlog et la documentation, qui se réécrivent, ne le gardent pas.
+
+À faire : rien ; un correctif gardé pour cette seule raison peut se retirer.
+
+# 0.7.4 — 2026-12-30
+
+## 2026-12-30-b — Le rappel d'une session devenue trop lourde n'est plus une ligne répétée à chaque commit
+
+Au-delà du seuil où une session neuve coûterait moins, le hook avant commit disait la taille du contexte à chaque commit, dans la sortie de la commande : l'agent finissait par la filtrer, et un
+long tour passait 700 000 jetons sans qu'il y pense. Il la reçoit maintenant avec le résultat de son commit, hors de cette sortie, une fois au passage du seuil, puis chaque fois que le
+contexte a grossi de 125 000 jetons. Rien n'est refusé.
+
+À faire : rien.
+
+## 2026-12-30-a — Un test dont le nom porte une apostrophe se lit jusqu'au bout, en JavaScript et en Ruby
+
+Le nom d'un test s'arrêtait au premier guillemet venu, l'apostrophe de `test("l'étoile brille", …)` comprise. Deux tests qui commençaient pareil se confondaient : en ajouter un avertissait que
+l'autre avait changé, et changer pour de bon la valeur attendue de l'autre pouvait passer sans refus. En JavaScript, la raison écrite d'un `test.skip` ne se lisait pas non plus après une
+apostrophe, et le test était refusé. Le nom et la raison vont maintenant jusqu'au guillemet qui les a ouverts.
+
+À faire : rien ; la mise à jour recopie l'adaptateur que le projet n'a pas adapté, et l'installeur dit quoi reporter dans celui qu'il a adapté. Un test renommé pour contourner le
+défaut peut le rester.
+
+# 0.7.3 — 2026-12-29
+
+## 2026-12-29-g — Le verdict de mutation ne compte plus les rapports laissés dans une copie de travail
+
+`socle mutation-run` et `socle mutation-verdict` cherchaient les rapports dans tout le dépôt, les copies de travail des sous-agents comprises
+(`.claude/worktrees/`) : chaque rapport qui y restait ajoutait ses survivants à ceux du projet, et `--record` pouvait écrire des plafonds deux fois trop
+hauts, sans rien dire. La recherche n'entre plus dans un worktree ni dans un clone placés sous le dépôt, quel que soit l'outil de mutation.
+
+À faire : rien ; un plafond écrit trop haut pour cette raison se signale au prochain balayage (« resserrer le plafond »), et le baisser est libre.
+
+## 2026-12-29-f — Au démarrage d'une session cloud, une étape d'installation écrite sur plusieurs lignes n'est plus coupée
+
+Au démarrage d'une session cloud, le socle relance les commandes `ci_setup` de l'adaptateur, chaque bloc `run: |` ramené à une seule ligne. Une ligne qui
+finit par une barre oblique inverse y était coupée de sa suite : l'installation échouait, alors que la CI passait, et l'état donnait à relancer la
+commande même qui échouait. Les deux lignes se recollent maintenant, comme dans la CI ; un bloc `run: >` se replie par des espaces, comme YAML le lit.
+
+À faire : rien ; une étape réécrite sur une seule ligne pour contourner le défaut peut le rester.
+
+# 0.7.2 — 2026-12-29
+
+## 2026-12-29-e — Sans réglage, une session programmée part jusqu'à 80 % de la semaine, au lieu de 75 %
+
+Le départ d'une session programmée recule à la remise à zéro de la semaine quand l'utilisation de la semaine, plus le coût estimé du lot, passe un
+plafond : il est de 80 % par défaut. Un projet qui a réglé le sien (`[handoff] week_ceiling` dans `.socle/policy.toml`) le garde. Un projet qui n'a que
+le commentaire du gabarit n'a rien réglé : il passe à 80 %, bien que son commentaire dise encore 75.
+
+À faire : rien ; pour garder 75 %, l'humain écrit `week_ceiling = 75` sous `[handoff]` dans la politique.
+
+## 2026-12-29-d — La branche par défaut se protège sur GitHub en important un fichier, sans rien recopier
+
+Après l'installation, il fallait créer un ensemble de règles à la main, y retrouver la CI par son nom exact et cocher deux refus. L'installeur pose
+maintenant `.socle/ruleset.json`, à télécharger puis à importer dans les réglages du dépôt (« Rulesets », « New ruleset », « Import a ruleset ») : il
+exige la CI sous le nom qu'elle porte dans le projet, et refuse le push forcé et la suppression. Reste une case, « Automatically delete head
+branches ». Tant que la CI n'est pas exigée, l'état donne ce fichier avec sa page. La référence donne la commande `gh` qui fait les deux gestes.
+
+À faire : rien ; une branche déjà protégée le reste, et n'a pas besoin de ce fichier.
+
+# 0.7.1 — 2026-12-29
+
+## 2026-12-29-c — Le dossier de revue montre le code du lot même quand un fichier engendré est énorme, et nomme ce qu'il ne montre pas
+
+`socle review` coupait le diff du lot à 60 000 octets, dans l'ordre des noms de fichiers : un verrou de dépendances de cinq mille lignes prenait
+toute la place, et le relecteur recevait un lot sans son code. Le diff se remplit maintenant du plus petit fichier au plus gros, chacun entier ;
+ceux qui ne tiennent pas sont nommés, avec leur taille et la commande qui montre chacun.
+
+À faire : rien.
+
+## 2026-12-29-b — Un commit fait pendant que le hook avant push vérifie fait refuser le push, au lieu de partir sans avoir été jugé
+
+Le hook avant push juge un commit, puis git relit la branche : par HTTPS, un commit fait entre-temps, par l'agent ou par un sous-agent sur la
+même branche, partait à la place du premier, sans contrôle local, et la fusion par l'agent était ensuite refusée, ce clone n'ayant pas inscrit
+ce commit comme poussé. Le hook relit maintenant ce qui part à la fin de sa vérification : si la branche a bougé, il refuse, nomme les deux
+commits, et dit de relancer le même push.
+
+À faire : rien ; un push refusé pour cela se relance tel quel.
+
+## 2026-12-29-a — Dans un dépôt distant encore vide, l'installeur s'arrête avant d'écrire et dit quoi y créer
+
+Lancé par un agent sur sa branche de travail, dans un dépôt GitHub sans aucun commit, l'installeur prenait cette branche pour la branche par
+défaut, l'écrivait dans la CI, et la pull request qu'il demandait ensuite n'avait pas de base. Il refuse maintenant avant d'écrire quoi que ce
+soit, et dit le geste : que l'humain crée `main` sur GitHub par un premier fichier, puis repartir d'elle. Sur `main` ou `master`, sans origine,
+ou quand elle ne répond pas, rien ne change. La page d'accueil et le guide disent ce cas, et qu'un projet sans code nomme son langage par
+`--adapter`.
+
+À faire : rien.
 
 # 0.7.0 — 2026-12-28
 

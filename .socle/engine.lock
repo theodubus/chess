@@ -1,10 +1,10 @@
 # Verrou du moteur — écrit par l'installeur, jamais à la main.
 # La CI recalcule l'empreinte ; un moteur altéré dans le projet fait échouer `moteur.empreinte`.
-version = "0.7.0"
+version = "0.8.1"
 mode = "projet"
 engine_dir = ".socle/engine"
-fingerprint = "sha256:ff579d1ab03b2718f5912ec35d5474e4f4aca9e2b76fdc2d3a5179baffa5ec38"
-copied = "sha256:ff579d1ab03b2718f5912ec35d5474e4f4aca9e2b76fdc2d3a5179baffa5ec38"
+fingerprint = "sha256:35cb5755d1fffb48ec6fe18f9e1fbc300c692fe3bf777fd674206d49a38ac487"
+copied = "sha256:35cb5755d1fffb48ec6fe18f9e1fbc300c692fe3bf777fd674206d49a38ac487"
 files = 121
 format = 4
 
@@ -13,7 +13,7 @@ format = 4
 ".claude/settings.json" = "sha256:3be5bb26e498f4b25e10df179cf72e226f82d4ad2b7bdbb015a7dc9f8e25c96d"
 ".claude/skills/socle-batch/SKILL.md" = "sha256:7c81c137b2188cd9c0c6aed97746dd7c1e3db4dda7b4184e6bf7dbd3a11f2ede"
 ".claude/skills/socle-direction-review/SKILL.md" = "sha256:7c9436a070dbe0dac8c36270638e1c40ccc0af50ce1da0fe75bab1cc4825c31d"
-".claude/skills/socle-handoff/SKILL.md" = "sha256:47a12a8bf74902a63c6bdb7499443c7cfa14aded0b1c064d3c956a948ab328bc"
+".claude/skills/socle-handoff/SKILL.md" = "sha256:2d27b12990ff5f943bec90944b6de818ea7a0f86f870032d0a415bba5e93c401"
 ".claude/skills/socle-request/SKILL.md" = "sha256:d038dd232c4cbda7e3be882e040cd039ddb80f7b74bce3dffbaa32b3cdbdf09c"
 ".claude/skills/socle-resume/SKILL.md" = "sha256:efa032342b1a6d9b662dcb37db3f506f99949dc42e7d15613d58dfca75ad6674"
 ".claude/skills/socle-review/SKILL.md" = "sha256:2b367282daa81747f4954ffe0c8c50f77490a7bfb3fd0135f26e97862ebd7dde"

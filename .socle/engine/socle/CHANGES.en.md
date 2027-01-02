@@ -10,7 +10,10 @@ identifiers.
 The entries are filed under the version that published them. Its number
 says whether to update: the last digit goes up for fixes that ask nothing,
 and can wait; the second one, when the update is worth it or asks for
-something. Those under “Unreleased” are not published yet.
+something. It is always worth it when it repairs a check that let pass
+without a word what it must stop or report, or a defect that got in the way
+of every session of a project. Those under “Unreleased” are not published
+yet.
 
 Each entry says, in a paragraph that starts with “To do:”, what the
 project's agent must do. When it has nothing to do, that paragraph is
@@ -18,6 +21,165 @@ written “To do: nothing.”, or “To do: nothing;” followed by a detail tha
 asks nothing: of such an entry, the installer prints only the title,
 under a line that names this file. Any other form (“nothing, unless …”,
 “nothing in the project …”, an action) is printed in full, before them.
+
+# 0.8.1 — 2027-01-02
+
+## 2027-01-02-a — A module where Stryker has nothing to mutate no longer fails the mutation sweep
+
+A JavaScript or TypeScript module that only has types or imports has no mutant, and Stryker leaves it out of its report. With a cap, it passed for never swept, and the weekly sweep stayed red
+whatever the tests did; “to measure”, it stayed so forever. The verdict now says that it has nothing to mutate, as a warning, and `--record` writes it a zero cap. A module that Stryker did not
+read, excluded by its configuration for example, still fails the sweep.
+
+To do: nothing; a zero cap written for such a module stays where it is, and serves the day it receives code.
+
+# 0.8.0 — 2027-01-01
+
+## 2027-01-01-h — The reference says that a test that skips itself leaves no trace in the public copy
+
+On a green verdict, the log of the copy only says “ok” for each step. A test that skips itself when a tool is missing on that machine therefore passes for played.
+
+To do: nothing; a test that may skip itself is written to fail where it must run.
+
+## 2027-01-01-g — A table of values written over several lines above a test is compared too
+
+Written over several lines, the table of a `@pytest.mark.parametrize` or of a `@CsvSource` belonged to no test: a changed value or a removed row passed without a word. In Kotlin, Java, C# and PHP,
+the annotation that makes the test was lost with it when it stood above: deleting that test or changing its assertion passed without a refusal. The value is now reported, and the rest refused, as
+for a table on one line. Likewise, a changed value of a constant written over several lines (`CASES = [`, then one case per line) is reported for each test that names it.
+
+A deleted parametrized test no longer passes for moved because another has the same body: their tables tell them apart. A test renamed or moved with its annotation passes as before, and a value the
+annotation loses on the way is reported.
+
+To do: nothing, unless the CI refuses one of these tests, which it did not read, because it asserts nothing or is disabled without a written reason: give it its assertion, or its reason.
+
+## 2027-01-01-f — In JavaScript, a `test.each` is guarded like the other tests, and a quote in a regular expression no longer hides the next test
+
+The table of a `test.each([…])("…", …)` comes before its description, and the check did not read these tests: a changed assertion or a deleted test passed without a refusal, a value of the table
+without a warning. The test written after a `.replace(/"/g, "")` escaped the check as well, the quote of the regular expression being taken for the start of a string. The assertion and the deletion
+are now refused, and the value of the table is reported.
+
+To do: nothing, unless the CI refuses one of these tests, which it did not read, because it asserts nothing or is disabled without a written reason: give it its assertion, or its reason. A project
+that has adapted its adapter carries over `table` and `strings`, which the installer tells it about.
+
+# 0.7.5 — 2027-01-01
+
+## 2027-01-01-e — The roadmap says of a finished milestone that it is to close
+
+A milestone whose needs are all closed stayed numbered among those to do, “2. [5/5] A reliable core”, without another word: it read as unfinished. Its line now says “finished, to close”.
+
+To do: nothing; a milestone that the roadmap says finished is closed with `socle close`.
+
+## 2027-01-01-d — “Resume” without a handoff also archives the previous session, even if a question was waiting for you there
+
+A session may end on a question without writing a handoff, and send you to a new session. Opened with “resume”, that one left the previous session in your list, because the platform says it is
+waiting for an answer. It now archives it, and tells you again what it asked of you. A session opened for something else still leaves it, but its recap names it, with the reason.
+
+To do: nothing.
+
+## 2027-01-01-c — The end of a turn no longer takes the name of a test for a branch to delete
+
+“Delete the test `test_example`. It is already removed from my branch…”: on a line of “For you” that said delete and branch, any name between backticks was taken for a branch to delete, and
+the recap was refused. A name that the code or a file of the repository already has, on the current branch or on the default one, no longer is, except right after the word “branch”.
+
+To do: nothing.
+
+## 2027-01-01-b — The pre-push hook no longer repeats on every push the files already gone to the public copy
+
+In a project with a public copy, the hook names the files that would become public for the first time. It only compared with the default branch: until the merge, every push of the same branch
+repeated the same files, and a truly new one was lost among them. What the branch has already pushed now counts as gone, unless the human had not yet approved the policy that sends it.
+
+To do: nothing.
+
+## 2027-01-01-a — A handoff patch can be removed, even if the journal cites a file it contained
+
+The journal may cite a file that only a tracked patch (`*.patch`, `*.diff`) contains. Once the patch was integrated and removed, the check of references refused the citation, and the journal
+is never corrected: the patch stayed in the repository forever. The journal, the decisions, the requests and the canonical memory now keep this path, like that of a deleted file. The active
+work, the backlog and the documentation, which are rewritten, do not.
+
+To do: nothing; a patch kept for this reason alone can be removed.
+
+# 0.7.4 — 2026-12-30
+
+## 2026-12-30-b — The reminder of a session grown too heavy is no longer a line repeated on every commit
+
+Beyond the threshold where a new session would cost less, the pre-commit hook told the size of the context on every commit, in the output of the command: the agent ended up filtering it out, and
+a long turn went past 700,000 tokens without a thought for it. The agent now receives it with the result of its commit, outside that output, once when the threshold is passed, then each
+time the context has grown by 125,000 tokens. Nothing is refused.
+
+To do: nothing.
+
+## 2026-12-30-a — A test whose name has an apostrophe is read to its end, in JavaScript and in Ruby
+
+The name of a test stopped at the first quote met, the apostrophe of `test("the star's glow", …)` included. Two tests that began alike were taken for one: adding one warned that the other had
+changed, and really changing the expected value of the other could pass without a refusal. In JavaScript, the written reason of a `test.skip` was not read after an apostrophe either, and the
+test was refused. The name and the reason now go up to the quote that opened them.
+
+To do: nothing; the update copies again the adapter that the project has not adapted, and the installer says what to carry over into one it has adapted. A test renamed to work around the
+defect can stay so.
+
+# 0.7.3 — 2026-12-29
+
+## 2026-12-29-g — The mutation verdict no longer counts the reports left in a working copy
+
+`socle mutation-run` and `socle mutation-verdict` looked for the reports in the whole repository, the subagents' working copies included
+(`.claude/worktrees/`): each report left there added its survivors to the project's, and `--record` could write caps twice too high, without a word. The
+search no longer enters a worktree or a clone placed under the repository, whatever the mutation tool.
+
+To do: nothing; a cap written too high for this reason is pointed out by the next sweep (“tighten the cap”), and lowering it is free.
+
+## 2026-12-29-f — When a cloud session starts, a setup step written on several lines is no longer cut
+
+When a cloud session starts, the socle runs the adapter's `ci_setup` commands again, each `run: |` block brought down to a single line. A line ending
+with a backslash was cut there from the line it continues on: the installation failed although the CI passed, and the state gave the very command that
+failed as the one to run again. The two lines are now joined, as in the CI; a `run: >` block is folded with spaces, as YAML reads it.
+
+To do: nothing; a step rewritten on a single line to work around the defect can stay so.
+
+# 0.7.2 — 2026-12-29
+
+## 2026-12-29-e — Without a setting, a scheduled session starts up to 80% of the week, instead of 75%
+
+The departure of a scheduled session moves back to the week's reset when the week's usage, plus the batch's estimated cost, passes a ceiling: it is
+80% by default. A project that has set its own (`[handoff] week_ceiling` in `.socle/policy.toml`) keeps it. A project that has only the template's
+comment has set nothing: it moves to 80%, although its comment still says 75.
+
+To do: nothing; to keep 75%, the human writes `week_ceiling = 75` under `[handoff]` in the policy.
+
+## 2026-12-29-d — The default branch gets protected on GitHub by importing a file, with nothing to copy out
+
+After installation, a ruleset had to be created by hand, the CI found there under its exact name, and two refusals ticked. The installer now writes
+`.socle/ruleset.json`, to download and then import in the repository settings (“Rulesets”, “New ruleset”, “Import a ruleset”): it requires the CI
+under the name it has in the project, and refuses the force push and the deletion. One box remains, “Automatically delete head branches”. As long as
+the CI is not required, the state gives this file with its page. The reference gives the `gh` command that does both steps.
+
+To do: nothing; a branch already protected stays so, and does not need this file.
+
+# 0.7.1 — 2026-12-29
+
+## 2026-12-29-c — The review file shows the batch's code even when a generated file is huge, and names what it does not show
+
+`socle review` cut the batch's diff at 60,000 bytes, in the order of the file names: a dependency lock of five thousand lines took all the room,
+and the reviewer received a batch without its code. The diff now fills up from the smallest file to the largest, each one whole; those that do
+not fit are named, with their size and the command that shows each.
+
+To do: nothing.
+
+## 2026-12-29-b — A commit made while the pre-push hook verifies gets the push refused, instead of leaving unjudged
+
+The pre-push hook judges a commit, then git reads the branch again: over HTTPS, a commit made in the meantime, by the agent or by a subagent on
+the same branch, left in place of the first one, without any local check, and the merge by the agent was then refused, as this clone had not
+recorded that commit as pushed. The hook now reads again what is being sent at the end of its verification: if the branch moved, it refuses,
+names the two commits, and says to run the same push again.
+
+To do: nothing; a push refused for this is run again as is.
+
+## 2026-12-29-a — In a remote repository still empty, the installer stops before writing and says what to create there
+
+Run by an agent on its work branch, in a GitHub repository without any commit, the installer took that branch for the default branch, wrote it
+in the CI, and the pull request it then asked for had no base. It now refuses before writing anything, and says what to do: the human creates
+`main` on GitHub with a first file, then the agent starts from it. On `main` or `master`, without an origin, or when it does not answer,
+nothing changes. The home page and the guide tell this case, and that a project without code names its language with `--adapter`.
+
+To do: nothing.
 
 # 0.7.0 — 2026-12-28
 
