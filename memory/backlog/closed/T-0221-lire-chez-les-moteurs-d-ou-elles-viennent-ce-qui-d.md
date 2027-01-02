@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # T-0221 — Lire, chez les moteurs d'où elles viennent, ce qui distingue des nôtres les huit formes abandonnées le 1er janvier, le retard à la pendule et la recherche singulière d'abord
 
-> statut : ouvert · origine : J-2027-01-01-C · besoin : B-0164 · lu : backlog@d0f03a21
+> statut : fait · origine : J-2027-01-01-C · besoin : B-0164 · lu : backlog@d0f03a21 · ref : J-2027-01-02-G
 
 La lecture qu'ADR-0060 demande avant de fermer une technique qui perd ici et gagne ailleurs. Leurs commits et leurs tests publiés sont en J-2026-12-26-BA et J-2026-12-26-G ; reste à lire, au source, ce qui diffère de la nôtre et ce qui l'accompagne.
 
@@ -9,4 +9,4 @@ Dans l'ordre : le retard à la pendule (Caissa `eee9530`), la recherche singuli�
 
 ## Fait quand
 
-- [ ] pour chaque forme, la différence au journal, avec le commit lu ; elle devient un candidat, avec son attendu, ou la raison de ne pas l'essayer s'écrit
+- [x] pour chaque forme, la différence au journal, avec le commit lu (J-2027-01-02-G) ; elle devient un candidat, avec son attendu, ou la raison de ne pas l'essayer s'écrit
